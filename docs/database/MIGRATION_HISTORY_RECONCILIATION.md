@@ -196,3 +196,15 @@ A fresh read-only inspection covered live triggers, trigger functions, RLS polic
 
 ### Validation limits
 This was catalog/source inspection only. No test order was created, no row was updated or deleted, no payment was simulated, and no trigger/function/policy/grant/index was changed. A disposable PostgreSQL role-matrix test is still required for: ordinary customer, admin at AAL1, admin at AAL2, service role, paid-order archive/restore, attempted paid-status assignment, and cancellation reservation release.
+
+
+## Evidence refresh and corrections (read-only verification, 2026-11-29)
+
+This section supersedes stale operational statements above where they conflict with the newer evidence below. Earlier dated snapshots are retained as historical records, not current status.
+
+- **Live migration ledger:** a fresh read-only query on 2026-11-29 returned **44** entries, with latest version **20261128150556**. The table above is a historical in-scope list and is not the complete current ledger; it ends at 20261126203802 and must not be used as a full current inventory.
+- **Encrypted backup:** GitHub Actions run **46197971915** (branch `main`, commit `85425fa87dbf4a3fdd9e6247f49bb5a9a3dfa1e7`) has a confirmed, non-expired artifact named `mahgold-encrypted-db-backup-46197971915`, size **403,300 bytes**, SHA-256 digest `6a051ff2d5ccf6398542ed780d79ac41127848c9b1e6485a9298ce7a57449974`. It was created 2026-11-28 22:43 UTC and is scheduled to expire 2026-12-05 22:43 UTC. This supersedes the earlier statement that the latest run had no artifact / no successful backup evidenced. The older failed runs remain valid historical failures, but they are no longer the latest backup status.
+- **Source-recovery status:** GitHub commit-path lookups for the exact files `20261114212315_require_aal2_for_mahgold_admin_access.sql` and `20261128150556_add_orders_deleted_by_fk_index.sql` returned no commit history. The exact canonical SQL for both remains unrecovered; do not reconstruct or substitute based on similarly named files.
+- **Current PR:** PR #49 remains open, Draft, and unmerged. Its current head at this refresh is `b9b91156b148c14fd0c2ad4371f5f3d7ea93211b`. The current head's workflow/preview status has not been newly verified in this refresh; older commit-specific check results above do not establish checks for this head.
+
+This refresh was limited to read-only GitHub and Supabase metadata/catalog checks. No live SQL, migration, secret, credential, PR merge, or deployment action was performed.
