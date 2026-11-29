@@ -1,0 +1,50 @@
+-- Disposable PostgreSQL fixture only. Never run against production.
+CREATE SCHEMA auth;
+CREATE SCHEMA storage;
+CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT '{"aal":"aal1"}'::jsonb $$;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT '00000000-0000-0000-0000-000000000001'::uuid $$;
+CREATE TABLE public.profiles(id uuid PRIMARY KEY, role text);
+CREATE TABLE public.store_admins(user_id uuid PRIMARY KEY);
+CREATE TABLE public.products(is_active boolean);
+CREATE TABLE public.categories(id integer);
+CREATE TABLE public.site_content(id integer);
+CREATE TABLE public.store_settings(id integer);
+CREATE TABLE public.orders(id uuid, customer_id uuid, status text);
+CREATE TABLE public.order_items(order_id uuid);
+CREATE TABLE public.market_quotes(id integer);
+CREATE TABLE public.inventory_reservations(id integer);
+CREATE TABLE public.order_status_events(order_id uuid);
+CREATE TABLE storage.objects(bucket_id text);
+
+INSERT INTO public.profiles VALUES ('00000000-0000-0000-0000-000000000001','admin');
+INSERT INTO public.store_admins VALUES ('00000000-0000-0000-0000-000000000001');
+
+-- Create the named legacy policies as permissive placeholders so ALTER POLICY
+-- validates actual PostgreSQL DDL and all target names against a clean fixture.
+CREATE POLICY "Admins delete products" ON public.products USING (true) WITH CHECK (true);
+CREATE POLICY "Admins insert products" ON public.products USING (true) WITH CHECK (true);
+CREATE POLICY "Admins update products" ON public.products USING (true) WITH CHECK (true);
+CREATE POLICY "Authenticated can read active products or admin products" ON public.products USING (true) WITH CHECK (true);
+CREATE POLICY "Basic admins delete categories" ON public.categories USING (true) WITH CHECK (true);
+CREATE POLICY "Basic admins insert categories" ON public.categories USING (true) WITH CHECK (true);
+CREATE POLICY "Basic admins update categories" ON public.categories USING (true) WITH CHECK (true);
+CREATE POLICY "Basic admins delete site content" ON public.site_content USING (true) WITH CHECK (true);
+CREATE POLICY "Basic admins insert site content" ON public.site_content USING (true) WITH CHECK (true);
+CREATE POLICY "Basic admins update site content" ON public.site_content USING (true) WITH CHECK (true);
+CREATE POLICY "Admins insert store settings" ON public.store_settings USING (true) WITH CHECK (true);
+CREATE POLICY "Admins update store settings" ON public.store_settings USING (true) WITH CHECK (true);
+CREATE POLICY "Admins can manage archived state of paid orders" ON public.orders USING (true) WITH CHECK (true);
+CREATE POLICY "Admins can update orders" ON public.orders USING (true) WITH CHECK (true);
+CREATE POLICY "Customers can read own orders" ON public.orders USING (true) WITH CHECK (true);
+CREATE POLICY "Customers can read own order items" ON public.order_items USING (true) WITH CHECK (true);
+CREATE POLICY "Basic admins upload product images" ON storage.objects USING (true) WITH CHECK (true);
+CREATE POLICY "Basic admins update product images" ON storage.objects USING (true) WITH CHECK (true);
+CREATE POLICY "Basic admins delete product images" ON storage.objects USING (true) WITH CHECK (true);
+CREATE POLICY "Admins delete market quotes" ON public.market_quotes USING (true) WITH CHECK (true);
+CREATE POLICY "Admins insert market quotes" ON public.market_quotes USING (true) WITH CHECK (true);
+CREATE POLICY "Admins update market quotes" ON public.market_quotes USING (true) WITH CHECK (true);
+CREATE POLICY "Admins inspect reservations" ON public.inventory_reservations USING (true) WITH CHECK (true);
+CREATE POLICY "Admins release reservations" ON public.inventory_reservations USING (true) WITH CHECK (true);
+CREATE POLICY "profiles_select_own_or_admin" ON public.profiles USING (true) WITH CHECK (true);
+CREATE POLICY "profiles_update_own_or_admin" ON public.profiles USING (true) WITH CHECK (true);
+CREATE POLICY "Customers can read own order status events" ON public.order_status_events USING (true) WITH CHECK (true);
