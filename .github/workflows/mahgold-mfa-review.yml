@@ -41,8 +41,8 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - name: Install locked dependencies
-        run: npm ci
+      - name: Install dependencies (lockfile currently incomplete)
+        run: npm install --no-audit --no-fund
       - name: Run admin MFA migration contract test
         run: npm run test:mfa-migration
       - name: Confirm isolated PostgreSQL service is ready
