@@ -230,3 +230,12 @@ The earlier statement above that no `deleted_by` index was returned was based on
 `orders_deleted_by_idx: CREATE INDEX orders_deleted_by_idx ON public.orders USING btree (deleted_by)`
 
 Therefore the expected FK index is present in production and no index repair is indicated. The migration source file remains missing from Git history, but its intended schema effect is already reflected in the live catalog. This correction supersedes the earlier index-drift suspicion in this document.
+
+
+## Current live MFA state vs draft migration (2026-11-29)
+
+- Queried the exact live migration ledger versions. It contains `20261114212315` and `20261128150556`, but **does not contain** `20261128120000_require_aal2_for_admin_data_access`. The latter is a proposed migration in the open Draft MFA PRs, not an applied production migration.
+- Read-only live function inspection confirms `public.zarin_is_admin()` is currently **SECURITY INVOKER** (not SECURITY DEFINER), has empty `search_path`, and checks JWT AAL2 plus `store_admins` membership. The live function currently does **not** check `profiles.role='admin'`.
+- `public.zarin_is_admin_basic()` is also SECURITY INVOKER with empty `search_path`; it checks `profiles.role='admin'` and `store_admins` membership, but has no AAL2 check. Current policies still reference this legacy helper on selected admin paths.
+- GitHub PR #48 is open, Draft, and unmerged; PR #49 is also open, Draft, and unmerged. Therefore the proposed stricter admin-data migration is not production state. Static workflow checks are not proof of runtime PostgreSQL or browser MFA behavior.
+- Exact original SQL for migration `20261114212315` remains unrecovered. Do not mark the source archive reconciled or merge/deploy the draft MFA changes until the historical source is recovered or a separately reviewed replacement migration is explicitly designed and tested.
