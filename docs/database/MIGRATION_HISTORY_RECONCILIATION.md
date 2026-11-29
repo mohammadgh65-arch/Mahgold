@@ -266,3 +266,17 @@ A further read-only recovery pass was completed before changing this document:
 **Conclusion:** the original SQL is not recoverable from the repository's tracked path history or the current ledger metadata. Do not fabricate a same-named migration or mark this source recovered. The remaining safe recovery route is to use the verified encrypted database backup to restore into an isolated PostgreSQL instance, inspect the resulting catalog and migration metadata, and separately design/document a forward-only corrective migration if the current live behavior requires one. A restored database catalog can verify effects but cannot recreate the exact historical source text.
 
 This pass was read-only. No production SQL, migration history, secret, PR merge, or deployment was changed.
+
+
+## Downloaded backup artifact integrity check (2026-11-29)
+
+The GitHub Actions artifact `mahgold-encrypted-db-backup-46197971915` (artifact ID `15284059526`) was downloaded and inspected locally, without decrypting or restoring it:
+
+- ZIP contains exactly one file: `mahgold-2026-11-28.dump.gpg` (403,007 bytes).
+- SHA-256 of the ZIP archive: `6a051ff2d5ccf6398542ed780d79ac41127848c9b1e6485a9298ce7a57449974` (matches the previously recorded archive hash).
+- SHA-256 of the extracted encrypted payload: `0e323c39812c2177f53da3c7181c83356f57da28f939e3732394a6fea578dc83`.
+- GPG packet inspection identifies AES-256 symmetric encryption. The database dump itself remains encrypted; no passphrase was read or exposed, and no plaintext database was produced.
+
+This confirms the artifact bytes and archive contents, but does **not** validate the decrypted dump, perform a PostgreSQL restore, or recover the missing historical migration SQL. An owner-authorized workflow using the existing GitHub Actions passphrase secret must decrypt and restore only into a disposable PostgreSQL service/container, then report restore and catalog checks. Never restore this artifact over production.
+
+No production data, secret, credential, migration, PR merge, or deployment was changed during this verification.
