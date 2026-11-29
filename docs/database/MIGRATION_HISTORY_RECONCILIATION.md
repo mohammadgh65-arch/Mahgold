@@ -252,3 +252,17 @@ Fresh Supabase advisor snapshot:
 - Performance: 8 unused-index informational findings and one multiple-permissive-UPDATE warning on `public.orders`. Keep all indexes and separate paid-order/ordinary-order policies until workload-based testing supports a change.
 
 **Validation boundary:** this was a read-only live catalog/advisor check. No SQL, function, policy, index, secret, PR merge, or deployment was changed. Migration execution on a disposable PostgreSQL instance and admin/customer role-matrix tests remain outstanding. The draft must remain unmerged and unapplied.
+
+
+## Exact-source recovery attempt — follow-up (2026-11-29)
+
+A further read-only recovery pass was completed before changing this document:
+
+- GitHub REST commit history queried for the exact path `supabase/migrations/20261114212315_require_aal2_for_mahgold_admin_access.sql`; it returned an empty commit list.
+- Repository-wide commit search for both the full versioned filename and the migration name returned no matches.
+- A repository-wide pull-request listing was checked for historical MFA/AAL2 migration PRs; the visible PR history contains the current MFA drafts (#48 and #49), but no PR that supplies the missing exact source.
+- The live Supabase migration ledger was refreshed and still records version `20261114212315` as applied. The ledger contains metadata/version, not the original SQL body.
+
+**Conclusion:** the original SQL is not recoverable from the repository's tracked path history or the current ledger metadata. Do not fabricate a same-named migration or mark this source recovered. The remaining safe recovery route is to use the verified encrypted database backup to restore into an isolated PostgreSQL instance, inspect the resulting catalog and migration metadata, and separately design/document a forward-only corrective migration if the current live behavior requires one. A restored database catalog can verify effects but cannot recreate the exact historical source text.
+
+This pass was read-only. No production SQL, migration history, secret, PR merge, or deployment was changed.
