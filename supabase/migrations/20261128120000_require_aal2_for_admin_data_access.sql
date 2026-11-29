@@ -25,6 +25,11 @@ AS $function$
     );
 $function$;
 
+-- Keep the SECURITY DEFINER predicate callable only by intended API roles.
+-- Explicitly remove the default PUBLIC grant; preserve authenticated policy execution.
+REVOKE ALL ON FUNCTION public.zarin_is_admin() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.zarin_is_admin() TO authenticated, service_role;
+
 ALTER POLICY "Admins delete products"
   ON public.products
   USING (public.zarin_is_admin());
