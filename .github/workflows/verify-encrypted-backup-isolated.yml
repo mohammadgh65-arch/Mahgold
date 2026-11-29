@@ -62,7 +62,72 @@ jobs:
           test "${#files[@]}" -eq 1 || { echo "Expected exactly one encrypted dump"; exit 1; }
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --decrypt "${files[0]}" > backup/restore.dump
           unset BACKUP_PASSPHRASE
-          pg_restore --host 127.0.0.1 --port 5432 --username postgres --dbname mahgold_restore_check --no-owner --no-acl --exit-on-error backup/restore.dump
+          # pg_cron is Supabase-managed and absent from the stock postgres:17 test image.
+          # Skip only its extension registration/comment; restore all other dump entries.
+          pg_restore --list backup/restore.dump > backup/restore.list
+          grep -vE ' EXTENSION - pg_cron$| COMMENT - EXTENSION pg_cron
+
+      - name: Verify restored catalog without exposing records
+        env:
+          PGPASSWORD: isolated-temporary-password
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 --host 127.0.0.1 --username postgres --dbname mahgold_restore_check <<'SQL'
+          SELECT current_database() AS isolated_database,
+                 current_setting('server_version') AS postgres_version;
+          SELECT count(*) AS public_tables_with_rls
+          FROM pg_class c
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public'
+            AND c.relkind = 'r'
+            AND c.relrowsecurity;
+          SELECT version, name
+          FROM supabase_migrations.schema_migrations
+          WHERE version IN ('20261114212315', '20261128150556')
+          ORDER BY version;
+          SQL
+          echo "Isolated restore and catalog verification completed. No row contents were printed."
+
+      - name: Remove plaintext dump
+        if: always()
+        run: |
+          if [ -f backup/restore.dump ]; then
+            shred -u backup/restore.dump || rm -f backup/restore.dump
+          fi
+ backup/restore.list > backup/restore-filtered.list
+          if grep -E ' EXTENSION - pg_cron
+
+      - name: Verify restored catalog without exposing records
+        env:
+          PGPASSWORD: isolated-temporary-password
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 --host 127.0.0.1 --username postgres --dbname mahgold_restore_check <<'SQL'
+          SELECT current_database() AS isolated_database,
+                 current_setting('server_version') AS postgres_version;
+          SELECT count(*) AS public_tables_with_rls
+          FROM pg_class c
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public'
+            AND c.relkind = 'r'
+            AND c.relrowsecurity;
+          SELECT version, name
+          FROM supabase_migrations.schema_migrations
+          WHERE version IN ('20261114212315', '20261128150556')
+          ORDER BY version;
+          SQL
+          echo "Isolated restore and catalog verification completed. No row contents were printed."
+
+      - name: Remove plaintext dump
+        if: always()
+        run: |
+          if [ -f backup/restore.dump ]; then
+            shred -u backup/restore.dump || rm -f backup/restore.dump
+          fi
+ backup/restore.list >/dev/null; then
+            echo "NOTE: Skipping pg_cron extension registration in isolated stock PostgreSQL."
+          fi
+          pg_restore --use-list=backup/restore-filtered.list --host 127.0.0.1 --port 5432 --username postgres --dbname mahgold_restore_check --no-owner --no-acl --exit-on-error backup/restore.dump
 
       - name: Verify restored catalog without exposing records
         env:
