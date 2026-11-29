@@ -1,0 +1,88 @@
+name: Verify encrypted Supabase backup in isolated PostgreSQL
+
+on:
+  workflow_dispatch:
+    inputs:
+      backup_run_id:
+        description: GitHub Actions run ID that created the encrypted backup artifact
+        required: true
+        default: "46197971915"
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  isolated-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: isolated-temporary-password
+          POSTGRES_DB: mahgold_restore_check
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mahgold_restore_check"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Install PostgreSQL client and GnuPG
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17 gnupg
+
+      - name: Download encrypted backup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mahgold-encrypted-db-backup-${{ inputs.backup_run_id }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.backup_run_id }}
+          github-token: ${{ github.token }}
+          path: backup
+
+      - name: Decrypt and restore only into temporary PostgreSQL
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+          PGPASSWORD: isolated-temporary-password
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_PASSPHRASE" || { echo "Backup passphrase secret is not configured"; exit 1; }
+          shopt -s nullglob
+          files=(backup/*.dump.gpg)
+          test "${#files[@]}" -eq 1 || { echo "Expected exactly one encrypted dump"; exit 1; }
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --decrypt "${files[0]}" > backup/restore.dump
+          unset BACKUP_PASSPHRASE
+          pg_restore --host 127.0.0.1 --port 5432 --username postgres --dbname mahgold_restore_check --no-owner --no-acl --exit-on-error backup/restore.dump
+
+      - name: Verify restored catalog without exposing records
+        env:
+          PGPASSWORD: isolated-temporary-password
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 --host 127.0.0.1 --username postgres --dbname mahgold_restore_check <<'SQL'
+          SELECT current_database() AS isolated_database,
+                 current_setting('server_version') AS postgres_version;
+          SELECT count(*) AS public_tables_with_rls
+          FROM pg_class c
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public'
+            AND c.relkind = 'r'
+            AND c.relrowsecurity;
+          SELECT version, name
+          FROM supabase_migrations.schema_migrations
+          WHERE version IN ('20261114212315', '20261128150556')
+          ORDER BY version;
+          SQL
+          echo "Isolated restore and catalog verification completed. No row contents were printed."
+
+      - name: Remove plaintext dump
+        if: always()
+        run: |
+          if [ -f backup/restore.dump ]; then
+            shred -u backup/restore.dump || rm -f backup/restore.dump
+          fi
