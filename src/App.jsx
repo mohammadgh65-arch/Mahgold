@@ -61,12 +61,14 @@ const catalogCategoryGroups = [
   {name:'طلای زینتی',value:'طلای زینتی',items:['انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات']},
   {name:'سرمایه‌گذاری',value:'سرمایه‌گذاری',items:['سکه']}
 ];
-const hiddenProductAttributeKeys = new Set(['has_stone','stone_labor_percent','market_quote_symbol','parent_product_id','variant_model_name','variant_size','variant_sku']);
+const hiddenProductAttributeKeys = new Set(['has_stone','stone_labor_percent','half_set_components','market_quote_symbol','parent_product_id','variant_model_name','variant_size','variant_sku']);
+const productAttributeLabels = {size:'سایز',half_set_type:'نوع نیم‌ست'};
+const productAttributeValue = (key,value) => key==='half_set_type' ? ({earrings_necklace:'گوشواره + گردنبند',bracelet_necklace:'دستبند + گردنبند'}[String(value)]||String(value)) : String(value).trim();
 function visibleProductAttributes(product){
   let attributes=product?.attributes;
   if(typeof attributes==='string'){try{attributes=JSON.parse(attributes);}catch{return [];}}
   if(!attributes||typeof attributes!=='object'||Array.isArray(attributes))return [];
-  return Object.entries(attributes).filter(([key,value])=>!hiddenProductAttributeKeys.has(String(key).trim())&&String(key??'').trim()&&value!==null&&value!==undefined&&String(value).trim()&&typeof value!=='object').map(([key,value])=>[String(key).trim(),String(value).trim()]);
+  return Object.entries(attributes).filter(([key,value])=>!hiddenProductAttributeKeys.has(String(key).trim())&&String(key??'').trim()&&value!==null&&value!==undefined&&String(value).trim()&&typeof value!=='object').map(([key,value])=>{const normalized=String(key).trim();return [productAttributeLabels[normalized]||normalized,productAttributeValue(normalized,value)];});
 }
 const storyImage = 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=900&q=72';
 const money = value => new Intl.NumberFormat('fa-IR').format(Math.round(Number(value || 0)));
@@ -686,7 +688,7 @@ export default function App() {
             <div>{cart.map(item=><div className="ref-cart-line" key={item.id}>
               <ProductImage product={item}/>
               <div><h4>{item.name}</h4><strong>{item.pricing_mode==='auto'&&!quoteFresh?'نرخ معتبر نیست':money(item.price_toman)+' تومان'}</strong>
-              {item.pricing_mode==='auto'&&quoteFresh&&(()=>{const b=priceBreakdown(item,quote);return <details className="mahgold-cart-breakdown mt-2 text-[11px] leading-6"><summary>ریز محاسبات قیمت</summary><span>اصل طلا: {money(b.base)} تومان</span><span>اجرت ساخت: {money(b.labor)} تومان</span><span>سود فروشنده: {money(b.profit)} تومان</span><span>کمیسیون: {money(b.commission)} تومان</span><span>مالیات ارزش افزوده: {money(b.tax)} تومان</span><b>جمع هر واحد: {money(b.total)} تومان</b></details>;})()}
+              {item.pricing_mode==='auto'&&quoteFresh&&(()=>{const b=priceBreakdown(item,quote);return <div className="mahgold-cart-breakdown mt-1 text-[11px] leading-6"><span>اجرت ساخت: {money(b.labor)} تومان</span></div>;})()}
               <div className="ref-qty">
                 <button aria-label="کاهش تعداد" onClick={()=>changeQuantity(item.id,-1)}><Minus size={13}/></button><span className="text-xs">{money(item.qty)}</span><button aria-label="افزایش تعداد" onClick={()=>changeQuantity(item.id,1)}><Plus size={13}/></button>
               </div></div>
@@ -734,7 +736,7 @@ export default function App() {
           <h1>{selectedProduct.name}</h1>
           <p>{selectedProduct.description||'مشخصات ثبت‌شده این محصول در جدول زیر قابل مشاهده است.'}</p>
           <strong className="ref-product-page-price">{selectedProduct.pricing_mode==='auto'&&!quoteFresh?'نرخ معتبر در دسترس نیست':<>{money(selectedProduct.price_toman)} <small>تومان</small></>}</strong>
-          {selectedProduct.pricing_mode==='auto'&&quoteFresh&&(()=>{const b=priceBreakdown(selectedProduct,quote);return <div className="mahgold-product-price-breakdown mt-4 rounded-2xl border border-gold/20 bg-card/60 p-4 text-sm"><h3 className="mb-2 font-semibold">ریز محاسبات قیمت</h3><div className="flex justify-between py-1"><span>اصل طلا</span><b>{money(b.base)} تومان</b></div><div className="flex justify-between py-1"><span>اجرت ساخت</span><b>{money(b.labor)} تومان</b></div><div className="flex justify-between py-1"><span>سود فروشنده</span><b>{money(b.profit)} تومان</b></div><div className="flex justify-between py-1"><span>کمیسیون</span><b>{money(b.commission)} تومان</b></div><div className="flex justify-between py-1"><span>مالیات ارزش افزوده</span><b>{money(b.tax)} تومان</b></div><div className="mt-2 flex justify-between border-t border-gold/20 pt-3 font-semibold"><span>قیمت نهایی</span><b>{money(b.total)} تومان</b></div></div>;})()}
+          {selectedProduct.pricing_mode==='auto'&&quoteFresh&&(()=>{const b=priceBreakdown(selectedProduct,quote);return <div className="mahgold-product-price-breakdown mt-3 rounded-xl border border-gold/20 bg-card/40 px-4 py-3 text-sm"><div className="flex justify-between"><span>اجرت ساخت</span><b>{money(b.labor)} تومان</b></div></div>;})()}
           <button className="h-12 rounded-lg bg-gold-gradient text-sm font-bold text-ink ref-full" disabled={Number(selectedProduct.stock||0)<1||(selectedProduct.pricing_mode==='auto'&&!quoteFresh)} onClick={()=>addToCart(selectedProduct)}>افزودن به سبد خرید <ShoppingBag className="mr-2 inline" size={16}/></button>
           {checkoutError&&<p className="ref-message">{checkoutError}</p>}
         </div>
