@@ -73,13 +73,12 @@ jobs:
           # Exclude Supabase-managed extensions unavailable in stock PostgreSQL; restore remains isolated.
           grep -viE 'pg_cron|pg_net|supabase_vault|(^|[[:space:]])(cron|vault)([[:space:].]|$)' backup/restore.list > backup/restore-filtered.list
           # Create standard Supabase roles in the disposable PostgreSQL instance only.
-          psql -X -v ON_ERROR_STOP=1 --host 127.0.0.1 --username postgres --dbname mahgold_restore_check <<'SQL'
-          SELECT 'CREATE ROLE anon NOLOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') \\gexec
-          SELECT 'CREATE ROLE authenticated NOLOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'authenticated') \\gexec
-          SELECT 'CREATE ROLE service_role NOLOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'service_role') \\gexec
-          SELECT 'CREATE ROLE supabase_admin NOLOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'supabase_admin') \\gexec
-          SELECT 'CREATE ROLE authenticator NOLOGIN' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'authenticator') \\gexec
-          SQL
+          for role in anon authenticated service_role supabase_admin authenticator; do
+            exists=$(psql -X -At -v ON_ERROR_STOP=1 --host 127.0.0.1 --username postgres --dbname mahgold_restore_check -c "SELECT 1 FROM pg_roles WHERE rolname = '$role'")
+            if [ "$exists" != "1" ]; then
+              psql -X -v ON_ERROR_STOP=1 --host 127.0.0.1 --username postgres --dbname mahgold_restore_check -c "CREATE ROLE $role NOLOGIN"
+            fi
+          done
           pg_restore --use-list=backup/restore-filtered.list --host 127.0.0.1 --port 5432 --username postgres --dbname mahgold_restore_check --no-owner --no-acl --exit-on-error backup/restore.dump
 
       - name: Verify restored catalog without exposing records
