@@ -21,7 +21,8 @@ DO $$ BEGIN
   IF public.zarin_is_admin() THEN RAISE EXCEPTION 'missing store_admin membership must be denied'; END IF;
 END $$;
 
-SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+-- Keep auth.uid() on user 1 while the JWT subject is user 2 to test subject binding.
+SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 SELECT set_config('request.jwt.claims','{"aal":"aal2","sub":"00000000-0000-0000-0000-000000000002"}',false);
 INSERT INTO public.store_admins VALUES ('00000000-0000-0000-0000-000000000002');
 INSERT INTO public.profiles VALUES ('00000000-0000-0000-0000-000000000002','admin');
