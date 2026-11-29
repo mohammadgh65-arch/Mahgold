@@ -71,7 +71,7 @@ jobs:
           unset BACKUP_PASSPHRASE
           pg_restore --list backup/restore.dump > backup/restore.list
           # Exclude Supabase-managed extensions unavailable in stock PostgreSQL; restore remains isolated.
-          grep -viE 'pg_cron|pg_net|supabase_vault' backup/restore.list > backup/restore-filtered.list
+          grep -viE 'pg_cron|pg_net|supabase_vault|SCHEMA cron|cron\\.' backup/restore.list > backup/restore-filtered.list
           pg_restore --use-list=backup/restore-filtered.list --host 127.0.0.1 --port 5432 --username postgres --dbname mahgold_restore_check --no-owner --no-acl --exit-on-error backup/restore.dump
 
       - name: Verify restored catalog without exposing records
