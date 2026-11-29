@@ -221,3 +221,12 @@ This refresh was limited to read-only GitHub and Supabase metadata/catalog check
 - Recovery conclusion: the available encrypted dump can support a database restore/catalog investigation after authorized decryption, but cannot by itself restore the original migration source files. A secure next route is owner-side decrypt/restore to an isolated local or disposable PostgreSQL instance and catalog comparison; never decrypt or restore over production for this investigation.
 
 No production SQL, migration, index, secret, credential, PR merge, or deployment action was performed.
+
+
+### Correction to index finding — full catalog query (2026-11-29)
+
+The earlier statement above that no `deleted_by` index was returned was based on a multi-statement query whose connector output showed only the final result set; it was not reliable evidence of absence. A dedicated full `pg_indexes` query subsequently confirmed the live index:
+
+`orders_deleted_by_idx: CREATE INDEX orders_deleted_by_idx ON public.orders USING btree (deleted_by)`
+
+Therefore the expected FK index is present in production and no index repair is indicated. The migration source file remains missing from Git history, but its intended schema effect is already reflected in the live catalog. This correction supersedes the earlier index-drift suspicion in this document.
