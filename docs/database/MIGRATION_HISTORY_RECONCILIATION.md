@@ -239,3 +239,16 @@ Therefore the expected FK index is present in production and no index repair is 
 - `public.zarin_is_admin_basic()` is also SECURITY INVOKER with empty `search_path`; it checks `profiles.role='admin'` and `store_admins` membership, but has no AAL2 check. Current policies still reference this legacy helper on selected admin paths.
 - GitHub PR #48 is open, Draft, and unmerged; PR #49 is also open, Draft, and unmerged. Therefore the proposed stricter admin-data migration is not production state. Static workflow checks are not proof of runtime PostgreSQL or browser MFA behavior.
 - Exact original SQL for migration `20261114212315` remains unrecovered. Do not mark the source archive reconciled or merge/deploy the draft MFA changes until the historical source is recovered or a separately reviewed replacement migration is explicitly designed and tested.
+
+
+## Final pre-test policy inventory and advisor refresh (read-only, 2026-11-29)
+
+A fresh production catalog scan confirmed the 16 policy definitions still using `zarin_is_admin_basic()` in their USING/WITH CHECK expressions. The proposed review migration includes each of those legacy policy names, including the INSERT policies that have no USING expression. A separate exact-name catalog check also confirmed that all 8 additional policy targets in the proposed migration (market quotes, inventory reservations, profiles, and order-status events) currently exist on the linked database. This confirms target-name alignment at the catalog level; it does not prove that the migration executes successfully or that all resulting policy semantics are correct.
+
+The current live ACL on both admin predicate functions is limited to `postgres`, `authenticated`, and `service_role`; neither function currently grants EXECUTE to PUBLIC or anon. The draft uses CREATE OR REPLACE for `zarin_is_admin()`, so review must verify that this ACL remains unchanged after replacement. Its proposed SECURITY DEFINER mode and empty search_path are intentional for reading the role/admin tables inside RLS, but require a PostgreSQL integration test and review of function ownership/privileges before approval.
+
+Fresh Supabase advisor snapshot:
+- Security: one warning, leaked-password protection disabled. On this linked Free plan it is a dashboard/plan feature, not fixed by this SQL migration; do not upgrade automatically.
+- Performance: 8 unused-index informational findings and one multiple-permissive-UPDATE warning on `public.orders`. Keep all indexes and separate paid-order/ordinary-order policies until workload-based testing supports a change.
+
+**Validation boundary:** this was a read-only live catalog/advisor check. No SQL, function, policy, index, secret, PR merge, or deployment was changed. Migration execution on a disposable PostgreSQL instance and admin/customer role-matrix tests remain outstanding. The draft must remain unmerged and unapplied.
