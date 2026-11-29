@@ -1,0 +1,58 @@
+name: Mahgold MFA migration review checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [fix/latest-storefront-admin-mfa-20261128]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  review-checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: mahgold_test
+          POSTGRES_PASSWORD: local_ci_only_password
+          POSTGRES_DB: mahgold_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mahgold_test -d mahgold_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: mahgold_test
+      PGPASSWORD: local_ci_only_password
+      PGDATABASE: mahgold_ci
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies (lockfile currently incomplete)
+        run: npm install --no-audit --no-fund
+      - name: Run admin MFA migration contract test
+        run: npm run test:mfa-migration
+      - name: Confirm isolated PostgreSQL service is ready
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "SELECT current_setting('server_version') AS postgres_version, current_database() AS test_database;"
+      - name: Execute migration against disposable PostgreSQL fixture
+        run: |
+          psql -v ON_ERROR_STOP=1 -f scripts/mfa-migration-postgres-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261128120000_require_aal2_for_admin_data_access.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/mfa-migration-runtime-assertions.sql
+          psql -v ON_ERROR_STOP=1 -c "SELECT proname, prosecdef FROM pg_proc JOIN pg_namespace n ON n.oid=pronamespace WHERE n.nspname='public' AND proname='zarin_is_admin' AND prosecdef=true;"
+      - name: Build storefront
+        run: npm run build
