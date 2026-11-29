@@ -21,6 +21,8 @@ const requiredPolicies = [
 
 assert.match(sql, /SECURITY DEFINER/i, 'admin predicate must run as SECURITY DEFINER');
 assert.match(sql, /SET search_path TO ''/i, 'admin predicate must use an empty search_path');
+assert.match(sql, /REVOKE ALL ON FUNCTION public\\.zarin_is_admin\\(\\) FROM PUBLIC, anon/i, 'admin predicate must not inherit PUBLIC/anon execute');
+assert.match(sql, /GRANT EXECUTE ON FUNCTION public\\.zarin_is_admin\\(\\) TO authenticated, service_role/i, 'only intended API roles should receive explicit execute');
 
 const functionStart = sql.indexOf('CREATE OR REPLACE FUNCTION public.zarin_is_admin()');
 assert.notEqual(functionStart, -1, 'hardened admin function must be defined');
