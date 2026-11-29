@@ -11,7 +11,7 @@ on:
       backup_run_id:
         description: GitHub Actions run ID that created the encrypted backup artifact
         required: true
-        default: "46197971915"
+        default: "46226007518"
         type: string
 
 permissions:
