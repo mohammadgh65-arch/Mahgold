@@ -1,6 +1,7 @@
 -- Disposable PostgreSQL fixture only. Never run against production.
 CREATE SCHEMA auth;
 CREATE SCHEMA storage;
+CREATE ROLE authenticated NOLOGIN;
 CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
   SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{"aal":"aal1"}')::jsonb
 $$;
@@ -20,11 +21,22 @@ CREATE TABLE public.inventory_reservations(id integer);
 CREATE TABLE public.order_status_events(order_id uuid);
 CREATE TABLE storage.objects(bucket_id text);
 
-INSERT INTO public.profiles VALUES ('00000000-0000-0000-0000-000000000001','admin');
+INSERT INTO public.profiles VALUES
+ ('00000000-0000-0000-0000-000000000001','admin'),
+ ('00000000-0000-0000-0000-000000000002','customer');
 INSERT INTO public.store_admins VALUES ('00000000-0000-0000-0000-000000000001');
+INSERT INTO public.products VALUES (true),(false);
+INSERT INTO public.orders VALUES
+ ('10000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000002','cancelled'),
+ ('10000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','cancelled');
+INSERT INTO public.order_items VALUES
+ ('10000000-0000-0000-0000-000000000001'),
+ ('10000000-0000-0000-0000-000000000002');
+INSERT INTO public.order_status_events VALUES
+ ('10000000-0000-0000-0000-000000000001'),
+ ('10000000-0000-0000-0000-000000000002');
 
--- Create the named legacy policies as permissive placeholders so ALTER POLICY
--- validates actual PostgreSQL DDL and all target names against a clean fixture.
+-- Legacy permissive policies are placeholders for validating ALTER POLICY targets.
 CREATE POLICY "Admins delete products" ON public.products USING (true) WITH CHECK (true);
 CREATE POLICY "Admins insert products" ON public.products USING (true) WITH CHECK (true);
 CREATE POLICY "Admins update products" ON public.products USING (true) WITH CHECK (true);
@@ -52,3 +64,22 @@ CREATE POLICY "Admins release reservations" ON public.inventory_reservations USI
 CREATE POLICY "profiles_select_own_or_admin" ON public.profiles USING (true) WITH CHECK (true);
 CREATE POLICY "profiles_update_own_or_admin" ON public.profiles USING (true) WITH CHECK (true);
 CREATE POLICY "Customers can read own order status events" ON public.order_status_events USING (true) WITH CHECK (true);
+
+-- Exercise policies as the Supabase-style authenticated role, not the table owner.
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.store_admins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.site_content ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.store_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.order_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.market_quotes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.inventory_reservations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.order_status_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+
+GRANT USAGE ON SCHEMA public, storage TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO authenticated;
+GRANT SELECT ON auth.jwt(), auth.uid() TO authenticated;
