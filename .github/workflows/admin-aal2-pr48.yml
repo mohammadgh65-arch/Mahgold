@@ -1,0 +1,50 @@
+name: Admin AAL2 migration checks (PR48)
+
+on:
+  pull_request:
+    branches: [mahgold-independent-react]
+  push:
+    branches: [fix/admin-mfa-aal2-20261128]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-draft-migration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: mahgold_test
+          POSTGRES_PASSWORD: local_ci_only_password
+          POSTGRES_DB: mahgold_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mahgold_test -d mahgold_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: mahgold_test
+      PGPASSWORD: local_ci_only_password
+      PGDATABASE: mahgold_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Static migration contract
+        run: npm run test:mfa-migration
+      - name: Run exact PR48 migration in disposable PostgreSQL 17
+        run: |
+          psql -v ON_ERROR_STOP=1 -f scripts/mfa-migration-postgres-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261128120000_require_aal2_for_admin_data_access.sql
+          psql -v ON_ERROR_STOP=1 -f scripts/mfa-migration-runtime-assertions.sql
+      - name: Build storefront
+        run: npm run build
