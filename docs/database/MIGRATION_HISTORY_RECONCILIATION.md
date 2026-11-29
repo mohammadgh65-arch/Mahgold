@@ -208,3 +208,16 @@ This section supersedes stale operational statements above where they conflict w
 - **Current PR:** PR #49 remains open, Draft, and unmerged. Its current head at this refresh is `b9b91156b148c14fd0c2ad4371f5f3d7ea93211b`. The current head's workflow/preview status has not been newly verified in this refresh; older commit-specific check results above do not establish checks for this head.
 
 This refresh was limited to read-only GitHub and Supabase metadata/catalog checks. No live SQL, migration, secret, credential, PR merge, or deployment action was performed.
+
+
+## Backup artifact inspection and live index cross-check (2026-11-29)
+
+- Downloaded the GitHub Actions artifact for run `46197971915` (artifact ID `15284059526`) through the GitHub artifact API.
+- Verified the downloaded ZIP SHA-256 exactly matches GitHub's published digest: `6a051ff2d5ccf6398542ed780d79ac41127848c9b1e6485a9298ce7a57449974`.
+- ZIP contains exactly one file: `mahgold-2026-11-28.dump.gpg` (403,007 bytes). It is an encrypted custom-format database dump. It does **not** contain a migration-source archive or plaintext migration SQL. The passphrase is held in GitHub Actions Secret and was not retrieved, displayed, or changed.
+- Rechecked the live `orders.deleted_by` foreign key: `FOREIGN KEY (deleted_by) REFERENCES auth.users(id) ON DELETE SET NULL`.
+- Read-only `pg_indexes` query returned **no index definition containing `deleted_by`** for `public.orders`, despite migration ledger version `20261128150556` named `add_orders_deleted_by_fk_index`. This is a concrete migration/schema drift signal to investigate. Do not mark the index as repaired and do not invent the canonical historical SQL; inspect full index catalog and source before applying a separate corrective migration.
+- Supabase migration list reconfirmed 44 entries, including versions `20261114212315` and `20261128150556`. The ledger records execution, but does not store the original migration body.
+- Recovery conclusion: the available encrypted dump can support a database restore/catalog investigation after authorized decryption, but cannot by itself restore the original migration source files. A secure next route is owner-side decrypt/restore to an isolated local or disposable PostgreSQL instance and catalog comparison; never decrypt or restore over production for this investigation.
+
+No production SQL, migration, index, secret, credential, PR merge, or deployment action was performed.
