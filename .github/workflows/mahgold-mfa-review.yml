@@ -48,5 +48,10 @@ jobs:
       - name: Confirm isolated PostgreSQL service is ready
         run: |
           psql -v ON_ERROR_STOP=1 -c "SELECT current_setting('server_version') AS postgres_version, current_database() AS test_database;"
+      - name: Execute migration against disposable PostgreSQL fixture
+        run: |
+          psql -v ON_ERROR_STOP=1 -f scripts/mfa-migration-postgres-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261128120000_require_aal2_for_admin_data_access.sql
+          psql -v ON_ERROR_STOP=1 -c "SELECT proname, prosecdef FROM pg_proc JOIN pg_namespace n ON n.oid=pronamespace WHERE n.nspname='public' AND proname='zarin_is_admin' AND prosecdef=true;"
       - name: Build storefront
         run: npm run build
