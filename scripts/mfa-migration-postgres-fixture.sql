@@ -82,4 +82,4 @@ ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 GRANT USAGE ON SCHEMA public, storage TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects TO authenticated;
-GRANT SELECT ON auth.jwt(), auth.uid() TO authenticated;
+GRANT EXECUTE ON FUNCTION auth.jwt(), auth.uid() TO authenticated;
