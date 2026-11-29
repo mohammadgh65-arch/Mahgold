@@ -1,8 +1,12 @@
 -- Disposable PostgreSQL fixture only. Never run against production.
 CREATE SCHEMA auth;
 CREATE SCHEMA storage;
-CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT '{"aal":"aal1"}'::jsonb $$;
-CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT '00000000-0000-0000-0000-000000000001'::uuid $$;
+CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $
+  SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{"aal":"aal1"}')::jsonb
+$;
+CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $
+  SELECT COALESCE(NULLIF(current_setting('request.jwt.claim.sub', true), ''), '00000000-0000-0000-0000-000000000001')::uuid
+$;
 CREATE TABLE public.profiles(id uuid PRIMARY KEY, role text);
 CREATE TABLE public.store_admins(user_id uuid PRIMARY KEY);
 CREATE TABLE public.products(is_active boolean);
