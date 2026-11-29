@@ -72,6 +72,17 @@ jobs:
           pg_restore --list backup/restore.dump > backup/restore.list
           # Exclude Supabase-managed extensions unavailable in stock PostgreSQL; restore remains isolated.
           grep -viE 'pg_cron|pg_net|supabase_vault|(^|[[:space:]])(cron|vault)([[:space:].]|$)' backup/restore.list > backup/restore-filtered.list
+          # Create standard Supabase roles in the disposable PostgreSQL instance only.
+          psql -X -v ON_ERROR_STOP=1 --host 127.0.0.1 --username postgres --dbname mahgold_restore_check <<'SQL'
+          DO $
+          BEGIN
+            IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'anon') THEN CREATE ROLE anon NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'authenticated') THEN CREATE ROLE authenticated NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'service_role') THEN CREATE ROLE service_role NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'supabase_admin') THEN CREATE ROLE supabase_admin NOLOGIN; END IF;
+            IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'authenticator') THEN CREATE ROLE authenticator NOLOGIN; END IF;
+          END $;
+          SQL
           pg_restore --use-list=backup/restore-filtered.list --host 127.0.0.1 --port 5432 --username postgres --dbname mahgold_restore_check --no-owner --no-acl --exit-on-error backup/restore.dump
 
       - name: Verify restored catalog without exposing records
