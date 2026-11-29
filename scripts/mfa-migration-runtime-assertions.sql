@@ -1,5 +1,16 @@
 -- Runtime checks run against disposable fixture identities only.
 -- Direct predicate assertions are performed as the database owner.
+DO $ BEGIN
+  IF has_function_privilege('anon', 'public.zarin_is_admin()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute the SECURITY DEFINER admin predicate';
+  END IF;
+  IF NOT has_function_privilege('authenticated', 'public.zarin_is_admin()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated must execute the predicate for RLS policies';
+  END IF;
+  IF NOT has_function_privilege('service_role', 'public.zarin_is_admin()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'service_role explicit execute grant is expected';
+  END IF;
+END $;
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 SELECT set_config('request.jwt.claims','{"aal":"aal1"}',false);
 DO $$ BEGIN
