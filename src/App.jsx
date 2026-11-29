@@ -70,7 +70,7 @@ function visibleProductAttributes(product){
   if(!attributes||typeof attributes!=='object'||Array.isArray(attributes))return [];
   const category=String(product?.category||'').trim();
   const name=String(product?.name||'').replace(/[\u200c\s]+/g,' ');
-  const isHalfSetProduct=category==='سرویس طلا'||/نیم\s*ست|نیمست/.test(name);
+  const isHalfSetProduct=category==='نیم ست'||category==='سرویس طلا'||/نیم\s*ست|نیمست/.test(name);
   return Object.entries(attributes).filter(([key,value])=>{const normalized=String(key).trim();if(normalized==='half_set_type'&&!isHalfSetProduct)return false;return !hiddenProductAttributeKeys.has(normalized)&&normalized&&value!==null&&value!==undefined&&String(value).trim()&&typeof value!=='object';}).map(([key,value])=>{const normalized=String(key).trim();return [productAttributeLabels[normalized]||normalized,productAttributeValue(normalized,value)];});
 }
 const storyImage = 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=900&q=72';
