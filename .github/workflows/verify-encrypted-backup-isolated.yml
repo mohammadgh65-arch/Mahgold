@@ -51,9 +51,9 @@ jobs:
       - name: Download encrypted backup artifact
         uses: actions/download-artifact@v4
         with:
-          name: mahgold-encrypted-db-backup-${{ github.event.inputs.backup_run_id || '46197971915' }}
+          name: mahgold-encrypted-db-backup-${{ github.event.inputs.backup_run_id || '46226007518' }}
           repository: ${{ github.repository }}
-          run-id: ${{ github.event.inputs.backup_run_id || '46197971915' }}
+          run-id: ${{ github.event.inputs.backup_run_id || '46226007518' }}
           github-token: ${{ github.token }}
           path: backup
 
