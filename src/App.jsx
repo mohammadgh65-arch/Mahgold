@@ -530,6 +530,7 @@ export default function App() {
                 <small>{item.category}</small>
                 <b>{item.title}</b>
                 <em>{item.product?.weight_grams?gram(item.product.weight_grams):''}{item.product?.karat?' · '+money(item.product.karat)+' عیار':''}</em>
+                {visibleProductAttributes(item.product).length>0&&<span className="ref-offer-attributes" aria-label="ویژگی‌های محصول">{visibleProductAttributes(item.product).slice(0,3).map(([key,value])=><small key={key}><b>{key}:</b> {value}</small>)}</span>}
                 <strong>مشاهده مشخصات و قیمت <ArrowLeft size={14}/></strong>
               </span>
             </button>)}
