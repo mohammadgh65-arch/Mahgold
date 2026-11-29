@@ -22,6 +22,7 @@ DO $$ BEGIN
 END $$;
 
 SELECT set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false);
+SELECT set_config('request.jwt.claims','{"aal":"aal2","sub":"00000000-0000-0000-0000-000000000002"}',false);
 INSERT INTO public.store_admins VALUES ('00000000-0000-0000-0000-000000000002');
 INSERT INTO public.profiles VALUES ('00000000-0000-0000-0000-000000000002','admin');
 DO $$ BEGIN
