@@ -62,6 +62,12 @@ const catalogCategoryGroups = [
   {name:'سرمایه‌گذاری',value:'سرمایه‌گذاری',items:['سکه']}
 ];
 const hiddenProductAttributeKeys = new Set(['has_stone','stone_labor_percent','market_quote_symbol','parent_product_id','variant_model_name','variant_size','variant_sku']);
+function visibleProductAttributes(product){
+  let attributes=product?.attributes;
+  if(typeof attributes==='string'){try{attributes=JSON.parse(attributes);}catch{return [];}}
+  if(!attributes||typeof attributes!=='object'||Array.isArray(attributes))return [];
+  return Object.entries(attributes).filter(([key,value])=>!hiddenProductAttributeKeys.has(String(key).trim())&&String(key??'').trim()&&value!==null&&value!==undefined&&String(value).trim()&&typeof value!=='object').map(([key,value])=>[String(key).trim(),String(value).trim()]);
+}
 const storyImage = 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=900&q=72';
 const money = value => new Intl.NumberFormat('fa-IR').format(Math.round(Number(value || 0)));
 const priceBreakdown = (p,q) => {const base=Number(p.weight_grams||0)*Number(q?.price_toman||0)*(Number(p.karat||18)/18);const mode=p.labor_mode||'percent',v=Number(p.labor_value||0);const labor=mode==='per_gram'?Number(p.weight_grams||0)*v:mode==='fixed'?v:base*v/100;const profit=(base+labor)*Number(p.seller_profit_percent??7)/100;const commission=(base+labor+profit)*Number(p.commission_percent||0)/100;const tax=(labor+profit+commission)*0.10;return {base,labor,profit,commission,tax,total:Math.round(base+labor+profit+commission+tax)};};
@@ -614,6 +620,7 @@ export default function App() {
                 <span className="text-[10px] text-muted-foreground md:text-[11px]">{product.category}</span>
                 <button className="ref-product-name line-clamp-1 text-right" onClick={()=>openProduct(product)}>{product.name}</button>
                 <div className="mt-0.5 text-[11px] text-muted-foreground">{[product.weight_grams?gram(product.weight_grams):null,product.karat?money(product.karat)+' عیار':null].filter(Boolean).join(' · ')}</div>
+                {visibleProductAttributes(product).length>0&&<div className="mt-1 text-[10px] leading-5 text-muted-foreground line-clamp-2">{visibleProductAttributes(product).slice(0,2).map(([key,value])=>key+': '+value).join(' · ')}</div>}
                 <div className="ref-product-bottom">
                   <strong>{money(product.price_toman)} <small>تومان</small></strong>
                   <button aria-label={'افزودن '+product.name+' به سبد'} className="ref-add-button" disabled={Number(product.stock||0)<1||dataStatus!=='connected'||(product.pricing_mode==='auto'&&!quoteFresh)} onClick={()=>addToCart(product)}><Plus size={17}/></button>
@@ -717,7 +724,7 @@ export default function App() {
             <div role="row"><span role="cell">وزن</span><b role="cell">{gram(selectedProduct.weight_grams)}</b></div>
             <div role="row"><span role="cell">عیار</span><b role="cell">{money(selectedProduct.karat||18)}</b></div>
             <div role="row"><span role="cell">موجودی</span><b role="cell">{money(selectedProduct.stock||0)} عدد</b></div>
-            {Object.entries(selectedProduct.attributes||{}).filter(([key,value])=>!hiddenProductAttributeKeys.has(String(key).trim())&&String(key).trim()&&String(value??'').trim()).map(([key,value])=><div role="row" key={key}><span role="cell">{String(key).trim()}</span><b role="cell">{String(value)}</b></div>)}
+            {visibleProductAttributes(selectedProduct).map(([key,value])=><div role="row" key={key}><span role="cell">{key}</span><b role="cell">{value}</b></div>)}
           </div>
         </section>
         <div className="ref-product-page-copy">
