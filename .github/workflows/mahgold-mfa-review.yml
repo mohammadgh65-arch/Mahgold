@@ -1,0 +1,52 @@
+name: Mahgold MFA migration review checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [fix/latest-storefront-admin-mfa-20261128]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  review-checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: mahgold_test
+          POSTGRES_PASSWORD: local_ci_only_password
+          POSTGRES_DB: mahgold_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mahgold_test -d mahgold_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: mahgold_test
+      PGPASSWORD: local_ci_only_password
+      PGDATABASE: mahgold_ci
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run admin MFA migration contract test
+        run: npm run test:mfa-migration
+      - name: Confirm isolated PostgreSQL service is ready
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "SELECT current_setting('server_version') AS postgres_version, current_database() AS test_database;"
+      - name: Build storefront
+        run: npm run build
