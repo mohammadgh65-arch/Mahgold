@@ -2,6 +2,8 @@
 CREATE SCHEMA auth;
 CREATE SCHEMA storage;
 CREATE ROLE authenticated NOLOGIN;
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE service_role NOLOGIN;
 CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$
   SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{"aal":"aal1"}')::jsonb
 $$;
