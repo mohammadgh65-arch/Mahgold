@@ -1,6 +1,10 @@
 name: Verify encrypted Supabase backup in isolated PostgreSQL
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/verify-encrypted-backup-isolated.yml'
   workflow_dispatch:
     inputs:
       backup_run_id:
