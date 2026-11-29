@@ -1,7 +1,7 @@
 -- Require a verified AAL2 session for every admin-only data path.
 -- Preserve the existing dual authorization check: profiles.role = 'admin' AND store_admins membership.
 -- Customer-owned order reads remain available to customers at AAL1.
--- This migration is committed for review only; it is not applied to the live database.
+-- Draft review only. Do not apply to production until the migration is validated and the release is approved.
 
 CREATE OR REPLACE FUNCTION public.zarin_is_admin()
 RETURNS boolean
@@ -113,4 +113,40 @@ ALTER POLICY "Basic admins delete product images"
   USING (
     bucket_id = 'product-images'
     AND public.zarin_is_admin()
+  );
+
+-- Close admin-only policy paths that still called the legacy AAL1 predicate.
+ALTER POLICY "Admins delete market quotes"
+  ON public.market_quotes USING (public.zarin_is_admin());
+ALTER POLICY "Admins insert market quotes"
+  ON public.market_quotes WITH CHECK (public.zarin_is_admin());
+ALTER POLICY "Admins update market quotes"
+  ON public.market_quotes USING (public.zarin_is_admin())
+  WITH CHECK (public.zarin_is_admin());
+
+ALTER POLICY "Admins inspect reservations"
+  ON public.inventory_reservations USING (public.zarin_is_admin());
+ALTER POLICY "Admins release reservations"
+  ON public.inventory_reservations USING (public.zarin_is_admin())
+  WITH CHECK (public.zarin_is_admin());
+
+-- Apply the strengthened predicate to profile/admin visibility and order event access.
+-- Self-service profile access remains available to the row owner at AAL1.
+ALTER POLICY "profiles_select_own_or_admin"
+  ON public.profiles
+  USING (((SELECT auth.uid()) = id) OR public.zarin_is_admin());
+ALTER POLICY "profiles_update_own_or_admin"
+  ON public.profiles
+  USING (((SELECT auth.uid()) = id) OR public.zarin_is_admin())
+  WITH CHECK (((SELECT auth.uid()) = id) OR public.zarin_is_admin());
+
+ALTER POLICY "Customers can read own order status events"
+  ON public.order_status_events
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.orders o
+      WHERE o.id = order_status_events.order_id
+        AND (o.customer_id = (SELECT auth.uid()) OR public.zarin_is_admin())
+    )
   );
