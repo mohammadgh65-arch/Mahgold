@@ -92,6 +92,19 @@ ALTER POLICY "Customers can read own order items"
     )
   );
 
+-- The live policy also granted admin access through the legacy helper; replace
+-- that branch while preserving each customer's ownership-based read.
+ALTER POLICY "Customers can read own order items"
+  ON public.order_items
+  USING (
+    EXISTS (
+      SELECT 1
+      FROM public.orders o
+      WHERE o.id = order_items.order_id
+        AND (o.customer_id = (SELECT auth.uid()) OR public.zarin_is_admin())
+    )
+  );
+
 ALTER POLICY "Basic admins upload product images"
   ON storage.objects
   WITH CHECK (
