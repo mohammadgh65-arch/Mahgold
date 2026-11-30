@@ -68,11 +68,21 @@ COMMIT;
 BEGIN;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","app_metadata":{"role":"admin"}}',true);
-DO $$ DECLARE n integer; BEGIN
-  UPDATE public.orders SET status='processing' WHERE id=91002 AND status='paid';
-  GET DIAGNOSTICS n = ROW_COUNT;
-  IF n <> 0 THEN RAISE EXCEPTION 'FAIL: admin changed paid order status'; END IF;
-END $$;
+DO $ DECLARE blocked boolean := false; n integer; BEGIN
+  BEGIN
+    UPDATE public.orders SET status='processing' WHERE id=91002 AND status='paid';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM = 'paid-order financial/status fields protected by fixture trigger' THEN
+      blocked := true;
+    ELSE
+      RAISE;
+    END IF;
+  END;
+  IF NOT blocked THEN
+    GET DIAGNOSTICS n = ROW_COUNT;
+    RAISE EXCEPTION 'FAIL: paid order update was not blocked by modeled production trigger (rows=%)', n;
+  END IF;
+END $;
 COMMIT;
 
 RESET ROLE;
