@@ -41,3 +41,22 @@ CREATE POLICY "Anyone can view categories" ON public.categories FOR SELECT USING
 CREATE POLICY "Public can read active products" ON public.products FOR SELECT USING (is_active=true);
 CREATE POLICY "Public can read site content" ON public.site_content FOR SELECT USING (true);
 CREATE POLICY "Public can read store settings" ON public.store_settings FOR SELECT USING (true);
+
+-- Model the currently deployed paid-order protection trigger in this fixture.
+-- This mirrors the production read-only inspected function; it is not deployed.
+CREATE OR REPLACE FUNCTION public.guard_paid_order_archive_only()
+RETURNS trigger LANGUAGE plpgsql SET search_path TO 'public' AS $$
+BEGIN
+  IF OLD.status = 'paid' AND public.zarin_is_admin_basic() THEN
+    IF (to_jsonb(NEW) - ARRAY['archived_at','archived_by','deleted_at','deleted_by','updated_at'])
+       IS DISTINCT FROM
+       (to_jsonb(OLD) - ARRAY['archived_at','archived_by','deleted_at','deleted_by','updated_at']) THEN
+      RAISE EXCEPTION 'paid-order financial/status fields protected by fixture trigger';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+CREATE TRIGGER guard_paid_order_archive_only
+BEFORE UPDATE ON public.orders
+FOR EACH ROW EXECUTE FUNCTION public.guard_paid_order_archive_only();
