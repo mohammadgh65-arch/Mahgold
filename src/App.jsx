@@ -339,30 +339,24 @@ export default function App() {
   useEffect(()=>{
     if(!supabase){setDataStatus('error');setDataMessage('اتصال فروشگاه پیکربندی نشده است.');return;}
     let active=true;
-    (async()=>{
+    const loadProducts=async()=>{
       try{
-        const [productResult,categoryResult,quoteResult]=await Promise.all([
-          supabase.from('products').select('id,name,category,description,image_url,weight_grams,karat,price_toman,stock,is_active,created_at,tag,pricing_mode,labor_mode,labor_value,seller_profit_percent,commission_percent,vat_percent,attributes')
-            .eq('is_active',true).order('created_at',{ascending:false}),
-          supabase.from('categories').select('id,name,slug,sort_order,is_active')
-            .eq('is_active',true).order('sort_order',{ascending:true}),
-          supabase.from('market_quotes').select('symbol,title,price_toman,source,observed_at,provider_updated_at,is_live')
-            .eq('symbol','gold_18k').order('observed_at',{ascending:false}).limit(1).maybeSingle()
-        ]);
+        const productResult=await supabase.from('products').select('id,name,category,description,image_url,weight_grams,karat,price_toman,stock,is_active,created_at,tag,pricing_mode,labor_mode,labor_value,seller_profit_percent,commission_percent,vat_percent,attributes')
+          .eq('is_active',true).order('created_at',{ascending:false}).abortSignal(AbortSignal.timeout(15000));
         if(!active)return;
-        if(productResult.error){setDataStatus('error');setProducts([]);setDataMessage('دریافت محصولات ناموفق بود؛ برای جلوگیری از نمایش قیمت نادرست، اطلاعات نمونه نمایش داده نمی‌شود.');}
-        else{
-          const rows=(productResult.data||[]).filter(p=>Number(p.price_toman)>0&&!/شمش|آب\s*شده|آبشده/.test(String(p.category||'')+' '+String(p.name||'').replace(/ي/g,'ی')));
-          setProducts(rows);setDataStatus('connected');
-          setDataMessage(rows.length?'محصولات و قیمت‌ها مستقیماً از پایگاه داده مه‌گلد دریافت می‌شوند.':'اتصال برقرار است؛ هنوز محصول فعالی برای نمایش ثبت نشده است.');
-        }
-        if(!categoryResult.error)setDbCategories(categoryResult.data||[]);
-        if(!quoteResult.error&&quoteResult.data)setQuote(quoteResult.data);
-      }catch{
-        if(!active)return;
-        setDataStatus('error');setProducts([]);setDataMessage('ارتباط با پایگاه داده برقرار نشد.');
-      }
-    })();
+        if(productResult.error)throw productResult.error;
+        const rows=(productResult.data||[]).filter(p=>Number(p.price_toman)>0&&!/شمش|آب\s*شده|آبشده/.test(String(p.category||'')+' '+String(p.name||'').replace(/ي/g,'ی')));
+        setProducts(rows);setDataStatus('connected');
+        setDataMessage(rows.length?'محصولات و قیمت‌ها مستقیماً از پایگاه داده مه‌گلد دریافت می‌شوند.':'اتصال برقرار است؛ هنوز محصول فعالی برای نمایش ثبت نشده است.');
+      }catch{if(!active)return;setDataStatus('error');setProducts([]);setDataMessage('دریافت محصولات ناموفق بود؛ برای جلوگیری از نمایش قیمت نادرست، اطلاعات نمونه نمایش داده نمی‌شود.');}
+    };
+    const loadCategories=async()=>{
+      try{const {data,error}=await supabase.from('categories').select('id,name,slug,sort_order,is_active').eq('is_active',true).order('sort_order',{ascending:true}).abortSignal(AbortSignal.timeout(12000));if(active&&!error)setDbCategories(data||[]);}catch{/* Optional category request. */}
+    };
+    const loadQuote=async()=>{
+      try{const {data,error}=await supabase.from('market_quotes').select('symbol,title,price_toman,source,observed_at,provider_updated_at,is_live').eq('symbol','gold_18k').order('observed_at',{ascending:false}).limit(1).maybeSingle().abortSignal(AbortSignal.timeout(12000));if(active&&!error&&data)setQuote(data);}catch{/* Quote request cannot block catalog rendering. */}
+    };
+    void loadProducts();void loadCategories();void loadQuote();
     return()=>{active=false;};
   },[]);
   useEffect(()=>{try{localStorage.setItem('mahgold_cart',JSON.stringify(cart));}catch{}},[cart]);

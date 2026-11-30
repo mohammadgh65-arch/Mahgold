@@ -5,6 +5,7 @@ on:
     branches:
       - mahgold-independent-react
       - feature/product-pages-dynamic-attributes-cart-toast
+      - fix-independent-store-data-load-20261130
   pull_request:
     branches:
       - mahgold-cloudflare-fix-20261123
