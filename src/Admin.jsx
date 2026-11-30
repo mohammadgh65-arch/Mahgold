@@ -18,6 +18,7 @@ const jewelryCategories=productCategoryGroups[0].values;
 const isAutoPricedCategory=category=>jewelryCategories.includes(category);
 const internalProductAttributeKeys=new Set(['has_stone','stone_labor_percent','half_set_type','half_set_components','market_quote_symbol','parent_product_id','variant_model_name','variant_size','variant_sku']);
 const halfSetWeight=c=>['first','second'].reduce((s,k)=>s+Number(c?.[k+'_grams']||0)+Number(c?.[k+'_sot']||0)/1000,0);
+// Keep legacy نیم‌ست products under سرویس طلا editable without guessing their component weights.
 const isHalfSetProduct=p=>{const category=String(p?.category||'').trim(),name=String(p?.name||'').replace(/[\u200c\s]+/g,' ');return category==='نیم ست'||(category==='سرویس طلا'&&/نیم\s*ست|نیمست/.test(name));};
 const normalizeProductForEdit=p=>{const a={...(p?.attributes||{})},isHalfSet=isHalfSetProduct(p);if(isHalfSet){a.half_set_components=a.half_set_components||{first_grams:0,first_sot:0,second_grams:0,second_sot:0};a.has_stone=!!a.has_stone;a.stone_labor_percent=Number(a.stone_labor_percent||18);}else{delete a.half_set_type;delete a.half_set_components;delete a.has_stone;delete a.stone_labor_percent;}return {...blankProduct,...p,attributes:a};};
 const blankProduct = {name:'',category:'طلای زینتی',description:'',image_url:'',weight_grams:'',karat:18,price_toman:0,pricing_mode:'auto',labor_mode:'percent',labor_value:0,seller_profit_percent:null,commission_percent:0,vat_percent:10,stock:1,is_active:true,tag:'',attributes:{}};
