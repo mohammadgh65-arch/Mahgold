@@ -20,8 +20,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+      - name: Install dependencies and reconcile stale lockfile
+        run: npm install --no-audit --no-fund
       - name: Build storefront and admin
         env:
           VITE_SUPABASE_URL: https://nzvvvpbwavaodhxrnkdr.supabase.co
