@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 function dedicatedAdminEntry() {
@@ -13,7 +13,12 @@ function dedicatedAdminEntry() {
       const adminHtml = storefrontHtml
         .replace(/<title>[^<]*<\/title>/, '<title>مدیریت فروشگاه | مه‌گلد</title>')
         .replace('</head>', '<script>window.__MAHGOLD_ADMIN_ROUTE__=true;</script>\n</head>');
+      // Keep the legacy entry and add a real directory index so static hosting
+      // can resolve /admin/ without falling back to the storefront SPA.
       await writeFile(resolve(outputDir, 'admin.html'), adminHtml, 'utf8');
+      const adminDir = resolve(outputDir, 'admin');
+      await mkdir(adminDir, { recursive: true });
+      await writeFile(resolve(adminDir, 'index.html'), adminHtml, 'utf8');
     }
   };
 }
