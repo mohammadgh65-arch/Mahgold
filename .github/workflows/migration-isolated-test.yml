@@ -39,6 +39,10 @@ jobs:
         run: |
           psql -h 127.0.0.1 -U postgres -d mahgold_ci -v ON_ERROR_STOP=1 -f supabase/migrations/20261130100000_allow_half_set_product_category.sql
           psql -h 127.0.0.1 -U postgres -d mahgold_ci -v ON_ERROR_STOP=1 -f supabase/migrations/20261130103000_require_aal2_for_admin_rls_policies.sql
+      - name: Run behavioral RLS assertions with simulated Supabase JWT claims
+        env:
+          PGPASSWORD: ci_only
+        run: psql -h 127.0.0.1 -U postgres -d mahgold_ci -v ON_ERROR_STOP=1 -f scripts/verify-rls-behavior.sql
       - name: Run read-only readiness assertions
         env:
           PGPASSWORD: ci_only
