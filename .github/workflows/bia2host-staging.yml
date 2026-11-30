@@ -1,0 +1,61 @@
+name: Build Bia2Host staging package
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - mahgold-bia2host-staging-20261130
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated migration branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build storefront and admin
+        env:
+          VITE_SUPABASE_URL: https://nzvvvpbwavaodhxrnkdr.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_8UgFkQuDJNNeez2O1CNv3Q_Jf44PrL9
+        run: npm run build
+      - name: Verify deployable output
+        run: |
+          test -s dist/index.html
+          test -s dist/admin/index.html
+          test -s dist/assets
+          test -s dist/.htaccess
+          grep -q 'window.__MAHGOLD_ADMIN_ROUTE__=true' dist/admin/index.html
+          echo "Storefront and dedicated admin entry verified."
+          du -sh dist
+      - name: Add deployment note and archive
+        run: |
+          cat > dist/DEPLOY-BIA2HOST.txt <<'EOF'
+          MAHGOLD FRONTEND STAGING PACKAGE
+          Upload the CONTENTS of this dist folder to the document root (public_html) of the staging site.
+          Keep the existing Node.js API application and its environment variables unchanged.
+          Do not change production DNS until storefront, /admin/, Supabase sign-in, product display,
+          product images, cart and read-only order flows have been verified on the staging hostname.
+          The Supabase browser key in this build is a publishable/anon key; never add service_role keys.
+          EOF
+          cd dist
+          zip -qr ../mahgold-bia2host-staging.zip .
+          cd ..
+          sha256sum mahgold-bia2host-staging.zip > mahgold-bia2host-staging.zip.sha256
+      - name: Upload staging package
+        uses: actions/upload-artifact@v4
+        with:
+          name: mahgold-bia2host-staging
+          path: |
+            mahgold-bia2host-staging.zip
+            mahgold-bia2host-staging.zip.sha256
+          if-no-files-found: error
+          retention-days: 14
