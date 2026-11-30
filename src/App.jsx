@@ -71,7 +71,7 @@ function visibleProductAttributes(product){
   const category=String(product?.category||'').trim();
   const name=String(product?.name||'').replace(/[\u200c\s]+/g,' ');
   const isHalfSetProduct=category==='نیم ست'||category==='سرویس طلا'||/نیم\s*ست|نیمست/.test(name);
-  return Object.entries(attributes).filter(([key,value])=>{const normalized=String(key).trim();if(normalized==='half_set_type'&&!isHalfSetProduct)return false;return !hiddenProductAttributeKeys.has(normalized)&&normalized&&value!==null&&value!==undefined&&String(value).trim()&&typeof value!=='object';}).map(([key,value])=>{const normalized=String(key).trim();return [productAttributeLabels[normalized]||normalized,productAttributeValue(normalized,value)];});
+  const rows=Object.entries(attributes).filter(([key,value])=>{const normalized=String(key).trim();if(normalized==='half_set_type'&&!isHalfSetProduct)return false;return !hiddenProductAttributeKeys.has(normalized)&&normalized&&value!==null&&value!==undefined&&String(value).trim()&&typeof value!=='object';}).map(([key,value])=>{const normalized=String(key).trim();return [productAttributeLabels[normalized]||normalized,productAttributeValue(normalized,value)];});if(isHalfSetProduct&&!Object.prototype.hasOwnProperty.call(attributes,'half_set_type'))rows.push(['نوع نیم‌ست','در پنل مدیریت تکمیل نشده']);return rows;
 }
 const storyImage = 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=900&q=72';
 const money = value => new Intl.NumberFormat('fa-IR').format(Math.round(Number(value || 0)));
