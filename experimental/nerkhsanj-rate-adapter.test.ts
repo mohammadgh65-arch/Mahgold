@@ -118,3 +118,28 @@ Deno.test("reference comparison rejects invalid values", () => {
   assert(!compareReferencePrice(0, 100).ok, "zero candidate must fail");
   assert(!compareReferencePrice(100, NaN).ok, "NaN reference must fail");
 });
+
+
+Deno.test("freshness boundary: three-minute quote passes, four-minute quote fails", () => {
+  const now = new Date("2026-11-28T13:30:00.000Z");
+  const current = tehranParts(now);
+  const [year, month, day] = current.date.split("/");
+  const threeMinutesOld = {
+    date: `${year}/${month}/${day}`, time: "16:57", rates: { gold: 26_500_500 },
+  };
+  const fourMinutesOld = {
+    ...threeMinutesOld, time: "16:56",
+  };
+  assert(validateNerkhSanjPayload(threeMinutesOld, now).ok, "three-minute boundary should pass");
+  const stale = validateNerkhSanjPayload(fourMinutesOld, now);
+  assert(!stale.ok && stale.reason === "market_quote_stale", "four-minute quote must fail closed");
+});
+
+Deno.test("rejects a provider clock ahead of current Tehran minute", () => {
+  const now = new Date("2026-11-28T13:30:00.000Z");
+  const market = tehranParts(now);
+  const result = validateNerkhSanjPayload({
+    date: market.date, time: "17:01", rates: { gold: 26_500_500 },
+  }, now);
+  assert(!result.ok && result.reason === "market_time_in_future", "future quote must fail closed");
+});
