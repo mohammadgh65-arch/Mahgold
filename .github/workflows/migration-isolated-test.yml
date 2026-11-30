@@ -1,0 +1,52 @@
+name: Verify Mahgold database migrations (isolated PostgreSQL)
+on:
+  pull_request:
+    branches: [mahgold-cloudflare-fix-20261123]
+    paths:
+      - 'supabase/migrations/20261130100000_allow_half_set_product_category.sql'
+      - 'supabase/migrations/20261130103000_require_aal2_for_admin_rls_policies.sql'
+      - 'scripts/verify-migration-readiness.sql'
+      - 'scripts/ci-migration-fixture.sql'
+      - '.github/workflows/migration-isolated-test.yml'
+  workflow_dispatch:
+jobs:
+  isolated-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci_only
+          POSTGRES_DB: mahgold_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mahgold_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Create disposable schema fixture
+        env:
+          PGPASSWORD: ci_only
+        run: psql -h 127.0.0.1 -U postgres -d mahgold_ci -v ON_ERROR_STOP=1 -f scripts/ci-migration-fixture.sql
+      - name: Apply exact pending migrations in disposable database
+        env:
+          PGPASSWORD: ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d mahgold_ci -v ON_ERROR_STOP=1 -f supabase/migrations/20261130100000_allow_half_set_product_category.sql
+          psql -h 127.0.0.1 -U postgres -d mahgold_ci -v ON_ERROR_STOP=1 -f supabase/migrations/20261130103000_require_aal2_for_admin_rls_policies.sql
+      - name: Run behavioral RLS assertions with simulated Supabase JWT claims
+        env:
+          PGPASSWORD: ci_only
+        run: psql -h 127.0.0.1 -U postgres -d mahgold_ci -v ON_ERROR_STOP=1 -f scripts/verify-rls-behavior.sql
+      - name: Run read-only readiness assertions
+        env:
+          PGPASSWORD: ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d mahgold_ci -v ON_ERROR_STOP=1 -At -f scripts/verify-migration-readiness.sql | tee /tmp/results.txt
+          if grep -q 'FAIL:' /tmp/results.txt; then exit 1; fi
+          test "$(grep -c 'PASS' /tmp/results.txt)" -eq 21

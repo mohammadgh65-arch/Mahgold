@@ -61,7 +61,18 @@ const catalogCategoryGroups = [
   {name:'طلای زینتی',value:'طلای زینتی',items:['انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات']},
   {name:'سرمایه‌گذاری',value:'سرمایه‌گذاری',items:['سکه']}
 ];
-const hiddenProductAttributeKeys = new Set(['has_stone','stone_labor_percent','market_quote_symbol','parent_product_id','variant_model_name','variant_size','variant_sku']);
+const hiddenProductAttributeKeys = new Set(['has_stone','stone_labor_percent','half_set_components','market_quote_symbol','parent_product_id','variant_model_name','variant_size','variant_sku']);
+const productAttributeLabels = {size:'سایز',half_set_type:'نوع نیم‌ست'};
+const productAttributeValue = (key,value) => key==='half_set_type' ? ({earrings_necklace:'گوشواره + گردنبند',bracelet_necklace:'دستبند + گردنبند'}[String(value)]||String(value)) : String(value).trim();
+function visibleProductAttributes(product){
+  let attributes=product?.attributes;
+  if(typeof attributes==='string'){try{attributes=JSON.parse(attributes);}catch{return [];}}
+  if(!attributes||typeof attributes!=='object'||Array.isArray(attributes))return [];
+  const category=String(product?.category||'').trim();
+  const name=String(product?.name||'').replace(/[\u200c\s]+/g,' ');
+  const isHalfSetProduct=category==='نیم ست'||category==='سرویس طلا'||/نیم\s*ست|نیمست/.test(name);
+  return Object.entries(attributes).filter(([key,value])=>{const normalized=String(key).trim();if(normalized==='half_set_type'&&!isHalfSetProduct)return false;return !hiddenProductAttributeKeys.has(normalized)&&normalized&&value!==null&&value!==undefined&&String(value).trim()&&typeof value!=='object';}).map(([key,value])=>{const normalized=String(key).trim();return [productAttributeLabels[normalized]||normalized,productAttributeValue(normalized,value)];});
+}
 const storyImage = 'https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=900&q=72';
 const money = value => new Intl.NumberFormat('fa-IR').format(Math.round(Number(value || 0)));
 const priceBreakdown = (p,q) => {const base=Number(p.weight_grams||0)*Number(q?.price_toman||0)*(Number(p.karat||18)/18);const mode=p.labor_mode||'percent',v=Number(p.labor_value||0);const labor=mode==='per_gram'?Number(p.weight_grams||0)*v:mode==='fixed'?v:base*v/100;const profit=(base+labor)*Number(p.seller_profit_percent??7)/100;const commission=(base+labor+profit)*Number(p.commission_percent||0)/100;const tax=(labor+profit+commission)*0.10;return {base,labor,profit,commission,tax,total:Math.round(base+labor+profit+commission+tax)};};
@@ -226,8 +237,11 @@ export default function App() {
   const [dataMessage,setDataMessage]=useState('در حال دریافت اطلاعات فروشگاه…');
   const [isAdminPage,setIsAdminPage]=useState(()=>forceAdminPreview||forceAdminRoute||/^\/admin(?:\/|$)/.test(window.location.pathname));
 
-  const displayTiles=useMemo(()=>displayTileDefaults.map(tile=>({...tile,...((siteContent?.tiles||[]).find(item=>item.name===tile.name)||{})})).filter(Boolean),[siteContent]);
-  const categoryImageFor=name=>(siteContent?.tiles||[]).find(item=>item.name===name)?.image||products.find(item=>item.category===name)?.image_url||(name==='طلای زینتی'?products.find(item=>jewelryProductCategories.has(item.category))?.image_url:null)||'';
+  // Admin-managed content is JSONB and can be malformed or use an older shape.
+  // Normalize tiles before array methods so one bad content value cannot crash the storefront.
+  const siteTiles=Array.isArray(siteContent?.tiles)?siteContent.tiles.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)):[];
+  const displayTiles=useMemo(()=>displayTileDefaults.map(tile=>({...tile,...(siteTiles.find(item=>item.name===tile.name)||{})})).filter(Boolean),[siteContent]);
+  const categoryImageFor=name=>siteTiles.find(item=>item.name===name)?.image||products.find(item=>item.category===name)?.image_url||(name==='طلای زینتی'?products.find(item=>jewelryProductCategories.has(item.category))?.image_url:null)||'';
   const categoryHeroImage=categoryImageFor(category);
   const offerItems=useMemo(()=>products
     .filter(product=>Number(product.price_toman)>0&&product.image_url&&!/شمش|آب\\s*شده|آبشده/.test(`${product.category||''} ${product.name||''}`.replace(/ي/g,'ی')))
@@ -524,6 +538,7 @@ export default function App() {
                 <small>{item.category}</small>
                 <b>{item.title}</b>
                 <em>{item.product?.weight_grams?gram(item.product.weight_grams):''}{item.product?.karat?' · '+money(item.product.karat)+' عیار':''}</em>
+                {visibleProductAttributes(item.product).length>0&&<span className="ref-offer-attributes" aria-label="ویژگی‌های محصول">{visibleProductAttributes(item.product).slice(0,3).map(([key,value])=><small key={key}><b>{key}:</b> {value}</small>)}</span>}
                 <strong>مشاهده مشخصات و قیمت <ArrowLeft size={14}/></strong>
               </span>
             </button>)}
@@ -537,6 +552,7 @@ export default function App() {
         {(()=>{const arrivals=products.filter(p=>Number(p.price_toman)>0).slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,4);return arrivals.length?<div className="ref-home-arrivals-grid">{arrivals.map(product=><article className="ref-product-card ref-home-arrival-card" key={product.id}>
           <button type="button" className="ref-home-arrival-image" onClick={()=>openProduct(product)} aria-label={'مشاهده '+product.name}><ProductImage product={product}/></button>
           <div className="ref-product-body"><span className="ref-home-arrival-category">{product.category}</span><button type="button" className="ref-product-name" onClick={()=>openProduct(product)}>{product.name}</button><div className="ref-home-arrival-meta">{product.weight_grams?gram(product.weight_grams):'مشخصات ثبت‌شده'}{product.karat?' · '+money(product.karat)+' عیار':''}</div>
+            {visibleProductAttributes(product).length>0&&<div className="ref-home-arrival-attributes" aria-label="ویژگی‌های محصول">{visibleProductAttributes(product).slice(0,3).map(([key,value])=><span key={key}><b>{key}:</b> {value}</span>)}</div>}
             <div className="ref-product-bottom"><strong>{product.pricing_mode==='auto'&&!quoteFresh?'قیمت پس از نرخ معتبر':<>{money(product.price_toman)} <small>تومان</small></>}</strong><button type="button" aria-label={'افزودن '+product.name+' به سبد'} className="ref-add-button" disabled={Number(product.stock||0)<1||dataStatus!=='connected'||(product.pricing_mode==='auto'&&!quoteFresh)} onClick={()=>addToCart(product)}><Plus size={17}/></button></div><div className={Number(product.stock||0)>0?'ref-home-stock':'ref-home-stock is-empty'}>{Number(product.stock||0)>0?'موجود برای سفارش':'ناموجود'}</div>
           </div></article>)}</div>:<div className="ref-home-arrivals-empty">{dataStatus==='loading'?'در حال دریافت محصولات…':'محصول جدیدی برای نمایش ثبت نشده است.'}</div>})()}
       </section>}
@@ -614,6 +630,7 @@ export default function App() {
                 <span className="text-[10px] text-muted-foreground md:text-[11px]">{product.category}</span>
                 <button className="ref-product-name line-clamp-1 text-right" onClick={()=>openProduct(product)}>{product.name}</button>
                 <div className="mt-0.5 text-[11px] text-muted-foreground">{[product.weight_grams?gram(product.weight_grams):null,product.karat?money(product.karat)+' عیار':null].filter(Boolean).join(' · ')}</div>
+                {visibleProductAttributes(product).length>0&&<div className="mt-1 text-[10px] leading-5 text-muted-foreground line-clamp-2">{visibleProductAttributes(product).slice(0,2).map(([key,value])=>key+': '+value).join(' · ')}</div>}
                 <div className="ref-product-bottom">
                   <strong>{money(product.price_toman)} <small>تومان</small></strong>
                   <button aria-label={'افزودن '+product.name+' به سبد'} className="ref-add-button" disabled={Number(product.stock||0)<1||dataStatus!=='connected'||(product.pricing_mode==='auto'&&!quoteFresh)} onClick={()=>addToCart(product)}><Plus size={17}/></button>
@@ -717,7 +734,7 @@ export default function App() {
             <div role="row"><span role="cell">وزن</span><b role="cell">{gram(selectedProduct.weight_grams)}</b></div>
             <div role="row"><span role="cell">عیار</span><b role="cell">{money(selectedProduct.karat||18)}</b></div>
             <div role="row"><span role="cell">موجودی</span><b role="cell">{money(selectedProduct.stock||0)} عدد</b></div>
-            {Object.entries(selectedProduct.attributes||{}).filter(([key,value])=>!hiddenProductAttributeKeys.has(String(key).trim())&&String(key).trim()&&String(value??'').trim()).map(([key,value])=><div role="row" key={key}><span role="cell">{String(key).trim()}</span><b role="cell">{String(value)}</b></div>)}
+            {visibleProductAttributes(selectedProduct).map(([key,value])=><div role="row" key={key}><span role="cell">{key}</span><b role="cell">{value}</b></div>)}
           </div>
         </section>
         <div className="ref-product-page-copy">
