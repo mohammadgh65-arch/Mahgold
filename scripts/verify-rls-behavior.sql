@@ -68,7 +68,7 @@ COMMIT;
 BEGIN;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims','{"sub":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","aal":"aal2","app_metadata":{"role":"admin"}}',true);
-DO $ DECLARE blocked boolean := false; n integer; BEGIN
+DO $$ DECLARE blocked boolean := false; n integer; BEGIN
   BEGIN
     UPDATE public.orders SET status='processing' WHERE id=91002 AND status='paid';
   EXCEPTION WHEN raise_exception THEN
@@ -82,7 +82,7 @@ DO $ DECLARE blocked boolean := false; n integer; BEGIN
     GET DIAGNOSTICS n = ROW_COUNT;
     RAISE EXCEPTION 'FAIL: paid order update was not blocked by modeled production trigger (rows=%)', n;
   END IF;
-END $;
+END $$;
 COMMIT;
 
 RESET ROLE;
