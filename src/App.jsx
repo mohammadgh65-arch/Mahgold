@@ -237,8 +237,11 @@ export default function App() {
   const [dataMessage,setDataMessage]=useState('در حال دریافت اطلاعات فروشگاه…');
   const [isAdminPage,setIsAdminPage]=useState(()=>forceAdminPreview||forceAdminRoute||/^\/admin(?:\/|$)/.test(window.location.pathname));
 
-  const displayTiles=useMemo(()=>displayTileDefaults.map(tile=>({...tile,...((siteContent?.tiles||[]).find(item=>item.name===tile.name)||{})})).filter(Boolean),[siteContent]);
-  const categoryImageFor=name=>(siteContent?.tiles||[]).find(item=>item.name===name)?.image||products.find(item=>item.category===name)?.image_url||(name==='طلای زینتی'?products.find(item=>jewelryProductCategories.has(item.category))?.image_url:null)||'';
+  // Admin-managed content is JSONB and can be malformed or use an older shape.
+  // Normalize tiles before array methods so one bad content value cannot crash the storefront.
+  const siteTiles=Array.isArray(siteContent?.tiles)?siteContent.tiles.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)):[];
+  const displayTiles=useMemo(()=>displayTileDefaults.map(tile=>({...tile,...(siteTiles.find(item=>item.name===tile.name)||{})})).filter(Boolean),[siteContent]);
+  const categoryImageFor=name=>siteTiles.find(item=>item.name===name)?.image||products.find(item=>item.category===name)?.image_url||(name==='طلای زینتی'?products.find(item=>jewelryProductCategories.has(item.category))?.image_url:null)||'';
   const categoryHeroImage=categoryImageFor(category);
   const offerItems=useMemo(()=>products
     .filter(product=>Number(product.price_toman)>0&&product.image_url&&!/شمش|آب\\s*شده|آبشده/.test(`${product.category||''} ${product.name||''}`.replace(/ي/g,'ی')))
