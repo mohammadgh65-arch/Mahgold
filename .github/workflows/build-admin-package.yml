@@ -28,8 +28,12 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - run: npm ci
+      - name: Install dependencies (staging lockfile is reconciled by npm install)
+        run: npm install --no-audit --no-fund
       - name: Build application
+        env:
+          VITE_SUPABASE_URL: https://nzvvvpbwavaodhxrnkdr.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_8UgFkQuDJNNeez2O1CNv3Q_Jf44PrL9
         run: npm run build
       - name: Package admin-only directory
         run: |
