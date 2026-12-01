@@ -5,7 +5,7 @@
   "description": "فروشگاه و پنل مدیریت مه‌گلد",
   "lang": "fa",
   "dir": "rtl",
-  "start_url": "/admin",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#17130d",
