@@ -4,6 +4,8 @@
 
 ## Included
 - Express API process
+- Read-only catalog endpoint: `GET /api/products` (active products only; category/limit filters are parameterized)
+- Read-only validated quote endpoint: `GET /api/market-quotes/gold-18k` (fails closed for missing/stale/invalid quotes)
 - PostgreSQL client pool using `pg`, pool maximum 10
 - Liveness endpoint: `GET /api/health`
 - Database readiness endpoint: `GET /api/ready`
@@ -71,7 +73,7 @@ It verifies the admin allow-list membership, refuses an existing active factor, 
 ## Remaining work
 Approved email/SMS delivery adapter, execution of unit tests, PostgreSQL 13.23 integration/concurrency tests, admin bootstrap review, wiring step-up middleware into each sensitive business route, product/catalog endpoints, cart, order transactions, inventory reservation, price calculation, market quote synchronization, media storage and backups.
 
-All business endpoints return HTTP 501 intentionally. Do not point the live storefront at this scaffold.
+Order creation, cart mutations, customer order history, admin catalog mutations, quote ingestion/repricing and other write/business routes remain unavailable and return HTTP 501 intentionally. The two read-only catalog/quote routes are staging implementation only. Do not point the live storefront at this scaffold.
 
 
 ## Isolated automatic jewelry pricing module (not wired to HTTP routes)
@@ -89,3 +91,20 @@ All business endpoints return HTTP 501 intentionally. Do not point the live stor
 The pure calculator now requires `pricing_mode === 'auto'`. It also rejects non-zero `markup_percent` and any `vat_percent` other than the current 10% baseline, because the source trigger semantics for those schema fields have not yet been recovered. This is intentionally conservative: it prevents manual products or products with non-default pricing settings from being silently repriced under an incomplete formula.
 
 These guards are not proof of source-trigger parity. Quote synchronization and all database writes remain unimplemented. The expanded Node tests have not yet been run after this change; GitHub Actions status must be checked separately.
+
+
+## Stage 25 — verified customer session boundary
+
+- `createCustomerSessionMiddleware(pool)` is exported from `auth.js` for reuse by future customer business routes.
+- It resolves the user exclusively from the opaque `mahgold_session` cookie digest and requires an unrevoked, unexpired session plus an active account.
+- Request-body `customer_id` / `user_id` values are never used as identity.
+- Unit tests cover valid session resolution, missing/invalid/oversized cookies, expired/revoked/inactive lookup rejection, and cookie clearing for invalid stored sessions.
+- This middleware is not yet attached to order/cart routes because those routes are not implemented.
+
+## Stage 26 — first real read-only API routes
+
+- `GET /api/products`: returns active catalog fields only, with bounded limit and optional category filters using parameterized SQL. Internal labor/profit/commission configuration is not exposed.
+- `GET /api/market-quotes/gold-18k`: returns only a quote passing the existing source/live/freshness validator; otherwise responds 503 without returning a stale price.
+- Routes are mounted in `app.js` before the intentional 501 fallback.
+- Tests use an ephemeral HTTP server and mock PostgreSQL pool; CI PostgreSQL suite separately verifies schema and query contracts.
+- These endpoints are read-only and do not implement order, inventory, pricing-write, or payment behavior.
