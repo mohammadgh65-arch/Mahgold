@@ -44,7 +44,7 @@ async function main(){
   const claim=await a.query(`INSERT INTO public.orders
     (id,customer_id,customer_name,customer_phone,subtotal_toman,total_toman,status,idempotency_key,idempotency_fingerprint)
     VALUES($1,$2,'Customer A','+491700000001',1000,1000,'pending',$3,'sha256:customer-a')
-    ON CONFLICT(idempotency_key) DO NOTHING RETURNING id`,[randomUUID(),customerA,key]);
+    ON CONFLICT(idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING RETURNING id`,[randomUUID(),customerA,key]);
   if(claim.rowCount!==0)throw new Error('global idempotency key collision unexpectedly created a second order');
   const scoped=await a.query('SELECT id,idempotency_response FROM public.orders WHERE idempotency_key=$1 AND customer_id=$2',[key,customerA]);
   await a.query('ROLLBACK');
