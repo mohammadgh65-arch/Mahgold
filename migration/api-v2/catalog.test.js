@@ -1,0 +1,92 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const express = require('express');
+const { createCatalogRouter, parseLimit } = require('./catalog');
+
+const NOW = Date.parse('2026-12-03T12:00:00.000Z');
+
+async function serve(pool, t) {
+  const app = express();
+  app.use('/api', createCatalogRouter({ pool, now: () => NOW }));
+  const server = await new Promise(resolve => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  return 'http://127.0.0.1:' + server.address().port;
+}
+
+test('catalog limit parser accepts bounded integers only', () => {
+  assert.equal(parseLimit(undefined), 50);
+  assert.equal(parseLimit('1'), 1);
+  assert.equal(parseLimit('100'), 100);
+  for (const value of ['0', '101', '-1', '1.5', '1e2', 'abc', ['10']]) {
+    assert.equal(parseLimit(value), null);
+  }
+});
+
+test('GET products uses parameterized filters and returns only active catalog rows', async t => {
+  let query, values;
+  const rows = [{ id: 'p1', name: 'Ring', category: 'انگشتر', price_toman: '1250000' }];
+  const base = await serve({ async query(sql, params) {
+    query = sql; values = params; return { rows, rowCount: rows.length };
+  } }, t);
+  const response = await fetch(base + '/api/products?category=' + encodeURIComponent('انگشتر') + '&limit=12');
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.ok, true);
+  assert.deepEqual(body.products, rows);
+  assert.deepEqual(values, ['انگشتر', 12]);
+  assert.match(query, /is_active = true/);
+  assert.match(query, /category = \$1/);
+  assert.match(query, /LIMIT \$2/);
+  assert.doesNotMatch(query, /seller_profit_percent|commission_percent|labor_value/);
+});
+
+test('GET products rejects malformed filters before querying the database', async t => {
+  let queried = false;
+  const base = await serve({ async query() { queried = true; return { rows: [], rowCount: 0 }; } }, t);
+  const response = await fetch(base + '/api/products?limit=1000');
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { ok: false, error: 'invalid_catalog_query' });
+  assert.equal(queried, false);
+});
+
+test('GET gold quote returns only a fresh validated source quote', async t => {
+  const quote = {
+    symbol: 'gold_18k', title: '18k gold', price_toman: '5000000.00',
+    source: 'talasanj', is_live: true, observed_at: new Date(NOW - 30_000).toISOString()
+  };
+  let values;
+  const base = await serve({ async query(_sql, params) {
+    values = params; return { rowCount: 1, rows: [quote] };
+  } }, t);
+  const response = await fetch(base + '/api/market-quotes/gold-18k');
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.ok, true);
+  assert.equal(body.quote.symbol, 'gold_18k');
+  assert.deepEqual(values, ['gold_18k']);
+});
+
+test('GET gold quote fails closed when the stored quote is stale or absent', async t => {
+  const stale = {
+    symbol: 'gold_18k', title: '18k gold', price_toman: '5000000.00',
+    source: 'talasanj', is_live: true, observed_at: new Date(NOW - 300_001).toISOString()
+  };
+  const base = await serve({ async query() { return { rowCount: 1, rows: [stale] }; } }, t);
+  const response = await fetch(base + '/api/market-quotes/gold-18k');
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.equal(body.error, 'market_quote_unavailable');
+  assert.equal(body.reason, 'gold_quote_stale');
+  assert.equal(body.quote, undefined);
+});
+
+test('GET gold quote reports unavailable when no row exists', async t => {
+  const base = await serve({ async query() { return { rowCount: 0, rows: [] }; } }, t);
+  const response = await fetch(base + '/api/market-quotes/gold-18k');
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).reason, 'gold_quote_missing');
+});
