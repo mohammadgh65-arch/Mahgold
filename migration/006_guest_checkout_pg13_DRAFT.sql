@@ -32,6 +32,7 @@ DECLARE
   v_product record;
   v_response jsonb;
   v_item_count integer := 0;
+  v_locked_count integer := 0;
   v_distinct_count integer := 0;
   v_valid_quantities boolean := false;
   v_canonical_items jsonb;
@@ -86,8 +87,8 @@ BEGIN
 
   SELECT count(*)::integer,
          count(DISTINCT x."productId")::integer,
-         COALESCE(bool_and(x.quantity = trunc(x.quantity)
-                    AND x.quantity BETWEEN 1 AND 99), false)
+         COALESCE(bool_and(COALESCE(x.quantity = trunc(x.quantity)
+                    AND x.quantity BETWEEN 1 AND 99, false)), false)
   INTO v_item_count, v_distinct_count, v_valid_quantities
   FROM jsonb_to_recordset(p_items) AS x("productId" uuid, quantity numeric);
 
@@ -161,7 +162,12 @@ BEGIN
       RAISE EXCEPTION 'checkout_amount_overflow' USING ERRCODE = '22003';
     END IF;
     v_subtotal := v_subtotal + v_line;
+    v_locked_count := v_locked_count + 1;
   END LOOP;
+
+  IF v_locked_count <> v_item_count THEN
+    RAISE EXCEPTION 'product_unavailable' USING ERRCODE = 'P0002';
+  END IF;
 
   INSERT INTO public.orders(
     customer_id, guest_scope_id, customer_name, customer_phone, customer_email,
