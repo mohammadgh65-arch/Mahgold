@@ -108,3 +108,5 @@ jobs:
         run: node migration/tests/pg13-idempotency-ownership-isolation.test.js
       - name: Run two-session PostgreSQL guest ownership isolation regression
         run: node migration/tests/pg13-guest-ownership-isolation.test.js
+      - name: Run PostgreSQL customer cart and order ownership integration regression
+        run: node migration/tests/pg13-customer-business-functions.test.js
