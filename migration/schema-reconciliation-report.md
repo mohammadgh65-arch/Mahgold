@@ -143,3 +143,23 @@ The PostgreSQL 13 draft now also defines the storage primitives required before 
 - Administrator step-up proofs require an explicit action scope and have expiry, revocation, and consumption fields.
 
 Static verification of the committed SQL confirms these structures and key constraints are present. This is source-text validation only; the SQL has not been executed against PostgreSQL 13.23. The API handlers and provider delivery adapter are not implemented yet. OTP delivery must remain unavailable until an approved email/SMS provider and its environment-only credentials are configured; no code may be returned in API responses or logs.
+
+
+## API authentication implementation progress
+
+The staging-only API scaffold now mounts `/api/auth` and includes customer OTP/session handlers plus separate TOTP cryptographic primitives. New files:
+
+- `migration/api-v2/auth.js`: customer OTP request/verification, customer-only account creation, session issuance/revocation, `/me`, and CSRF-protected logout.
+- `migration/api-v2/mfa.js`: RFC 6238 TOTP, Base32, AES-256-GCM secret protection, and authenticator provisioning URI.
+- `migration/api-v2/auth.test.js` and `mfa.test.js`: unit test specifications using Node's built-in test runner.
+- `package.json`: `npm test` script.
+
+Safety constraints in the current implementation:
+
+- The app requires independent `OTP_HMAC_SECRET` and `RATE_HMAC_SECRET` environment values (each at least 32 bytes). They have not been generated or committed.
+- OTP delivery adapter is intentionally absent. Requests fail with `503 otp_delivery_not_configured`; the API never returns the OTP.
+- Public verification can create only customer identities. It cannot create/promote administrators.
+- Admin login, TOTP enrollment/verification HTTP routes, recovery-code redemption, and scoped step-up remain unimplemented.
+- No API code has been deployed or connected to the production storefront.
+
+Static source review confirms the routes are mounted before the catch-all 501 handler and that OTP request/verification connection acquisition is inside error handling. Unit tests were authored but not executed. The next required work is admin MFA lifecycle and step-up integration, then test execution and database-backed staging validation.
