@@ -21,6 +21,12 @@ function parseUnits(value) {
   // PostgreSQL NUMERIC values arrive from node-postgres as strings. Reject
   // JavaScript Number inputs because their original decimal text may already
   // have been rounded by IEEE-754 before this function receives them.
+  if (typeof value === 'number') {
+    if (!Number.isSafeInteger(value)) {
+      throw new TypeError('decimal_number_must_be_safe_integer');
+    }
+    value = String(value);
+  }
   if (typeof value !== 'string') {
     throw new TypeError('decimal_must_be_string');
   }
