@@ -32,11 +32,15 @@ async function main() {
   const adminId = randomUUID(), customerId = randomUUID();
   const orderOk = randomUUID(), orderInvalid = randomUUID(), orderWrongScope = randomUUID();
   const orderExpired = randomUUID(), orderMissingProof = randomUUID();
+  const orderPaymentFailed = randomUUID();
+  const productCancel = randomUUID(), productPaymentFailed = randomUUID();
   const rawSession = token(), rawCustomerSession = token();
   const sessionDigest = sha(rawSession), customerSessionDigest = sha(rawCustomerSession);
   const proofOk = token(), proofWrongScope = token(), proofExpired = token(), proofInvalidTransition = token();
+  const proofPaymentFailed = token();
   const proofOkDigest = sha(proofOk), proofWrongScopeDigest = sha(proofWrongScope);
   const proofExpiredDigest = sha(proofExpired), proofInvalidTransitionDigest = sha(proofInvalidTransition);
+  const proofPaymentFailedDigest = sha(proofPaymentFailed);
   try {
     await c.query(
       "INSERT INTO public.app_users(id,email,role) VALUES($1,$2,'admin'),($3,$4,'customer')",
@@ -66,6 +70,27 @@ async function main() {
       [orderOk, orderInvalid, orderWrongScope, orderExpired, orderMissingProof]
     );
 
+    // Fixtures with reserved stock prove that admin terminal transitions restore
+    // inventory inside the same transaction, without waiting for the cron worker.
+    await c.query(
+      "INSERT INTO public.products(id,name,category,stock,price_toman) VALUES " +
+      "($1,'Admin cancel fixture','انگشتر',7,1000),($2,'Admin payment-failed fixture','انگشتر',8,1000)",
+      [productCancel, productPaymentFailed]
+    );
+    await c.query(
+      "INSERT INTO public.orders(id,customer_name,customer_phone,subtotal_toman,total_toman,status) VALUES " +
+      "($1,'Payment failed CI','+989121234572',1000,1000,'pending')",
+      [orderPaymentFailed]
+    );
+    await c.query(
+      "INSERT INTO public.inventory_reservations(order_id,product_id,quantity,status,expires_at,created_at) VALUES " +
+      "($1,$2,3,'reserved',now()+interval '10 minutes',now())," +
+      "($3,$4,4,'reserved',now()+interval '10 minutes',now())",
+      [orderOk, productCancel, orderPaymentFailed, productPaymentFailed]
+    );
+    await c.query('UPDATE public.products SET stock=stock-3 WHERE id=$1', [productCancel]);
+    await c.query('UPDATE public.products SET stock=stock-4 WHERE id=$1', [productPaymentFailed]);
+
     // Execute the scoped function using the actual restricted runtime role.
     await c.query('SET ROLE mahgold_api');
     const changed = await changeStatus(c, sessionDigest, proofOkDigest, orderOk, 'cancelled', 'Customer requested cancellation');
@@ -82,6 +107,25 @@ async function main() {
     }
     q = await c.query('SELECT consumed_at FROM mahgold_private.admin_step_up WHERE proof_digest=$1', [proofOkDigest]);
     if (!q.rows[0].consumed_at) throw new Error('successful status update did not consume MFA proof');
+    if (response.released_reservations !== 1 || response.restored_units !== 3) {
+      throw new Error('admin cancellation response did not report the released reservation');
+    }
+    q = await c.query('SELECT stock FROM public.products WHERE id=$1', [productCancel]);
+    if (q.rows[0].stock !== 7) throw new Error('admin cancellation did not restore reserved stock immediately');
+    q = await c.query('SELECT status FROM public.inventory_reservations WHERE order_id=$1', [orderOk]);
+    if (q.rows[0].status !== 'expired') throw new Error('admin cancellation did not terminally release reservation');
+
+    // Payment failure is also terminal for stock and releases before the HTTP
+    // request completes, with the same one-use MFA proof contract.
+    const paymentFailed = await changeStatus(c, sessionDigest, proofPaymentFailedDigest, orderPaymentFailed, 'payment_failed', 'Payment was not completed');
+    if (paymentFailed.rows[0].data.released_reservations !== 1 ||
+        paymentFailed.rows[0].data.restored_units !== 4) {
+      throw new Error('payment_failed did not report the released reservation');
+    }
+    q = await c.query('SELECT stock FROM public.products WHERE id=$1', [productPaymentFailed]);
+    if (q.rows[0].stock !== 8) throw new Error('payment_failed did not restore reserved stock immediately');
+    q = await c.query('SELECT status FROM public.inventory_reservations WHERE order_id=$1', [orderPaymentFailed]);
+    if (q.rows[0].status !== 'expired') throw new Error('payment_failed did not terminally release reservation');
 
     await expectCode(
       changeStatus(c, sessionDigest, proofOkDigest, orderMissingProof, 'cancelled'),
@@ -115,8 +159,9 @@ async function main() {
     const paidProof = token(), paidProofDigest = sha(paidProof);
     await c.query(
       "INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,expires_at) " +
-      "VALUES($1,$2,'orders.status',now()+interval '2 minutes')",
-      [adminId, paidProofDigest]
+      "VALUES($1,$2,'orders.status',now()+interval '2 minutes')," +
+      "($1,$3,'orders.status',now()+interval '2 minutes')",
+      [adminId, paidProofDigest, proofPaymentFailedDigest]
     );
     await expectCode(
       changeStatus(c, sessionDigest, paidProofDigest, orderInvalid, 'paid'),
@@ -134,7 +179,8 @@ async function main() {
     console.log('PASS: PostgreSQL MFA-gated admin status update under mahgold_api; atomic one-use proof; scope/session/expiry checks; transition guard; note/status event; direct order DML denied');
   } finally {
     await c.query('RESET ROLE').catch(() => {});
-    await c.query('DELETE FROM public.orders WHERE id=ANY($1::uuid[])', [[orderOk, orderInvalid, orderWrongScope, orderExpired, orderMissingProof]]);
+    await c.query('DELETE FROM public.orders WHERE id=ANY($1::uuid[])', [[orderOk, orderInvalid, orderWrongScope, orderExpired, orderMissingProof, orderPaymentFailed]]);
+    await c.query('DELETE FROM public.products WHERE id=ANY($1::uuid[])', [[productCancel, productPaymentFailed]]);
     await c.query('DELETE FROM mahgold_private.admin_step_up WHERE user_id=$1', [adminId]).catch(() => {});
     await c.query('DELETE FROM mahgold_private.auth_sessions WHERE token_digest=ANY($1::text[])', [[sessionDigest, customerSessionDigest]]).catch(() => {});
     await c.query('DELETE FROM public.store_admins WHERE user_id=$1', [adminId]).catch(() => {});
