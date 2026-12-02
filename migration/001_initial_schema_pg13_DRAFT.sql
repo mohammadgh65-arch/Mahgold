@@ -41,14 +41,29 @@ CREATE TABLE IF NOT EXISTS mahgold_private.auth_otps (
   code_digest text NOT NULL,
   expires_at timestamptz NOT NULL,
   consumed_at timestamptz,
-  attempts smallint NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 10),
+  attempts smallint NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 5),
+  request_ip_digest text,
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (expires_at > created_at)
 );
+-- The API must consume/invalidate an older challenge inside a transaction before inserting a new one.
+CREATE UNIQUE INDEX IF NOT EXISTS auth_otps_one_unconsumed_uq
+  ON mahgold_private.auth_otps(destination, purpose) WHERE consumed_at IS NULL;
 CREATE INDEX IF NOT EXISTS auth_otps_destination_created_idx
   ON mahgold_private.auth_otps(destination, created_at DESC);
 CREATE INDEX IF NOT EXISTS auth_otps_expiry_idx
   ON mahgold_private.auth_otps(expires_at);
+
+-- Distributed rate-limit counters: only keyed digests are retained, never raw IP addresses.
+CREATE TABLE IF NOT EXISTS mahgold_private.auth_rate_limits (
+  scope_digest text NOT NULL,
+  window_started_at timestamptz NOT NULL,
+  request_count integer NOT NULL DEFAULT 0 CHECK (request_count >= 0),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (scope_digest, window_started_at)
+);
+CREATE INDEX IF NOT EXISTS auth_rate_limits_updated_idx
+  ON mahgold_private.auth_rate_limits(updated_at);
 
 -- Opaque session tokens are hashed before storage; raw tokens stay only in secure cookies.
 CREATE TABLE IF NOT EXISTS mahgold_private.auth_sessions (
@@ -76,8 +91,42 @@ CREATE TABLE IF NOT EXISTS mahgold_private.admin_step_up (
   revoked_at timestamptz,
   CHECK (expires_at > verified_at)
 );
+ALTER TABLE mahgold_private.admin_step_up
+  ADD COLUMN IF NOT EXISTS action_scope text NOT NULL DEFAULT 'legacy_unscoped',
+  ADD COLUMN IF NOT EXISTS consumed_at timestamptz;
 CREATE INDEX IF NOT EXISTS admin_step_up_user_expiry_idx
   ON mahgold_private.admin_step_up(user_id, expires_at);
+
+-- TOTP secrets are authenticated-encrypted by the API before storage.
+-- last_used_step prevents accepting the same TOTP time-step more than once.
+CREATE TABLE IF NOT EXISTS mahgold_private.admin_mfa_factors (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES public.app_users(id) ON DELETE CASCADE,
+  factor_type text NOT NULL DEFAULT 'totp' CHECK (factor_type = 'totp'),
+  secret_ciphertext bytea NOT NULL,
+  encryption_key_version smallint NOT NULL DEFAULT 1 CHECK (encryption_key_version > 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  confirmed_at timestamptz,
+  last_used_step bigint,
+  revoked_at timestamptz
+);
+CREATE UNIQUE INDEX IF NOT EXISTS admin_mfa_one_active_factor_uq
+  ON mahgold_private.admin_mfa_factors(user_id)
+  WHERE revoked_at IS NULL;
+CREATE INDEX IF NOT EXISTS admin_mfa_factors_user_idx
+  ON mahgold_private.admin_mfa_factors(user_id);
+
+-- Recovery codes are random, single-use, and stored only as keyed digests.
+CREATE TABLE IF NOT EXISTS mahgold_private.admin_recovery_codes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES public.app_users(id) ON DELETE CASCADE,
+  code_digest text NOT NULL UNIQUE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  used_at timestamptz,
+  revoked_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS admin_recovery_codes_user_idx
+  ON mahgold_private.admin_recovery_codes(user_id);
 
 CREATE TABLE IF NOT EXISTS public.categories (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
