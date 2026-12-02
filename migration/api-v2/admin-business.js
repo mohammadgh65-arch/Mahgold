@@ -1,0 +1,74 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const express = require('express');
+const { createRequireAdmin } = require('./admin-auth');
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const STEP_UP_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const ALLOWED_STATUSES = new Set([
+  'awaiting_payment', 'cancelled', 'payment_failed',
+  'processing', 'shipped', 'completed'
+]);
+
+function digest(value) {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+function safeEqualHex(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' ||
+      !/^[a-f0-9]{64}$/i.test(a) || !/^[a-f0-9]{64}$/i.test(b)) return false;
+  return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
+}
+function createAdminBusinessRouter({ pool, rateHmacSecret }) {
+  if (!pool || typeof pool.query !== 'function') throw new Error('pool is required');
+  if (typeof rateHmacSecret !== 'string' || Buffer.byteLength(rateHmacSecret, 'utf8') < 32) {
+    throw new Error('RATE_HMAC_SECRET must be at least 32 bytes');
+  }
+
+  const router = express.Router();
+  const requireAdmin = createRequireAdmin(pool);
+
+  function csrf(req, res, next) {
+    const supplied = req.get('X-CSRF-Token') || '';
+    const actual = supplied
+      ? crypto.createHmac('sha256', rateHmacSecret).update('csrf:' + supplied).digest('hex')
+      : '';
+    if (!safeEqualHex(actual, req.admin.csrf_digest)) {
+      return res.status(403).json({ ok: false, error: 'csrf_validation_failed' });
+    }
+    return next();
+  }
+
+  router.patch('/admin/orders/:orderId/status', requireAdmin, csrf, async (req, res, next) => {
+    const orderId = req.params.orderId;
+    const proof = req.get('X-Admin-Step-Up') || '';
+    const body = req.body || {};
+    if (!UUID.test(orderId) || !STEP_UP_TOKEN.test(proof) ||
+        Object.keys(body).some(name => !['status', 'note'].includes(name)) ||
+        typeof body.status !== 'string' || !ALLOWED_STATUSES.has(body.status) ||
+        (body.note !== undefined && typeof body.note !== 'string')) {
+      return res.status(400).json({ ok: false, error: 'invalid_order_status_request' });
+    }
+    const note = body.note || '';
+    if (note.length > 500) return res.status(400).json({ ok: false, error: 'invalid_order_status_note' });
+
+    try {
+      const result = await pool.query(
+        'SELECT mahgold_private.admin_update_order_status($1, $2, $3::uuid, $4, $5) AS data',
+        [digest(req.rawSessionToken), digest(proof), orderId, body.status, note]
+      );
+      return res.json({ ok: true, data: result.rows[0].data });
+    } catch (error) {
+      if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === 'P0002') return res.status(404).json({ ok: false, error: 'order_not_found' });
+      if (error.code === '23514') return res.status(409).json({ ok: false, error: 'invalid_order_status_transition' });
+      if (error.code === '22023') return res.status(400).json({ ok: false, error: 'invalid_order_status_request' });
+      return next(error);
+    }
+  });
+
+  return router;
+}
+
+module.exports = { createAdminBusinessRouter, digest };
