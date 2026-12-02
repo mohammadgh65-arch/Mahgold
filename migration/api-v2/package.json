@@ -5,7 +5,8 @@
   "description": "Staging-only independent Mahgold API scaffold for PostgreSQL 13",
   "main": "app.js",
   "scripts": {
-    "start": "node app.js"
+    "start": "node app.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=18"
