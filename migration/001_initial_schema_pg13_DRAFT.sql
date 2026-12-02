@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS mahgold_private.auth_sessions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.app_users(id) ON DELETE CASCADE,
   token_digest text NOT NULL UNIQUE,
+  csrf_digest text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
   last_seen_at timestamptz NOT NULL DEFAULT now(),
   expires_at timestamptz NOT NULL,
