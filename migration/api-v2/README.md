@@ -108,3 +108,20 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - Routes are mounted in `app.js` before the intentional 501 fallback.
 - Tests use an ephemeral HTTP server and mock PostgreSQL pool; CI PostgreSQL suite separately verifies schema and query contracts.
 - These endpoints are read-only and do not implement order, inventory, pricing-write, or payment behavior.
+
+
+## Stage 27 — bounded transaction retry utility
+
+- `transaction.js` exports `withTransaction(pool, work, options)`.
+- Retries only PostgreSQL deadlock (`40P01`) and serialization failure (`40001`) SQLSTATEs.
+- Uses a maximum of three attempts by default, capped exponential delay with jitter, and releases every client.
+- Rolls back failed attempts; does not retry ordinary constraint/validation errors.
+- The callback must be replay-safe. External effects (email, SMS, payment, carrier calls) must happen after commit or through a separately designed outbox.
+- This utility is not yet wired into checkout because the order API is still unimplemented.
+
+## Stages 28–31 — transaction, retention, privilege, and CI gates
+
+- Stage 28 revalidates the existing PostgreSQL two-session multi-product lock-order test, atomic order snapshot/rollback test, and idempotent checkout test. These are database contract tests, not a deployed checkout handler.
+- Stage 29 intentionally defines no automatic idempotency TTL. The unique key, fingerprint and stored response remain on the order record; archive/delete are soft markers. A purge policy needs explicit business/privacy approval and must preserve retry/replay guarantees.
+- Stage 30 extends PostgreSQL privilege assertions to verify all application tables and trigger functions are owned by `mahgold_owner`, a NOLOGIN role. Runtime role remains unable to read/write orders, cart or inventory.
+- Stage 31 executes the schema, security, grants and regression suites on a disposable PostgreSQL 13.23 service; reapplies migrations; and runs all Node unit/HTTP tests. Passing CI does not authorize deployment.
