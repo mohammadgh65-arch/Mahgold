@@ -81,6 +81,6 @@ jobs:
       - name: Install API dependencies
         working-directory: migration/api-v2
         run: npm install --no-audit --no-fund
-      - name: Run Node.js and numeric typmod unit tests
+      - name: Run Node.js pricing, money and numeric typmod unit tests
         working-directory: migration/api-v2
         run: npm test
