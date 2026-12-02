@@ -14,6 +14,9 @@ const quote = {
 };
 const product = {
   category: 'انگشتر',
+  pricing_mode: 'auto',
+  markup_percent: 0,
+  vat_percent: 10,
   weight_grams: 2,
   karat: 18,
   labor_mode: 'percent',
@@ -63,4 +66,14 @@ test('rejects invalid weight, karat and negative pricing inputs', () => {
   assert.equal(calculateAutoPrice({ ...product, weight_grams: 0 }, quote, { now: NOW }).reason, 'invalid_weight_or_karat');
   assert.equal(calculateAutoPrice({ ...product, karat: 25 }, quote, { now: NOW }).reason, 'invalid_weight_or_karat');
   assert.equal(calculateAutoPrice({ ...product, commission_percent: -1 }, quote, { now: NOW }).reason, 'invalid_pricing_inputs');
+});
+
+test('rejects products not explicitly configured for automatic pricing', () => {
+  const result = calculateAutoPrice({ ...product, pricing_mode: 'manual' }, quote, { now: NOW });
+  assert.deepEqual(result, { ok: false, reason: 'product_not_auto_priced' });
+});
+
+test('fails closed when markup or VAT settings differ from the unreconciled defaults', () => {
+  assert.equal(calculateAutoPrice({ ...product, markup_percent: 2 }, quote, { now: NOW }).reason, 'unreconciled_pricing_configuration');
+  assert.equal(calculateAutoPrice({ ...product, vat_percent: 9 }, quote, { now: NOW }).reason, 'unreconciled_pricing_configuration');
 });
