@@ -6,8 +6,19 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const apiAuth = fs.readFileSync(path.join(__dirname, 'auth.js'), 'utf8');
-const grants = fs.readFileSync(path.join(__dirname, '..', '003_runtime_privileges_pg13_DRAFT.sql'), 'utf8');
-const privilegeSql = fs.readFileSync(path.join(__dirname, '..', 'tests', 'pg13-privileges-regression.sql'), 'utf8');
+const migrationRootCandidates = [
+  path.resolve(__dirname, '..'),
+  path.resolve(__dirname, '..', '..', 'migration'),
+  path.resolve(process.cwd(), '..'),
+  path.resolve(process.cwd(), 'migration')
+];
+const migrationRoot = migrationRootCandidates.find((root) =>
+  fs.existsSync(path.join(root, '003_runtime_privileges_pg13_DRAFT.sql'))
+);
+if (!migrationRoot) throw new Error('migration_sql_files_not_found_from_test_directory');
+
+const grants = fs.readFileSync(path.join(migrationRoot, '003_runtime_privileges_pg13_DRAFT.sql'), 'utf8');
+const privilegeSql = fs.readFileSync(path.join(migrationRoot, 'tests', 'pg13-privileges-regression.sql'), 'utf8');
 
 test('public customer registration relies on database customer default and never supplies role', () => {
   assert.match(apiAuth, /INSERT INTO public\.app_users \(email, email_verified_at\)/);
