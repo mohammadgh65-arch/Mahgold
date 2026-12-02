@@ -1,0 +1,114 @@
+-- Mahgold least-privilege runtime grants for PostgreSQL 13.
+-- REVIEW ONLY. NOT EXECUTED. Requires separately provisioned NOLOGIN mahgold_owner
+-- and LOGIN mahgold_api roles. Run only on an empty isolated staging DB after review.
+-- Do not put role passwords in this file or repository.
+-- The API business routes are not implemented yet; this grants only current auth
+-- route access plus safe public catalog reads. Extend only alongside reviewed routes.
+
+BEGIN;
+
+DO $$
+DECLARE
+  owner_role record;
+  api_role record;
+BEGIN
+  SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolreplication
+    INTO owner_role FROM pg_roles WHERE rolname = 'mahgold_owner';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Required NOLOGIN role mahgold_owner does not exist';
+  END IF;
+  IF owner_role.rolcanlogin OR owner_role.rolsuper OR owner_role.rolcreatedb
+     OR owner_role.rolcreaterole OR owner_role.rolreplication THEN
+    RAISE EXCEPTION 'mahgold_owner must be NOLOGIN, NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOREPLICATION';
+  END IF;
+
+  SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolreplication
+    INTO api_role FROM pg_roles WHERE rolname = 'mahgold_api';
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Required LOGIN role mahgold_api does not exist';
+  END IF;
+  IF NOT api_role.rolcanlogin OR api_role.rolsuper OR api_role.rolcreatedb
+     OR api_role.rolcreaterole OR api_role.rolreplication THEN
+    RAISE EXCEPTION 'mahgold_api must be LOGIN, NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOREPLICATION';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_auth_members m
+    JOIN pg_roles granted ON granted.oid = m.roleid
+    WHERE m.member = (SELECT oid FROM pg_roles WHERE rolname = 'mahgold_api')
+  ) THEN
+    RAISE EXCEPTION 'mahgold_api has role memberships; inspect and remove unintended inheritance first';
+  END IF;
+END $$;
+
+-- PUBLIC must not create objects or access the private schema.
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+REVOKE ALL ON SCHEMA mahgold_private FROM PUBLIC;
+GRANT USAGE ON SCHEMA public, mahgold_private TO mahgold_api;
+
+-- All application objects remain owned by the non-login migration owner.
+ALTER TABLE public.app_users OWNER TO mahgold_owner;
+ALTER TABLE public.store_admins OWNER TO mahgold_owner;
+ALTER TABLE public.products OWNER TO mahgold_owner;
+ALTER TABLE public.categories OWNER TO mahgold_owner;
+ALTER TABLE public.market_quotes OWNER TO mahgold_owner;
+ALTER TABLE public.store_settings OWNER TO mahgold_owner;
+ALTER TABLE public.site_content OWNER TO mahgold_owner;
+ALTER TABLE public.customer_cart_items OWNER TO mahgold_owner;
+ALTER TABLE public.orders OWNER TO mahgold_owner;
+ALTER TABLE public.order_items OWNER TO mahgold_owner;
+ALTER TABLE public.order_status_events OWNER TO mahgold_owner;
+ALTER TABLE public.inventory_reservations OWNER TO mahgold_owner;
+
+ALTER TABLE mahgold_private.auth_otps OWNER TO mahgold_owner;
+ALTER TABLE mahgold_private.auth_rate_limits OWNER TO mahgold_owner;
+ALTER TABLE mahgold_private.auth_sessions OWNER TO mahgold_owner;
+ALTER TABLE mahgold_private.admin_step_up OWNER TO mahgold_owner;
+ALTER TABLE mahgold_private.admin_mfa_factors OWNER TO mahgold_owner;
+ALTER TABLE mahgold_private.admin_recovery_codes OWNER TO mahgold_owner;
+
+ALTER FUNCTION mahgold_private.reject_paid_while_payment_disabled() OWNER TO mahgold_owner;
+ALTER FUNCTION mahgold_private.record_order_status_event() OWNER TO mahgold_owner;
+ALTER FUNCTION mahgold_private.set_updated_at() OWNER TO mahgold_owner;
+
+-- Remove all inherited table privileges before applying the explicit runtime matrix.
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC, mahgold_api;
+REVOKE ALL ON ALL TABLES IN SCHEMA mahgold_private FROM PUBLIC, mahgold_api;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC, mahgold_api;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA mahgold_private FROM PUBLIC, mahgold_api;
+
+-- Customer identity: role is deliberately not updateable by the runtime role.
+GRANT SELECT (id,email,phone,full_name,avatar_url,preferred_auth_method,role,is_active,email_verified_at,phone_verified_at,created_at,updated_at)
+  ON public.app_users TO mahgold_api;
+GRANT INSERT (email,role,email_verified_at)
+  ON public.app_users TO mahgold_api;
+GRANT INSERT (phone,role,phone_verified_at,preferred_auth_method)
+  ON public.app_users TO mahgold_api;
+GRANT UPDATE (email_verified_at,phone_verified_at,updated_at)
+  ON public.app_users TO mahgold_api;
+
+-- Admin membership is readable for authorization but never writable by API.
+GRANT SELECT ON public.store_admins TO mahgold_api;
+
+-- Current customer authentication and administrator MFA/session flows.
+GRANT SELECT, INSERT, UPDATE ON mahgold_private.auth_otps TO mahgold_api;
+GRANT INSERT, UPDATE ON mahgold_private.auth_rate_limits TO mahgold_api;
+GRANT SELECT, INSERT, UPDATE ON mahgold_private.auth_sessions TO mahgold_api;
+GRANT SELECT, INSERT, UPDATE ON mahgold_private.admin_step_up TO mahgold_api;
+GRANT SELECT, INSERT, UPDATE ON mahgold_private.admin_mfa_factors TO mahgold_api;
+GRANT SELECT, INSERT, UPDATE ON mahgold_private.admin_recovery_codes TO mahgold_api;
+
+-- Public storefront read surface. No catalog or financial writes are granted yet.
+GRANT SELECT ON public.products, public.categories, public.market_quotes,
+  public.store_settings, public.site_content TO mahgold_api;
+
+-- No DML is granted to orders/cart/inventory until their transactional API routes
+-- and step-up/ownership checks have been implemented and tested.
+-- No sequence grants are needed by the currently implemented auth endpoints.
+
+-- SECURITY DEFINER functions are trigger-only. Remove default PUBLIC EXECUTE.
+REVOKE ALL ON FUNCTION mahgold_private.reject_paid_while_payment_disabled() FROM PUBLIC, mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.record_order_status_event() FROM PUBLIC, mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.set_updated_at() FROM PUBLIC, mahgold_api;
+
+COMMIT;
