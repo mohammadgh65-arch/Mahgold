@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS mahgold_private.auth_otps (
   user_id uuid REFERENCES public.app_users(id) ON DELETE CASCADE,
   destination text NOT NULL,
   channel text NOT NULL CHECK (channel IN ('email','sms')),
-  purpose text NOT NULL CHECK (purpose IN ('login','verify_email','verify_phone','admin_step_up')),
+  purpose text NOT NULL CHECK (purpose IN ('login','admin_login','verify_email','verify_phone','admin_step_up')),
   code_digest text NOT NULL,
   expires_at timestamptz NOT NULL,
   consumed_at timestamptz,
