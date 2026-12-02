@@ -1,0 +1,58 @@
+-- Runtime privilege assertions for the PostgreSQL 13 disposable CI database.
+-- Run after 001, 002, and 003 migrations. This file performs no writes.
+\set ON_ERROR_STOP on
+
+DO $$
+BEGIN
+  IF NOT has_schema_privilege('mahgold_api', 'public', 'USAGE')
+     OR NOT has_schema_privilege('mahgold_api', 'mahgold_private', 'USAGE') THEN
+    RAISE EXCEPTION 'Runtime role is missing required schema USAGE';
+  END IF;
+
+  IF has_schema_privilege('mahgold_api', 'public', 'CREATE')
+     OR has_schema_privilege('mahgold_api', 'mahgold_private', 'CREATE') THEN
+    RAISE EXCEPTION 'Runtime role unexpectedly has schema CREATE';
+  END IF;
+
+  IF NOT has_table_privilege('mahgold_api', 'public.products', 'SELECT')
+     OR NOT has_table_privilege('mahgold_api', 'public.categories', 'SELECT')
+     OR NOT has_table_privilege('mahgold_api', 'public.market_quotes', 'SELECT') THEN
+    RAISE EXCEPTION 'Runtime role is missing storefront catalog SELECT';
+  END IF;
+
+  IF has_table_privilege('mahgold_api', 'public.orders', 'SELECT')
+     OR has_table_privilege('mahgold_api', 'public.orders', 'INSERT')
+     OR has_table_privilege('mahgold_api', 'public.orders', 'UPDATE')
+     OR has_table_privilege('mahgold_api', 'public.orders', 'DELETE')
+     OR has_table_privilege('mahgold_api', 'public.order_items', 'INSERT')
+     OR has_table_privilege('mahgold_api', 'public.inventory_reservations', 'UPDATE')
+     OR has_table_privilege('mahgold_api', 'public.customer_cart_items', 'SELECT') THEN
+    RAISE EXCEPTION 'Runtime role has unexpected order, inventory, or cart access';
+  END IF;
+
+  IF NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_otps', 'SELECT')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_sessions', 'UPDATE')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_step_up', 'INSERT') THEN
+    RAISE EXCEPTION 'Runtime role is missing required private authentication privileges';
+  END IF;
+
+  IF NOT has_column_privilege('mahgold_api', 'public.app_users', 'email', 'INSERT')
+     OR NOT has_column_privilege('mahgold_api', 'public.app_users', 'phone', 'INSERT')
+     OR NOT has_column_privilege('mahgold_api', 'public.app_users', 'role', 'SELECT')
+     OR has_column_privilege('mahgold_api', 'public.app_users', 'role', 'INSERT')
+     OR has_column_privilege('mahgold_api', 'public.app_users', 'role', 'UPDATE') THEN
+    RAISE EXCEPTION 'app_users column privilege boundary is incorrect';
+  END IF;
+
+  IF NOT has_column_privilege('mahgold_api', 'mahgold_private.auth_rate_limits', 'request_count', 'SELECT')
+     OR has_column_privilege('mahgold_api', 'mahgold_private.auth_rate_limits', 'updated_at', 'SELECT') THEN
+    RAISE EXCEPTION 'Rate-limit column privileges are broader or narrower than intended';
+  END IF;
+
+  IF has_function_privilege('mahgold_api', 'mahgold_private.reject_paid_while_payment_disabled()', 'EXECUTE')
+     OR has_function_privilege('mahgold_api', 'mahgold_private.record_order_status_event()', 'EXECUTE')
+     OR has_function_privilege('mahgold_api', 'mahgold_private.set_updated_at()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Runtime role can directly execute a trigger function';
+  END IF;
+END
+$$;
