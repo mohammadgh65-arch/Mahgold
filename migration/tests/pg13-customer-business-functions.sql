@@ -13,9 +13,8 @@ BEGIN
     ) AS expected(name, args)
   LOOP
     IF NOT EXISTS (
-      SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-      WHERE n.nspname='mahgold_private' AND p.proname=fn.name
-        AND pg_get_function_identity_arguments(p.oid)=fn.args
+      SELECT 1 FROM pg_proc p
+      WHERE p.oid = to_regprocedure('mahgold_private.' || fn.name || '(' || fn.args || ')')
         AND p.prosecdef=true
         AND pg_get_userbyid(p.proowner)='mahgold_owner'
     ) THEN
