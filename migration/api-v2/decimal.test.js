@@ -37,6 +37,6 @@ test('detects integer overflow before converting a final price to JavaScript Num
 
 
 test('rejects JavaScript Number inputs to prevent pre-rounded financial values', () => {
-  assert.throws(() => Decimal.from(1.005), /decimal_must_be_string/);
-  assert.throws(() => Decimal.from(9007199254740993), /decimal_must_be_string/);
+  assert.throws(() => Decimal.from(1.005), /decimal_number_must_be_safe_integer/);
+  assert.throws(() => Decimal.from(9007199254740993), /decimal_number_must_be_safe_integer/);
 });
