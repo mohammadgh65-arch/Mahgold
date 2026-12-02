@@ -41,7 +41,7 @@ async function main(){
   await a.query('UPDATE products SET stock=stock-3 WHERE id=$1',[product]);
   await a.query("INSERT INTO inventory_reservations(id,order_id,product_id,quantity,status,expires_at) VALUES($1,$2,$3,3,'reserved',now()+interval '10 minutes')",[res1,order,product]);
   // The schema requires expires_at > created_at on INSERT; age it after creation for the expiry-worker fixture.
-  await a.query("UPDATE inventory_reservations SET expires_at=now()-interval '1 minute' WHERE id=$1",[res1]);
+  await a.query("UPDATE inventory_reservations SET created_at=now()-interval '2 minutes', expires_at=now()-interval '1 minute' WHERE id=$1",[res1]);
   await a.query('COMMIT');
 
   const released=await gatePair(()=>release(a,res1,true),()=>release(b,res1,true));
