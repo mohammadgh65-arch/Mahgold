@@ -40,7 +40,10 @@ Do not run the draft SQL against the shared-hosting database as a substitute for
 - Runtime role has only the required schema access.
 - Storefront catalog SELECT is available.
 - Orders, order items, cart and inventory do not receive runtime access.
-- Required auth/MFA table privileges are present.
+- Required OTP, session, step-up, MFA-factor, recovery-code and rate-limit privileges are present.
+- The administrator allow-list is readable but not writable by the runtime role.
+- The runtime role has no DELETE on authentication tables and no application sequence privileges.
+- Future tables, functions and sequences created by the owner do not grant privileges to PUBLIC by default.
 - Customer role can be read but not inserted or updated.
 - Rate-limit SELECT access is restricted to the columns used by the API.
 - Runtime role cannot directly execute trigger functions.
