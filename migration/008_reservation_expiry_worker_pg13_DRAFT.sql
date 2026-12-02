@@ -43,7 +43,7 @@ BEGIN
     -- Lock all affected products in canonical UUID order before changing any
     -- reservation. Checkout locks products before it creates reservations.
     FOR v_product IN
-      SELECT DISTINCT p.id
+      SELECT p.id
       FROM public.products p
       JOIN public.inventory_reservations r ON r.product_id = p.id
       WHERE r.order_id = v_order.id
