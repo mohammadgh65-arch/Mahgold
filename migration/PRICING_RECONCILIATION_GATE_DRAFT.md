@@ -148,3 +148,28 @@ An independent helper now exists at `api-v2/decimal-arithmetic.js`, with focused
 The helper is deliberately **not imported by `pricing.js` and is not connected to any HTTP route, quote synchronization, or database write**. The division scale is caller-specified; the prototype's six-place example for `karat / 18` is illustrative only, not a claim about the source PostgreSQL function's NUMERIC scale or intermediate casts. The exact source function (or authoritative golden vectors) is still required to establish those details and certify parity.
 
 Local Node test run for this isolated helper: 5 tests passed, 0 failed. This does not certify PostgreSQL parity or the full API suite.
+
+
+## Cross-engine arithmetic check — 2026-12-02
+
+The migration branch now contains `tests/pg13-pricing-regression.sql`, which evaluates four fixed formula vectors directly with PostgreSQL 13 `numeric` expressions. The Node pricing tests use the same inputs and assert the same rounded whole-Toman results:
+
+| Vector | Karat | Labor mode | Weight (g) | Expected rounded price (Toman) |
+|---|---:|---|---:|---:|
+| 1 | 21.60 | percent | 2.375 | 17,491,964 |
+| 2 | 14.50 | per_gram | 0.001 | 8,376 |
+| 3 | 22.50 | fixed | 3.125 | 19,786,223 |
+| 4 | 24.00 | percent, tiny rate | 0.001 | 0 |
+
+The workflow runs this SQL file against the disposable PostgreSQL 13.23 service both before and after the migration re-run, alongside the Node unit tests.
+
+The decimal parser was also tightened: fractional JavaScript `Number` values are rejected, because their original decimal JSON text may already have been lost to IEEE-754 parsing. Safe integer Number constants remain accepted for internal arithmetic operations; database NUMERIC fields should arrive as strings from node-postgres.
+
+### Interpretation and remaining limit
+
+These vectors are **cross-engine formula checks**, not source-trigger golden vectors. They verify the recovered formula's final rounded result across representative karat/labor configurations on PostgreSQL 13 and the current BigInt implementation. They do not prove that the absent source trigger used the same casts, intermediate rounding points, or expression types. The fixed 20-place helper may differ from PostgreSQL's dynamically selected NUMERIC division scale at very small intermediate magnitudes, even when these four final rounded prices agree.
+
+Therefore:
+- keep `pricing.js` isolated from HTTP routes and database writes;
+- do not implement quote synchronization or bulk repricing;
+- obtain exact source function/trigger definitions or trusted source-generated golden outputs before certifying full parity.
