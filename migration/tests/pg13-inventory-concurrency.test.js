@@ -6,10 +6,19 @@ const { Client } = require('../api-v2/node_modules/pg');
 const { randomUUID } = require('node:crypto');
 
 const connectionString = process.env.PG_TEST_URL || process.env.DATABASE_URL;
-if (!connectionString) throw new Error('PG_TEST_URL or DATABASE_URL is required');
+const pgConfig = connectionString ? { connectionString } : {
+  host: process.env.PGHOST,
+  port: Number(process.env.PGPORT || 5432),
+  user: process.env.PGUSER,
+  password: process.env.PGPASSWORD,
+  database: process.env.PGDATABASE,
+};
+if (!pgConfig.host && !pgConfig.connectionString) {
+  throw new Error('Provide PG_TEST_URL/DATABASE_URL or standard PG* connection variables');
+}
 
 function client() {
-  return new Client({ connectionString, ssl: false });
+  return new Client({ ...pgConfig, ssl: false });
 }
 
 async function transactionReserve(c, productId, orderId, quantity) {
