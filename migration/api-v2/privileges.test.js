@@ -30,6 +30,7 @@ test('private schema is not PUBLIC-accessible and trigger functions are not call
   assert.match(grants, /REVOKE ALL ON SCHEMA mahgold_private FROM PUBLIC/);
   assert.match(grants, /REVOKE ALL ON FUNCTION mahgold_private\.reject_paid_while_payment_disabled\(\) FROM PUBLIC, mahgold_api/);
   assert.match(grants, /ALTER DEFAULT PRIVILEGES FOR ROLE mahgold_owner IN SCHEMA mahgold_private\s+REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC/);
+  assert.match(grants, /ALTER DEFAULT PRIVILEGES FOR ROLE mahgold_owner IN SCHEMA public\s+REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC/);
 });
 
 test('PostgreSQL integration assertions cover table, column, and function privilege catalogs', () => {
