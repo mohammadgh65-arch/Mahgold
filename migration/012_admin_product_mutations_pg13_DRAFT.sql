@@ -127,7 +127,7 @@ BEGIN
   IF p_payload ? 'attributes' AND (
     jsonb_typeof(p_payload->'attributes') IS DISTINCT FROM 'object'
     OR CASE WHEN jsonb_typeof(p_payload->'attributes') = 'object'
-      THEN jsonb_object_length(p_payload->'attributes') > 64 ELSE false END
+      THEN (SELECT count(*) FROM jsonb_object_keys(p_payload->'attributes')) > 64 ELSE false END
   ) THEN
     RAISE EXCEPTION 'invalid_product_attributes' USING ERRCODE = '22023';
   END IF;
