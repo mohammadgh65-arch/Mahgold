@@ -26,8 +26,8 @@ async function checkout(db, token, key, details = contact) {
 }
 
 async function main() {
-  const db = client();
-  await db.connect();
+  const db = client(), db2 = client();
+  await Promise.all([db.connect(), db2.connect()]);
   const userA = randomUUID(), userB = randomUUID();
   const productManual = randomUUID(), productShort = randomUUID(), productAuto = randomUUID();
   const key = randomUUID(), shortKey = randomUUID(), autoKey = randomUUID();
@@ -68,11 +68,20 @@ async function main() {
     await db.query('DELETE FROM public.customer_cart_items WHERE user_id=$1 AND product_id=$2', [userA, productAuto]);
     await db.query('INSERT INTO public.customer_cart_items(user_id,product_id,quantity) VALUES($1,$2,2)', [userA, productManual]);
 
-    // Run checkout through the actual restricted runtime role.
-    await db.query('SET ROLE mahgold_api');
-    const first = await checkout(db, tokenA, key);
-    await db.query('RESET ROLE');
-    const response = first.rows[0].data;
+    // Race two independent connections through the actual restricted runtime role.
+    await Promise.all([db.query('SET ROLE mahgold_api'), db2.query('SET ROLE mahgold_api')]);
+    const [first, concurrentRetry] = await Promise.all([
+      checkout(db, tokenA, key),
+      checkout(db2, tokenA, key)
+    ]);
+    await Promise.all([db.query('RESET ROLE'), db2.query('RESET ROLE')]);
+    const pair = [first.rows[0].data, concurrentRetry.rows[0].data];
+    if (pair.filter(value => value.replayed === false).length !== 1 ||
+        pair.filter(value => value.replayed === true).length !== 1 ||
+        pair[0].order_id !== pair[1].order_id) {
+      throw new Error('concurrent same-key checkout must create once and replay once: ' + JSON.stringify(pair));
+    }
+    const response = pair.find(value => value.replayed === false);
     if (!response || response.status !== 'pending' || response.subtotal_toman !== 2500 ||
         response.total_toman !== 2500 || response.shipping_toman !== 0 || response.replayed !== false) {
       throw new Error('checkout response totals/status are incorrect: ' + JSON.stringify(response));
@@ -136,7 +145,7 @@ async function main() {
     await db.query('DELETE FROM public.products WHERE id=ANY($1::uuid[])', [[productManual, productShort, productAuto]]).catch(() => {});
     await db.query('DELETE FROM mahgold_private.auth_sessions WHERE token_digest=ANY($1::text[])', [[tokenA, tokenB]]).catch(() => {});
     await db.query('DELETE FROM public.app_users WHERE id=ANY($1::uuid[])', [[userA, userB]]).catch(() => {});
-    await db.end();
+    await Promise.all([db.end(), db2.end()]);
   }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
