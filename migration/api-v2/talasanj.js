@@ -61,7 +61,7 @@ function createTalasanjClient({
         const price = payload && payload.prices && payload.prices.gram18 &&
           payload.prices.gram18.price;
 
-        if (payload.unit !== 'toman' || !Number.isSafeInteger(price) || price <= 0 ||
+        if (!payload || payload.unit !== 'toman' || !Number.isSafeInteger(price) || price <= 0 ||
             !Number.isFinite(timestamp)) {
           throw new TalasanjError('talasanj_invalid_quote_payload');
         }
