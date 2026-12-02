@@ -57,8 +57,9 @@ async function main() {
       "($1,$2,'orders.status',now(),now()+interval '2 minutes')," +
       "($1,$3,'product.pricing',now(),now()+interval '2 minutes')," +
       "($1,$4,'orders.status',now()-interval '2 minutes',now()-interval '1 minute')," +
-      "($1,$5,'orders.status',now(),now()+interval '2 minutes')",
-      [adminId, proofOkDigest, proofWrongScopeDigest, proofExpiredDigest, proofInvalidTransitionDigest]
+      "($1,$5,'orders.status',now(),now()+interval '2 minutes')," +
+      "($1,$6,'orders.status',now(),now()+interval '2 minutes')",
+      [adminId, proofOkDigest, proofWrongScopeDigest, proofExpiredDigest, proofInvalidTransitionDigest, proofPaymentFailedDigest]
     );
     await c.query(
       "INSERT INTO public.orders(id,customer_name,customer_phone,subtotal_toman,total_toman,status) VALUES " +
