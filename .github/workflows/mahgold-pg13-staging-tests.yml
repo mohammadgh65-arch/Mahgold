@@ -94,3 +94,5 @@ jobs:
         run: node migration/tests/pg13-multi-product-lock-order.test.js
       - name: Run PostgreSQL atomic order transaction regression
         run: node migration/tests/pg13-atomic-order-transaction.test.js
+      - name: Run PostgreSQL atomic idempotent checkout integration regression
+        run: node migration/tests/pg13-idempotent-atomic-checkout.test.js
