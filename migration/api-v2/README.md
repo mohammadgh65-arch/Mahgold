@@ -193,3 +193,13 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - PostgreSQL 13 integration tests verify immediate stock restoration for both admin cancellation and payment failure, terminal reservation state, response counts, MFA constraints, and the worker's existing duplicate-execution/race tests.
 - **Operational limitation:** the one-minute reservation cron is still required for time-expired customer reservations and for recovery of legacy terminal rows. Scheduling, monitoring, production secrets, backup/restore drills, and release review remain outstanding. This stage is not a production deployment.
 - All changes remain on `mahgold-independent-backend-migration`; no `main`, Supabase, cPanel, production database, domain, or published storefront changes were made.
+
+
+## Stage 38 — administrator cancellation and reservation lifecycle
+
+- Migration `009_admin_reservation_release_pg13_DRAFT.sql` updates the MFA-gated `mahgold_private.admin_update_order_status` function and the expiry worker function.
+- When an administrator transitions an eligible `pending` or `awaiting_payment` order to `cancelled` or `payment_failed`, every still-`reserved` inventory reservation is terminally marked `expired` and its exact quantity is restored to product stock in the same transaction as the status change and status event.
+- The admin function preserves the existing session, active admin membership, CSRF/API gate, one-use MFA proof, action scope, status transition allow-list, and direct-DML denial. Payment remains disabled; this does not enable or accept `paid`.
+- The worker also reconciles already-terminal `cancelled` and `payment_failed` orders left with reserved inventory by older code paths. Order locking serializes admin cancellation and expiry worker execution; product locks are acquired in canonical UUID order; reservation state transition is conditional and idempotent.
+- PostgreSQL 13 CI now applies migration 009 and tests immediate stock restoration on admin cancellation and payment failure, terminal reservation state, MFA proof consumption, and existing worker concurrency regressions.
+- **Operational limitation:** the one-shot reservation worker still requires an externally configured and monitored cron schedule. No cPanel task, production database, Supabase project, production secret, deployment, domain, or published storefront was changed. This branch remains a staging migration draft, not a production release.
