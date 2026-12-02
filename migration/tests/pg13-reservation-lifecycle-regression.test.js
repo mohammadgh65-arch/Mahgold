@@ -15,11 +15,11 @@ async function main() {
   const a = c();
   await a.connect();
   const ids = {
-    products: Array.from({ length: 6 }, () => randomUUID()),
+    products: Array.from({ length: 7 }, () => randomUUID()),
     orders: Array.from({ length: 6 }, () => randomUUID())
   };
   const [multiExpired, cancelledFuture, failedFuture, processingExpired, consumedExpired, releasedExpired] = ids.orders;
-  const [pA, pB, pCancel, pFailed, pProcessing, pConsumed] = ids.products;
+  const [pA, pB, pCancel, pFailed, pProcessing, pConsumed, pReleased] = ids.products;
   const phone = () => '+1' + String(Math.floor(Math.random() * 1e14)).padStart(14, '0');
   try {
     await a.query('BEGIN');
@@ -27,7 +27,7 @@ async function main() {
       "INSERT INTO public.products(id,name,category,stock,price_toman) VALUES " +
       "($1,'Stage39 A','انگشتر',10,1000),($2,'Stage39 B','انگشتر',10,1000)," +
       "($3,'Stage39 cancel','انگشتر',10,1000),($4,'Stage39 failed','انگشتر',10,1000)," +
-      "($5,'Stage39 processing','انگشتر',10,1000),($6,'Stage39 consumed','انگشتر',10,1000)",
+      "($5,'Stage39 processing','انگشتر',10,1000),($6,'Stage39 consumed','انگشتر',10,1000),($7,'Stage39 released','انگشتر',10,1000)",
       ids.products
     );
     await a.query(
@@ -44,7 +44,7 @@ async function main() {
     // Reserve inventory by decrementing available stock first.
     await a.query('UPDATE public.products SET stock=stock-3 WHERE id=$1', [pA]);
     await a.query('UPDATE public.products SET stock=stock-2 WHERE id=$1', [pB]);
-    await a.query('UPDATE public.products SET stock=stock-1 WHERE id IN ($1,$2,$3,$4)', [pCancel,pFailed,pProcessing,pConsumed]);
+    await a.query('UPDATE public.products SET stock=stock-1 WHERE id IN ($1,$2,$3,$4,$5)', [pCancel,pFailed,pProcessing,pConsumed,pReleased]);
 
     // Multi-product pending order: expired reservation should restore exact quantities.
     await a.query(
@@ -71,7 +71,7 @@ async function main() {
       "INSERT INTO public.inventory_reservations(order_id,product_id,quantity,status,created_at,expires_at) VALUES " +
       "($1,$2,1,'consumed',now()-interval '2 minutes',now()-interval '1 minute')," +
       "($3,$4,1,'released',now()-interval '2 minutes',now()-interval '1 minute')",
-      [consumedExpired,pConsumed,releasedExpired,pConsumed]
+      [consumedExpired,pConsumed,releasedExpired,pReleased]
     );
     await a.query('COMMIT');
 
@@ -93,7 +93,7 @@ async function main() {
     }
     let q = await a.query('SELECT stock FROM public.products WHERE id=ANY($1::uuid[]) ORDER BY id', [ids.products]);
     const stockById = new Map(q.rows.map(x => [x.id, x.stock]));
-    for (const [id, expected] of [[pA,10],[pB,10],[pCancel,10],[pFailed,10],[pProcessing,9],[pConsumed,9]]) {
+    for (const [id, expected] of [[pA,10],[pB,10],[pCancel,10],[pFailed,10],[pProcessing,9],[pConsumed,9],[pReleased,10]]) {
       const value = await a.query('SELECT stock FROM public.products WHERE id=$1',[id]);
       if (value.rows[0].stock !== expected) throw new Error('stock mismatch for '+id+': '+value.rows[0].stock+' expected '+expected);
     }
