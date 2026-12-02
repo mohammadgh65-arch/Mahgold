@@ -41,6 +41,9 @@ BEGIN
     RAISE EXCEPTION 'customer_session_required' USING ERRCODE = '28000';
   END IF;
 
+  -- All cart writers and checkout take this per-customer lock first.
+  PERFORM pg_advisory_xact_lock(hashtextextended('mahgold-cart:' || v_user::text, 0));
+
   v_name := btrim(COALESCE(p_customer_name, ''));
   v_phone := btrim(COALESCE(p_customer_phone, ''));
   v_address := btrim(COALESCE(p_shipping_address, ''));
@@ -78,7 +81,15 @@ BEGIN
     RETURN v_existing.idempotency_response || jsonb_build_object('replayed', true);
   END IF;
 
-  -- Lock cart rows first, then products in canonical UUID order to avoid deadlocks.
+  -- Cart mutations use the same per-customer advisory lock. Lock products first
+  -- in canonical UUID order (matching customer_cart_set), then lock cart rows.
+  PERFORM 1
+  FROM public.customer_cart_items c
+  JOIN public.products p ON p.id = c.product_id
+  WHERE c.user_id = v_user
+  ORDER BY p.id
+  FOR UPDATE OF p;
+
   PERFORM 1 FROM public.customer_cart_items c
   WHERE c.user_id = v_user
   ORDER BY c.product_id
@@ -113,6 +124,9 @@ BEGIN
     END IF;
     v_subtotal := v_subtotal + v_line;
     v_item_count := v_item_count + 1;
+    IF v_item_count > 50 THEN
+      RAISE EXCEPTION 'checkout_item_limit_exceeded' USING ERRCODE = '22023';
+    END IF;
   END LOOP;
 
   IF v_item_count = 0 OR v_subtotal <= 0 THEN
