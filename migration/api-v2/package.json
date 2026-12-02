@@ -6,7 +6,8 @@
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "test": "node --test"
+    "test": "node --test",
+    "bootstrap:admin-mfa": "node bootstrap-admin-mfa.js"
   },
   "engines": {
     "node": ">=18"
