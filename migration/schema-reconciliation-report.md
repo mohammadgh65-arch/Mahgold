@@ -95,3 +95,37 @@ This is not yet a full compatibility certification. Final validation still requi
 ## Decision
 
 The current `001_initial_schema_pg13_DRAFT.sql` is a useful first draft but is **not ready to run**. Do not install it on the host yet. Continue with the above corrections in this migration branch only.
+
+
+## Follow-up verification (read-only) and draft corrections
+
+A second source inspection confirmed `market_quotes.id` and `orders.order_number` are both `GENERATED ALWAYS AS IDENTITY`. The current singleton `store_settings` row is `store_name='مه گلد'`, `currency='تومان'`, `default_markup_percent=0`, `price_provider_status='connected'`. The draft default remains `مه گلد`; the actual row value must be copied during the approved settings-data migration, not replaced by a default.
+
+The draft `001_initial_schema_pg13_DRAFT.sql` was updated in this migration branch only:
+
+- Both identity columns now use `GENERATED ALWAYS`; preserving source IDs during an approved catalog/quote import requires `OVERRIDING SYSTEM VALUE` and a safe identity-sequence reset afterward.
+- `orders.shipping_address` is nullable, matching source.
+- `orders.customer_note` is NOT NULL with an empty-string default, matching source.
+- `app_users` now includes `avatar_url` and `preferred_auth_method` (with the source email/phone allow-list).
+- `order_items` now uses source financial snapshot names: `gold_rate_toman`, `gold_value_toman`, `labor_toman`, `seller_profit_toman`, `commission_toman`, `vat_toman`, `pricing_breakdown`.
+- Source order-item check semantics are represented separately, including the source's redundant nonnegative and strictly-positive checks.
+- Source lookup and admin-list indexes missing from the first draft were added; source index names were aligned where practical.
+- A static post-write check confirmed both ALWAYS identity declarations, profile fields, nullable address, customer-note default, source order-item names/checks, and key source index coverage. No legacy renamed financial columns remain.
+
+## Remaining business-logic reconciliation before schema sign-off
+
+The source trigger/function inventory was inspected read-only. The target security-trigger draft is not yet equivalent. The following behavior must be implemented and tested in the independent system before sign-off:
+
+1. Product auto-pricing trigger validates jewelry-only categories, positive weight/karat, fresh `gold_18k` quote (5-minute freshness, 1-minute future tolerance), and source/`is_live` consistency. It calculates gold, labor, seller profit, commission, and 10% VAT. The quote-refresh trigger recalculates eligible auto-priced products after quote changes.
+2. Product pricing configuration and store default-markup changes require administrator step-up/MFA in the independent API.
+3. Profile role guard forces new self-registered profiles to customer; admin membership is owner-provisioned only.
+4. Order status transition logic requires admin authorization, follows the allowed lifecycle, and releases reserved inventory on cancellation/payment failure.
+5. Paid-order guard protects financial and payment fields from modification; while payment is disabled, every path to `paid` remains blocked.
+6. Status history is written transactionally for initial order creation and every status change.
+7. Updated-at triggers exist on products, orders, and store settings; target implementation may centralize this behavior but must preserve semantics.
+
+The source uses Supabase-specific `auth.jwt()`, `auth.role()`, and `zarin_is_admin()` helpers. These must **not** be copied into the independent PostgreSQL implementation. Replace them with explicit API authorization, internal identity/session checks, and short-lived administrator step-up proofs. All pricing/order writes must be server-side and transactional.
+
+## Current gate
+
+The column/default/nullability/index reconciliation has been materially corrected, but schema review is **not fully signed off** until the remaining trigger/business logic, exact FK/index diff, and PostgreSQL 13.23 staging validation are complete. No SQL has been run on the cPanel host or production database.
