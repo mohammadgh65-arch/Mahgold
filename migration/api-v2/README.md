@@ -56,6 +56,18 @@ The initial administrator must still be provisioned by the owner outside public 
 
 `requireStepUp(pool, scope)` exports single-use, exact-user, exact-scope proof consumption for future sensitive business routes. No business route currently uses it because those routes remain unimplemented. Public customer registration cannot create or promote an administrator.
 
+## Initial administrator MFA bootstrap (owner-operated only)
+
+This is not part of deployment and must not be run until the owner has explicitly provisioned the first admin identity and `store_admins` allow-list row in the isolated staging database.
+
+The one-time CLI requires `DATABASE_URL`, `ADMIN_EMAIL`, `MFA_ENCRYPTION_KEY`, and `RECOVERY_HMAC_SECRET` in the shell environment, then runs with:
+
+```bash
+npm run bootstrap:admin-mfa
+```
+
+It verifies the admin allow-list membership, refuses an existing active factor, displays a TOTP provisioning URI once, asks for a current authenticator code, and only then confirms the factor and issues one-time recovery codes. Keep the URI and recovery codes private and offline. Do not run this against the live database.
+
 ## Remaining work
 Approved email/SMS delivery adapter, execution of unit tests, PostgreSQL 13.23 integration/concurrency tests, admin bootstrap review, wiring step-up middleware into each sensitive business route, product/catalog endpoints, cart, order transactions, inventory reservation, price calculation, market quote synchronization, media storage and backups.
 
