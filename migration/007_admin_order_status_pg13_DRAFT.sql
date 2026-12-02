@@ -101,7 +101,7 @@ BEGIN
 
   SELECT id INTO v_event_id
   FROM public.order_status_events
-  WHERE order_id = p_order_id
+  WHERE order_id = p_order_id AND status = p_new_status
   ORDER BY created_at DESC, id DESC
   LIMIT 1;
 
