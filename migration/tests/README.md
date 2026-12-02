@@ -36,6 +36,14 @@ Do not run the draft SQL against the shared-hosting database as a substitute for
 - Invalid pending -> completed transition is rejected.
 - Order status history records the expected three events.
 
+`pg13-guest-ownership-isolation.test.js`:
+- Uses two independent PostgreSQL sessions and independent guest tokens.
+- Guest A's idempotency key and stored response are not visible to Guest B.
+- The original guest scope can replay its own durable response.
+- Invalid, expired, and revoked guest scopes cannot resolve or replay.
+- Request-body scope spoofing is ignored by the server-scope lookup contract.
+- Persists only a 32-byte HMAC digest, never the raw bearer token.
+
 `pg13-privileges-regression.sql`:
 - Runtime role has only the required schema access.
 - Storefront catalog SELECT is available.
@@ -61,3 +69,7 @@ Before any host-side migration, the hosting account must be confirmed to have th
 ## Status
 
 The workflow file and SQL regression tests are committed to the migration branch. The latest commit had no visible GitHub Actions run or commit status when checked, so no successful CI execution is claimed. A visible green workflow run is required before treating these checks as passed.
+
+## Stage 21 guest scope boundary
+
+The guest scope schema and contract are review-only. The CI test uses random 256-bit tokens and an ephemeral test HMAC key; it does not implement or prove production cookie middleware, CSRF defenses, or API authorization. See `migration/GUEST_SCOPE_OWNERSHIP_REVIEW_DRAFT.md`. A successful CI run is required before accepting the SQL contract, and HTTP/API implementation remains a separate gate.
