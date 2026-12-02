@@ -49,11 +49,11 @@ async function main() {
       [adminId, sessionDigest, 'a'.repeat(64), customerId, customerSessionDigest, 'b'.repeat(64)]
     );
     await c.query(
-      "INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,expires_at) VALUES " +
-      "($1,$2,'orders.status',now()+interval '2 minutes')," +
-      "($1,$3,'product.pricing',now()+interval '2 minutes')," +
-      "($1,$4,'orders.status',now()-interval '1 minute')," +
-      "($1,$5,'orders.status',now()+interval '2 minutes')",
+      "INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,verified_at,expires_at) VALUES " +
+      "($1,$2,'orders.status',now(),now()+interval '2 minutes')," +
+      "($1,$3,'product.pricing',now(),now()+interval '2 minutes')," +
+      "($1,$4,'orders.status',now()-interval '2 minutes',now()-interval '1 minute')," +
+      "($1,$5,'orders.status',now(),now()+interval '2 minutes')",
       [adminId, proofOkDigest, proofWrongScopeDigest, proofExpiredDigest, proofInvalidTransitionDigest]
     );
     await c.query(
