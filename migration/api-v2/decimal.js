@@ -18,10 +18,13 @@ function roundDiv(numerator, denominator) {
 }
 
 function parseUnits(value) {
-  if (typeof value === 'number' && !Number.isFinite(value)) {
-    throw new TypeError('invalid_decimal');
+  // PostgreSQL NUMERIC values arrive from node-postgres as strings. Reject
+  // JavaScript Number inputs because their original decimal text may already
+  // have been rounded by IEEE-754 before this function receives them.
+  if (typeof value !== 'string') {
+    throw new TypeError('decimal_must_be_string');
   }
-  const input = String(value).trim();
+  const input = value.trim();
   const match = /^([+-]?)(\d+)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/.exec(input);
   if (!match) throw new TypeError('invalid_decimal');
 
