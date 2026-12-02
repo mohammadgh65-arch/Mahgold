@@ -139,7 +139,10 @@ async function main() {
 
     console.log('PASS: PostgreSQL 13 customer checkout via mahgold_api; manual pricing only; atomic order/item/reservation/status; cart clearing; same-key replay; payload and cross-customer conflict; insufficient-stock rollback; auto-price fail-closed');
   } finally {
-    await db.query('RESET ROLE').catch(() => {});
+    await Promise.all([
+      db.query('RESET ROLE').catch(() => {}),
+      db2.query('RESET ROLE').catch(() => {})
+    ]);
     await db.query('DELETE FROM public.orders WHERE idempotency_key=ANY($1::uuid[])', [[key, shortKey, autoKey]]).catch(() => {});
     await db.query('DELETE FROM public.customer_cart_items WHERE user_id=ANY($1::uuid[])', [[userA, userB]]).catch(() => {});
     await db.query('DELETE FROM public.products WHERE id=ANY($1::uuid[])', [[productManual, productShort, productAuto]]).catch(() => {});
