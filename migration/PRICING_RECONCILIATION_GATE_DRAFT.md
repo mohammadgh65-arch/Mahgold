@@ -139,3 +139,12 @@ A concrete regression vector demonstrates why formula-order parity is not enough
 This is a demonstrated one-Toman discrepancy at a half-Toman boundary. It is not safe to patch with an arbitrary epsilon because that can incorrectly round values that are genuinely below the half boundary. The exact source function's casts/precision/scale and rounding location are still required before selecting a decimal implementation.
 
 A TODO regression vector has been added to `pricing.test.js` to preserve this known gap. It is intentionally marked TODO and is **not a passing parity test**. Keep the module isolated from write paths and do not implement quote sync/bulk repricing. Next technical prerequisite: recover the exact source function definition or obtain trusted PostgreSQL-generated golden outputs covering half-boundaries and intermediate decimal calculations.
+
+
+## Isolated decimal arithmetic prototype — 2026-12-02
+
+An independent helper now exists at `api-v2/decimal-arithmetic.js`, with focused tests in `api-v2/decimal-arithmetic.test.js`. It represents values as a BigInt coefficient plus decimal scale, accepts plain decimal strings only, and provides exact addition, subtraction, multiplication, division with an explicit target scale, and half-away-from-zero rounding. It does not convert monetary inputs through JavaScript `Number`.
+
+The helper is deliberately **not imported by `pricing.js` and is not connected to any HTTP route, quote synchronization, or database write**. The division scale is caller-specified; the prototype's six-place example for `karat / 18` is illustrative only, not a claim about the source PostgreSQL function's NUMERIC scale or intermediate casts. The exact source function (or authoritative golden vectors) is still required to establish those details and certify parity.
+
+Local Node test run for this isolated helper: 5 tests passed, 0 failed. This does not certify PostgreSQL parity or the full API suite.
