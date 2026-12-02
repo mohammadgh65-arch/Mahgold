@@ -80,3 +80,20 @@ The initial PostgreSQL draft now includes:
 - `admin_step_up`: mandatory `action_scope`, expiry, revocation, and `consumed_at`; proof must be bound to the exact sensitive action and consumed atomically.
 
 No MFA factor, recovery code, user, OTP or session has been created. These are schema definitions only.
+
+
+## API implementation status (branch-only, staging scaffold)
+
+The independent API now has a customer OTP/session router in `migration/api-v2/auth.js`:
+
+- Email normalization and Iranian mobile normalization.
+- Database-backed per-destination and per-IP rate counters using keyed digests.
+- A per-destination PostgreSQL advisory transaction lock to serialize concurrent OTP issuance.
+- Six-digit cryptographically random OTPs, five-minute expiry, sixty-second resend cooldown, five-attempt ceiling, HMAC-only OTP storage, and single-use consumption.
+- Delivery is injected as `sendOtp`; it is deliberately not configured in the app, so the endpoint returns `503 otp_delivery_not_configured` rather than disclosing or returning a code.
+- Customer-only identity creation/verification, previous-session revocation, random 256-bit session token, SHA-256 token digest in the database, Secure/HttpOnly/SameSite=Lax cookie, and CSRF digest returned once to the browser.
+- `/me` and CSRF-protected logout.
+
+A separate `migration/api-v2/mfa.js` module contains RFC 6238 TOTP generation/verification, Base32 encoding, AES-256-GCM encryption/decryption for TOTP seeds, and otpauth provisioning URI generation. It is not yet wired to HTTP routes. No admin login, factor enrollment, recovery-code redemption, or step-up endpoint is active.
+
+The API requires two different environment-only secrets (`OTP_HMAC_SECRET`, `RATE_HMAC_SECRET`), each at least 32 bytes. TOTP integration will additionally require `MFA_ENCRYPTION_KEY`, Base64-encoded 32-byte key material. No secrets have been generated or stored by this work.
