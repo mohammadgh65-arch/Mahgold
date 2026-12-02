@@ -87,29 +87,7 @@ function createAdminAuthRouter({
 
   const router = express.Router();
 
-  async function requireAdmin(req, res, next) {
-    const raw = cookieValue(req);
-    if (!raw || raw.length > 256) return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
-    try {
-      const result = await pool.query(
-        'SELECT s.id AS session_id, s.user_id, s.csrf_digest, s.expires_at, ' +
-        'u.email, u.full_name, u.role ' +
-        'FROM mahgold_private.auth_sessions s ' +
-        'JOIN public.app_users u ON u.id = s.user_id ' +
-        'JOIN public.store_admins a ON a.user_id = u.id ' +
-        'WHERE s.token_digest = $1 AND s.revoked_at IS NULL AND s.expires_at > now() ' +
-        'AND u.is_active = true AND u.role = \'admin\'',
-        [digest(raw)]
-      );
-      if (result.rowCount !== 1) {
-        clearCookie(res);
-        return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
-      }
-      req.admin = result.rows[0];
-      req.rawSessionToken = raw;
-      next();
-    } catch (error) { next(error); }
-  }
+  const requireAdmin = createRequireAdmin(pool);
 
   function requireCsrf(req, res, next) {
     const supplied = req.get('X-CSRF-Token') || '';
@@ -504,6 +482,33 @@ function createAdminAuthRouter({
   return router;
 }
 
+function createRequireAdmin(pool) {
+  if (!pool || typeof pool.query !== 'function') throw new Error('pool is required');
+  return async function requireAdmin(req, res, next) {
+    const raw = cookieValue(req);
+    if (!raw || raw.length > 256) return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
+    try {
+      const result = await pool.query(
+        'SELECT s.id AS session_id, s.user_id, s.csrf_digest, s.expires_at, ' +
+        'u.email, u.full_name, u.role ' +
+        'FROM mahgold_private.auth_sessions s ' +
+        'JOIN public.app_users u ON u.id = s.user_id ' +
+        'JOIN public.store_admins a ON a.user_id = u.id ' +
+        'WHERE s.token_digest = $1 AND s.revoked_at IS NULL AND s.expires_at > now() ' +
+        'AND u.is_active = true AND u.role = \'admin\'',
+        [digest(raw)]
+      );
+      if (result.rowCount !== 1) {
+        clearCookie(res);
+        return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
+      }
+      req.admin = result.rows[0];
+      req.rawSessionToken = raw;
+      next();
+    } catch (error) { next(error); }
+  };
+}
+
 function requireStepUp(pool, scope) {
   if (!SCOPES.has(scope)) throw new Error('Unsupported step-up scope');
   return async function stepUpMiddleware(req, res, next) {
@@ -530,4 +535,4 @@ function requireStepUp(pool, scope) {
   };
 }
 
-module.exports = { createAdminAuthRouter, requireStepUp, SCOPES, generateRecoveryCodes, normalizeRecoveryCode };
+module.exports = { createAdminAuthRouter, createRequireAdmin, requireStepUp, SCOPES, generateRecoveryCodes, normalizeRecoveryCode };
