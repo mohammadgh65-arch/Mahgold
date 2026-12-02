@@ -2,8 +2,33 @@
 -- Run after 001, 002, and 003 migrations. This file performs no writes.
 \set ON_ERROR_STOP on
 
-DO $$
+DO $
 BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_roles
+    WHERE rolname = 'mahgold_owner'
+      AND NOT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb
+      AND NOT rolcreaterole AND NOT rolreplication
+  ) THEN
+    RAISE EXCEPTION 'mahgold_owner role attributes are unsafe';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_roles
+    WHERE rolname = 'mahgold_api'
+      AND rolcanlogin AND NOT rolsuper AND NOT rolcreatedb
+      AND NOT rolcreaterole AND NOT rolreplication
+  ) THEN
+    RAISE EXCEPTION 'mahgold_api role attributes are unsafe';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_auth_members m
+    WHERE m.member = 'mahgold_api'::regrole
+  ) THEN
+    RAISE EXCEPTION 'mahgold_api unexpectedly inherits another role';
+  END IF;
+
   IF NOT has_schema_privilege('mahgold_api', 'public', 'USAGE')
      OR NOT has_schema_privilege('mahgold_api', 'mahgold_private', 'USAGE') THEN
     RAISE EXCEPTION 'Runtime role is missing required schema USAGE';
