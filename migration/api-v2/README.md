@@ -21,6 +21,7 @@ Set these through cPanel's Node.js App environment-variable interface. Never com
 - `TRUST_PROXY=1`: enable only if the hosting provider confirms the app is behind its trusted reverse proxy
 - `OTP_HMAC_SECRET`: independently generated random secret of at least 32 bytes; never commit it
 - `RATE_HMAC_SECRET`: a different independently generated random secret of at least 32 bytes; never commit it
+- `MFA_ENCRYPTION_KEY`: Base64 encoding of exactly 32 random bytes; required when admin TOTP enrollment/verification is integrated
 
 Generate each secret locally with a cryptographically secure generator (for example `openssl rand -hex 32`) and enter it only in the staging app's environment settings. Do not send either value in chat or store it in GitHub.
 
@@ -32,7 +33,7 @@ The host support team confirmed PostgreSQL is local-only and reachable from Node
 2. Upload this directory as a separate application; do not replace the existing `mahgold-api`.
 3. Install dependencies through cPanel's Node.js App interface / supported npm command.
 4. Set environment variables. Do not paste credentials into chat or GitHub.
-5. Start the app and check `/api/health`, then `/api/ready`.
+5. Run `npm test` in the API directory; then start the app and check `/api/health`, followed by `/api/ready`.
 6. Confirm the API database role cannot perform DDL, DELETE, TRUNCATE, or set paid order status.
 
 ## Authentication routes currently in the staging scaffold
@@ -41,7 +42,7 @@ The host support team confirmed PostgreSQL is local-only and reachable from Node
 - `GET /api/auth/me`: returns the minimal authenticated customer profile.
 - `POST /api/auth/logout`: requires the session cookie and matching `X-CSRF-Token`, then revokes the session.
 
-OTP delivery is intentionally unavailable: `sendOtp` is not wired until an approved provider adapter and credentials are configured. The request endpoint returns `503 otp_delivery_not_configured` and never returns an OTP. Admin login, TOTP enrollment/verification, recovery-code redemption, and scoped step-up endpoints are not implemented yet. Public auth never creates or promotes an administrator.
+OTP delivery is intentionally unavailable: `sendOtp` is not wired until an approved provider adapter and credentials are configured. The request endpoint returns `503 otp_delivery_not_configured` and never returns an OTP. Admin login, TOTP enrollment/verification routes, recovery-code redemption, and scoped step-up endpoints are not implemented yet. The separate `mfa.js` module now contains RFC 6238 TOTP primitives, Base32 handling, AES-256-GCM secret encryption/decryption, and provisioning-URI generation; these helpers are not yet exposed as HTTP endpoints. Public auth never creates or promotes an administrator.
 
 ## Remaining work
 Admin authentication/MFA, provider delivery adapter, product/catalog endpoints, cart, order transactions, inventory reservation, price calculation, market quote synchronization, media storage and backups.
