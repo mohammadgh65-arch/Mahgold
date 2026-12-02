@@ -12,6 +12,7 @@ const { createCustomerBusinessRouter } = require('./customer-business');
 const { createGuestScopeRouter } = require('./guest-scope');
 const { createGuestBusinessRouter } = require('./guest-business');
 const { encryptionKeyFromBase64 } = require('./mfa');
+const { createResendMailer } = require('./resend-email');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -28,6 +29,10 @@ if (!DATABASE_URL) {
   // Fail fast: do not start an API that silently has no database.
   throw new Error('DATABASE_URL is required');
 }
+
+const resendMailer = process.env.RESEND_API_KEY && process.env.MAHGOLD_EMAIL_FROM
+  ? createResendMailer({ apiKey: process.env.RESEND_API_KEY, from: process.env.MAHGOLD_EMAIL_FROM })
+  : null;
 
 const pool = new Pool({
   connectionString: DATABASE_URL,
@@ -98,7 +103,8 @@ app.get('/api/ready', async (_req, res) => {
 app.use('/api/auth', createAuthRouter({
   pool,
   otpHmacSecret: process.env.OTP_HMAC_SECRET,
-  rateHmacSecret: process.env.RATE_HMAC_SECRET
+  rateHmacSecret: process.env.RATE_HMAC_SECRET,
+  sendOtp: resendMailer ? resendMailer.sendCustomerOtp : undefined
 }));
 
 app.use('/api', createCatalogRouter({ pool }));
@@ -115,7 +121,8 @@ app.use('/api/admin-auth', createAdminAuthRouter({
   otpHmacSecret: process.env.OTP_HMAC_SECRET,
   rateHmacSecret: process.env.RATE_HMAC_SECRET,
   recoveryHmacSecret: process.env.RECOVERY_HMAC_SECRET,
-  mfaEncryptionKey: encryptionKeyFromBase64(process.env.MFA_ENCRYPTION_KEY)
+  mfaEncryptionKey: encryptionKeyFromBase64(process.env.MFA_ENCRYPTION_KEY),
+  sendAdminOtp: resendMailer ? resendMailer.sendAdminOtp : undefined
 }));
 
 // Business routes intentionally remain unavailable until schema review,
