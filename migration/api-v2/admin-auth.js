@@ -120,6 +120,21 @@ function createAdminAuthRouter({
     next();
   }
 
+  async function enforceMfaRateLimit(client, userId, action, max, windowSeconds) {
+    const windowMs = windowSeconds * 1000;
+    const windowStart = new Date(Math.floor(Date.now() / windowMs) * windowMs);
+    const scopeDigest = mac(rateHmacSecret, 'admin-mfa:' + userId + ':' + action);
+    const result = await client.query(
+      'INSERT INTO mahgold_private.auth_rate_limits ' +
+      '(scope_digest, window_started_at, request_count, updated_at) VALUES ($1, $2, 1, now()) ' +
+      'ON CONFLICT (scope_digest, window_started_at) DO UPDATE ' +
+      'SET request_count = mahgold_private.auth_rate_limits.request_count + 1, updated_at = now() ' +
+      'WHERE mahgold_private.auth_rate_limits.request_count < $3 RETURNING request_count',
+      [scopeDigest, windowStart, max]
+    );
+    return result.rowCount === 1;
+  }
+
   async function verifyAndConsumeTotp(client, userId, suppliedCode) {
     const result = await client.query(
       'SELECT id, secret_ciphertext, last_used_step FROM mahgold_private.admin_mfa_factors ' +
@@ -356,6 +371,10 @@ function createAdminAuthRouter({
     try {
       client = await pool.connect();
       await client.query('BEGIN');
+      if (!(await enforceMfaRateLimit(client, req.admin.user_id, 'enroll-start', 3, 3600))) {
+        await client.query('ROLLBACK');
+        return res.status(429).json({ ok: false, error: 'rate_limit_exceeded' });
+      }
       const active = await client.query(
         'SELECT id, confirmed_at FROM mahgold_private.admin_mfa_factors ' +
         'WHERE user_id = $1 AND revoked_at IS NULL FOR UPDATE',
@@ -400,6 +419,10 @@ function createAdminAuthRouter({
     try {
       client = await pool.connect();
       await client.query('BEGIN');
+      if (!(await enforceMfaRateLimit(client, req.admin.user_id, 'enroll-confirm', 5, 300))) {
+        await client.query('ROLLBACK');
+        return res.status(429).json({ ok: false, error: 'rate_limit_exceeded' });
+      }
       const pending = await client.query(
         'SELECT id, secret_ciphertext FROM mahgold_private.admin_mfa_factors ' +
         'WHERE user_id = $1 AND confirmed_at IS NULL AND revoked_at IS NULL ' +
@@ -455,6 +478,10 @@ function createAdminAuthRouter({
     try {
       client = await pool.connect();
       await client.query('BEGIN');
+      if (!(await enforceMfaRateLimit(client, req.admin.user_id, 'step-up', 10, 300))) {
+        await client.query('ROLLBACK');
+        return res.status(429).json({ ok: false, error: 'rate_limit_exceeded' });
+      }
       const ok = await verifyAndConsumeTotp(client, req.admin.user_id, code);
       if (!ok) {
         await client.query('ROLLBACK');
