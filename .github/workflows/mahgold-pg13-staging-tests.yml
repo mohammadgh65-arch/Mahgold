@@ -90,3 +90,5 @@ jobs:
         run: node migration/tests/pg13-idempotency-contract.test.js
       - name: Run two-session PostgreSQL reservation lifecycle contract regression
         run: node migration/tests/pg13-reservation-lifecycle.test.js
+      - name: Run two-session PostgreSQL multi-product lock-order regression
+        run: node migration/tests/pg13-multi-product-lock-order.test.js
