@@ -6,6 +6,7 @@ const rateLimit = require('express-rate-limit');
 const { Pool } = require('pg');
 const { createAuthRouter } = require('./auth');
 const { createAdminAuthRouter } = require('./admin-auth');
+const { createAdminBusinessRouter } = require('./admin-business');
 const { createCatalogRouter } = require('./catalog');
 const { createCustomerBusinessRouter } = require('./customer-business');
 const { createGuestScopeRouter } = require('./guest-scope');
@@ -106,6 +107,8 @@ if (process.env.GUEST_SCOPE_HMAC_SECRET) {
   app.use('/api', createGuestScopeRouter({ pool, hmacSecret: process.env.GUEST_SCOPE_HMAC_SECRET }));
   app.use('/api', createGuestBusinessRouter({ pool, hmacSecret: process.env.GUEST_SCOPE_HMAC_SECRET }));
 }
+
+app.use('/api', createAdminBusinessRouter({ pool, rateHmacSecret: process.env.RATE_HMAC_SECRET }));
 
 app.use('/api/admin-auth', createAdminAuthRouter({
   pool,
