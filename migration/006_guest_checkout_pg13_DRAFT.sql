@@ -68,19 +68,23 @@ BEGIN
     RAISE EXCEPTION 'invalid_guest_checkout_contact' USING ERRCODE = '22023';
   END IF;
 
-  IF jsonb_typeof(p_items) <> 'array'
-     OR jsonb_array_length(p_items) < 1
-     OR jsonb_array_length(p_items) > 50 THEN
+  IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array' THEN
+    RAISE EXCEPTION 'invalid_guest_checkout_items' USING ERRCODE = '22023';
+  END IF;
+  IF jsonb_array_length(p_items) < 1 OR jsonb_array_length(p_items) > 50 THEN
     RAISE EXCEPTION 'invalid_guest_checkout_items' USING ERRCODE = '22023';
   END IF;
 
   IF EXISTS (
     SELECT 1
     FROM jsonb_array_elements(p_items) AS e(value)
-    WHERE jsonb_typeof(e.value) <> 'object'
-       OR (SELECT count(*) FROM jsonb_object_keys(e.value)) <> 2
-       OR NOT (e.value ? 'productId')
-       OR NOT (e.value ? 'quantity')
+    WHERE CASE
+      WHEN jsonb_typeof(e.value) <> 'object' THEN true
+      WHEN (SELECT count(*) FROM jsonb_object_keys(e.value)) <> 2 THEN true
+      WHEN NOT (e.value ? 'productId') THEN true
+      WHEN NOT (e.value ? 'quantity') THEN true
+      ELSE false
+    END
   ) THEN
     RAISE EXCEPTION 'invalid_guest_checkout_items' USING ERRCODE = '22023';
   END IF;
