@@ -56,3 +56,32 @@ Concurrency requirements:
 **Do not implement the quote-sync route or bulk update yet.** The source trigger/formula is absent from the migration branch and the schema/calculator differences above are unresolved. The next safe action is to recover the exact source pricing trigger and reconcile it, then update the pure calculator and tests before writing any database mutation path.
 
 No SQL has been run. No host, production database, Supabase, `main`, or published storefront has been changed.
+
+
+## Recovered historical UI artifacts (2026-12-02 audit)
+
+A Library search recovered these historical Mahgold application snapshots:
+
+- `Mahgold_Admin_Upgrade_R2_2026-11-19.html` (saved 2026-11-19; another copy saved 2026-11-21).
+- `mahgold-admin-only-preview.html` (saved 2026-11-15).
+- `Mahgold_Admin_Panel_V6_Shared_Image_Rows.html` (saved 2026-11-16).
+- `index.html` (saved 2026-11-29).
+
+The recovered admin UI confirms that the product editor exposed these pricing inputs:
+
+- `pricing_mode` (manual/auto);
+- `labor_mode` (percent/per_gram/fixed) and `labor_value`;
+- `seller_profit_percent`;
+- `commission_percent`;
+- `vat_percent` (shown with a 10% default in the saved UI);
+- `weight_grams`, `karat`, and the `gold_18k` quote.
+
+The saved UI also describes VAT as applying to labor, seller profit, and commission, with the gold principal exempt. A historical preview component displays separate amounts for gold principal, labor, seller profit, commission, tax, and final total.
+
+**Evidence classification:** these are frontend/admin snapshots and UI labels/previews, not the source PostgreSQL function or trigger. The saved files do not establish the authoritative database formula, whether the UI preview and database calculation were identical, the exact markup/default-setting precedence, or PostgreSQL NUMERIC rounding semantics. They must not be used as proof of trigger parity.
+
+A later saved storefront snapshot (2026-11-29) also shows that the admin save payload selected auto/manual mode from a category helper and defaulted seller profit from `store_settings.default_markup_percent` when the product field was absent. This is evidence of frontend payload construction only; it does not prove the database's effective pricing rule.
+
+### Recovery outcome
+
+The historical UI artifacts are now identified, but no authoritative pricing SQL/trigger was recovered from the searched Library files or current migration branch. Keep `pricing.js` fail-closed and do not add quote synchronization or bulk repricing until the exact source SQL/function is supplied or recovered from a non-production migration artifact.
