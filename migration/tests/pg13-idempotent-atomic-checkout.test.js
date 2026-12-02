@@ -57,7 +57,8 @@ async function main(){
   let q=await a.query('SELECT stock FROM products WHERE id=$1',[productId]);
   if(q.rows[0].stock!==3)throw new Error('concurrent replay reserved inventory more than once');
   for(const table of ['orders','order_items','inventory_reservations','order_status_events']){
-   const n=await a.query(`SELECT count(*)::int AS n FROM public.${table} WHERE order_id=$1`,[created.id]);
+   const keyColumn=table==='orders'?'id':'order_id';
+   const n=await a.query(`SELECT count(*)::int AS n FROM public.${table} WHERE ${keyColumn}=$1`,[created.id]);
    if(n.rows[0].n!==(table==='orders'||table==='order_items'||table==='inventory_reservations'||table==='order_status_events'?1:0))throw new Error('unexpected integrated row count in '+table+': '+n.rows[0].n);
   }
   const conflict=await checkout(b,{key,fingerprint:'sha256:different-intent',productId});
