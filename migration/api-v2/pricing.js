@@ -1,12 +1,28 @@
 'use strict';
 
+const { Decimal } = require('./decimal');
+
 const JEWELRY_CATEGORIES = new Set([
   'طلای زینتی', 'انگشتر', 'گردنبند', 'دستبند', 'النگو', 'گوشواره',
   'آویز و پلاک', 'زنجیر', 'پابند', 'سرویس طلا', 'نیم ست', 'سایر زیورآلات'
 ]);
 
-const finiteNonNegative = (value) => Number.isFinite(Number(value)) && Number(value) >= 0;
-const finitePositive = (value) => Number.isFinite(Number(value)) && Number(value) > 0;
+function asDecimal(value) {
+  try {
+    return Decimal.from(value);
+  } catch {
+    return null;
+  }
+}
+
+const finiteNonNegative = (value) => {
+  const decimal = asDecimal(value);
+  return decimal !== null && decimal.compare(0) >= 0;
+};
+const finitePositive = (value) => {
+  const decimal = asDecimal(value);
+  return decimal !== null && decimal.compare(0) > 0;
+};
 
 /**
  * Validates the exact quote freshness/source contract observed in the source DB.
@@ -34,83 +50,87 @@ function validateGoldQuote(quote, now = Date.now()) {
 }
 
 /**
- * Pure server-side calculation. The caller must persist the result in the same
- * transaction as the product/quote mutation. No browser-supplied final price is trusted.
+ * Pure server-side calculation using fixed-scale BigInt decimal arithmetic.
+ * Financial values in breakdown are returned as decimal strings so callers can
+ * bind them to PostgreSQL NUMERIC without an IEEE-754 round trip.
+ * The caller must persist the result in the same transaction as the mutation.
  */
 function calculateAutoPrice(product, quote, options = {}) {
   const now = options.now ?? Date.now();
   if (!product || !JEWELRY_CATEGORIES.has(product.category)) {
     return { ok: false, reason: 'auto_pricing_jewelry_only' };
   }
-  // Fail closed until source-trigger parity is established: never reprice a manual item.
   if (product.pricing_mode !== 'auto') {
     return { ok: false, reason: 'product_not_auto_priced' };
   }
-  // These schema fields exist, but their source formula semantics are not yet reconciled.
-  // Reject non-default values rather than silently ignoring them.
-  if (Number(product.markup_percent ?? 0) !== 0 || Number(product.vat_percent ?? 10) !== 10) {
+
+  const markup = asDecimal(product.markup_percent ?? 0);
+  const vatPercent = asDecimal(product.vat_percent ?? 10);
+  if (!markup || !vatPercent || markup.compare(0) !== 0 || vatPercent.compare(10) !== 0) {
     return { ok: false, reason: 'unreconciled_pricing_configuration' };
   }
 
-  const weight = Number(product.weight_grams);
-  const karat = Number(product.karat);
-  const laborValue = Number(product.labor_value);
-  const profitPercent = Number(product.seller_profit_percent);
-  const commissionPercent = Number(product.commission_percent);
+  const weight = asDecimal(product.weight_grams);
+  const karat = asDecimal(product.karat);
+  const laborValue = asDecimal(product.labor_value);
+  const profitPercent = asDecimal(product.seller_profit_percent);
+  const commissionPercent = asDecimal(product.commission_percent);
   const laborMode = product.labor_mode;
 
-  if (!finitePositive(weight) || !finitePositive(karat) || karat > 24) {
+  if (!weight || !karat || weight.compare(0) <= 0 || karat.compare(0) <= 0 || karat.compare(24) > 0) {
     return { ok: false, reason: 'invalid_weight_or_karat' };
   }
   if (!['percent', 'per_gram', 'fixed'].includes(laborMode) ||
-      !finiteNonNegative(laborValue) ||
-      !finiteNonNegative(profitPercent) ||
-      !finiteNonNegative(commissionPercent)) {
+      !laborValue || !profitPercent || !commissionPercent ||
+      laborValue.compare(0) < 0 || profitPercent.compare(0) < 0 || commissionPercent.compare(0) < 0) {
     return { ok: false, reason: 'invalid_pricing_inputs' };
   }
 
   const validation = validateGoldQuote(quote, now);
   if (!validation.ok) return validation;
 
-  const goldRate = Number(validation.quote.price_toman);
-  const goldValue = weight * goldRate * (karat / 18);
-  const labor = laborMode === 'per_gram'
-    ? weight * laborValue
-    : laborMode === 'fixed'
-      ? laborValue
-      : goldValue * laborValue / 100;
-  const sellerProfit = (goldValue + labor) * profitPercent / 100;
-  const commission = (goldValue + labor + sellerProfit) * commissionPercent / 100;
-  const vat = (labor + sellerProfit + commission) * 0.10;
-  const unroundedTotal = goldValue + labor + sellerProfit + commission + vat;
+  try {
+    const goldRate = Decimal.from(validation.quote.price_toman);
+    const goldValue = weight.mul(goldRate).mul(karat.div(18));
+    const labor = laborMode === 'per_gram'
+      ? weight.mul(laborValue)
+      : laborMode === 'fixed'
+        ? laborValue
+        : goldValue.mul(laborValue).div(100);
+    const sellerProfit = goldValue.add(labor).mul(profitPercent).div(100);
+    const commission = goldValue.add(labor).add(sellerProfit).mul(commissionPercent).div(100);
+    const vat = labor.add(sellerProfit).add(commission).mul(vatPercent).div(100);
+    const unroundedTotal = goldValue.add(labor).add(sellerProfit).add(commission).add(vat);
+    const price = unroundedTotal.toSafeIntegerNumber();
 
-  if (![goldValue, labor, sellerProfit, commission, vat, unroundedTotal].every(Number.isFinite) ||
-      unroundedTotal > Number.MAX_SAFE_INTEGER) {
-    return { ok: false, reason: 'calculated_price_out_of_range' };
-  }
+    if (price < 0) return { ok: false, reason: 'calculated_price_out_of_range' };
 
-  return {
-    ok: true,
-    price_toman: Math.round(unroundedTotal),
-    breakdown: {
-      gold_rate_toman: goldRate,
-      gold_value_toman: goldValue,
-      labor_toman: labor,
-      seller_profit_toman: sellerProfit,
-      commission_toman: commission,
-      vat_toman: vat,
-      pricing_breakdown: {
-        formula_version: 1,
-        weight_grams: weight,
-        karat,
-        labor_mode: laborMode,
-        labor_value: laborValue,
-        seller_profit_percent: profitPercent,
-        commission_percent: commissionPercent,
-        vat_percent: 10
+    return {
+      ok: true,
+      price_toman: price,
+      breakdown: {
+        gold_rate_toman: goldRate.toString(),
+        gold_value_toman: goldValue.toString(),
+        labor_toman: labor.toString(),
+        seller_profit_toman: sellerProfit.toString(),
+        commission_toman: commission.toString(),
+        vat_toman: vat.toString(),
+        pricing_breakdown: {
+          formula_version: 1,
+          weight_grams: weight.toString(),
+          karat: karat.toString(),
+          labor_mode: laborMode,
+          labor_value: laborValue.toString(),
+          seller_profit_percent: profitPercent.toString(),
+          commission_percent: commissionPercent.toString(),
+          vat_percent: vatPercent.toString()
+        }
       }
-    }
-  };
+    };
+  } catch (error) {
+    if (error instanceof RangeError) return { ok: false, reason: 'calculated_price_out_of_range' };
+    throw error;
+  }
 }
 
 module.exports = { JEWELRY_CATEGORIES, validateGoldQuote, calculateAutoPrice };
