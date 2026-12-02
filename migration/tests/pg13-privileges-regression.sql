@@ -2,7 +2,7 @@
 -- Run after 001, 002, and 003 migrations. This file performs no writes.
 \set ON_ERROR_STOP on
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_roles
