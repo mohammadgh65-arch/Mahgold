@@ -1,0 +1,19 @@
+{
+  "name": "mahgold-independent-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Staging-only independent Mahgold API scaffold for PostgreSQL 13",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.0.0",
+    "pg": "^8.13.1"
+  }
+}
