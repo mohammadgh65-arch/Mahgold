@@ -60,8 +60,9 @@ function createGuestScopeMiddleware({ pool, hmacSecret }) {
   return async function guestScope(req, res, next) {
     const tokenBytes = readCookie(req);
     if (!tokenBytes) return res.status(401).json({ ok: false, error: 'guest_scope_required' });
+    const digest = digestToken(hmacSecret, tokenBytes);
+    let digestTransferred = false;
     try {
-      const digest = digestToken(hmacSecret, tokenBytes);
       const result = await pool.query(
         'UPDATE mahgold_private.guest_scopes SET last_seen_at = now() ' +
         'WHERE token_digest = $1 AND key_version = $2 AND revoked_at IS NULL AND expires_at > now() ' +
@@ -74,11 +75,15 @@ function createGuestScopeMiddleware({ pool, hmacSecret }) {
       }
       req.guestScopeId = result.rows[0].id;
       req.guestTokenDigest = digest;
+      digestTransferred = true;
       req.guestCsrfDigest = csrfForToken(hmacSecret, tokenBytes);
       req.guestScopeExpiresAt = result.rows[0].expires_at;
       return next();
     } catch (error) { return next(error); }
-    finally { tokenBytes.fill(0); digest.fill(0); }
+    finally {
+      tokenBytes.fill(0);
+      if (!digestTransferred) digest.fill(0);
+    }
   };
 }
 
@@ -91,8 +96,8 @@ function createGuestScopeRouter({ pool, hmacSecret }) {
   router.post('/guest-scope', async (req, res, next) => {
     const existing = readCookie(req);
     if (existing) {
+      const digest = digestToken(hmacSecret, existing);
       try {
-        const digest = digestToken(hmacSecret, existing);
         const found = await pool.query(
           'UPDATE mahgold_private.guest_scopes SET last_seen_at = now() ' +
           'WHERE token_digest = $1 AND key_version = $2 AND revoked_at IS NULL AND expires_at > now() ' +
@@ -128,12 +133,13 @@ function createGuestScopeRouter({ pool, hmacSecret }) {
         expiresAt: inserted.rows[0].expires_at
       });
     } catch (error) { return next(error); }
-    finally { tokenBytes.fill(0); }
+    finally { tokenBytes.fill(0); digest.fill(0); }
   });
 
   function csrf(req, res, next) {
     const supplied = req.get('X-CSRF-Token') || '';
     if (!safeEqualHex(supplied, req.guestCsrfDigest)) {
+      if (req.guestTokenDigest) req.guestTokenDigest.fill(0);
       return res.status(403).json({ ok: false, error: 'csrf_validation_failed' });
     }
     return next();
