@@ -18,10 +18,10 @@ BEGIN
     RAISE EXCEPTION 'mahgold_api must be able to execute scoped customer_checkout';
   END IF;
 
-  IF has_function_privilege(
-    'PUBLIC',
-    'mahgold_private.customer_checkout(text,uuid,text,text,text,text)',
-    'EXECUTE'
+  IF EXISTS (
+    SELECT 1 FROM pg_proc p, LATERAL aclexplode(p.proacl) acl
+    WHERE p.oid = to_regprocedure('mahgold_private.customer_checkout(text,uuid,text,text,text,text)')
+      AND acl.grantee = 0 AND acl.privilege_type = 'EXECUTE'
   ) THEN
     RAISE EXCEPTION 'PUBLIC must not execute customer_checkout';
   END IF;
