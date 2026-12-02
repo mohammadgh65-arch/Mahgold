@@ -66,6 +66,13 @@ async function main() {
     if (adminResult.status === 'rejected' && adminResult.reason.code !== '23514') throw adminResult.reason;
     if (workerResult.status !== 'fulfilled') throw workerResult.reason;
 
+    // If the admin transaction held the order lock, SKIP LOCKED correctly left
+    // it for the next cron tick. Run one follow-up batch to release the now-
+    // cancelled order immediately without waiting for its original expiry.
+    await b.query('SET ROLE mahgold_api');
+    await worker(b);
+    await b.query('RESET ROLE');
+
     q = await a.query('SELECT stock FROM products WHERE id=$1', [productRace]);
     if (q.rows[0].stock !== 10) throw new Error('admin-cancel/worker race double-restored or lost stock');
     q = await a.query('SELECT status FROM inventory_reservations WHERE order_id=$1', [orderRace]);
