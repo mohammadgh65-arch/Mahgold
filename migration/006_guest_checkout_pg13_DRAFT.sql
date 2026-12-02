@@ -85,11 +85,11 @@ BEGIN
   END IF;
 
   SELECT count(*)::integer,
-         count(DISTINCT x.product_id)::integer,
-         COALESCE(bool_and(x.quantity_num = trunc(x.quantity_num)
-                    AND x.quantity_num BETWEEN 1 AND 99), false)
+         count(DISTINCT x."productId")::integer,
+         COALESCE(bool_and(x.quantity = trunc(x.quantity)
+                    AND x.quantity BETWEEN 1 AND 99), false)
   INTO v_item_count, v_distinct_count, v_valid_quantities
-  FROM jsonb_to_recordset(p_items) AS x(product_id uuid, quantity_num numeric);
+  FROM jsonb_to_recordset(p_items) AS x("productId" uuid, quantity numeric);
 
   IF v_item_count < 1 OR v_item_count > 50
      OR v_distinct_count <> v_item_count
@@ -98,11 +98,11 @@ BEGIN
   END IF;
 
   SELECT jsonb_agg(
-    jsonb_build_object('productId', x.product_id, 'quantity', x.quantity_num::integer)
-    ORDER BY x.product_id
+    jsonb_build_object('productId', x."productId", 'quantity', x.quantity::integer)
+    ORDER BY x."productId"
   )
   INTO v_canonical_items
-  FROM jsonb_to_recordset(p_items) AS x(product_id uuid, quantity_num numeric);
+  FROM jsonb_to_recordset(p_items) AS x("productId" uuid, quantity numeric);
 
   PERFORM pg_advisory_xact_lock(hashtextextended('mahgold-checkout:' || p_idempotency_key::text, 0));
 
@@ -133,8 +133,8 @@ BEGIN
   -- Product locks are always acquired in canonical UUID order before any stock write.
   PERFORM 1
   FROM public.products p
-  JOIN jsonb_to_recordset(v_canonical_items) AS x(product_id uuid, quantity integer)
-    ON x.product_id = p.id
+  JOIN jsonb_to_recordset(v_canonical_items) AS x("productId" uuid, quantity integer)
+    ON x."productId" = p.id
   ORDER BY p.id
   FOR UPDATE OF p;
 
@@ -142,8 +142,8 @@ BEGIN
     SELECT p.id, p.name, p.category, p.weight_grams, p.karat, p.price_toman,
            p.pricing_mode, p.stock, p.is_active, x.quantity
     FROM public.products p
-    JOIN jsonb_to_recordset(v_canonical_items) AS x(product_id uuid, quantity integer)
-      ON x.product_id = p.id
+    JOIN jsonb_to_recordset(v_canonical_items) AS x("productId" uuid, quantity integer)
+      ON x."productId" = p.id
     ORDER BY p.id
   LOOP
     IF v_product.pricing_mode <> 'manual' THEN
@@ -180,8 +180,8 @@ BEGIN
     SELECT p.id, p.name, p.category, p.weight_grams, p.karat, p.price_toman,
            p.pricing_mode, p.stock, x.quantity
     FROM public.products p
-    JOIN jsonb_to_recordset(v_canonical_items) AS x(product_id uuid, quantity integer)
-      ON x.product_id = p.id
+    JOIN jsonb_to_recordset(v_canonical_items) AS x("productId" uuid, quantity integer)
+      ON x."productId" = p.id
     ORDER BY p.id
   LOOP
     UPDATE public.products
