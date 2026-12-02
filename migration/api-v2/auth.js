@@ -1,0 +1,303 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const express = require('express');
+
+const COOKIE = 'mahgold_session';
+const SESSION_SECONDS = 604800;
+const OTP_SECONDS = 300;
+const RESEND_SECONDS = 60;
+const MAX_ATTEMPTS = 5;
+
+function requireSecret(value, name) {
+  if (!value || Buffer.byteLength(value, 'utf8') < 32) throw new Error(name + ' must be at least 32 bytes');
+}
+function mac(secret, value) {
+  return crypto.createHmac('sha256', secret).update(value).digest('hex');
+}
+function token() {
+  return crypto.randomBytes(32).toString('base64url');
+}
+function normalize(channel, value) {
+  if (typeof value !== 'string') return null;
+  const raw = value.trim();
+  if (channel === 'email') {
+    const email = raw.toLowerCase();
+    return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
+  }
+  if (channel === 'sms') {
+    let phone = raw.replace(/[\s()-]/g, '');
+    if (/^09\d{9}$/.test(phone)) phone = '+98' + phone.slice(1);
+    else if (/^00989\d{9}$/.test(phone)) phone = '+98' + phone.slice(4);
+    else if (/^989\d{9}$/.test(phone)) phone = '+' + phone;
+    return /^\+989\d{9}$/.test(phone) ? phone : null;
+  }
+  return null;
+}
+function cookieValue(req) {
+  for (const part of (req.headers.cookie || '').split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i).trim() === COOKIE) {
+      try { return decodeURIComponent(part.slice(i + 1).trim()); } catch (_) { return null; }
+    }
+  }
+  return null;
+}
+function setCookie(res, value, expiresAt) {
+  const age = Math.max(0, expiresAt.getTime() - Date.now());
+  res.cookie(COOKIE, value, {
+    httpOnly: true, secure: true, sameSite: 'lax', path: '/', maxAge: age
+  });
+}
+function clearCookie(res) {
+  res.clearCookie(COOKIE, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' });
+}
+function equalHex(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(a) || !/^[a-f0-9]{64}$/.test(b)) return false;
+  return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
+}
+
+function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
+  if (!pool || typeof pool.connect !== 'function') throw new Error('pool is required');
+  requireSecret(otpHmacSecret, 'OTP_HMAC_SECRET');
+  requireSecret(rateHmacSecret, 'RATE_HMAC_SECRET');
+  const router = express.Router();
+
+  async function limit(client, key, max, seconds) {
+    const ms = seconds * 1000;
+    const start = new Date(Math.floor(Date.now() / ms) * ms);
+    const digest = mac(rateHmacSecret, key);
+    const result = await client.query(
+      'INSERT INTO mahgold_private.auth_rate_limits (scope_digest, window_started_at, request_count, updated_at) ' +
+      'VALUES ($1, $2, 1, now()) ' +
+      'ON CONFLICT (scope_digest, window_started_at) DO UPDATE ' +
+      'SET request_count = mahgold_private.auth_rate_limits.request_count + 1, updated_at = now() ' +
+      'WHERE mahgold_private.auth_rate_limits.request_count < $3 RETURNING request_count',
+      [digest, start, max]
+    );
+    return result.rowCount === 1;
+  }
+
+  async function session(req, res, next) {
+    const raw = cookieValue(req);
+    if (!raw || raw.length > 256) return res.status(401).json({ ok: false, error: 'authentication_required' });
+    try {
+      const digest = crypto.createHash('sha256').update(raw).digest('hex');
+      const result = await pool.query(
+        'SELECT s.id AS session_id, s.user_id, s.csrf_digest, s.expires_at, ' +
+        'u.email, u.phone, u.full_name, u.role, u.is_active ' +
+        'FROM mahgold_private.auth_sessions s JOIN public.app_users u ON u.id = s.user_id ' +
+        'WHERE s.token_digest = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.is_active = true',
+        [digest]
+      );
+      if (result.rowCount !== 1) {
+        clearCookie(res);
+        return res.status(401).json({ ok: false, error: 'authentication_required' });
+      }
+      req.auth = result.rows[0];
+      req.rawSessionToken = raw;
+      next();
+    } catch (error) { next(error); }
+  }
+
+  function csrf(req, res, next) {
+    const supplied = req.get('X-CSRF-Token') || '';
+    const actual = supplied ? mac(rateHmacSecret, 'csrf:' + supplied) : '';
+    if (!equalHex(actual, req.auth.csrf_digest)) {
+      return res.status(403).json({ ok: false, error: 'csrf_validation_failed' });
+    }
+    next();
+  }
+
+  router.post('/otp/request', async (req, res, next) => {
+    const channel = req.body && req.body.channel;
+    const destination = normalize(channel, req.body && req.body.destination);
+    if (!destination) return res.status(400).json({ ok: false, error: 'invalid_destination' });
+    if (typeof sendOtp !== 'function') {
+      return res.status(503).json({ ok: false, error: 'otp_delivery_not_configured' });
+    }
+
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const client = await pool.connect();
+    let challengeId;
+    try {
+      await client.query('BEGIN');
+      const byDestination = await limit(client, 'otp-destination:' + destination, 3, 3600);
+      const byIp = await limit(client, 'otp-ip:' + ip, 10, 3600);
+      if (!byDestination || !byIp) {
+        await client.query('ROLLBACK');
+        return res.status(429).json({ ok: false, error: 'rate_limit_exceeded' });
+      }
+
+      const recent = await client.query(
+        'SELECT 1 FROM mahgold_private.auth_otps WHERE destination = $1 AND purpose = $2 ' +
+        'AND created_at > now() - ($3 * interval \'1 second\') LIMIT 1',
+        [destination, 'login', RESEND_SECONDS]
+      );
+      if (recent.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(429).json({ ok: false, error: 'resend_cooldown' });
+      }
+
+      await client.query(
+        'UPDATE mahgold_private.auth_otps SET consumed_at = now() ' +
+        'WHERE destination = $1 AND purpose = $2 AND consumed_at IS NULL',
+        [destination, 'login']
+      );
+      const digest = mac(otpHmacSecret, destination + ':login:' + code);
+      const inserted = await client.query(
+        'INSERT INTO mahgold_private.auth_otps ' +
+        '(destination, channel, purpose, code_digest, expires_at, request_ip_digest) ' +
+        'VALUES ($1, $2, $3, $4, now() + ($5 * interval \'1 second\'), $6) RETURNING id',
+        [destination, channel, 'login', digest, OTP_SECONDS, mac(rateHmacSecret, 'ip:' + ip)]
+      );
+      challengeId = inserted.rows[0].id;
+      await client.query('COMMIT');
+    } catch (error) {
+      try { await client.query('ROLLBACK'); } catch (_) {}
+      return next(error);
+    } finally { client.release(); }
+
+    try {
+      await sendOtp({ channel, destination, code, expiresInSeconds: OTP_SECONDS });
+      return res.status(202).json({ ok: true, message: 'If this destination can receive a code, one has been sent.' });
+    } catch (error) {
+      try {
+        await pool.query(
+          'UPDATE mahgold_private.auth_otps SET consumed_at = now() WHERE id = $1 AND consumed_at IS NULL',
+          [challengeId]
+        );
+      } catch (dbError) {
+        console.error('Could not invalidate OTP after delivery failure:', dbError.message);
+      }
+      console.error('OTP delivery failed:', error.message);
+      return res.status(503).json({ ok: false, error: 'otp_delivery_failed' });
+    }
+  });
+
+  router.post('/otp/verify', async (req, res, next) => {
+    const channel = req.body && req.body.channel;
+    const destination = normalize(channel, req.body && req.body.destination);
+    const code = req.body && req.body.code;
+    if (!destination || typeof code !== 'string' || !/^\d{6}$/.test(code)) {
+      return res.status(400).json({ ok: false, error: 'invalid_verification' });
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const found = await client.query(
+        'SELECT id, code_digest, attempts, expires_at FROM mahgold_private.auth_otps ' +
+        'WHERE destination = $1 AND channel = $2 AND purpose = $3 AND consumed_at IS NULL ' +
+        'ORDER BY created_at DESC LIMIT 1 FOR UPDATE',
+        [destination, channel, 'login']
+      );
+      if (found.rowCount !== 1) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ ok: false, error: 'invalid_or_expired_code' });
+      }
+
+      const challenge = found.rows[0];
+      if (new Date(challenge.expires_at).getTime() <= Date.now() || challenge.attempts >= MAX_ATTEMPTS) {
+        await client.query('UPDATE mahgold_private.auth_otps SET consumed_at = now() WHERE id = $1', [challenge.id]);
+        await client.query('COMMIT');
+        return res.status(400).json({ ok: false, error: 'invalid_or_expired_code' });
+      }
+
+      const candidate = mac(otpHmacSecret, destination + ':login:' + code);
+      if (!equalHex(candidate, challenge.code_digest)) {
+        await client.query(
+          'UPDATE mahgold_private.auth_otps SET attempts = attempts + 1, ' +
+          'consumed_at = CASE WHEN attempts + 1 >= $2 THEN now() ELSE consumed_at END WHERE id = $1',
+          [challenge.id, MAX_ATTEMPTS]
+        );
+        await client.query('COMMIT');
+        return res.status(400).json({ ok: false, error: 'invalid_or_expired_code' });
+      }
+
+      await client.query('UPDATE mahgold_private.auth_otps SET consumed_at = now() WHERE id = $1', [challenge.id]);
+      let userResult;
+      if (channel === 'email') {
+        userResult = await client.query(
+          'INSERT INTO public.app_users (email, role, email_verified_at) VALUES ($1, \'customer\', now()) ' +
+          'ON CONFLICT (email) WHERE email IS NOT NULL DO UPDATE ' +
+          'SET email_verified_at = COALESCE(public.app_users.email_verified_at, now()), updated_at = now() ' +
+          'RETURNING id, email, phone, full_name, role, is_active',
+          [destination]
+        );
+      } else {
+        userResult = await client.query(
+          'INSERT INTO public.app_users (phone, role, phone_verified_at, preferred_auth_method) ' +
+          'VALUES ($1, \'customer\', now(), \'phone\') ' +
+          'ON CONFLICT (phone) WHERE phone IS NOT NULL DO UPDATE ' +
+          'SET phone_verified_at = COALESCE(public.app_users.phone_verified_at, now()), updated_at = now() ' +
+          'RETURNING id, email, phone, full_name, role, is_active',
+          [destination]
+        );
+      }
+
+      const user = userResult.rows[0];
+      if (!user.is_active || user.role !== 'customer') {
+        await client.query('COMMIT');
+        return res.status(403).json({ ok: false, error: 'account_unavailable' });
+      }
+
+      const rawSession = token();
+      const csrfToken = token();
+      const tokenDigest = crypto.createHash('sha256').update(rawSession).digest('hex');
+      const csrfDigest = mac(rateHmacSecret, 'csrf:' + csrfToken);
+      const ip = req.ip || req.socket.remoteAddress || 'unknown';
+      const agent = String(req.get('User-Agent') || '').slice(0, 512);
+
+      await client.query(
+        'UPDATE mahgold_private.auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL',
+        [user.id]
+      );
+      const created = await client.query(
+        'INSERT INTO mahgold_private.auth_sessions ' +
+        '(user_id, token_digest, csrf_digest, expires_at, ip_digest, user_agent) ' +
+        'VALUES ($1, $2, $3, now() + ($4 * interval \'1 second\'), $5, $6) RETURNING expires_at',
+        [user.id, tokenDigest, csrfDigest, SESSION_SECONDS, mac(rateHmacSecret, 'ip:' + ip), agent]
+      );
+      await client.query('COMMIT');
+
+      setCookie(res, rawSession, new Date(created.rows[0].expires_at));
+      return res.json({
+        ok: true,
+        csrfToken,
+        user: { id: user.id, email: user.email, phone: user.phone, fullName: user.full_name, role: 'customer' }
+      });
+    } catch (error) {
+      try { await client.query('ROLLBACK'); } catch (_) {}
+      next(error);
+    } finally { client.release(); }
+  });
+
+  router.get('/me', session, (req, res) => {
+    res.json({
+      ok: true,
+      user: {
+        id: req.auth.user_id, email: req.auth.email, phone: req.auth.phone,
+        fullName: req.auth.full_name, role: req.auth.role
+      }
+    });
+  });
+
+  router.post('/logout', session, csrf, async (req, res, next) => {
+    try {
+      const digest = crypto.createHash('sha256').update(req.rawSessionToken).digest('hex');
+      await pool.query(
+        'UPDATE mahgold_private.auth_sessions SET revoked_at = now() WHERE token_digest = $1 AND revoked_at IS NULL',
+        [digest]
+      );
+      clearCookie(res);
+      return res.json({ ok: true });
+    } catch (error) { next(error); }
+  });
+
+  return router;
+}
+
+module.exports = { createAuthRouter };
