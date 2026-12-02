@@ -60,3 +60,21 @@ Status: design specification only. No roles, grants, triggers, or production set
 - Verify API cannot connect from public internet and PostgreSQL port 5432 remains blocked externally.
 - Verify daily encrypted backup plus off-host copy and restore test.
 - Production cutover requires owner approval and a tested rollback plan.
+
+
+## Draft PostgreSQL role and privilege implementation
+
+File: `migration/003_runtime_privileges_pg13_DRAFT.sql` (review-only; not executed).
+
+- Requires separately provisioned `mahgold_owner` (NOLOGIN, non-superuser) and `mahgold_api` (LOGIN, non-superuser) roles.
+- Rejects missing roles, unsafe role attributes, and any direct role memberships granted to `mahgold_api`.
+- Transfers application tables, private tables, private schema and trigger functions to the non-login owner.
+- Removes PUBLIC access to the private schema, revokes broad table/sequence grants, and removes PUBLIC EXECUTE from the trigger functions.
+- Grants only the current authentication/MFA endpoints' required access plus SELECT on public storefront catalog/configuration tables.
+- Does not grant DML on orders, order items, cart, or inventory until their transaction-safe business routes exist.
+- Uses column-level privileges for `app_users`: the API cannot insert or update the `role` column. Customer registration SQL was changed to omit role and rely on the database default `customer`.
+- Adds default privilege revocations for future tables, sequences and private functions created by `mahgold_owner`.
+
+A Node static regression test (`migration/api-v2/privileges.test.js`) asserts the customer-only role default, absence of runtime role write grants, absence of order/inventory DML grants, and private-function restrictions. These are source-level assertions, not a substitute for checking effective privileges with `has_table_privilege`, `has_column_privilege`, `has_function_privilege` and attempted SQL statements against PostgreSQL 13.
+
+Important deployment constraint: cPanel role creation/ownership capabilities and existing role memberships have not yet been confirmed. Do not execute this draft until the host confirms that the two roles can be created and the migration owner can transfer ownership. No role, grant, function owner, or database object has been changed on the host or Supabase.
