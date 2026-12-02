@@ -97,3 +97,18 @@ The independent API now has a customer OTP/session router in `migration/api-v2/a
 A separate `migration/api-v2/mfa.js` module contains RFC 6238 TOTP generation/verification, Base32 encoding, AES-256-GCM encryption/decryption for TOTP seeds, and otpauth provisioning URI generation. It is not yet wired to HTTP routes. No admin login, factor enrollment, recovery-code redemption, or step-up endpoint is active.
 
 The API requires two different environment-only secrets (`OTP_HMAC_SECRET`, `RATE_HMAC_SECRET`), each at least 32 bytes. TOTP integration will additionally require `MFA_ENCRYPTION_KEY`, Base64-encoded 32-byte key material. No secrets have been generated or stored by this work.
+
+
+## Administrator MFA and step-up API progress
+
+The staging API now includes `migration/api-v2/admin-auth.js`:
+
+- Admin OTP challenge is distinct from customer login (`admin_login` purpose) and is accepted only for an active `app_users.role='admin'` identity that also exists in `store_admins`.
+- Admin session issuance requires both the email OTP and a fresh TOTP, or a single-use recovery code. Admin sessions last eight hours and prior sessions are revoked at login.
+- TOTP enrollment stores only AES-256-GCM ciphertext. Enrollment confirmation sets `last_used_step` immediately to prevent replay of the enrollment code.
+- Ten random recovery codes are shown once and stored only as keyed HMAC digests.
+- MFA enrollment and step-up attempts have database-backed rate limits.
+- Step-up proofs are random, short-lived (two minutes), bound to one explicit scope, and atomically consumed once. The helper is exported for future business routes, along with reusable admin-session middleware.
+- The allowed scopes are explicit: product pricing, market quote writes, financial store settings, order status, admin membership, and order archive.
+
+Initial admin TOTP enrollment is intentionally an owner-operated CLI task (`migration/api-v2/bootstrap-admin-mfa.js`) because there is no public admin bootstrap endpoint. It refuses to proceed unless the admin identity and `store_admins` allow-list entry already exist. Admin email OTP delivery remains disabled until an approved provider adapter is wired. No administrator account or factor has been created by this implementation.
