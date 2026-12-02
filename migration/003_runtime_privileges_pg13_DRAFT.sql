@@ -11,6 +11,7 @@ DO $$
 DECLARE
   owner_role record;
   api_role record;
+  session_is_superuser boolean;
 BEGIN
   SELECT rolcanlogin, rolsuper, rolcreatedb, rolcreaterole, rolreplication
     INTO owner_role FROM pg_roles WHERE rolname = 'mahgold_owner';
@@ -39,7 +40,25 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'mahgold_api has role memberships; inspect and remove unintended inheritance first';
   END IF;
-END $$;
+
+  -- Ownership transfer is not guaranteed by CREATEROLE alone. Fail early unless
+  -- the migration session can assume mahgold_owner and that role can own objects
+  -- in the target database and public schema. Superusers bypass these checks.
+  SELECT rolsuper INTO session_is_superuser
+    FROM pg_roles WHERE rolname = current_user;
+  IF NOT COALESCE(session_is_superuser, false) AND current_user <> 'mahgold_owner'
+     AND NOT pg_has_role(current_user, 'mahgold_owner', 'MEMBER') THEN
+    RAISE EXCEPTION 'Migration session must be a superuser or a member of mahgold_owner';
+  END IF;
+  IF NOT COALESCE(session_is_superuser, false) THEN
+    IF NOT has_database_privilege('mahgold_owner', current_database(), 'CREATE') THEN
+      RAISE EXCEPTION 'mahgold_owner needs CREATE on the target database for schema ownership';
+    END IF;
+    IF NOT has_schema_privilege('mahgold_owner', 'public', 'CREATE') THEN
+      RAISE EXCEPTION 'mahgold_owner needs CREATE on schema public for table ownership';
+    END IF;
+  END IF;
+END $;
 
 -- Keep the private namespace owned by the non-login migration role.
 ALTER SCHEMA mahgold_private OWNER TO mahgold_owner;
