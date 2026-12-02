@@ -163,3 +163,16 @@ Safety constraints in the current implementation:
 - No API code has been deployed or connected to the production storefront.
 
 Static source review confirms the routes are mounted before the catch-all 501 handler and that OTP request/verification connection acquisition is inside error handling. Unit tests were authored but not executed. The next required work is admin MFA lifecycle and step-up integration, then test execution and database-backed staging validation.
+
+
+## Administrator authentication and step-up implementation progress
+
+The independent API branch now includes:
+
+- `migration/api-v2/admin-auth.js`: allow-list-checked admin login, distinct admin OTP purpose, OTP+TOTP or OTP+single-use recovery-code authentication, eight-hour admin sessions, TOTP enrollment, recovery-code generation, scoped two-minute step-up proof issuance and atomic consumption.
+- `migration/api-v2/bootstrap-admin-mfa.js`: owner-operated initial TOTP bootstrap CLI; it requires an already provisioned active admin identity plus `store_admins` membership and does not create/promote an admin.
+- `migration/api-v2/admin-auth.test.js`: pure tests for allowed scopes and recovery-code generation.
+- `app.js`: mounts admin auth routes and allows the `X-Admin-Step-Up` CORS header.
+- Draft OTP purpose constraint now distinguishes `admin_login` from customer `login`.
+
+Delivery remains disabled because no email/SMS adapter is wired. No admin account or factor was created. Step-up middleware is available for future protected business routes, but none of those routes exists yet. Unit tests have not been executed, and the draft schema has not been run on PostgreSQL 13.23.
