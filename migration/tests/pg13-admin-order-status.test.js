@@ -160,9 +160,8 @@ async function main() {
     const paidProof = token(), paidProofDigest = sha(paidProof);
     await c.query(
       "INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,expires_at) " +
-      "VALUES($1,$2,'orders.status',now()+interval '2 minutes')," +
-      "($1,$3,'orders.status',now()+interval '2 minutes')",
-      [adminId, paidProofDigest, proofPaymentFailedDigest]
+      "VALUES($1,$2,'orders.status',now()+interval '2 minutes')",
+      [adminId, paidProofDigest]
     );
     await expectCode(
       changeStatus(c, sessionDigest, paidProofDigest, orderInvalid, 'paid'),
