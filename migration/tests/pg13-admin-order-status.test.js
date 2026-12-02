@@ -61,8 +61,9 @@ async function main() {
       "($1,'Status CI','+989121234567',1000,1000,'pending')," +
       "($2,'Invalid CI','+989121234568',1000,1000,'pending')," +
       "($3,'Wrong Scope CI','+989121234569',1000,1000,'pending')," +
-      "($4,'Expired CI','+989121234570',1000,1000,'pending')",
-      [orderOk, orderInvalid, orderWrongScope, orderExpired]
+      "($4,'Expired CI','+989121234570',1000,1000,'pending')," +
+      "($5,'Replay Proof CI','+989121234571',1000,1000,'pending')",
+      [orderOk, orderInvalid, orderWrongScope, orderExpired, orderMissingProof]
     );
 
     // Execute the scoped function using the actual restricted runtime role.
@@ -83,7 +84,7 @@ async function main() {
     if (!q.rows[0].consumed_at) throw new Error('successful status update did not consume MFA proof');
 
     await expectCode(
-      changeStatus(c, sessionDigest, proofOkDigest, orderOk, 'payment_failed'),
+      changeStatus(c, sessionDigest, proofOkDigest, orderMissingProof, 'cancelled'),
       '42501', 'replay of consumed MFA proof'
     );
     await expectCode(
