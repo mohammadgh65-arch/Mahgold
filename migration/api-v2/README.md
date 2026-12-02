@@ -27,6 +27,7 @@ Set these through cPanel's Node.js App environment-variable interface. Never com
 - `RECOVERY_HMAC_SECRET`: a fourth independent random secret of at least 32 bytes for recovery-code digests
 - `RESEND_API_KEY`: optional server-only Resend API key for customer/admin email OTP delivery; never commit it
 - `MAHGOLD_EMAIL_FROM`: optional verified sender address, e.g. `Mahgold <noreply@mah-gold.ir>`; email delivery is wired only when both Resend variables are present
+- `TALASANJ_KEY`: optional server-only Talasanj API key; never expose it to browser code or commit it
 
 Generate the HMAC secrets locally with a cryptographically secure generator (for example `openssl rand -hex 32`). Generate the MFA key as Base64 of 32 random bytes (for example `openssl rand -base64 32`). Enter values only in staging environment settings. Never send secrets in chat or store them in GitHub.
 
@@ -71,6 +72,14 @@ npm run bootstrap:admin-mfa
 ```
 
 It verifies the admin allow-list membership, refuses an existing active factor, displays a TOTP provisioning URI once, asks for a current authenticator code, and only then confirms the factor and issues one-time recovery codes. Keep the URI and recovery codes private and offline. Do not run this against the live database.
+
+## Stage 43 — Talasanj provider adapter (validated, persistence intentionally gated)
+
+- `talasanj.js` calls the documented `GET https://talasanj.info/api/v1/prices` endpoint with a server-only `Authorization: Bearer` key and Mahgold client-identification headers.
+- It extracts `prices.gram18.price`, requires `unit=toman`, validates integer price/timestamp and applies the existing five-minute freshness/one-minute future tolerance.
+- Authentication failures, malformed responses, stale quotes, timeout and network failures are normalized without returning credentials or provider response bodies.
+- Configure `TALASANJ_KEY` only in the staging/host environment. The provider adapter is not yet wired to quote persistence or bulk repricing: Stage 42 numeric/rounding certification must pass first.
+- The provider's free tier requires a visible, same-page attribution link reading `قیمت‌ها از طلاسنج` to `https://talasanj.info`. Keep that attribution visible wherever its live price is displayed.
 
 ## Stage 40-41 administrator business routes
 
