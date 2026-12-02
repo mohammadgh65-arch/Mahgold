@@ -112,3 +112,61 @@ test('preserves fractional values as strings for exact PostgreSQL NUMERIC bindin
   assert.equal(typeof result.breakdown.gold_value_toman, 'string');
   assert.equal(result.breakdown.gold_value_toman, '100.5');
 });
+
+
+test('matches PostgreSQL 13 fractional-karat percentage-labor golden vector', () => {
+  const result = calculateAutoPrice({
+    ...product,
+    weight_grams: '2.375',
+    karat: '21.60',
+    labor_mode: 'percent',
+    labor_value: '8.1250',
+    seller_profit_percent: '7.2500',
+    commission_percent: '1.7500'
+  }, { ...quote, price_toman: '5123456.78' }, { now: NOW });
+  assert.equal(result.ok, true);
+  assert.equal(result.price_toman, 17_491_964);
+});
+
+test('matches PostgreSQL 13 minimum-weight per-gram labor golden vector', () => {
+  const result = calculateAutoPrice({
+    ...product,
+    weight_grams: '0.001',
+    karat: '14.50',
+    labor_mode: 'per_gram',
+    labor_value: '12345.6789',
+    seller_profit_percent: '3.3333',
+    commission_percent: '0.1250'
+  }, { ...quote, price_toman: '9999999.99' }, { now: NOW });
+  assert.equal(result.ok, true);
+  assert.equal(result.price_toman, 8_376);
+});
+
+test('matches PostgreSQL 13 fixed-labor high-karat golden vector', () => {
+  const result = calculateAutoPrice({
+    ...product,
+    weight_grams: '3.125',
+    karat: '22.50',
+    labor_mode: 'fixed',
+    labor_value: '98765.4321',
+    seller_profit_percent: '6.7890',
+    commission_percent: '2.3456'
+  }, { ...quote, price_toman: '4567890.12' }, { now: NOW });
+  assert.equal(result.ok, true);
+  assert.equal(result.price_toman, 19_786_223);
+});
+
+test('keeps tiny positive product calculations nonnegative and rounds below one toman to zero', () => {
+  const result = calculateAutoPrice({
+    ...product,
+    weight_grams: '0.001',
+    karat: '24.00',
+    labor_mode: 'percent',
+    labor_value: '0.0001',
+    seller_profit_percent: '0',
+    commission_percent: '0'
+  }, { ...quote, price_toman: '0.01' }, { now: NOW });
+  assert.equal(result.ok, true);
+  assert.equal(result.price_toman, 0);
+  assert.ok(Number(result.breakdown.gold_value_toman) > 0);
+});
