@@ -220,3 +220,60 @@ BEGIN
   END IF;
 END
 $$;
+
+
+-- Stage 30: every application table and trigger function has the non-login owner.
+DO $$
+DECLARE
+  item record;
+  actual_owner text;
+BEGIN
+  FOR item IN
+    SELECT * FROM (VALUES
+      ('public','app_users'),
+      ('public','store_admins'),
+      ('public','products'),
+      ('public','categories'),
+      ('public','market_quotes'),
+      ('public','store_settings'),
+      ('public','site_content'),
+      ('public','customer_cart_items'),
+      ('public','orders'),
+      ('public','order_items'),
+      ('public','order_status_events'),
+      ('public','inventory_reservations'),
+      ('mahgold_private','auth_otps'),
+      ('mahgold_private','auth_rate_limits'),
+      ('mahgold_private','auth_sessions'),
+      ('mahgold_private','admin_step_up'),
+      ('mahgold_private','admin_mfa_factors'),
+      ('mahgold_private','admin_recovery_codes'),
+      ('mahgold_private','guest_scopes')
+    ) AS expected(schema_name, table_name)
+  LOOP
+    SELECT pg_get_userbyid(c.relowner) INTO actual_owner
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = item.schema_name AND c.relname = item.table_name
+      AND c.relkind IN ('r','p');
+    IF actual_owner IS DISTINCT FROM 'mahgold_owner' THEN
+      RAISE EXCEPTION 'Expected %.% owner mahgold_owner, got %',
+        item.schema_name, item.table_name, actual_owner;
+    END IF;
+  END LOOP;
+
+  FOR item IN
+    SELECT * FROM (VALUES
+      ('mahgold_private','reject_paid_while_payment_disabled'),
+      ('mahgold_private','record_order_status_event'),
+      ('mahgold_private','set_updated_at')
+    ) AS expected(schema_name, function_name)
+  LOOP
+    SELECT pg_get_userbyid(p.proowner) INTO actual_owner
+    FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = item.schema_name AND p.proname = item.function_name;
+    IF actual_owner IS DISTINCT FROM 'mahgold_owner' THEN
+      RAISE EXCEPTION 'Expected function %.% owner mahgold_owner, got %',
+        item.schema_name, item.function_name, actual_owner;
+    END IF;
+  END LOOP;
+END $$;
