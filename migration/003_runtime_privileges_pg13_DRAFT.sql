@@ -96,6 +96,8 @@ GRANT SELECT ON public.store_admins TO mahgold_api;
 -- Current customer authentication and administrator MFA/session flows.
 GRANT SELECT, INSERT, UPDATE ON mahgold_private.auth_otps TO mahgold_api;
 GRANT INSERT, UPDATE ON mahgold_private.auth_rate_limits TO mahgold_api;
+GRANT SELECT (scope_digest,window_started_at,request_count)
+  ON mahgold_private.auth_rate_limits TO mahgold_api;
 GRANT SELECT, INSERT, UPDATE ON mahgold_private.auth_sessions TO mahgold_api;
 GRANT SELECT, INSERT, UPDATE ON mahgold_private.admin_step_up TO mahgold_api;
 GRANT SELECT, INSERT, UPDATE ON mahgold_private.admin_mfa_factors TO mahgold_api;
