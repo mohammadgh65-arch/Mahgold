@@ -112,11 +112,16 @@ async function main() {
     if (!conflict) throw new Error('changed guest checkout intent did not conflict');
 
     // Expired, revoked, and random invalid digests cannot create or replay.
-    for (const token of [tokenExpired, tokenRevoked, digest(issueToken())]) {
+    const invalidScopeAttempts = [
+      [tokenExpired, key],
+      [tokenRevoked, key],
+      [digest(issueToken()), randomUUID()]
+    ];
+    for (const [token, retryKey] of invalidScopeAttempts) {
       let rejected = false;
-      try { await checkout(a, token, randomUUID(), items); }
+      try { await checkout(a, token, retryKey, items); }
       catch (error) { rejected = error.code === '28000'; if (!rejected) throw error; }
-      if (!rejected) throw new Error('invalid/expired/revoked guest scope was accepted');
+      if (!rejected) throw new Error('invalid/expired/revoked guest scope was accepted for create or replay');
     }
 
     // Auto-price and insufficient-stock requests fail before order creation or stock writes.
