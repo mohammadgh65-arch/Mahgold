@@ -1,0 +1,69 @@
+# Independent authentication design
+
+Status: implementation plan for staging. No credentials, users, OTPs, sessions or MFA factors have been created. Not deployed.
+
+## Account model
+
+- Customer identity is an `app_users` row with role fixed to `customer` at registration.
+- Admin access requires both an explicit owner-created admin account and an allow-list entry in `store_admins`.
+- Public registration cannot create or promote an administrator.
+- Do not copy Supabase password hashes, sessions, refresh tokens, MFA factors or auth user IDs. Customer accounts must be re-verified in the independent system.
+- The owner must explicitly approve the first administrator bootstrap. The source inventory currently showed zero rows in `store_admins`; verify again before cutover.
+
+## Customer OTP lifecycle
+
+1. Client submits an email address or supported Iranian mobile number to request a code.
+2. API normalizes the destination and applies rate limits before generating a cryptographically random numeric OTP.
+3. API stores only an HMAC-SHA-256 digest, keyed with a secret held in the hosting environment. Never store or log the raw OTP.
+4. OTP row includes destination, purpose, created/expiry timestamps, attempt count, consumed timestamp and request metadata digest.
+5. Delivery occurs through the approved provider (Kavenegar for SMS; approved email provider for email). Provider credentials remain environment variables.
+6. Verify endpoint compares digests using constant-time comparison, checks expiry, purpose, attempts, destination and single-use state, then consumes the OTP atomically.
+7. Only after successful verification may API create/update a customer profile and issue a session.
+8. Generic responses avoid revealing whether an email/phone already has an account.
+
+Recommended initial policy (confirm with provider and UX testing before production):
+- 6 numeric digits generated with a cryptographically secure RNG.
+- 5-minute expiry.
+- Maximum 5 verification attempts per challenge.
+- 60-second resend cooldown.
+- Per-destination and per-IP rate limits, with additional daily caps.
+- One active challenge per destination and purpose; resend invalidates the previous challenge.
+- OTP is single-use and verification updates must be atomic.
+
+## Session model
+
+- Generate at least 256 bits of random session token material.
+- Send token only in a Secure, HttpOnly cookie; store only SHA-256 token digest in `mahgold_private.auth_sessions`.
+- Cookie should use SameSite=Lax (or stricter where compatible), Path=/, and an expiry consistent with server-side session expiry.
+- Rotate session after login and privilege elevation; revoke on logout, password/identity changes, account suspension, and administrator revocation.
+- Check expiry and revocation server-side on every authenticated request.
+- Do not put session tokens in localStorage, URLs, analytics, or logs.
+- Use CSRF tokens or strict Origin validation for cookie-authenticated mutations.
+
+## Administrator authentication / step-up
+
+- Admin login requires the owner-provisioned admin identity and a verified primary factor.
+- Require TOTP MFA for privileged admin access and sensitive operations; use a fresh, short-lived, single-use step-up proof.
+- Store TOTP secrets encrypted at rest using an environment-held encryption key. Store recovery codes only as salted hashes; show them once.
+- Never reuse Supabase AAL2 flags or old factor records as proof. Enroll a new factor in the independent system.
+- Sensitive actions requiring step-up: financial settings, product price/labor/profit changes, manual market quote changes, admin creation/revocation, order status changes, and any archive/delete action.
+- Do not bootstrap an admin by hardcoding email, password, OTP or TOTP seed in source code or SQL.
+
+## Endpoint contract (to implement after schema review)
+
+- `POST /api/auth/otp/request`: request challenge; generic success response.
+- `POST /api/auth/otp/verify`: consume valid challenge and issue customer session.
+- `GET /api/auth/me`: return minimal current account profile.
+- `POST /api/auth/logout`: revoke current session and clear cookie.
+- Admin login and TOTP enrollment/verification should be separate admin-only flows; do not expose admin registration publicly.
+- `POST /api/auth/step-up`: verify TOTP and issue a short-lived proof bound to user + action scope.
+
+All request bodies need strict schemas, size limits and rate limits. Responses must not disclose whether a destination is registered. Never trust a client-supplied user ID or role.
+
+## Migration and rollout
+
+- Do not migrate old Supabase auth credentials, sessions, MFA or OTP state.
+- Keep the existing Supabase login flow untouched until the independent auth system passes staging tests.
+- Test OTP replay, expiry, attempt lockout, resend invalidation, enumeration, concurrent verification, session rotation/revocation, CSRF, TOTP replay and admin authorization.
+- Do not create the initial admin until the owner explicitly approves the identity and bootstrap method.
+- No live customer or order data is required for the initial auth test. Use synthetic staging-only accounts.
