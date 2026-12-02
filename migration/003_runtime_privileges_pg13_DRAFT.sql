@@ -88,6 +88,7 @@ ALTER TABLE mahgold_private.auth_sessions OWNER TO mahgold_owner;
 ALTER TABLE mahgold_private.admin_step_up OWNER TO mahgold_owner;
 ALTER TABLE mahgold_private.admin_mfa_factors OWNER TO mahgold_owner;
 ALTER TABLE mahgold_private.admin_recovery_codes OWNER TO mahgold_owner;
+ALTER TABLE mahgold_private.guest_scopes OWNER TO mahgold_owner;
 
 ALTER FUNCTION mahgold_private.reject_paid_while_payment_disabled() OWNER TO mahgold_owner;
 ALTER FUNCTION mahgold_private.record_order_status_event() OWNER TO mahgold_owner;
@@ -121,6 +122,8 @@ GRANT SELECT, INSERT, UPDATE ON mahgold_private.auth_sessions TO mahgold_api;
 GRANT SELECT, INSERT, UPDATE ON mahgold_private.admin_step_up TO mahgold_api;
 GRANT SELECT, INSERT, UPDATE ON mahgold_private.admin_mfa_factors TO mahgold_api;
 GRANT SELECT, INSERT, UPDATE ON mahgold_private.admin_recovery_codes TO mahgold_api;
+-- Guest scope lifecycle: API may create, validate, touch and revoke scopes; never delete directly.
+GRANT SELECT, INSERT, UPDATE ON mahgold_private.guest_scopes TO mahgold_api;
 
 -- Public storefront read surface. No catalog or financial writes are granted yet.
 GRANT SELECT ON public.products, public.categories, public.market_quotes,
