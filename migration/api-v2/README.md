@@ -72,3 +72,13 @@ It verifies the admin allow-list membership, refuses an existing active factor, 
 Approved email/SMS delivery adapter, execution of unit tests, PostgreSQL 13.23 integration/concurrency tests, admin bootstrap review, wiring step-up middleware into each sensitive business route, product/catalog endpoints, cart, order transactions, inventory reservation, price calculation, market quote synchronization, media storage and backups.
 
 All business endpoints return HTTP 501 intentionally. Do not point the live storefront at this scaffold.
+
+
+## Isolated automatic jewelry pricing module (not wired to HTTP routes)
+
+- `pricing.js` implements the source-observed jewelry-only automatic pricing formula as a pure function.
+- It rejects non-jewelry categories, invalid weight/karat/labor/profit/commission inputs, stale quotes (older than five minutes), quotes more than one minute in the future, and inconsistent manual/live source flags.
+- It returns a whole-Toman rounded final price plus source-named financial snapshot fields.
+- `pricing.test.js` covers the formula, labor modes, quote freshness/source checks, jewelry-only restriction, and invalid inputs.
+- The module is deliberately not mounted in `app.js` and cannot write to PostgreSQL. Before wiring it to product/quote routes, confirm rounding and numeric precision against the exact source trigger implementation, add transaction/concurrency tests, and require admin step-up for pricing configuration changes.
+- The Node tests have not yet been executed in GitHub Actions or a local PostgreSQL 13.23 environment. No passing test result is claimed.
