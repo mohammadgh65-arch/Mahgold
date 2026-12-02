@@ -102,3 +102,77 @@ test('GET orders uses the verified session-scoped order history function', async
   assert.match(sql, /customer_orders_snapshot/);
   assert.deepEqual(values, [tokenDigest(RAW_SESSION)]);
 });
+
+
+test('POST checkout requires CSRF and a UUID idempotency key before database mutation', async t => {
+  let checkoutCalls = 0;
+  const base = await serve({ async query(q) {
+    if (q.includes('FROM mahgold_private.auth_sessions')) return sessionResult();
+    checkoutCalls++;
+    return { rows: [{ data: { order_id: 'order-1' } }] };
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION,
+    'Content-Type': 'application/json'
+  };
+  const payload = {
+    customerName: 'Customer Name', customerPhone: '+989121234567',
+    shippingAddress: 'Tehran, Example Street, No 10'
+  };
+  const noCsrf = await fetch(base + '/api/checkout', {
+    method: 'POST', headers: { ...headers, 'Idempotency-Key': '00000000-0000-4000-8000-000000000001' },
+    body: JSON.stringify(payload)
+  });
+  assert.equal(noCsrf.status, 403);
+  const invalidKey = await fetch(base + '/api/checkout', {
+    method: 'POST', headers: { ...headers, 'X-CSRF-Token': CSRF, 'Idempotency-Key': 'not-a-uuid' },
+    body: JSON.stringify(payload)
+  });
+  assert.equal(invalidKey.status, 400);
+  assert.equal(checkoutCalls, 0);
+});
+
+test('POST checkout sends only validated contact fields, session digest and idempotency key to DB function', async t => {
+  let args, sql;
+  const key = '00000000-0000-4000-8000-000000000001';
+  const base = await serve({ async query(q, values) {
+    if (q.includes('FROM mahgold_private.auth_sessions')) return sessionResult();
+    sql = q; args = values;
+    return { rows: [{ data: { order_id: 'order-1', status: 'pending', total_toman: 2000 } }] };
+  } }, t);
+  const response = await fetch(base + '/api/checkout', {
+    method: 'POST',
+    headers: {
+      Cookie: 'mahgold_session=' + RAW_SESSION,
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': CSRF,
+      'Idempotency-Key': key
+    },
+    body: JSON.stringify({
+      customerName: 'Customer Name', customerPhone: '+989121234567',
+      shippingAddress: 'Tehran, Example Street, No 10',
+      customerNote: 'Call first', customer_id: 'attacker', total_toman: 1, items: []
+    })
+  });
+  assert.equal(response.status, 400); // Unexpected fields are rejected, not trusted or silently accepted.
+  assert.equal(args, undefined);
+  const valid = await fetch(base + '/api/checkout', {
+    method: 'POST',
+    headers: {
+      Cookie: 'mahgold_session=' + RAW_SESSION,
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': CSRF,
+      'Idempotency-Key': key
+    },
+    body: JSON.stringify({
+      customerName: 'Customer Name', customerPhone: '+989121234567',
+      shippingAddress: 'Tehran, Example Street, No 10', customerNote: 'Call first'
+    })
+  });
+  assert.equal(valid.status, 201);
+  assert.match(sql, /customer_checkout/);
+  assert.deepEqual(args, [
+    tokenDigest(RAW_SESSION), key, 'Customer Name', '+989121234567',
+    'Tehran, Example Street, No 10', 'Call first'
+  ]);
+});
