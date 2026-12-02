@@ -98,7 +98,8 @@ function createCustomerBusinessRouter({ pool, rateHmacSecret }) {
         [tokenDigest(req.rawSessionToken), key, body.customerName, body.customerPhone,
           body.shippingAddress, body.customerNote || '']
       );
-      return res.status(201).json({ ok: true, data: result.rows[0].data });
+      const data = result.rows[0].data;
+      return res.status(data && data.replayed ? 200 : 201).json({ ok: true, data });
     } catch (error) {
       if (error.code === 'P0002' && error.message === 'cart_empty') {
         return res.status(409).json({ ok: false, error: 'cart_empty' });
