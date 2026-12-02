@@ -20,6 +20,7 @@ function createGuestBusinessRouter({ pool, hmacSecret }) {
   function csrf(req, res, next) {
     const supplied = req.get('X-CSRF-Token') || '';
     if (!safeEqualHex(supplied, req.guestCsrfDigest)) {
+      if (req.guestTokenDigest) req.guestTokenDigest.fill(0);
       return res.status(403).json({ ok: false, error: 'csrf_validation_failed' });
     }
     return next();
