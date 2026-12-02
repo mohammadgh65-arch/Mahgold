@@ -57,6 +57,7 @@ DECLARE v_user uuid; v_product public.products%ROWTYPE;
 BEGIN
   v_user := mahgold_private.resolve_customer_session(p_token_digest);
   IF v_user IS NULL THEN RAISE EXCEPTION 'customer_session_required' USING ERRCODE = '28000'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('mahgold-cart:' || v_user::text, 0));
   IF p_quantity IS NULL OR p_quantity < 1 OR p_quantity > 99 THEN
     RAISE EXCEPTION 'invalid_cart_quantity' USING ERRCODE = '22023';
   END IF;
@@ -82,6 +83,7 @@ DECLARE v_user uuid;
 BEGIN
   v_user := mahgold_private.resolve_customer_session(p_token_digest);
   IF v_user IS NULL THEN RAISE EXCEPTION 'customer_session_required' USING ERRCODE = '28000'; END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('mahgold-cart:' || v_user::text, 0));
   DELETE FROM public.customer_cart_items WHERE user_id = v_user AND product_id = p_product_id;
   RETURN mahgold_private.customer_cart_snapshot(p_token_digest);
 END;
