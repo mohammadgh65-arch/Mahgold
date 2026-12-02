@@ -73,6 +73,7 @@ function createGuestScopeMiddleware({ pool, hmacSecret }) {
         return res.status(401).json({ ok: false, error: 'guest_scope_required' });
       }
       req.guestScopeId = result.rows[0].id;
+      req.guestTokenDigest = digest;
       req.guestCsrfDigest = csrfForToken(hmacSecret, tokenBytes);
       req.guestScopeExpiresAt = result.rows[0].expires_at;
       return next();
