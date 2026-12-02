@@ -149,6 +149,7 @@ function createGuestScopeRouter({ pool, hmacSecret }) {
       clearGuestCookie(res);
       return res.json({ ok: true });
     } catch (error) { return next(error); }
+    finally { if (req.guestTokenDigest) req.guestTokenDigest.fill(0); }
   });
 
   return router;
