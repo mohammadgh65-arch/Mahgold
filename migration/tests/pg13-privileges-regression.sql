@@ -54,5 +54,18 @@ BEGIN
      OR has_function_privilege('mahgold_api', 'mahgold_private.set_updated_at()', 'EXECUTE') THEN
     RAISE EXCEPTION 'Runtime role can directly execute a trigger function';
   END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_default_acl d
+    CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+    WHERE d.defaclrole = 'mahgold_owner'::regrole
+      AND d.defaclnamespace IN ('public'::regnamespace, 'mahgold_private'::regnamespace)
+      AND d.defaclobjtype = 'f'
+      AND a.grantee = 0
+      AND a.privilege_type = 'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'Future functions created by mahgold_owner remain executable by PUBLIC';
+  END IF;
 END
 $$;
