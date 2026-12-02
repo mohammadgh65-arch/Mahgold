@@ -76,7 +76,7 @@ async function main() {
     q = await a.query('SELECT stock FROM products WHERE id=$1', [productRace]);
     if (q.rows[0].stock !== 10) throw new Error('admin-cancel/worker race double-restored or lost stock');
     q = await a.query('SELECT status FROM inventory_reservations WHERE order_id=$1', [orderRace]);
-    if (q.rows[0].status !== 'expired') throw new Error('admin-cancel/worker race did not reach one terminal reservation state');
+    if (!['released','expired'].includes(q.rows[0].status)) throw new Error('admin-cancel/worker race did not reach one terminal reservation state');
     q = await a.query('SELECT status FROM orders WHERE id=$1', [orderRace]);
     if (q.rows[0].status !== 'cancelled') throw new Error('admin-cancel/worker race did not leave order cancelled');
     q = await a.query("SELECT count(*)::int AS n FROM order_status_events WHERE order_id=$1 AND status='cancelled'", [orderRace]);
