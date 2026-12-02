@@ -114,7 +114,7 @@ async function main() {
     q = await c.query('SELECT stock FROM public.products WHERE id=$1', [productCancel]);
     if (q.rows[0].stock !== 7) throw new Error('admin cancellation did not restore reserved stock immediately');
     q = await c.query('SELECT status FROM public.inventory_reservations WHERE order_id=$1', [orderOk]);
-    if (q.rows[0].status !== 'expired') throw new Error('admin cancellation did not terminally release reservation');
+    if (q.rows[0].status !== 'released') throw new Error('admin cancellation did not terminally release reservation');
 
     // Payment failure is also terminal for stock and releases before the HTTP
     // request completes, with the same one-use MFA proof contract.
