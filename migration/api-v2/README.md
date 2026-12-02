@@ -82,3 +82,9 @@ All business endpoints return HTTP 501 intentionally. Do not point the live stor
 - `pricing.test.js` covers the formula, labor modes, quote freshness/source checks, jewelry-only restriction, and invalid inputs.
 - The module is deliberately not mounted in `app.js` and cannot write to PostgreSQL. Before wiring it to product/quote routes, confirm rounding and numeric precision against the exact source trigger implementation, add transaction/concurrency tests, and require admin step-up for pricing configuration changes.
 - The Node tests have not yet been executed in GitHub Actions or a local PostgreSQL 13.23 environment. No passing test result is claimed.
+
+### Fail-closed pricing safeguards (source parity pending)
+
+The pure calculator now requires `pricing_mode === 'auto'`. It also rejects non-zero `markup_percent` and any `vat_percent` other than the current 10% baseline, because the source trigger semantics for those schema fields have not yet been recovered. This is intentionally conservative: it prevents manual products or products with non-default pricing settings from being silently repriced under an incomplete formula.
+
+These guards are not proof of source-trigger parity. Quote synchronization and all database writes remain unimplemented. The expanded Node tests have not yet been run after this change; GitHub Actions status must be checked separately.
