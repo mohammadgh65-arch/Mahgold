@@ -124,7 +124,6 @@ async function main() {
     try { await checkout(a, tokenA, autoKey, [{ productId: auto, quantity: 1 }]); }
     catch (error) { rejected = error.code === '0A000'; if (!rejected) throw error; }
     if (!rejected) throw new Error('guest auto-priced product must fail closed');
-    await a.query('INSERT INTO public.products(id,name,category,stock,price_toman) VALUES($1,\'Guest Missing Stock\',\'انگشتر\',1,2000)', [short]);
     rejected = false;
     try { await checkout(a, tokenA, shortKey, [{ productId: short, quantity: 2 }]); }
     catch (error) { rejected = error.code === 'P0003'; if (!rejected) throw error; }
