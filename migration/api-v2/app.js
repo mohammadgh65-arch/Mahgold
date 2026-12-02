@@ -6,6 +6,7 @@ const rateLimit = require('express-rate-limit');
 const { Pool } = require('pg');
 const { createAuthRouter } = require('./auth');
 const { createAdminAuthRouter } = require('./admin-auth');
+const { createCatalogRouter } = require('./catalog');
 const { encryptionKeyFromBase64 } = require('./mfa');
 
 const app = express();
@@ -95,6 +96,8 @@ app.use('/api/auth', createAuthRouter({
   otpHmacSecret: process.env.OTP_HMAC_SECRET,
   rateHmacSecret: process.env.RATE_HMAC_SECRET
 }));
+
+app.use('/api', createCatalogRouter({ pool }));
 
 app.use('/api/admin-auth', createAdminAuthRouter({
   pool,
