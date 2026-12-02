@@ -74,3 +74,19 @@ Status: test specification. Execute only after the auth schema and handlers are 
 - `package.json` exposes `npm test` via Node's built-in test runner.
 
 These tests have been authored but **have not been executed** in this environment. Run them in the isolated API workspace after dependencies are installed. Passing unit tests will not replace database-backed integration, concurrency, CSRF, OTP-delivery, or PostgreSQL 13.23 staging tests.
+
+
+## Administrator MFA and step-up tests
+
+- Admin OTP must be distinct from customer login and must not create an admin identity.
+- Admin login must fail unless the identity is active, role is `admin`, and the user is in `store_admins`.
+- Admin login requires OTP plus TOTP, or OTP plus one valid recovery code.
+- TOTP replay must fail, including concurrent reuse of the same time-step.
+- Recovery codes must be one-time, revoked on regeneration, and never returned after issuance.
+- TOTP seed must remain encrypted at rest; ciphertext tampering or wrong key must fail closed.
+- MFA enrollment start/confirm rate limits must be enforced in PostgreSQL.
+- Step-up proof must fail for wrong user, wrong scope, expired, revoked, or already-consumed proof; concurrent consumption must yield exactly one success.
+- Initial MFA bootstrap must refuse unknown/non-admin identities and existing active factors.
+- Admin session must be rejected immediately after membership removal, role downgrade, account suspension, or session revocation.
+
+The test files cover pure scope/recovery-code helpers, but full database and route integration tests remain outstanding and have not been executed.
