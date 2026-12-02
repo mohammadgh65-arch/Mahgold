@@ -67,6 +67,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/005_customer_checkout_pg13_DRAFT.sql
       - name: Apply guest-scope checkout function
         run: psql -v ON_ERROR_STOP=1 -f migration/006_guest_checkout_pg13_DRAFT.sql
+      - name: Apply MFA-gated admin order status function
+        run: psql -v ON_ERROR_STOP=1 -f migration/007_admin_order_status_pg13_DRAFT.sql
       - name: Run database regression tests
         run: |
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
@@ -74,6 +76,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-checkout-privileges.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-guest-checkout-privileges.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-admin-order-status-privileges.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-idempotency-retention.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-pricing-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-numeric-capacity-regression.sql
@@ -88,6 +91,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/004_customer_business_functions_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/005_customer_checkout_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/006_guest_checkout_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/007_admin_order_status_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
@@ -122,3 +126,5 @@ jobs:
         run: node migration/tests/pg13-customer-checkout.test.js
       - name: Run PostgreSQL guest-scope checkout integration regression
         run: node migration/tests/pg13-guest-checkout.test.js
+      - name: Run PostgreSQL MFA-gated admin order status integration regression
+        run: node migration/tests/pg13-admin-order-status.test.js
