@@ -86,16 +86,16 @@ CREATE TABLE IF NOT EXISTS mahgold_private.admin_step_up (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES public.app_users(id) ON DELETE CASCADE,
   proof_digest text NOT NULL UNIQUE,
+  action_scope text NOT NULL,
   verified_at timestamptz NOT NULL DEFAULT now(),
   expires_at timestamptz NOT NULL,
+  consumed_at timestamptz,
   revoked_at timestamptz,
   CHECK (expires_at > verified_at)
 );
-ALTER TABLE mahgold_private.admin_step_up
-  ADD COLUMN IF NOT EXISTS action_scope text NOT NULL DEFAULT 'legacy_unscoped',
-  ADD COLUMN IF NOT EXISTS consumed_at timestamptz;
 CREATE INDEX IF NOT EXISTS admin_step_up_user_expiry_idx
-  ON mahgold_private.admin_step_up(user_id, expires_at);
+  ON mahgold_private.admin_step_up(user_id, action_scope, expires_at)
+  WHERE consumed_at IS NULL AND revoked_at IS NULL;
 
 -- TOTP secrets are authenticated-encrypted by the API before storage.
 -- last_used_step prevents accepting the same TOTP time-step more than once.
