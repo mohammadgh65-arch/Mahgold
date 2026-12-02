@@ -61,7 +61,7 @@ test('guest checkout sends only HMAC digest, server key, validated items and con
   let args, sql;
   const base = await serve({ async query(statement, values) {
     if (statement.includes('SET last_seen_at')) return scopeRow(statement);
-    sql = statement; args = values;
+    sql = statement; args = values.map(value => Buffer.isBuffer(value) ? Buffer.from(value) : value);
     return { rows: [{ data: { order_id: 'guest-order', status: 'pending', replayed: false } }] };
   } }, t);
   const response = await fetch(base + '/api/guest-checkout', {
