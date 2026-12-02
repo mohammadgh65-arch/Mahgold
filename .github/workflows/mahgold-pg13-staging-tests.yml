@@ -96,3 +96,5 @@ jobs:
         run: node migration/tests/pg13-atomic-order-transaction.test.js
       - name: Run PostgreSQL atomic idempotent checkout integration regression
         run: node migration/tests/pg13-idempotent-atomic-checkout.test.js
+      - name: Run PostgreSQL idempotency customer ownership isolation regression
+        run: node migration/tests/pg13-idempotency-ownership-isolation.test.js
