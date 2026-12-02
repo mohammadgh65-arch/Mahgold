@@ -176,3 +176,14 @@ The independent API branch now includes:
 - Draft OTP purpose constraint now distinguishes `admin_login` from customer `login`.
 
 Delivery remains disabled because no email/SMS adapter is wired. No admin account or factor was created. Step-up middleware is available for future protected business routes, but none of those routes exists yet. Unit tests have not been executed, and the draft schema has not been run on PostgreSQL 13.23.
+
+
+## PostgreSQL 13.23 isolated validation harness
+
+Added a disposable CI test path:
+
+- `.github/workflows/mahgold-pg13-staging-tests.yml`: creates an ephemeral `postgres:13.23` service, applies the two draft migrations, executes SQL regression assertions, reapplies migrations to check re-runnability, then runs the Node unit tests.
+- `migration/tests/pg13-regression.sql`: checks required tables, GENERATED ALWAYS identity columns, empty initial orders, `admin_login` OTP purpose, OTP attempt ceiling, paid-order INSERT/UPDATE rejection, allowed and rejected status transitions, and order status history. Fixture writes are rolled back.
+- `migration/tests/README.md`: explains the isolated test scope and limitations.
+
+The GitHub Actions workflow was committed, but the GitHub Actions API returned no workflow run for the migration branch/commit when checked. Therefore, the SQL migrations and Node test suite have **not** yet been executed in CI, and no test pass is claimed. A visible successful workflow run is required before approving the DDL. This test harness does not connect to the cPanel host, Supabase, or the live storefront.
