@@ -47,6 +47,9 @@
 - جلوگیری از checkout با نرخ نامعتبر/کهنه یا تنظیمات ناشناخته
 
 ### Stage 43 — منبع قیمت و همگام‌سازی Talasanj
+- [x] adapter سمت سرور و تست‌شده برای GET `/api/v1/prices`، Bearer key، استخراج gram18، واحد تومان، اعتبارسنجی timestamp/freshness و خطاهای 401/timeout/network
+- [x] ثبت الزام attribution «قیمت‌ها از طلاسنج» و لینک همان‌صفحه در مستندات API
+- [ ] اتصال به persistence، تاریخچه quote، repricing اتمیک و cron؛ تا تأیید کامل Stage 42 ممنوع/غیرفعال است
 - پیاده‌سازی adapter سمت سرور برای Talasanj با secret محیطی و timeout/retry محدود
 - اعتبارسنجی پاسخ، واحد پول، زمان دریافت، منبع و وضعیت خطا؛ عدم جایگزینی نرخ stale با مقدار ساختگی
 - upsert اتمیک quote و ثبت تاریخچه/وضعیت سلامت منبع
@@ -55,6 +58,9 @@
 - رعایت الزام نمایش لینک/اعتبار منبع Talasanj در رابط عمومی، مطابق شرایط پلن فعال
 
 ### Stage 44 — اتصال OTP و کانال‌های پیام‌رسانی
+- [x] adapter ایمیل Resend با ارسال server-side، timeout، خطای امن و تست واحد؛ در app.js فقط با `RESEND_API_KEY` و `MAHGOLD_EMAIL_FROM` فعال می‌شود
+- [ ] تأیید واقعی دامنه فرستنده و تنظیم کلید در محیط staging/هاست؛ هیچ ایمیل واقعی در CI ارسال نشده است
+- [ ] انتخاب و اتصال SMS provider؛ مسیر SMS فعلاً fail-closed است
 - انتخاب و تأیید ارائه‌دهنده ایمیل/SMS و بررسی هزینه/دسترسی از هاست
 - پیاده‌سازی adapterهای مستقل و قابل‌تعویض؛ ارسال فقط پس از commit و با الگوی outbox یا صف امن
 - محدودیت نرخ، جلوگیری از enumeration، انقضا، مصرف یک‌باره، ضد replay و ثبت وضعیت تحویل بدون ذخیره OTP خام
@@ -151,6 +157,15 @@
 - رفع اشکالات بدون تغییر دامنه ظاهری فروشگاه
 - تحویل runbook، معماری، متغیرهای محیطی (بدون مقدار secret)، بازیابی و راهنمای ادمین
 - بستن پروژه فقط پس از پذیرش مالک و اثبات استقلال عملیاتی از Supabase
+
+## وضعیت اجرایی به‌روزشده — ۳ دسامبر ۲۰۲۶
+
+- Stage 40: پیاده‌سازی DB، endpoint ادمین، dry-run/apply، MFA scope، تست HTTP و PostgreSQL 13.23 موفق.
+- Stage 41: endpointهای create/update زیورآلات دستی، soft deactivate از طریق `is_active=false`، MFA scope و audit خصوصی پیاده‌سازی و تست PostgreSQL/HTTP موفق؛ مدیریت CRUD دسته‌بندی هنوز باقی است.
+- Stage 42: فرمول در سطح ترتیب/پایه درصد با inventory و golden cross-engine vectors تطبیق دارد؛ اما منبع exact trigger و rounding/NUMERIC casts بازیابی نشده است. Auto pricing و repricing عمداً بسته می‌مانند.
+- Stage 43: adapter دریافت/اعتبارسنجی quote و تست‌ها پیاده‌سازی شده؛ persistence و repricing به Stage 42 وابسته‌اند.
+- Stage 44: Resend email adapter و اتصال اختیاری به app پیاده‌سازی شده؛ فعال‌سازی واقعی منوط به verified sender و secretهای محیطی است؛ SMS هنوز provider ندارد.
+- مراحل 45، 49 تا 56 به دسترسی/اطلاعات واقعی storage، هاست، DNS، snapshot داده، backup و مجوز cutover نیاز دارند؛ صرفاً با تغییر کد در GitHub قابل تکمیل نیستند.
 
 ## دروازه‌های توقف اجباری
 1. ناسازگاری نسخه/قابلیت PostgreSQL هاست با migrationها.
