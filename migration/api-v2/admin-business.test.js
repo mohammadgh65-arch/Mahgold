@@ -109,6 +109,101 @@ test('admin order status maps expired/consumed proof and invalid DB transitions 
   assert.equal(transition.status, 409);
 });
 
+
+test('inventory reconciliation dry-run is admin/CSRF protected and never applies changes', async t => {
+  let sql, args;
+  const base = await serve({ async query(statement, values) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    sql = statement; args = values;
+    return { rows: [{ data: { applied: false, issue_count: 3 } }] };
+  } }, t);
+  const response = await fetch(base + '/api/admin/inventory/reconcile', {
+    method: 'POST',
+    headers: {
+      Cookie: 'mahgold_session=' + RAW_SESSION,
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': CSRF
+    },
+    body: JSON.stringify({ batchSize: 25 })
+  });
+  assert.equal(response.status, 200);
+  assert.match(sql, /admin_reconcile_inventory/);
+  assert.deepEqual(args, [digest(RAW_SESSION), null, false, 25]);
+  assert.deepEqual((await response.json()).data, { applied: false, issue_count: 3 });
+});
+
+test('inventory reconciliation apply requires a scoped step-up proof and validates its body', async t => {
+  let calls = 0;
+  const base = await serve({ async query(statement) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    calls++;
+    return { rows: [{ data: { applied: true } }] };
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION,
+    'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF
+  };
+  const missingProof = await fetch(base + '/api/admin/inventory/reconcile', {
+    method: 'POST', headers, body: JSON.stringify({ apply: true })
+  });
+  assert.equal(missingProof.status, 403);
+  const unknownField = await fetch(base + '/api/admin/inventory/reconcile', {
+    method: 'POST', headers: { ...headers, 'X-Admin-Step-Up': PROOF },
+    body: JSON.stringify({ apply: true, admin_id: 'attacker' })
+  });
+  assert.equal(unknownField.status, 400);
+  const badBatch = await fetch(base + '/api/admin/inventory/reconcile', {
+    method: 'POST', headers: { ...headers, 'X-Admin-Step-Up': PROOF },
+    body: JSON.stringify({ apply: true, batchSize: 501 })
+  });
+  assert.equal(badBatch.status, 400);
+  assert.equal(calls, 0);
+});
+
+test('inventory reconciliation apply sends only session and proof digests to the atomic DB function', async t => {
+  let sql, args;
+  const base = await serve({ async query(statement, values) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    sql = statement; args = values;
+    return { rows: [{ data: { applied: true, issue_count_before: 2 } }] };
+  } }, t);
+  const response = await fetch(base + '/api/admin/inventory/reconcile', {
+    method: 'POST',
+    headers: {
+      Cookie: 'mahgold_session=' + RAW_SESSION,
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': CSRF,
+      'X-Admin-Step-Up': PROOF
+    },
+    body: JSON.stringify({ apply: true, batchSize: 7 })
+  });
+  assert.equal(response.status, 200);
+  assert.match(sql, /admin_reconcile_inventory/);
+  assert.deepEqual(args, [digest(RAW_SESSION), digest(PROOF), true, 7]);
+});
+
+test('inventory reconciliation maps consumed or invalid step-up proofs safely', async t => {
+  const base = await serve({ async query(statement) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    const error = new Error('admin_step_up_required');
+    error.code = '42501';
+    throw error;
+  } }, t);
+  const response = await fetch(base + '/api/admin/inventory/reconcile', {
+    method: 'POST',
+    headers: {
+      Cookie: 'mahgold_session=' + RAW_SESSION,
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': CSRF,
+      'X-Admin-Step-Up': PROOF
+    },
+    body: JSON.stringify({ apply: true })
+  });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { ok: false, error: 'step_up_invalid_expired_or_consumed' });
+});
+
 test('admin router rejects short CSRF secret at construction', () => {
   assert.throws(() => createAdminBusinessRouter({
     pool: { query() {} }, rateHmacSecret: 'short'
