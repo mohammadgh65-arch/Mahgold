@@ -128,7 +128,7 @@ async function main() {
     q = await c.query('SELECT stock FROM public.products WHERE id=$1', [productPaymentFailed]);
     if (q.rows[0].stock !== 8) throw new Error('payment_failed did not restore reserved stock immediately');
     q = await c.query('SELECT status FROM public.inventory_reservations WHERE order_id=$1', [orderPaymentFailed]);
-    if (q.rows[0].status !== 'expired') throw new Error('payment_failed did not terminally release reservation');
+    if (q.rows[0].status !== 'released') throw new Error('payment_failed did not terminally release reservation');
 
     await expectCode(
       changeStatus(c, sessionDigest, proofOkDigest, orderMissingProof, 'cancelled'),
