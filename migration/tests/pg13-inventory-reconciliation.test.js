@@ -18,7 +18,8 @@ async function main(){
  try{
   await c.query('BEGIN');
   await c.query("INSERT INTO public.products(id,name,category,stock,price_toman) VALUES($1,'Stage40 reconciliation','انگشتر',6,1000)",[product]);
-  await c.query("INSERT INTO public.orders(id,customer_name,customer_phone,status,subtotal_toman,total_toman) VALUES($1,'Stage40 terminal','+10000000001','cancelled',3000,3000),($2,'Stage40 expired','+10000000002','pending',2000,2000)",[terminalOrder,expiredOrder]);
+  await c.query("INSERT INTO public.orders(id,customer_name,customer_phone,status,subtotal_toman,total_toman) VALUES($1,'Stage40 terminal','+10000000001','pending',3000,3000),($2,'Stage40 expired','+10000000002','pending',2000,2000)",[terminalOrder,expiredOrder]);
+  await c.query("UPDATE public.orders SET status='cancelled' WHERE id=$1",[terminalOrder]);
   await c.query('UPDATE public.products SET stock=stock-3 WHERE id=$1',[product]);
   await c.query("INSERT INTO public.inventory_reservations(order_id,product_id,quantity,status,expires_at) VALUES($1,$2,1,'reserved',now()+interval '10 minutes'),($3,$2,2,'reserved',now()-interval '1 minute')",[terminalOrder,product,expiredOrder]);
 
