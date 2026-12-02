@@ -32,7 +32,7 @@ async function gatePair(fn1,fn2){
 }
 async function main(){
  const a=client(),b=client();await Promise.all([a.connect(),b.connect()]);
- const product=randomUUID(),order=randomUUID(),res1=randomUUID(),res2=randomUUID();
+ const product=randomUUID(),order=randomUUID(),order2=randomUUID(),res1=randomUUID(),res2=randomUUID();
  try{
   await a.query('BEGIN');
   await a.query("INSERT INTO products(id,name,category,stock,price_toman) VALUES($1,'Lifecycle fixture','انگشتر',8,1000)",[product]);
@@ -49,10 +49,12 @@ async function main(){
   let s=await a.query('SELECT stock FROM products WHERE id=$1',[product]);
   if(s.rows[0].stock!==8)throw new Error('expired release did not restore expected stock=8');
 
+  // Use a distinct order for the second reservation: schema uniqueness is one reservation per order/product.
   // Reserve 2 units, then race release against consume. Exactly one state transition may win.
   await a.query('BEGIN');
+  await a.query("INSERT INTO orders(id,customer_name,customer_phone,subtotal_toman,total_toman) VALUES($1,'CI lifecycle race','+10000000001',2000,2000)",[order2]);
   await a.query('UPDATE products SET stock=stock-2 WHERE id=$1',[product]);
-  await a.query("INSERT INTO inventory_reservations(id,order_id,product_id,quantity,status,expires_at) VALUES($1,$2,$3,2,'reserved',now()+interval '10 minutes')",[res2,order,product]);
+  await a.query("INSERT INTO inventory_reservations(id,order_id,product_id,quantity,status,expires_at) VALUES($1,$2,$3,2,'reserved',now()+interval '10 minutes')",[res2,order2,product]);
   await a.query('COMMIT');
   const race=await gatePair(()=>release(a,res2,false),()=>consume(b,res2));
   if(race.filter(Boolean).length!==1)throw new Error('release-vs-consume must have exactly one winner');
@@ -64,7 +66,7 @@ async function main(){
   console.log('PASS: expiry release exactly once; release/consume race has one terminal winner and correct stock accounting');
  }finally{
   await a.query('DELETE FROM inventory_reservations WHERE product_id=$1',[product]).catch(()=>{});
-  await a.query('DELETE FROM orders WHERE id=$1',[order]).catch(()=>{});
+  await a.query('DELETE FROM orders WHERE id=ANY($1::uuid[])',[[order,order2]]).catch(()=>{});
   await a.query('DELETE FROM products WHERE id=$1',[product]).catch(()=>{});
   await Promise.all([a.end(),b.end()]);
  }
