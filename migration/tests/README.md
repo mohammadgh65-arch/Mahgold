@@ -73,3 +73,11 @@ The workflow file and SQL regression tests are committed to the migration branch
 ## Stage 21 guest scope boundary
 
 The guest scope schema and contract are review-only. The CI test uses random 256-bit tokens and an ephemeral test HMAC key; it does not implement or prove production cookie middleware, CSRF defenses, or API authorization. See `migration/GUEST_SCOPE_OWNERSHIP_REVIEW_DRAFT.md`. A successful CI run is required before accepting the SQL contract, and HTTP/API implementation remains a separate gate.
+
+## Stage 22–24 pricing, quote freshness, and shipping contracts
+
+- `api-v2/pricing.test.js` covers exact quote freshness boundaries: five minutes old and one minute future are accepted inclusively; values one millisecond beyond either boundary are rejected. Zero prices, invalid timestamps, and source/live mismatches are rejected.
+- `pg13-pricing-regression.sql` compares representative recovered formula vectors against PostgreSQL 13 NUMERIC. These are migration-authored cross-engine vectors, not source-trigger golden vectors; see `PRICING_STAGE22_PARITY_DECISION_DRAFT.md`.
+- `pg13-shipping-contract.sql` uses a temporary table to verify zero-fee compatibility, nonnegative shipping, and total = subtotal + shipping. It changes no application rows.
+- Shipping remains zero until an approved server-side policy is supplied. See `SHIPPING_POLICY_STAGE24_REVIEW_DRAFT.md`.
+- Quote freshness tests do not imply that a quote ingestion route, monotonic update guard, or atomic product repricing path exists. See `QUOTE_FRESHNESS_STAGE23_REVIEW_DRAFT.md`.
