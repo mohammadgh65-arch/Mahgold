@@ -137,5 +137,21 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Future functions created by mahgold_owner remain executable by PUBLIC';
   END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_default_acl d
+    CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+    WHERE d.defaclrole = 'mahgold_owner'::regrole
+      AND d.defaclnamespace IN ('public'::regnamespace, 'mahgold_private'::regnamespace)
+      AND a.grantee = 0
+      AND (
+        (d.defaclobjtype = 'r' AND a.privilege_type IN ('SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER'))
+        OR
+        (d.defaclobjtype = 'S' AND a.privilege_type IN ('USAGE','SELECT','UPDATE'))
+      )
+  ) THEN
+    RAISE EXCEPTION 'Future tables or sequences created by mahgold_owner grant privileges to PUBLIC';
+  END IF;
 END
 $$;
