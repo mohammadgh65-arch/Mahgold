@@ -39,7 +39,9 @@ async function main(){
   await a.query("INSERT INTO orders(id,customer_name,customer_phone,subtotal_toman,total_toman) VALUES($1,'CI lifecycle','+10000000000',1000,1000)",[order]);
   // Reservation already reduced available stock, as the schema's current accounting model assumes.
   await a.query('UPDATE products SET stock=stock-3 WHERE id=$1',[product]);
-  await a.query("INSERT INTO inventory_reservations(id,order_id,product_id,quantity,status,expires_at) VALUES($1,$2,$3,3,'reserved',now()-interval '1 minute')",[res1,order,product]);
+  await a.query("INSERT INTO inventory_reservations(id,order_id,product_id,quantity,status,expires_at) VALUES($1,$2,$3,3,'reserved',now()+interval '10 minutes')",[res1,order,product]);
+  // The schema requires expires_at > created_at on INSERT; age it after creation for the expiry-worker fixture.
+  await a.query("UPDATE inventory_reservations SET expires_at=now()-interval '1 minute' WHERE id=$1",[res1]);
   await a.query('COMMIT');
 
   const released=await gatePair(()=>release(a,res1,true),()=>release(b,res1,true));
