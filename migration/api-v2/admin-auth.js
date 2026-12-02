@@ -21,7 +21,8 @@ const SCOPES = new Set([
   'store_settings.financial',
   'orders.status',
   'admin.membership',
-  'orders.archive'
+  'orders.archive',
+  'inventory.reconcile'
 ]);
 
 function requireSecret(value, name) {
