@@ -25,6 +25,8 @@ Set these through cPanel's Node.js App environment-variable interface. Never com
 - `RATE_HMAC_SECRET`: a different independently generated random secret of at least 32 bytes; never commit it
 - `MFA_ENCRYPTION_KEY`: Base64 encoding of exactly 32 random bytes; required by the admin MFA module
 - `RECOVERY_HMAC_SECRET`: a fourth independent random secret of at least 32 bytes for recovery-code digests
+- `RESEND_API_KEY`: optional server-only Resend API key for customer/admin email OTP delivery; never commit it
+- `MAHGOLD_EMAIL_FROM`: optional verified sender address, e.g. `Mahgold <noreply@mah-gold.ir>`; email delivery is wired only when both Resend variables are present
 
 Generate the HMAC secrets locally with a cryptographically secure generator (for example `openssl rand -hex 32`). Generate the MFA key as Base64 of 32 random bytes (for example `openssl rand -base64 32`). Enter values only in staging environment settings. Never send secrets in chat or store them in GitHub.
 
@@ -45,7 +47,7 @@ The host support team confirmed PostgreSQL is local-only and reachable from Node
 - `GET /api/auth/me`: returns the minimal authenticated customer profile.
 - `POST /api/auth/logout`: requires the session cookie and matching `X-CSRF-Token`, then revokes the session.
 
-Customer OTP delivery is intentionally unavailable: `sendOtp` is not wired until an approved provider adapter is configured; requests return `503 otp_delivery_not_configured` and never return an OTP. Admin OTP delivery is also disabled until its approved email adapter is configured.
+Customer and administrator email OTP can use the optional server-side Resend adapter when `RESEND_API_KEY` and `MAHGOLD_EMAIL_FROM` are configured. The adapter sends only through `https://api.resend.com/emails`, never logs codes or credentials, and fails closed on provider errors. SMS remains disabled and returns a delivery error until a separate SMS provider is approved. A verified sender domain and valid API key are prerequisites; no live email was sent by CI.
 
 ### Administrator authentication (implemented in the scaffold; provider-dependent)
 - `POST /api/admin-auth/login/request`: request a short-lived email OTP for an already provisioned admin.
