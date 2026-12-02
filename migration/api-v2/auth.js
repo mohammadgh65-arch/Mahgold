@@ -79,27 +79,7 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
     return result.rowCount === 1;
   }
 
-  async function session(req, res, next) {
-    const raw = cookieValue(req);
-    if (!raw || raw.length > 256) return res.status(401).json({ ok: false, error: 'authentication_required' });
-    try {
-      const digest = crypto.createHash('sha256').update(raw).digest('hex');
-      const result = await pool.query(
-        'SELECT s.id AS session_id, s.user_id, s.csrf_digest, s.expires_at, ' +
-        'u.email, u.phone, u.full_name, u.role, u.is_active ' +
-        'FROM mahgold_private.auth_sessions s JOIN public.app_users u ON u.id = s.user_id ' +
-        'WHERE s.token_digest = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.is_active = true',
-        [digest]
-      );
-      if (result.rowCount !== 1) {
-        clearCookie(res);
-        return res.status(401).json({ ok: false, error: 'authentication_required' });
-      }
-      req.auth = result.rows[0];
-      req.rawSessionToken = raw;
-      next();
-    } catch (error) { next(error); }
-  }
+  const session = createCustomerSessionMiddleware(pool);
 
   function csrf(req, res, next) {
     const supplied = req.get('X-CSRF-Token') || '';
@@ -304,4 +284,29 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
   return router;
 }
 
-module.exports = { createAuthRouter, normalizeDestination: normalize };
+function createCustomerSessionMiddleware(pool) {
+  if (!pool || typeof pool.query !== 'function') throw new Error('pool is required');
+  return async function customerSession(req, res, next) {
+    const raw = cookieValue(req);
+    if (!raw || raw.length > 256) return res.status(401).json({ ok: false, error: 'authentication_required' });
+    try {
+      const tokenDigest = crypto.createHash('sha256').update(raw).digest('hex');
+      const result = await pool.query(
+        'SELECT s.id AS session_id, s.user_id, s.csrf_digest, s.expires_at, ' +
+        'u.email, u.phone, u.full_name, u.role, u.is_active ' +
+        'FROM mahgold_private.auth_sessions s JOIN public.app_users u ON u.id = s.user_id ' +
+        'WHERE s.token_digest = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.is_active = true',
+        [tokenDigest]
+      );
+      if (result.rowCount !== 1) {
+        clearCookie(res);
+        return res.status(401).json({ ok: false, error: 'authentication_required' });
+      }
+      req.auth = result.rows[0];
+      req.rawSessionToken = raw;
+      return next();
+    } catch (error) { return next(error); }
+  };
+}
+
+module.exports = { createAuthRouter, createCustomerSessionMiddleware, normalizeDestination: normalize };
