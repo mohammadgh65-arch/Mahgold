@@ -69,6 +69,46 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
   });
 
 
+
+  const productFields = new Set([
+    'name', 'category', 'description', 'image_url', 'weight_grams', 'karat',
+    'price_toman', 'stock', 'is_active', 'pricing_mode', 'tag', 'attributes'
+  ]);
+
+  async function saveProduct(req, res, next, productId) {
+    const body = req.body;
+    const proof = req.get('X-Admin-Step-Up') || '';
+    if (!body || typeof body !== 'object' || Array.isArray(body) ||
+        Object.keys(body).some(name => !productFields.has(name)) ||
+        !STEP_UP_TOKEN.test(proof)) {
+      return res.status(400).json({ ok: false, error: 'invalid_product_request_or_missing_step_up' });
+    }
+    try {
+      const result = await pool.query(
+        'SELECT mahgold_private.admin_save_product($1, $2, $3::uuid, $4::jsonb) AS data',
+        [digest(req.rawSessionToken), digest(proof), productId, JSON.stringify(body)]
+      );
+      return res.status(productId ? 200 : 201).json({ ok: true, data: result.rows[0].data });
+    } catch (error) {
+      if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === '22023' || error.code === '23514') return res.status(400).json({ ok: false, error: 'invalid_product_request' });
+      if (error.code === 'P0002') return res.status(404).json({ ok: false, error: 'product_not_found' });
+      return next(error);
+    }
+  }
+
+  router.post('/admin/products', requireAdmin, csrf, (req, res, next) =>
+    saveProduct(req, res, next, null)
+  );
+
+  router.patch('/admin/products/:productId', requireAdmin, csrf, (req, res, next) => {
+    if (!UUID.test(req.params.productId)) {
+      return res.status(400).json({ ok: false, error: 'invalid_product_id' });
+    }
+    return saveProduct(req, res, next, req.params.productId);
+  });
+
   router.post('/admin/inventory/reconcile', requireAdmin, csrf, async (req, res, next) => {
     const body = req.body || {};
     const allowed = new Set(['apply', 'batchSize']);
