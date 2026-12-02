@@ -77,3 +77,24 @@ test('fails closed when markup or VAT settings differ from the unreconciled defa
   assert.equal(calculateAutoPrice({ ...product, markup_percent: 2 }, quote, { now: NOW }).reason, 'unreconciled_pricing_configuration');
   assert.equal(calculateAutoPrice({ ...product, vat_percent: 9 }, quote, { now: NOW }).reason, 'unreconciled_pricing_configuration');
 });
+
+
+// Known precision blocker: PostgreSQL NUMERIC evaluates 1.005 * 100 as
+// exactly 100.500 and round(numeric) yields 101. JavaScript Number evaluates
+// the same decimal inputs as 100.49999999999999, so Math.round yields 100.
+// Keep this as TODO until the source numeric scale/casts and a decimal
+// implementation are agreed; do not silently bless the current result.
+test.todo('matches PostgreSQL NUMERIC half-toman rounding for decimal inputs (1.005 × 100 = 100.5 → 101)', () => {
+  const decimalTieProduct = {
+    ...product,
+    weight_grams: '1.005',
+    karat: '18',
+    labor_mode: 'fixed',
+    labor_value: '0',
+    seller_profit_percent: '0',
+    commission_percent: '0'
+  };
+  const decimalTieQuote = { ...quote, price_toman: '100' };
+  const result = calculateAutoPrice(decimalTieProduct, decimalTieQuote, { now: NOW });
+  assert.equal(result.price_toman, 101);
+});
