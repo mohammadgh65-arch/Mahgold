@@ -37,3 +37,9 @@ test('PostgreSQL integration assertions cover table, column, and function privil
   assert.match(privilegeSql, /has_column_privilege\(/);
   assert.match(privilegeSql, /has_function_privilege\(/);
 });
+
+test('runtime privilege migration preflights ownership-transfer capabilities', () => {
+  assert.match(grants, /pg_has_role\(current_user, 'mahgold_owner', 'MEMBER'\)/);
+  assert.match(grants, /has_database_privilege\('mahgold_owner', current_database\(\), 'CREATE'\)/);
+  assert.match(grants, /has_schema_privilege\('mahgold_owner', 'public', 'CREATE'\)/);
+});
