@@ -2,7 +2,7 @@
 
 // Real two-connection race regression against the disposable PostgreSQL 13 CI service.
 // This tests the atomic stock predicate pattern only; it is NOT an order endpoint.
-const { Client } = require('pg');
+const { Client } = require('../api-v2/node_modules/pg');
 const { randomUUID } = require('node:crypto');
 
 const connectionString = process.env.PG_TEST_URL || process.env.DATABASE_URL;
