@@ -41,6 +41,9 @@ BEGIN
   END IF;
 END $$;
 
+-- Keep the private namespace owned by the non-login migration role.
+ALTER SCHEMA mahgold_private OWNER TO mahgold_owner;
+
 -- PUBLIC must not create objects or access the private schema.
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 REVOKE ALL ON SCHEMA mahgold_private FROM PUBLIC;
@@ -80,9 +83,9 @@ REVOKE ALL ON ALL SEQUENCES IN SCHEMA mahgold_private FROM PUBLIC, mahgold_api;
 -- Customer identity: role is deliberately not updateable by the runtime role.
 GRANT SELECT (id,email,phone,full_name,avatar_url,preferred_auth_method,role,is_active,email_verified_at,phone_verified_at,created_at,updated_at)
   ON public.app_users TO mahgold_api;
-GRANT INSERT (email,role,email_verified_at)
+GRANT INSERT (email,email_verified_at)
   ON public.app_users TO mahgold_api;
-GRANT INSERT (phone,role,phone_verified_at,preferred_auth_method)
+GRANT INSERT (phone,phone_verified_at,preferred_auth_method)
   ON public.app_users TO mahgold_api;
 GRANT UPDATE (email_verified_at,phone_verified_at,updated_at)
   ON public.app_users TO mahgold_api;
@@ -105,6 +108,18 @@ GRANT SELECT ON public.products, public.categories, public.market_quotes,
 -- No DML is granted to orders/cart/inventory until their transactional API routes
 -- and step-up/ownership checks have been implemented and tested.
 -- No sequence grants are needed by the currently implemented auth endpoints.
+
+-- Future objects created by the owner must not silently become PUBLIC-callable.
+ALTER DEFAULT PRIVILEGES FOR ROLE mahgold_owner IN SCHEMA public
+  REVOKE ALL ON TABLES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE mahgold_owner IN SCHEMA mahgold_private
+  REVOKE ALL ON TABLES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE mahgold_owner IN SCHEMA mahgold_private
+  REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE mahgold_owner IN SCHEMA public
+  REVOKE USAGE, SELECT ON SEQUENCES FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE mahgold_owner IN SCHEMA mahgold_private
+  REVOKE USAGE, SELECT ON SEQUENCES FROM PUBLIC;
 
 -- SECURITY DEFINER functions are trigger-only. Remove default PUBLIC EXECUTE.
 REVOKE ALL ON FUNCTION mahgold_private.reject_paid_while_payment_disabled() FROM PUBLIC, mahgold_api;
