@@ -1,0 +1,250 @@
+-- Mahgold independent backend: PostgreSQL 13.23 schema draft
+-- STATUS: REVIEW ONLY. NOT EXECUTED ON ANY DATABASE.
+-- Apply only to a newly-created, isolated staging database after review.
+-- No source data, customer accounts, test orders, secrets, or admin accounts are inserted.
+-- Payment remains disabled. No mechanism here can mark an order paid.
+
+BEGIN;
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE SCHEMA IF NOT EXISTS mahgold_private;
+
+-- Independent identity store. Supabase auth.users is not reused.
+CREATE TABLE IF NOT EXISTS public.app_users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text,
+  phone text,
+  full_name text,
+  role text NOT NULL DEFAULT 'customer'
+    CHECK (role IN ('customer','admin')),
+  is_active boolean NOT NULL DEFAULT true,
+  email_verified_at timestamptz,
+  phone_verified_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT app_users_email_normalized CHECK (email IS NULL OR email = lower(btrim(email))),
+  CONSTRAINT app_users_has_login_identifier CHECK (email IS NOT NULL OR phone IS NOT NULL)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS app_users_email_uq ON public.app_users(email) WHERE email IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS app_users_phone_uq ON public.app_users(phone) WHERE phone IS NOT NULL;
+
+-- OTP records store only an HMAC/hash, never the clear code.
+CREATE TABLE IF NOT EXISTS mahgold_private.auth_otps (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid REFERENCES public.app_users(id) ON DELETE CASCADE,
+  destination text NOT NULL,
+  channel text NOT NULL CHECK (channel IN ('email','sms')),
+  purpose text NOT NULL CHECK (purpose IN ('login','verify_email','verify_phone','admin_step_up')),
+  code_digest text NOT NULL,
+  expires_at timestamptz NOT NULL,
+  consumed_at timestamptz,
+  attempts smallint NOT NULL DEFAULT 0 CHECK (attempts BETWEEN 0 AND 10),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (expires_at > created_at)
+);
+CREATE INDEX IF NOT EXISTS auth_otps_destination_created_idx
+  ON mahgold_private.auth_otps(destination, created_at DESC);
+CREATE INDEX IF NOT EXISTS auth_otps_expiry_idx
+  ON mahgold_private.auth_otps(expires_at);
+
+-- Opaque session tokens are hashed before storage; raw tokens stay only in secure cookies.
+CREATE TABLE IF NOT EXISTS mahgold_private.auth_sessions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES public.app_users(id) ON DELETE CASCADE,
+  token_digest text NOT NULL UNIQUE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL,
+  revoked_at timestamptz,
+  ip_digest text,
+  user_agent text,
+  CHECK (expires_at > created_at)
+);
+CREATE INDEX IF NOT EXISTS auth_sessions_user_idx ON mahgold_private.auth_sessions(user_id);
+CREATE INDEX IF NOT EXISTS auth_sessions_expiry_idx ON mahgold_private.auth_sessions(expires_at);
+
+-- Separate short-lived proof for sensitive administrator actions.
+CREATE TABLE IF NOT EXISTS mahgold_private.admin_step_up (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES public.app_users(id) ON DELETE CASCADE,
+  proof_digest text NOT NULL UNIQUE,
+  verified_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL,
+  revoked_at timestamptz,
+  CHECK (expires_at > verified_at)
+);
+CREATE INDEX IF NOT EXISTS admin_step_up_user_expiry_idx
+  ON mahgold_private.admin_step_up(user_id, expires_at);
+
+CREATE TABLE IF NOT EXISTS public.categories (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL UNIQUE,
+  slug text,
+  description text,
+  icon text,
+  sort_order integer DEFAULT 0,
+  is_active boolean DEFAULT true,
+  created_at timestamptz DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.products (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  category text NOT NULL,
+  description text NOT NULL DEFAULT '',
+  image_url text,
+  weight_grams numeric(12,3) NOT NULL DEFAULT 0 CHECK (weight_grams >= 0),
+  karat numeric(5,2) NOT NULL DEFAULT 18 CHECK (karat > 0 AND karat <= 24),
+  price_toman bigint NOT NULL DEFAULT 0 CHECK (price_toman >= 0),
+  pricing_mode text NOT NULL DEFAULT 'manual' CHECK (pricing_mode IN ('manual','auto')),
+  markup_percent numeric(7,3) NOT NULL DEFAULT 0 CHECK (markup_percent >= 0),
+  stock integer NOT NULL DEFAULT 0 CHECK (stock >= 0),
+  is_active boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  tag text,
+  labor_mode text NOT NULL DEFAULT 'percent' CHECK (labor_mode IN ('percent','per_gram','fixed')),
+  labor_value numeric(14,4) NOT NULL DEFAULT 0 CHECK (labor_value >= 0),
+  seller_profit_percent numeric(8,4) NOT NULL DEFAULT 7 CHECK (seller_profit_percent >= 0),
+  commission_percent numeric(8,4) NOT NULL DEFAULT 0 CHECK (commission_percent >= 0),
+  vat_percent numeric(8,4) NOT NULL DEFAULT 10 CHECK (vat_percent >= 0),
+  attributes jsonb NOT NULL DEFAULT '{}'::jsonb
+);
+CREATE INDEX IF NOT EXISTS products_active_category_idx
+  ON public.products(is_active, category);
+
+CREATE TABLE IF NOT EXISTS public.market_quotes (
+  id bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+  symbol text NOT NULL UNIQUE,
+  title text NOT NULL,
+  price_toman numeric(18,2) NOT NULL CHECK (price_toman >= 0),
+  source text NOT NULL,
+  observed_at timestamptz NOT NULL,
+  is_live boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  provider_updated_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS market_quotes_observed_idx
+  ON public.market_quotes(observed_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.store_settings (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  store_name text NOT NULL DEFAULT 'مه گلد',
+  currency text NOT NULL DEFAULT 'تومان',
+  default_markup_percent numeric(7,3) NOT NULL DEFAULT 0 CHECK (default_markup_percent >= 0),
+  price_provider_status text NOT NULL DEFAULT 'not_configured'
+    CHECK (price_provider_status IN ('not_configured','connected','stale','error')),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS public.site_content (
+  id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  content jsonb NOT NULL DEFAULT '{}'::jsonb,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  updated_by uuid REFERENCES public.app_users(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS public.customer_cart_items (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES public.app_users(id) ON DELETE CASCADE,
+  product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
+  quantity integer NOT NULL DEFAULT 1 CHECK (quantity BETWEEN 1 AND 99),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(user_id, product_id)
+);
+CREATE INDEX IF NOT EXISTS customer_cart_product_idx ON public.customer_cart_items(product_id);
+
+-- Orders are schema-only at initial launch. No rows are imported or seeded.
+-- The API must enforce the full order lifecycle transactionally.
+CREATE TABLE IF NOT EXISTS public.orders (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_number bigint GENERATED BY DEFAULT AS IDENTITY UNIQUE,
+  customer_name text NOT NULL,
+  customer_phone text NOT NULL,
+  customer_email text,
+  shipping_address text NOT NULL,
+  customer_note text,
+  status text NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending','awaiting_payment','paid','processing','shipped','completed','cancelled','payment_failed')),
+  currency text NOT NULL DEFAULT 'تومان',
+  subtotal_toman bigint NOT NULL CHECK (subtotal_toman >= 0),
+  shipping_toman bigint NOT NULL DEFAULT 0 CHECK (shipping_toman >= 0),
+  total_toman bigint NOT NULL CHECK (total_toman >= 0),
+  payment_provider text,
+  payment_reference text,
+  paid_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  customer_id uuid REFERENCES public.app_users(id) ON DELETE SET NULL,
+  idempotency_key uuid,
+  idempotency_fingerprint text,
+  idempotency_response jsonb,
+  archived_at timestamptz,
+  archived_by uuid REFERENCES public.app_users(id) ON DELETE SET NULL,
+  deleted_at timestamptz,
+  deleted_by uuid REFERENCES public.app_users(id) ON DELETE SET NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS orders_idempotency_key_uq
+  ON public.orders(idempotency_key) WHERE idempotency_key IS NOT NULL;
+CREATE INDEX IF NOT EXISTS orders_created_idx ON public.orders(created_at DESC);
+CREATE INDEX IF NOT EXISTS orders_status_created_idx ON public.orders(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS orders_customer_created_idx ON public.orders(customer_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.order_items (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+  product_id uuid REFERENCES public.products(id) ON DELETE SET NULL,
+  product_name text NOT NULL,
+  category text NOT NULL,
+  weight_grams numeric(12,3) NOT NULL DEFAULT 0 CHECK (weight_grams >= 0),
+  karat numeric(5,2) NOT NULL DEFAULT 18 CHECK (karat > 0 AND karat <= 24),
+  quantity integer NOT NULL CHECK (quantity > 0),
+  unit_price_toman bigint NOT NULL CHECK (unit_price_toman >= 0),
+  line_total_toman bigint NOT NULL CHECK (line_total_toman >= 0 AND line_total_toman = unit_price_toman * quantity),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  pricing_mode text NOT NULL DEFAULT 'manual' CHECK (pricing_mode IN ('manual','auto')),
+  gold_value_toman bigint,
+  labor_value_toman bigint,
+  profit_value_toman bigint,
+  commission_value_toman bigint,
+  vat_value_toman bigint,
+  pricing_breakdown jsonb
+);
+CREATE INDEX IF NOT EXISTS order_items_order_idx ON public.order_items(order_id);
+CREATE INDEX IF NOT EXISTS order_items_product_idx ON public.order_items(product_id);
+
+CREATE TABLE IF NOT EXISTS public.order_status_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+  status text NOT NULL,
+  note text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS order_status_events_order_created_idx
+  ON public.order_status_events(order_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.inventory_reservations (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
+  product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
+  quantity integer NOT NULL CHECK (quantity > 0),
+  status text NOT NULL DEFAULT 'reserved'
+    CHECK (status IN ('reserved','consumed','released','expired')),
+  expires_at timestamptz NOT NULL DEFAULT (now() + interval '15 minutes'),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE(order_id, product_id),
+  CHECK (expires_at > created_at)
+);
+CREATE INDEX IF NOT EXISTS inventory_reservations_expiry_idx
+  ON public.inventory_reservations(status, expires_at);
+CREATE INDEX IF NOT EXISTS inventory_reservations_product_status_idx
+  ON public.inventory_reservations(product_id, status, expires_at);
+
+-- Intentionally no admin account, no OTP, no session, no customer, no order rows.
+-- Intentionally no grants: hosting DB role names/ownership must be confirmed first.
+-- Before use: reconcile remaining source columns/checks/FKs, add audited trigger
+-- functions, strict grants, payment fail-closed trigger, and API transaction tests.
+
+COMMIT;
