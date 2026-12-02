@@ -98,11 +98,11 @@ function createAdminAuthRouter({
     next();
   }
 
-  async function enforceMfaRateLimit(client, userId, action, max, windowSeconds) {
+  async function enforceMfaRateLimit(db, userId, action, max, windowSeconds) {
     const windowMs = windowSeconds * 1000;
     const windowStart = new Date(Math.floor(Date.now() / windowMs) * windowMs);
     const scopeDigest = mac(rateHmacSecret, 'admin-mfa:' + userId + ':' + action);
-    const result = await client.query(
+    const result = await db.query(
       'INSERT INTO mahgold_private.auth_rate_limits ' +
       '(scope_digest, window_started_at, request_count, updated_at) VALUES ($1, $2, 1, now()) ' +
       'ON CONFLICT (scope_digest, window_started_at) DO UPDATE ' +
@@ -363,7 +363,7 @@ function createAdminAuthRouter({
       client = await pool.connect();
       await client.query('BEGIN');
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['mahgold-admin-mfa-enroll:' + req.admin.user_id]);
-      if (!(await enforceMfaRateLimit(client, req.admin.user_id, 'enroll-start', 3, 3600))) {
+      if (!(await enforceMfaRateLimit(pool, req.admin.user_id, 'enroll-start', 3, 3600))) {
         await client.query('ROLLBACK');
         return res.status(429).json({ ok: false, error: 'rate_limit_exceeded' });
       }
