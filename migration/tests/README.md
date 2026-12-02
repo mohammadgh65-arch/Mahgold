@@ -81,3 +81,16 @@ The guest scope schema and contract are review-only. The CI test uses random 256
 - `pg13-shipping-contract.sql` uses a temporary table to verify zero-fee compatibility, nonnegative shipping, and total = subtotal + shipping. It changes no application rows.
 - Shipping remains zero until an approved server-side policy is supplied. See `SHIPPING_POLICY_STAGE24_REVIEW_DRAFT.md`.
 - Quote freshness tests do not imply that a quote ingestion route, monotonic update guard, or atomic product repricing path exists. See `QUOTE_FRESHNESS_STAGE23_REVIEW_DRAFT.md`.
+
+
+## Stages 27–31 — transaction resilience and release gates
+
+- `api-v2/transaction.test.js` covers deadlock/serialization-only retry, bounded attempts, rollback, client release, and no retry for ordinary constraint errors. The retry utility is not yet wired to checkout routes.
+- `pg13-multi-product-lock-order.test.js` uses two independent PostgreSQL sessions with opposite product input order and verifies canonical UUID lock ordering.
+- `pg13-atomic-order-transaction.test.js` verifies order/item/reservation/status-event atomicity, rollback after a constraint failure, and immutable item snapshots.
+- `pg13-idempotent-atomic-checkout.test.js` verifies same-key concurrent replay, changed-payload conflict, exactly-once inventory reservation, and rollback of the idempotency claim after failure.
+- `pg13-idempotency-retention.sql` asserts durable key/fingerprint/response schema and deliberately rejects unreviewed TTL/purge mechanisms. No cleanup schedule is implemented until retention policy approval.
+- `pg13-privileges-regression.sql` additionally checks ownership of application tables and trigger functions by non-login `mahgold_owner`.
+- Workflow reruns shipping arithmetic and idempotency-retention checks after migration reapplication, alongside the full PostgreSQL 13.23 and Node.js test suites.
+
+These tests prove only the tested database contracts. They do not prove an HTTP checkout implementation exists; all order/cart/inventory write routes remain 501 and production remains untouched.
