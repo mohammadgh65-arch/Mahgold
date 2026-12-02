@@ -155,3 +155,68 @@ BEGIN
   END IF;
 END
 $$;
+
+
+-- PostgreSQL NUMERIC regression: midpoint rounding, declared scale, and
+-- the exact numeric typmods used by the independent product/quote schema.
+DO $$
+DECLARE
+  v numeric;
+  actual_precision integer;
+  actual_scale integer;
+BEGIN
+  v := 1.005::numeric * 100::numeric;
+  IF v <> 100.500::numeric OR round(v) <> 101 THEN
+    RAISE EXCEPTION 'positive NUMERIC midpoint behavior changed: %', v;
+  END IF;
+
+  IF round(-v) <> -101 THEN
+    RAISE EXCEPTION 'negative NUMERIC midpoint must round away from zero';
+  END IF;
+
+  IF 1.005::numeric(18,2) <> 1.01::numeric
+     OR 1.004::numeric(18,2) <> 1.00::numeric THEN
+    RAISE EXCEPTION 'NUMERIC(18,2) assignment scale rounding mismatch';
+  END IF;
+
+  IF 1.2345::numeric(12,3) <> 1.235::numeric
+     OR (-1.2345)::numeric(12,3) <> -1.235::numeric THEN
+    RAISE EXCEPTION 'NUMERIC(12,3) positive/negative scale rounding mismatch';
+  END IF;
+
+  IF 0.1::numeric + 0.2::numeric <> 0.3::numeric THEN
+    RAISE EXCEPTION 'NUMERIC addition lost decimal exactness';
+  END IF;
+
+  IF 1::numeric / 18::numeric <> 0.05555555555555555556::numeric THEN
+    RAISE EXCEPTION 'NUMERIC division scale/rounding mismatch: %', 1::numeric / 18::numeric;
+  END IF;
+
+  SELECT numeric_precision, numeric_scale
+    INTO actual_precision, actual_scale
+    FROM information_schema.columns
+   WHERE table_schema = 'public' AND table_name = 'products' AND column_name = 'weight_grams';
+  IF actual_precision <> 12 OR actual_scale <> 3 THEN
+    RAISE EXCEPTION 'products.weight_grams expected NUMERIC(12,3), got precision %, scale %',
+      actual_precision, actual_scale;
+  END IF;
+
+  SELECT numeric_precision, numeric_scale
+    INTO actual_precision, actual_scale
+    FROM information_schema.columns
+   WHERE table_schema = 'public' AND table_name = 'products' AND column_name = 'labor_value';
+  IF actual_precision <> 14 OR actual_scale <> 4 THEN
+    RAISE EXCEPTION 'products.labor_value expected NUMERIC(14,4), got precision %, scale %',
+      actual_precision, actual_scale;
+  END IF;
+
+  SELECT numeric_precision, numeric_scale
+    INTO actual_precision, actual_scale
+    FROM information_schema.columns
+   WHERE table_schema = 'public' AND table_name = 'market_quotes' AND column_name = 'price_toman';
+  IF actual_precision <> 18 OR actual_scale <> 2 THEN
+    RAISE EXCEPTION 'market_quotes.price_toman expected NUMERIC(18,2), got precision %, scale %',
+      actual_precision, actual_scale;
+  END IF;
+END
+$$;
