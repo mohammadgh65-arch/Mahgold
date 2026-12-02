@@ -4,6 +4,7 @@ const express = require('express');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { Pool } = require('pg');
+const { createAuthRouter } = require('./auth');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -84,6 +85,14 @@ app.get('/api/ready', async (_req, res) => {
     return res.status(503).json({ ok: false, database: 'unavailable' });
   }
 });
+
+// Independent customer auth routes. Secrets are mandatory; delivery stays
+// disabled until an approved provider adapter is supplied.
+app.use('/api/auth', createAuthRouter({
+  pool,
+  otpHmacSecret: process.env.OTP_HMAC_SECRET,
+  rateHmacSecret: process.env.RATE_HMAC_SECRET
+}));
 
 // Business routes intentionally remain unavailable until schema review,
 // authentication, authorization and transaction invariants are implemented.
