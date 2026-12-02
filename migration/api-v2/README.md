@@ -21,9 +21,10 @@ Set these through cPanel's Node.js App environment-variable interface. Never com
 - `TRUST_PROXY=1`: enable only if the hosting provider confirms the app is behind its trusted reverse proxy
 - `OTP_HMAC_SECRET`: independently generated random secret of at least 32 bytes; never commit it
 - `RATE_HMAC_SECRET`: a different independently generated random secret of at least 32 bytes; never commit it
-- `MFA_ENCRYPTION_KEY`: Base64 encoding of exactly 32 random bytes; required when admin TOTP enrollment/verification is integrated
+- `MFA_ENCRYPTION_KEY`: Base64 encoding of exactly 32 random bytes; required by the admin MFA module
+- `RECOVERY_HMAC_SECRET`: a fourth independent random secret of at least 32 bytes for recovery-code digests
 
-Generate each secret locally with a cryptographically secure generator (for example `openssl rand -hex 32`) and enter it only in the staging app's environment settings. Do not send either value in chat or store it in GitHub.
+Generate the HMAC secrets locally with a cryptographically secure generator (for example `openssl rand -hex 32`). Generate the MFA key as Base64 of 32 random bytes (for example `openssl rand -base64 32`). Enter values only in staging environment settings. Never send secrets in chat or store them in GitHub.
 
 ## Database connection
 The host support team confirmed PostgreSQL is local-only and reachable from Node on localhost. This scaffold uses `ssl: false` for that local connection only. Do not reuse this setting for a remote database. If local TLS is required by the host, configure the correct CA and certificate verification.
@@ -42,9 +43,20 @@ The host support team confirmed PostgreSQL is local-only and reachable from Node
 - `GET /api/auth/me`: returns the minimal authenticated customer profile.
 - `POST /api/auth/logout`: requires the session cookie and matching `X-CSRF-Token`, then revokes the session.
 
-OTP delivery is intentionally unavailable: `sendOtp` is not wired until an approved provider adapter and credentials are configured. The request endpoint returns `503 otp_delivery_not_configured` and never returns an OTP. Admin login, TOTP enrollment/verification routes, recovery-code redemption, and scoped step-up endpoints are not implemented yet. The separate `mfa.js` module now contains RFC 6238 TOTP primitives, Base32 handling, AES-256-GCM secret encryption/decryption, and provisioning-URI generation; these helpers are not yet exposed as HTTP endpoints. Public auth never creates or promotes an administrator.
+Customer OTP delivery is intentionally unavailable: `sendOtp` is not wired until an approved provider adapter is configured; requests return `503 otp_delivery_not_configured` and never return an OTP. Admin OTP delivery is also disabled until its approved email adapter is configured.
+
+### Administrator authentication (implemented in the scaffold; provider-dependent)
+- `POST /api/admin-auth/login/request`: request a short-lived email OTP for an already provisioned admin.
+- `POST /api/admin-auth/login/verify`: requires both the email OTP and TOTP, or a single-use recovery code, then creates an 8-hour admin session. Previous sessions are revoked.
+- `GET /api/admin-auth/me` and `POST /api/admin-auth/logout`: admin-only profile and CSRF-protected session revocation.
+- `POST /api/admin-auth/mfa/enroll/start` and `/confirm`: authenticated enrollment, encrypted TOTP seed, confirmation, and ten one-time recovery codes.
+- `POST /api/admin-auth/mfa/step-up`: verifies a fresh TOTP and issues a two-minute proof bound to one whitelisted action scope.
+
+The initial administrator must still be provisioned by the owner outside public registration. `bootstrap-admin-mfa.js` is an owner-operated one-time CLI utility for that first factor: it verifies an already-created `app_users` admin row plus `store_admins` allow-list entry, enrolls TOTP, and issues one-time recovery codes. It is not an HTTP endpoint. After bootstrap, admin email OTP delivery must be connected before login can work.
+
+`requireStepUp(pool, scope)` exports single-use, exact-user, exact-scope proof consumption for future sensitive business routes. No business route currently uses it because those routes remain unimplemented. Public customer registration cannot create or promote an administrator.
 
 ## Remaining work
-Admin authentication/MFA, provider delivery adapter, product/catalog endpoints, cart, order transactions, inventory reservation, price calculation, market quote synchronization, media storage and backups.
+Approved email/SMS delivery adapter, execution of unit tests, PostgreSQL 13.23 integration/concurrency tests, admin bootstrap review, wiring step-up middleware into each sensitive business route, product/catalog endpoints, cart, order transactions, inventory reservation, price calculation, market quote synchronization, media storage and backups.
 
 All business endpoints return HTTP 501 intentionally. Do not point the live storefront at this scaffold.
