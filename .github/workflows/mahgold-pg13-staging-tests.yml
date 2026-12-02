@@ -67,6 +67,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-pricing-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-numeric-capacity-regression.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-order-arithmetic-regression.sql
       - name: Verify migrations are re-runnable in the isolated database
         run: |
           psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
@@ -76,6 +77,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-pricing-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-numeric-capacity-regression.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-order-arithmetic-regression.sql
       - name: Install API dependencies
         working-directory: migration/api-v2
         run: npm install --no-audit --no-fund
