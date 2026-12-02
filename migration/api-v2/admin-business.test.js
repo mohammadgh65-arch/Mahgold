@@ -1,0 +1,115 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const express = require('express');
+const { createAdminBusinessRouter, digest } = require('./admin-business');
+
+const SECRET = 'admin-csrf-hmac-secret-for-ci-only-123456';
+const RAW_SESSION = 'opaque-admin-session-cookie-token';
+const PROOF = crypto.randomBytes(32).toString('base64url');
+const CSRF = 'admin-csrf-token';
+const csrfDigest = crypto.createHmac('sha256', SECRET).update('csrf:' + CSRF).digest('hex');
+const ORDER_ID = '00000000-0000-4000-8000-000000000099';
+
+async function serve(pool, t) {
+  const app = express();
+  app.use(express.json());
+  app.use('/api', createAdminBusinessRouter({ pool, rateHmacSecret: SECRET }));
+  const server = await new Promise(resolve => {
+    const value = app.listen(0, '127.0.0.1', () => resolve(value));
+  });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  return 'http://127.0.0.1:' + server.address().port;
+}
+function adminSession() {
+  return { rowCount: 1, rows: [{
+    session_id: 'admin-session-id', user_id: 'admin-user-id',
+    csrf_digest: csrfDigest, expires_at: new Date(Date.now() + 60000),
+    email: 'admin@example.test', full_name: 'Admin', role: 'admin'
+  }] };
+}
+
+test('admin order status requires authenticated admin, CSRF, valid order and one-use proof shape', async t => {
+  let mutations = 0;
+  const base = await serve({ async query(sql) {
+    if (sql.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    mutations++;
+    return { rows: [{ data: { order_id: ORDER_ID, status: 'cancelled' } }] };
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION,
+    'Content-Type': 'application/json',
+    'X-Admin-Step-Up': PROOF
+  };
+  const noCsrf = await fetch(base + '/api/admin/orders/' + ORDER_ID + '/status', {
+    method: 'PATCH', headers, body: JSON.stringify({ status: 'cancelled' })
+  });
+  assert.equal(noCsrf.status, 403);
+  const badProof = await fetch(base + '/api/admin/orders/' + ORDER_ID + '/status', {
+    method: 'PATCH',
+    headers: { ...headers, 'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': 'short' },
+    body: JSON.stringify({ status: 'cancelled' })
+  });
+  assert.equal(badProof.status, 400);
+  const spoofed = await fetch(base + '/api/admin/orders/' + ORDER_ID + '/status', {
+    method: 'PATCH',
+    headers: { ...headers, 'X-CSRF-Token': CSRF },
+    body: JSON.stringify({ status: 'cancelled', admin_id: 'attacker', user_id: 'attacker' })
+  });
+  assert.equal(spoofed.status, 400);
+  assert.equal(mutations, 0);
+});
+
+test('admin order status calls atomic DB function with server session/proof digests and allow-listed fields', async t => {
+  let sql, args;
+  const base = await serve({ async query(statement, values) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    sql = statement; args = values;
+    return { rows: [{ data: { order_id: ORDER_ID, previous_status: 'pending', status: 'cancelled' } }] };
+  } }, t);
+  const response = await fetch(base + '/api/admin/orders/' + ORDER_ID + '/status', {
+    method: 'PATCH',
+    headers: {
+      Cookie: 'mahgold_session=' + RAW_SESSION,
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': CSRF,
+      'X-Admin-Step-Up': PROOF
+    },
+    body: JSON.stringify({ status: 'cancelled', note: 'Customer requested cancellation' })
+  });
+  assert.equal(response.status, 200);
+  assert.match(sql, /admin_update_order_status/);
+  assert.deepEqual(args, [
+    digest(RAW_SESSION), digest(PROOF), ORDER_ID, 'cancelled',
+    'Customer requested cancellation'
+  ]);
+});
+
+test('admin order status maps expired/consumed proof and invalid DB transitions safely', async t => {
+  const base = await serve({ async query(sql) {
+    if (sql.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    const error = new Error(sql.includes('expired') ? 'admin_step_up_required' : 'invalid_order_status_transition');
+    error.code = sql.includes('expired') ? '42501' : '23514';
+    throw error;
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION,
+    'Content-Type': 'application/json', 'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
+  };
+  const expired = await fetch(base + '/api/admin/orders/' + ORDER_ID + '/status', {
+    method: 'PATCH', headers, body: JSON.stringify({ status: 'cancelled' })
+  });
+  assert.equal(expired.status, 403);
+  const transition = await fetch(base + '/api/admin/orders/' + ORDER_ID + '/status', {
+    method: 'PATCH', headers, body: JSON.stringify({ status: 'completed' })
+  });
+  assert.equal(transition.status, 409);
+});
+
+test('admin router rejects short CSRF secret at construction', () => {
+  assert.throws(() => createAdminBusinessRouter({
+    pool: { query() {} }, rateHmacSecret: 'short'
+  }), /at least 32 bytes/);
+});
