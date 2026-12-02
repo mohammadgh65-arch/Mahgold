@@ -70,6 +70,15 @@ npm run bootstrap:admin-mfa
 
 It verifies the admin allow-list membership, refuses an existing active factor, displays a TOTP provisioning URI once, asks for a current authenticator code, and only then confirms the factor and issues one-time recovery codes. Keep the URI and recovery codes private and offline. Do not run this against the live database.
 
+## Stage 40-41 administrator business routes
+
+- `POST /api/admin/inventory/reconcile`: administrator-only reconciliation report and controlled repair. Requires a valid admin session and CSRF token for both dry-run and apply. Apply additionally requires a fresh, one-use MFA proof scoped to `inventory.reconcile`. Batch size is restricted to 1..500. The database worker remains the sole mechanism for eligible reservation release/stock restoration; ambiguous historical stock differences remain manual-review items.
+- `POST /api/admin/products` and `PATCH /api/admin/products/:productId`: audited create/update for decorative jewelry products. Both require admin session, CSRF, and a fresh one-use MFA proof scoped to `product.catalog`. Database mutation occurs only through the SECURITY DEFINER function; runtime role has no direct product DML.
+- Product writes reject non-jewelry categories, unknown fields, unsafe numeric values, invalid attributes/image URL shapes, and `pricing_mode != manual`. Automatic pricing remains disabled for writes until the source numeric/rounding contract is fully certified. Deactivation is represented by `is_active=false`; there is no hard-delete endpoint.
+- Private product audit records capture before/after snapshots. Runtime role has no direct access to the audit table.
+
+The Stage 40 and Stage 41 PostgreSQL 13.23 integration tests are part of the migration workflow. A green run validates only the disposable CI database, not the shared hosting account or production deployment.
+
 ## Remaining work
 Approved email/SMS delivery adapter, execution of unit tests, PostgreSQL 13.23 integration/concurrency tests, admin bootstrap review, wiring step-up middleware into each sensitive business route, product/catalog endpoints, cart, order transactions, inventory reservation, price calculation, market quote synchronization, media storage and backups.
 
