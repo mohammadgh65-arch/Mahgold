@@ -58,7 +58,7 @@ BEGIN
       RAISE EXCEPTION 'mahgold_owner needs CREATE on schema public for table ownership';
     END IF;
   END IF;
-END $;
+END $$;
 
 -- Keep the private namespace owned by the non-login migration role.
 ALTER SCHEMA mahgold_private OWNER TO mahgold_owner;
