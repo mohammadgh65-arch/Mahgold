@@ -80,8 +80,9 @@ All business endpoints return HTTP 501 intentionally. Do not point the live stor
 - It rejects non-jewelry categories, invalid weight/karat/labor/profit/commission inputs, stale quotes (older than five minutes), quotes more than one minute in the future, and inconsistent manual/live source flags.
 - It returns a whole-Toman rounded final price plus source-named financial snapshot fields.
 - `pricing.test.js` covers the formula, labor modes, quote freshness/source checks, jewelry-only restriction, and invalid inputs.
+- `money.js` and `money.test.js` provide exact BigInt-based Toman addition and unit-price × quantity multiplication with PostgreSQL BIGINT overflow checks and JavaScript safe-integer conversion guards.
 - The module is deliberately not mounted in `app.js` and cannot write to PostgreSQL. Before wiring it to product/quote routes, confirm rounding and numeric precision against the exact source trigger implementation, add transaction/concurrency tests, and require admin step-up for pricing configuration changes.
-- The Node tests have not yet been executed in GitHub Actions or a local PostgreSQL 13.23 environment. No passing test result is claimed.
+- The isolated GitHub Actions run #71 completed successfully: 54/54 Node.js tests passed, and the PostgreSQL 13.23 schema, pricing, numeric-capacity, order-arithmetic, privilege and migration re-run checks passed. This CI result applies only to the disposable test database, not to the source production database.
 
 ### Fail-closed pricing safeguards (source parity pending)
 
