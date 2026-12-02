@@ -78,7 +78,7 @@ function createGuestScopeMiddleware({ pool, hmacSecret }) {
       req.guestScopeExpiresAt = result.rows[0].expires_at;
       return next();
     } catch (error) { return next(error); }
-    finally { tokenBytes.fill(0); }
+    finally { tokenBytes.fill(0); digest.fill(0); }
   };
 }
 
@@ -108,14 +108,14 @@ function createGuestScopeRouter({ pool, hmacSecret }) {
             expiresAt: found.rows[0].expires_at
           });
         }
-      } catch (error) { existing.fill(0); return next(error); }
-      finally { existing.fill(0); }
+      } catch (error) { return next(error); }
+      finally { existing.fill(0); digest.fill(0); }
     }
 
     const tokenBytes = crypto.randomBytes(TOKEN_BYTES);
     const raw = tokenBytes.toString('base64url');
+    const digest = digestToken(hmacSecret, tokenBytes);
     try {
-      const digest = digestToken(hmacSecret, tokenBytes);
       const inserted = await pool.query(
         'INSERT INTO mahgold_private.guest_scopes(token_digest, key_version, expires_at) ' +
         'VALUES($1, $2, now() + ($3 * interval \'1 second\')) RETURNING id, expires_at',
