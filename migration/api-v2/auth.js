@@ -120,10 +120,13 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
 
     const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
     const ip = req.ip || req.socket.remoteAddress || 'unknown';
-    const client = await pool.connect();
+    let client;
     let challengeId;
     try {
+      client = await pool.connect();
       await client.query('BEGIN');
+      // Serialize requests for the same destination to avoid racing the partial unique OTP index.
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['mahgold-otp:' + destination]);
       const byDestination = await limit(client, 'otp-destination:' + destination, 3, 3600);
       const byIp = await limit(client, 'otp-ip:' + ip, 10, 3600);
       if (!byDestination || !byIp) {
@@ -158,7 +161,7 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
     } catch (error) {
       try { await client.query('ROLLBACK'); } catch (_) {}
       return next(error);
-    } finally { client.release(); }
+    } finally { if (client) client.release(); }
 
     try {
       await sendOtp({ channel, destination, code, expiresInSeconds: OTP_SECONDS });
@@ -185,8 +188,9 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
       return res.status(400).json({ ok: false, error: 'invalid_verification' });
     }
 
-    const client = await pool.connect();
+    let client;
     try {
+      client = await pool.connect();
       await client.query('BEGIN');
       const found = await client.query(
         'SELECT id, code_digest, attempts, expires_at FROM mahgold_private.auth_otps ' +
@@ -272,7 +276,7 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
     } catch (error) {
       try { await client.query('ROLLBACK'); } catch (_) {}
       next(error);
-    } finally { client.release(); }
+    } finally { if (client) client.release(); }
   });
 
   router.get('/me', session, (req, res) => {
