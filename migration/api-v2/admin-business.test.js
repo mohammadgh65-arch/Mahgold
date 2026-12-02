@@ -88,11 +88,11 @@ test('admin order status calls atomic DB function with server session/proof dige
 });
 
 test('admin order status maps expired/consumed proof and invalid DB transitions safely', async t => {
-  let mutation = 0;
-  const base = await serve({ async query(sql) {
+  const base = await serve({ async query(sql, values) {
     if (sql.includes('FROM mahgold_private.auth_sessions')) return adminSession();
-    const error = new Error(mutation++ === 0 ? 'admin_step_up_required' : 'invalid_order_status_transition');
-    error.code = mutation === 1 ? '42501' : '23514';
+    const isCancelled = values[3] === 'cancelled';
+    const error = new Error(isCancelled ? 'admin_step_up_required' : 'invalid_order_status_transition');
+    error.code = isCancelled ? '42501' : '23514';
     throw error;
   } }, t);
   const headers = {
