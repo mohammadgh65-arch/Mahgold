@@ -129,3 +129,17 @@ The source uses Supabase-specific `auth.jwt()`, `auth.role()`, and `zarin_is_adm
 ## Current gate
 
 The column/default/nullability/index reconciliation has been materially corrected, but schema review is **not fully signed off** until the remaining trigger/business logic, exact FK/index diff, and PostgreSQL 13.23 staging validation are complete. No SQL has been run on the cPanel host or production database.
+
+
+## Independent authentication schema — next implementation layer
+
+The PostgreSQL 13 draft now also defines the storage primitives required before implementing API handlers:
+
+- OTP challenge records use HMAC digests, a five-attempt ceiling, request-IP digests, and a partial unique index for one unconsumed challenge per destination/purpose.
+- Shared database-backed rate-limit windows avoid relying on process-local counters across Node workers.
+- Session records store token digests and a CSRF-token digest; raw session and CSRF tokens are returned only to the browser in their respective cookies/header flow.
+- TOTP factors store authenticated-encrypted secret ciphertext, key version, confirmation/revocation metadata, and the last accepted time-step for replay prevention.
+- Recovery codes are stored as unique digests with single-use timestamps.
+- Administrator step-up proofs require an explicit action scope and have expiry, revocation, and consumption fields.
+
+Static verification of the committed SQL confirms these structures and key constraints are present. This is source-text validation only; the SQL has not been executed against PostgreSQL 13.23. The API handlers and provider delivery adapter are not implemented yet. OTP delivery must remain unavailable until an approved email/SMS provider and its environment-only credentials are configured; no code may be returned in API responses or logs.
