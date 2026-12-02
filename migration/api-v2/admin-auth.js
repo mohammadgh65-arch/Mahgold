@@ -503,4 +503,4 @@ function requireStepUp(pool, scope) {
   };
 }
 
-module.exports = { createAdminAuthRouter, requireStepUp, SCOPES };
+module.exports = { createAdminAuthRouter, requireStepUp, SCOPES, generateRecoveryCodes, normalizeRecoveryCode };
