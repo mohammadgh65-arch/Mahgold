@@ -80,6 +80,10 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     const proof = req.get('X-Admin-Step-Up') || '';
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).some(name => !productFields.has(name)) ||
+        !Number.isSafeInteger(body.price_toman) || body.price_toman < 0 ||
+        !Number.isSafeInteger(body.stock) || body.stock < 0 ||
+        typeof body.weight_grams !== 'number' || !Number.isFinite(body.weight_grams) || body.weight_grams < 0 ||
+        typeof body.karat !== 'number' || !Number.isFinite(body.karat) || body.karat <= 0 || body.karat > 24 ||
         !STEP_UP_TOKEN.test(proof)) {
       return res.status(400).json({ ok: false, error: 'invalid_product_request_or_missing_step_up' });
     }
