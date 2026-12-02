@@ -50,10 +50,19 @@ async function main() {
     if (user.rowCount !== 1) throw new Error('No active owner-provisioned administrator matches ADMIN_EMAIL');
 
     const existing = await pool.query(
-      'SELECT id FROM mahgold_private.admin_mfa_factors WHERE user_id = $1 AND revoked_at IS NULL',
+      'SELECT id, confirmed_at, created_at FROM mahgold_private.admin_mfa_factors ' +
+      'WHERE user_id = $1 AND revoked_at IS NULL',
       [user.rows[0].id]
     );
-    if (existing.rowCount) throw new Error('An active MFA factor already exists; refusing to replace it');
+    for (const factor of existing.rows) {
+      if (factor.confirmed_at || new Date(factor.created_at).getTime() > Date.now() - 10 * 60 * 1000) {
+        throw new Error('An active or recent pending MFA factor exists; refusing to replace it');
+      }
+      await pool.query(
+        'UPDATE mahgold_private.admin_mfa_factors SET revoked_at = now() WHERE id = $1 AND confirmed_at IS NULL',
+        [factor.id]
+      );
+    }
 
     const secret = generateTotpSecret();
     const encrypted = encryptTotpSecret(secret, key);
@@ -64,9 +73,9 @@ async function main() {
     );
     factorId = inserted.rows[0].id;
 
-    stdout.write('\\nScan or manually enter this TOTP URI in the administrator authenticator:\\n');
-    stdout.write(provisioningUri({ secret, account: email, issuer: 'Mahgold' }) + '\\n\\n');
-    stdout.write('This seed is displayed once. Keep it private.\\n');
+    stdout.write('\nScan or manually enter this TOTP URI in the administrator authenticator:\n');
+    stdout.write(provisioningUri({ secret, account: email, issuer: 'Mahgold' }) + '\n\n');
+    stdout.write('This seed is displayed once. Keep it private.\n');
     const code = (await rl.question('Enter the current 6-digit authenticator code to confirm enrollment: ')).trim();
     const step = verifyTotp(secret, code, Date.now(), 1);
     if (step === null) {
@@ -106,9 +115,9 @@ async function main() {
       client.release();
     }
 
-    stdout.write('\\nMFA enrollment confirmed. Save these recovery codes offline; they are shown once only:\\n');
-    for (const codeValue of codes) stdout.write(codeValue + '\\n');
-    stdout.write('\\nRemove the temporary shell environment values from your session when finished.\\n');
+    stdout.write('\nMFA enrollment confirmed. Save these recovery codes offline; they are shown once only:\n');
+    for (const codeValue of codes) stdout.write(codeValue + '\n');
+    stdout.write('\nRemove the temporary shell environment values from your session when finished.\n');
   } finally {
     rl.close();
     await pool.end();
