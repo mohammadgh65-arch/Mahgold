@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS public.categories (
 CREATE TABLE IF NOT EXISTS public.products (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name text NOT NULL,
-  category text NOT NULL,
+  category text NOT NULL CHECK (category IN ('طلای زینتی','طلای آب‌شده','سکه','شمش','انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','نیم ست','سایر زیورآلات')),
   description text NOT NULL DEFAULT '',
   image_url text,
   weight_grams numeric(12,3) NOT NULL DEFAULT 0 CHECK (weight_grams >= 0),
@@ -137,11 +137,16 @@ CREATE TABLE IF NOT EXISTS public.store_settings (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS public.store_admins (
+  user_id uuid PRIMARY KEY REFERENCES public.app_users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS public.site_content (
   id integer PRIMARY KEY DEFAULT 1 CHECK (id = 1),
   content jsonb NOT NULL DEFAULT '{}'::jsonb,
   updated_at timestamptz NOT NULL DEFAULT now(),
-  updated_by uuid REFERENCES public.app_users(id) ON DELETE SET NULL
+  updated_by uuid REFERENCES public.app_users(id)
 );
 
 CREATE TABLE IF NOT EXISTS public.customer_cart_items (
@@ -183,7 +188,9 @@ CREATE TABLE IF NOT EXISTS public.orders (
   archived_at timestamptz,
   archived_by uuid REFERENCES public.app_users(id) ON DELETE SET NULL,
   deleted_at timestamptz,
-  deleted_by uuid REFERENCES public.app_users(id) ON DELETE SET NULL
+  deleted_by uuid REFERENCES public.app_users(id) ON DELETE SET NULL,
+  CONSTRAINT orders_positive_amounts CHECK (subtotal_toman > 0 AND total_toman > 0),
+  CONSTRAINT orders_total_consistency CHECK (total_toman = subtotal_toman + shipping_toman)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS orders_idempotency_key_uq
   ON public.orders(idempotency_key) WHERE idempotency_key IS NOT NULL;
@@ -201,7 +208,7 @@ CREATE TABLE IF NOT EXISTS public.order_items (
   karat numeric(5,2) NOT NULL DEFAULT 18 CHECK (karat > 0 AND karat <= 24),
   quantity integer NOT NULL CHECK (quantity > 0),
   unit_price_toman bigint NOT NULL CHECK (unit_price_toman >= 0),
-  line_total_toman bigint NOT NULL CHECK (line_total_toman >= 0 AND line_total_toman = unit_price_toman * quantity),
+  line_total_toman bigint NOT NULL CHECK (line_total_toman > 0 AND line_total_toman = unit_price_toman * quantity),
   created_at timestamptz NOT NULL DEFAULT now(),
   pricing_mode text NOT NULL DEFAULT 'manual' CHECK (pricing_mode IN ('manual','auto')),
   gold_value_toman bigint,
@@ -227,7 +234,7 @@ CREATE INDEX IF NOT EXISTS order_status_events_order_created_idx
 CREATE TABLE IF NOT EXISTS public.inventory_reservations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   order_id uuid NOT NULL REFERENCES public.orders(id) ON DELETE CASCADE,
-  product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE CASCADE,
+  product_id uuid NOT NULL REFERENCES public.products(id) ON DELETE RESTRICT,
   quantity integer NOT NULL CHECK (quantity > 0),
   status text NOT NULL DEFAULT 'reserved'
     CHECK (status IN ('reserved','consumed','released','expired')),
@@ -244,6 +251,9 @@ CREATE INDEX IF NOT EXISTS inventory_reservations_product_status_idx
 
 -- Intentionally no admin account, no OTP, no session, no customer, no order rows.
 -- Intentionally no grants: hosting DB role names/ownership must be confirmed first.
+-- This is an intentionally simplified first draft, not a byte-for-byte clone of
+-- the source schema. In particular, order item financial snapshot columns and
+-- remaining source nullability/defaults still require a dedicated reconciliation.
 -- Before use: reconcile remaining source columns/checks/FKs, add audited trigger
 -- functions, strict grants, payment fail-closed trigger, and API transaction tests.
 
