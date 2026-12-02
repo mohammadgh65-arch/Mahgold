@@ -70,6 +70,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-numeric-capacity-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-order-arithmetic-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-shipping-contract.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-shipping-contract.sql
       - name: Verify migrations are re-runnable in the isolated database
         run: |
           psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
