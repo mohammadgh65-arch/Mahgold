@@ -92,3 +92,5 @@ jobs:
         run: node migration/tests/pg13-reservation-lifecycle.test.js
       - name: Run two-session PostgreSQL multi-product lock-order regression
         run: node migration/tests/pg13-multi-product-lock-order.test.js
+      - name: Run PostgreSQL atomic order transaction regression
+        run: node migration/tests/pg13-atomic-order-transaction.test.js
