@@ -44,7 +44,7 @@ async function main() {
     // Reserve inventory by decrementing available stock first.
     await a.query('UPDATE public.products SET stock=stock-3 WHERE id=$1', [pA]);
     await a.query('UPDATE public.products SET stock=stock-2 WHERE id=$1', [pB]);
-    await a.query('UPDATE public.products SET stock=stock-1 WHERE id IN ($1,$2,$3,$4,$5)', [pCancel,pFailed,pProcessing,pConsumed,pReleased]);
+    await a.query('UPDATE public.products SET stock=stock-1 WHERE id IN ($1,$2,$3,$4)', [pCancel,pFailed,pProcessing,pConsumed]);
 
     // Multi-product pending order: expired reservation should restore exact quantities.
     await a.query(
