@@ -58,6 +58,24 @@ test('accepts a manual quote only when it is explicitly non-live', () => {
   assert.equal(validateGoldQuote({ ...manual, is_live: true }, NOW).reason, 'gold_quote_source_live_mismatch');
 });
 
+test('accepts quote age exactly at the five-minute freshness boundary', () => {
+  const boundary = { ...quote, observed_at: new Date(NOW - 5 * 60_000).toISOString() };
+  assert.equal(validateGoldQuote(boundary, NOW).ok, true);
+  assert.equal(validateGoldQuote({ ...boundary, observed_at: new Date(NOW - 5 * 60_000 - 1).toISOString() }, NOW).reason, 'gold_quote_stale');
+});
+
+test('accepts quote timestamp exactly one minute in the future, but rejects one millisecond beyond', () => {
+  const boundary = { ...quote, observed_at: new Date(NOW + 60_000).toISOString() };
+  assert.equal(validateGoldQuote(boundary, NOW).ok, true);
+  assert.equal(validateGoldQuote({ ...boundary, observed_at: new Date(NOW + 60_001).toISOString() }, NOW).reason, 'gold_quote_stale');
+});
+
+test('rejects zero quote values, invalid timestamps, and non-live provider quotes', () => {
+  assert.equal(validateGoldQuote({ ...quote, price_toman: '0' }, NOW).reason, 'gold_quote_invalid_price');
+  assert.equal(validateGoldQuote({ ...quote, observed_at: 'not-a-timestamp' }, NOW).reason, 'gold_quote_invalid_timestamp');
+  assert.equal(validateGoldQuote({ ...quote, source: 'talasanj', is_live: false }, NOW).reason, 'gold_quote_source_live_mismatch');
+});
+
 test('rejects quote symbols other than gold_18k', () => {
   assert.equal(validateGoldQuote({ ...quote, symbol: 'gold_24k' }, NOW).reason, 'gold_quote_missing');
 });
