@@ -56,9 +56,54 @@ BEGIN
   END IF;
 
   IF NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_otps', 'SELECT')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_otps', 'INSERT')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_otps', 'UPDATE')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_sessions', 'SELECT')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_sessions', 'INSERT')
      OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_sessions', 'UPDATE')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_step_up', 'INSERT') THEN
-    RAISE EXCEPTION 'Runtime role is missing required private authentication privileges';
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_step_up', 'SELECT')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_step_up', 'INSERT')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_step_up', 'UPDATE')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_mfa_factors', 'SELECT')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_mfa_factors', 'INSERT')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_mfa_factors', 'UPDATE')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_recovery_codes', 'SELECT')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_recovery_codes', 'INSERT')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_recovery_codes', 'UPDATE')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_rate_limits', 'INSERT')
+     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_rate_limits', 'UPDATE')
+     OR NOT has_table_privilege('mahgold_api', 'public.store_admins', 'SELECT') THEN
+    RAISE EXCEPTION 'Runtime role is missing required private authentication/admin-read privileges';
+  END IF;
+
+  IF has_table_privilege('mahgold_api', 'public.store_admins', 'INSERT')
+     OR has_table_privilege('mahgold_api', 'public.store_admins', 'UPDATE')
+     OR has_table_privilege('mahgold_api', 'public.store_admins', 'DELETE') THEN
+    RAISE EXCEPTION 'Runtime role can modify the administrator allow-list';
+  END IF;
+
+  IF has_table_privilege('mahgold_api', 'mahgold_private.auth_otps', 'DELETE')
+     OR has_table_privilege('mahgold_api', 'mahgold_private.auth_sessions', 'DELETE')
+     OR has_table_privilege('mahgold_api', 'mahgold_private.admin_step_up', 'DELETE')
+     OR has_table_privilege('mahgold_api', 'mahgold_private.admin_mfa_factors', 'DELETE')
+     OR has_table_privilege('mahgold_api', 'mahgold_private.admin_recovery_codes', 'DELETE')
+     OR has_table_privilege('mahgold_api', 'mahgold_private.auth_rate_limits', 'DELETE') THEN
+    RAISE EXCEPTION 'Runtime role unexpectedly has DELETE on authentication tables';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE c.relkind = 'S'
+      AND n.nspname IN ('public', 'mahgold_private')
+      AND (
+        has_sequence_privilege('mahgold_api', c.oid, 'USAGE')
+        OR has_sequence_privilege('mahgold_api', c.oid, 'SELECT')
+        OR has_sequence_privilege('mahgold_api', c.oid, 'UPDATE')
+      )
+  ) THEN
+    RAISE EXCEPTION 'Runtime role unexpectedly has privileges on an application sequence';
   END IF;
 
   IF NOT has_column_privilege('mahgold_api', 'public.app_users', 'email', 'INSERT')
