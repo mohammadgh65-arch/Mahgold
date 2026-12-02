@@ -86,3 +86,5 @@ jobs:
         run: npm test
       - name: Run two-session PostgreSQL inventory concurrency regression
         run: node migration/tests/pg13-inventory-concurrency.test.js
+      - name: Run two-session PostgreSQL idempotency contract regression
+        run: node migration/tests/pg13-idempotency-contract.test.js
