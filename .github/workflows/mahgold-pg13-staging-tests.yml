@@ -61,10 +61,13 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-role-fixture.sql
       - name: Apply draft runtime privileges
         run: psql -v ON_ERROR_STOP=1 -f migration/003_runtime_privileges_pg13_DRAFT.sql
+      - name: Apply scoped customer business functions
+        run: psql -v ON_ERROR_STOP=1 -f migration/004_customer_business_functions_pg13_DRAFT.sql
       - name: Run database regression tests
         run: |
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-idempotency-retention.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-pricing-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-numeric-capacity-regression.sql
@@ -76,7 +79,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/002_security_triggers_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/003_runtime_privileges_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/004_customer_business_functions_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-pricing-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-numeric-capacity-regression.sql
