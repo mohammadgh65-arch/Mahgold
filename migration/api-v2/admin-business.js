@@ -68,6 +68,38 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     }
   });
 
+
+  router.post('/admin/inventory/reconcile', requireAdmin, csrf, async (req, res, next) => {
+    const body = req.body || {};
+    const allowed = new Set(['apply', 'batchSize']);
+    if (Object.keys(body).some(name => !allowed.has(name)) ||
+        (body.apply !== undefined && typeof body.apply !== 'boolean') ||
+        (body.batchSize !== undefined &&
+          (!Number.isInteger(body.batchSize) || body.batchSize < 1 || body.batchSize > 500))) {
+      return res.status(400).json({ ok: false, error: 'invalid_inventory_reconciliation_request' });
+    }
+
+    const apply = body.apply === true;
+    const batchSize = body.batchSize === undefined ? 100 : body.batchSize;
+    const proof = req.get('X-Admin-Step-Up') || '';
+    if (apply && !STEP_UP_TOKEN.test(proof)) {
+      return res.status(403).json({ ok: false, error: 'step_up_required' });
+    }
+
+    try {
+      const result = await pool.query(
+        'SELECT mahgold_private.admin_reconcile_inventory($1, $2, $3, $4) AS data',
+        [digest(req.rawSessionToken), apply ? digest(proof) : null, apply, batchSize]
+      );
+      return res.json({ ok: true, data: result.rows[0].data });
+    } catch (error) {
+      if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === '22023') return res.status(400).json({ ok: false, error: 'invalid_inventory_reconciliation_request' });
+      return next(error);
+    }
+  });
+
   return router;
 }
 
