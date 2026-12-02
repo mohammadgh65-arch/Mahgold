@@ -92,6 +92,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/005_customer_checkout_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/006_guest_checkout_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/007_admin_order_status_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/008_reservation_expiry_worker_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
@@ -110,6 +111,10 @@ jobs:
         run: node migration/tests/pg13-idempotency-contract.test.js
       - name: Run two-session PostgreSQL reservation lifecycle contract regression
         run: node migration/tests/pg13-reservation-lifecycle.test.js
+      - name: Apply reservation expiry worker function
+        run: psql -v ON_ERROR_STOP=1 -f migration/008_reservation_expiry_worker_pg13_DRAFT.sql
+      - name: Run PostgreSQL reservation expiry worker integration regression
+        run: node migration/tests/pg13-reservation-worker.test.js
       - name: Run two-session PostgreSQL multi-product lock-order regression
         run: node migration/tests/pg13-multi-product-lock-order.test.js
       - name: Run PostgreSQL atomic order transaction regression
