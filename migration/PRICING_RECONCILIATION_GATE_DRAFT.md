@@ -126,3 +126,16 @@ The recovered inventory is a summarized source-behavior record, not the exact `p
 Accordingly, the arithmetic contract is now **behaviorally reconciled at the formula/order/percentage-base level**, but implementation parity is not fully certified. Keep the calculator pure and fail-closed; do not wire quote synchronization or product-price writes until numeric/rounding behavior and transaction semantics are confirmed from the exact source function or reliable golden examples.
 
 No new database query was run for this correction. No SQL, production database, Supabase, hosting, `main`, or published storefront was changed.
+
+
+## Decimal precision audit — 2026-12-02
+
+A concrete regression vector demonstrates why formula-order parity is not enough:
+
+- Inputs: weight `1.005`, karat `18`, 18k quote `100`, all labor/profit/commission values zero.
+- Exact decimal arithmetic: gold base = `1.005 × 100 = 100.500`; PostgreSQL `round(numeric)` semantics would produce `101`.
+- Current JavaScript binary floating-point: `Number("1.005") * Number("100")` evaluates to approximately `100.49999999999999`; `Math.round` therefore produces `100`.
+
+This is a demonstrated one-Toman discrepancy at a half-Toman boundary. It is not safe to patch with an arbitrary epsilon because that can incorrectly round values that are genuinely below the half boundary. The exact source function's casts/precision/scale and rounding location are still required before selecting a decimal implementation.
+
+A TODO regression vector has been added to `pricing.test.js` to preserve this known gap. It is intentionally marked TODO and is **not a passing parity test**. Keep the module isolated from write paths and do not implement quote sync/bulk repricing. Next technical prerequisite: recover the exact source function definition or obtain trusted PostgreSQL-generated golden outputs covering half-boundaries and intermediate decimal calculations.
