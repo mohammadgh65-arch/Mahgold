@@ -8,6 +8,7 @@ const { createAuthRouter } = require('./auth');
 const { createAdminAuthRouter } = require('./admin-auth');
 const { createCatalogRouter } = require('./catalog');
 const { createCustomerBusinessRouter } = require('./customer-business');
+const { createGuestScopeRouter } = require('./guest-scope');
 const { encryptionKeyFromBase64 } = require('./mfa');
 
 const app = express();
@@ -100,6 +101,9 @@ app.use('/api/auth', createAuthRouter({
 
 app.use('/api', createCatalogRouter({ pool }));
 app.use('/api', createCustomerBusinessRouter({ pool, rateHmacSecret: process.env.RATE_HMAC_SECRET }));
+if (process.env.GUEST_SCOPE_HMAC_SECRET) {
+  app.use('/api', createGuestScopeRouter({ pool, hmacSecret: process.env.GUEST_SCOPE_HMAC_SECRET }));
+}
 
 app.use('/api/admin-auth', createAdminAuthRouter({
   pool,
