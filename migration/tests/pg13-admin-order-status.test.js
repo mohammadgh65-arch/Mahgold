@@ -39,7 +39,7 @@ async function main() {
   const proofExpiredDigest = sha(proofExpired), proofInvalidTransitionDigest = sha(proofInvalidTransition);
   try {
     await c.query(
-      "INSERT INTO public.app_users(id,email,role) VALUES($1,$2,'admin'),($3,$4)",
+      "INSERT INTO public.app_users(id,email,role) VALUES($1,$2,'admin'),($3,$4,'customer')",
       [adminId, adminId + '@example.test', customerId, customerId + '@example.test']
     );
     await c.query('INSERT INTO public.store_admins(user_id) VALUES($1)', [adminId]);
