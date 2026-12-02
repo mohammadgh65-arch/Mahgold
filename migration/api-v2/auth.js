@@ -300,4 +300,4 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
   return router;
 }
 
-module.exports = { createAuthRouter };
+module.exports = { createAuthRouter, normalizeDestination: normalize };
