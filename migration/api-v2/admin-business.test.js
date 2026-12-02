@@ -255,6 +255,11 @@ test('admin jewelry product update validates identifier and rejects unapproved f
     body: JSON.stringify({ ...PRODUCT_PAYLOAD, role: 'admin' })
   });
   assert.equal(unknown.status, 400);
+  const unsafeMoney = await fetch(base + '/api/admin/products', {
+    method: 'POST', headers,
+    body: JSON.stringify({ ...PRODUCT_PAYLOAD, price_toman: Number.MAX_SAFE_INTEGER + 2 })
+  });
+  assert.equal(unsafeMoney.status, 400);
   assert.equal(calls, 0);
 });
 
