@@ -33,13 +33,21 @@ async function main() {
     await a.query(
       "INSERT INTO public.orders(id,customer_name,customer_phone,subtotal_toman,total_toman,status) VALUES " +
       "($1,'Stage39 expired multi',$7,5000,5000,'pending')," +
-      "($2,'Stage39 cancelled',$8,1000,1000,'cancelled')," +
-      "($3,'Stage39 failed',$9,1000,1000,'payment_failed')," +
-      "($4,'Stage39 processing',$10,1000,1000,'processing')," +
+      "($2,'Stage39 cancelled',$8,1000,1000,'pending')," +
+      "($3,'Stage39 failed',$9,1000,1000,'pending')," +
+      "($4,'Stage39 processing',$10,1000,1000,'pending')," +
       "($5,'Stage39 consumed',$11,1000,1000,'pending')," +
       "($6,'Stage39 released',$12,1000,1000,'pending')",
       [...ids.orders, ...Array.from({ length: 6 }, phone)]
     );
+    await a.query("UPDATE public.orders SET status='cancelled' WHERE id=$1", [cancelledFuture]);
+    await a.query("UPDATE public.orders SET status='payment_failed' WHERE id=$1", [failedFuture]);
+    // The production state machine intentionally does not permit manufacturing
+    // a paid/processing order while payment is disabled. Bypass only this guard
+    // for a synthetic read-only worker-exclusion fixture; keep the history trigger active.
+    await a.query('ALTER TABLE public.orders DISABLE TRIGGER mahgold_orders_payment_and_transition_guard');
+    await a.query("UPDATE public.orders SET status='processing' WHERE id=$1", [processingExpired]);
+    await a.query('ALTER TABLE public.orders ENABLE TRIGGER mahgold_orders_payment_and_transition_guard');
 
     // Reserve inventory by decrementing available stock first.
     await a.query('UPDATE public.products SET stock=stock-3 WHERE id=$1', [pA]);
