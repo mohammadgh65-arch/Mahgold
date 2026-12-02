@@ -1,0 +1,116 @@
+'use strict';
+
+const express = require('express');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const { Pool } = require('pg');
+
+const app = express();
+const PORT = Number(process.env.PORT || 3000);
+const NODE_ENV = process.env.NODE_ENV || 'development';
+const DATABASE_URL = process.env.DATABASE_URL;
+const ALLOWED_ORIGINS = new Set(
+  (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean)
+);
+
+if (!DATABASE_URL) {
+  // Fail fast: do not start an API that silently has no database.
+  throw new Error('DATABASE_URL is required');
+}
+
+const pool = new Pool({
+  connectionString: DATABASE_URL,
+  max: 10,
+  idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
+  // Host support confirmed PostgreSQL is local-only. Do not disable
+  // certificate verification for a remote database. If the host later
+  // requires TLS, configure its CA explicitly instead.
+  ssl: false
+});
+
+pool.on('error', (error) => {
+  // Do not log connection strings, credentials, or query parameters.
+  console.error('Unexpected idle PostgreSQL client error:', error.message);
+});
+
+app.disable('x-powered-by');
+app.set('trust proxy', process.env.TRUST_PROXY === '1' ? 1 : false);
+app.use(helmet());
+app.use(express.json({ limit: '48kb', strict: true }));
+
+// Exact-origin CORS only. Empty allow-list means same-origin/server use only.
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token, Idempotency-Key');
+  } else if (origin) {
+    return res.status(403).json({ ok: false, error: 'origin_not_allowed' });
+  }
+
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
+const generalLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 120,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { ok: false, error: 'rate_limit_exceeded' }
+});
+app.use('/api/', generalLimiter);
+
+// Liveness only: confirms the Node process is running.
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, service: 'mahgold-api', environment: NODE_ENV });
+});
+
+// Readiness: safe DB connectivity probe. Never return DB host, username,
+// schema names, SQL text, or driver error details to the client.
+app.get('/api/ready', async (_req, res) => {
+  try {
+    await pool.query('SELECT 1');
+    return res.json({ ok: true, database: 'available' });
+  } catch (error) {
+    console.error('Database readiness check failed:', error.message);
+    return res.status(503).json({ ok: false, database: 'unavailable' });
+  }
+});
+
+// Business routes intentionally remain unavailable until schema review,
+// authentication, authorization and transaction invariants are implemented.
+app.use('/api', (_req, res) => {
+  res.status(501).json({ ok: false, error: 'route_not_implemented' });
+});
+
+app.use((error, _req, res, _next) => {
+  console.error('Unhandled request error:', error.message);
+  res.status(500).json({ ok: false, error: 'internal_server_error' });
+});
+
+const server = app.listen(PORT, () => {
+  console.log(`Mahgold API listening on port ${PORT}`);
+});
+
+async function shutdown(signal) {
+  console.log(`Received ${signal}; shutting down gracefully`);
+  server.close(async () => {
+    try {
+      await pool.end();
+    } finally {
+      process.exit(0);
+    }
+  });
+  setTimeout(() => process.exit(1), 10000).unref();
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
