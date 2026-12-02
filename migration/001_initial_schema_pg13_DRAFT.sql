@@ -128,7 +128,7 @@ CREATE TABLE IF NOT EXISTS public.market_quotes (
   created_at timestamptz NOT NULL DEFAULT now(),
   provider_updated_at timestamptz
 );
-CREATE INDEX IF NOT EXISTS market_quotes_observed_idx
+CREATE INDEX IF NOT EXISTS market_quotes_observed_at_idx
   ON public.market_quotes(observed_at DESC);
 
 CREATE TABLE IF NOT EXISTS public.store_settings (
@@ -152,6 +152,7 @@ CREATE TABLE IF NOT EXISTS public.site_content (
   updated_at timestamptz NOT NULL DEFAULT now(),
   updated_by uuid REFERENCES public.app_users(id)
 );
+CREATE INDEX IF NOT EXISTS site_content_updated_by_idx ON public.site_content(updated_by);
 
 CREATE TABLE IF NOT EXISTS public.customer_cart_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -162,7 +163,8 @@ CREATE TABLE IF NOT EXISTS public.customer_cart_items (
   updated_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(user_id, product_id)
 );
-CREATE INDEX IF NOT EXISTS customer_cart_product_idx ON public.customer_cart_items(product_id);
+CREATE INDEX IF NOT EXISTS customer_cart_items_product_id_idx ON public.customer_cart_items(product_id);
+CREATE INDEX IF NOT EXISTS customer_cart_items_user_id_idx ON public.customer_cart_items(user_id);
 
 -- Orders are schema-only at initial launch. No rows are imported or seeded.
 -- The API must enforce the full order lifecycle transactionally.
@@ -197,11 +199,23 @@ CREATE TABLE IF NOT EXISTS public.orders (
   CONSTRAINT orders_positive_amounts CHECK (subtotal_toman > 0 AND total_toman > 0),
   CONSTRAINT orders_total_consistency CHECK (total_toman = subtotal_toman + shipping_toman)
 );
-CREATE UNIQUE INDEX IF NOT EXISTS orders_idempotency_key_uq
+CREATE UNIQUE INDEX IF NOT EXISTS orders_idempotency_key_uidx
   ON public.orders(idempotency_key) WHERE idempotency_key IS NOT NULL;
-CREATE INDEX IF NOT EXISTS orders_created_idx ON public.orders(created_at DESC);
-CREATE INDEX IF NOT EXISTS orders_status_created_idx ON public.orders(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS orders_created_at_idx ON public.orders(created_at DESC);
+CREATE INDEX IF NOT EXISTS orders_status_idx ON public.orders(status);
 CREATE INDEX IF NOT EXISTS orders_customer_created_idx ON public.orders(customer_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS orders_archived_by_idx ON public.orders(archived_by);
+CREATE INDEX IF NOT EXISTS orders_deleted_by_idx ON public.orders(deleted_by);
+CREATE INDEX IF NOT EXISTS orders_active_admin_created_idx ON public.orders(created_at DESC)
+  WHERE archived_at IS NULL AND deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS orders_active_admin_list_idx ON public.orders( created_at DESC)
+  WHERE archived_at IS NULL;
+CREATE INDEX IF NOT EXISTS orders_archived_admin_created_idx ON public.orders(created_at DESC)
+  WHERE archived_at IS NOT NULL AND deleted_at IS NULL;
+CREATE INDEX IF NOT EXISTS orders_archived_admin_list_idx ON public.orders(archived_at DESC)
+  WHERE archived_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS orders_deleted_admin_created_idx ON public.orders(created_at DESC)
+  WHERE deleted_at IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS public.order_items (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -228,8 +242,8 @@ CREATE TABLE IF NOT EXISTS public.order_items (
   vat_toman bigint,
   pricing_breakdown jsonb
 );
-CREATE INDEX IF NOT EXISTS order_items_order_idx ON public.order_items(order_id);
-CREATE INDEX IF NOT EXISTS order_items_product_idx ON public.order_items(product_id);
+CREATE INDEX IF NOT EXISTS order_items_order_id_idx ON public.order_items(order_id);
+CREATE INDEX IF NOT EXISTS order_items_product_id_idx ON public.order_items(product_id);
 
 CREATE TABLE IF NOT EXISTS public.order_status_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -256,7 +270,7 @@ CREATE TABLE IF NOT EXISTS public.inventory_reservations (
 );
 CREATE INDEX IF NOT EXISTS inventory_reservations_expiry_idx
   ON public.inventory_reservations(status, expires_at);
-CREATE INDEX IF NOT EXISTS inventory_reservations_product_status_idx
+CREATE INDEX IF NOT EXISTS inventory_reservations_product_idx
   ON public.inventory_reservations(product_id, status, expires_at);
 
 -- Intentionally no admin account, no OTP, no session, no customer, no order rows.
