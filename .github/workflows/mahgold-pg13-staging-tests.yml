@@ -1,0 +1,72 @@
+name: Mahgold isolated PostgreSQL 13 tests
+
+on:
+  push:
+    branches:
+      - mahgold-independent-backend-migration
+    paths:
+      - "migration/**"
+      - ".github/workflows/mahgold-pg13-staging-tests.yml"
+  pull_request:
+    branches:
+      - mahgold-independent-backend-migration
+    paths:
+      - "migration/**"
+      - ".github/workflows/mahgold-pg13-staging-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pg13-and-node-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:13.23
+        env:
+          POSTGRES_USER: mahgold_ci
+          POSTGRES_PASSWORD: mahgold_ci_ephemeral_only
+          POSTGRES_DB: mahgold_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mahgold_ci -d mahgold_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: mahgold_ci
+      PGPASSWORD: mahgold_ci_ephemeral_only
+      PGDATABASE: mahgold_ci
+    steps:
+      - name: Check out migration branch
+        uses: actions/checkout@v4
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Confirm PostgreSQL server version
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "SELECT version();"
+          psql -v ON_ERROR_STOP=1 -Atc "SHOW server_version_num" | awk '$1 >= 130000 && $1 < 140000 { ok=1 } END { exit !ok }'
+      - name: Apply draft schema to disposable database
+        run: psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
+      - name: Apply draft security triggers
+        run: psql -v ON_ERROR_STOP=1 -f migration/002_security_triggers_pg13_DRAFT.sql
+      - name: Run database regression tests
+        run: psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
+      - name: Verify migrations are re-runnable in the isolated database
+        run: |
+          psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/002_security_triggers_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
+      - name: Install API dependencies
+        working-directory: migration/api-v2
+        run: npm install --no-audit --no-fund
+      - name: Run Node.js unit tests
+        working-directory: migration/api-v2
+        run: npm test
