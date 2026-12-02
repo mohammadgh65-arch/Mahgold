@@ -204,6 +204,60 @@ test('inventory reconciliation maps consumed or invalid step-up proofs safely', 
   assert.deepEqual(await response.json(), { ok: false, error: 'step_up_invalid_expired_or_consumed' });
 });
 
+
+const PRODUCT_ID = '00000000-0000-4000-8000-000000000123';
+const PRODUCT_PAYLOAD = {
+  name: 'CI jewelry ring', category: 'انگشتر', description: 'fixture',
+  weight_grams: 1.25, karat: 18, price_toman: 12500000, stock: 4,
+  is_active: true, pricing_mode: 'manual'
+};
+
+test('admin jewelry product creation requires CSRF and a one-use step-up proof', async t => {
+  let sql, args;
+  const base = await serve({ async query(statement, values) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    sql = statement; args = values;
+    return { rows: [{ data: { product_id: PRODUCT_ID, action: 'created' } }] };
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION,
+    'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF,
+    'X-Admin-Step-Up': PROOF
+  };
+  const response = await fetch(base + '/api/admin/products', {
+    method: 'POST', headers, body: JSON.stringify(PRODUCT_PAYLOAD)
+  });
+  assert.equal(response.status, 201);
+  assert.match(sql, /admin_save_product/);
+  assert.deepEqual(args, [digest(RAW_SESSION), digest(PROOF), null, JSON.stringify(PRODUCT_PAYLOAD)]);
+});
+
+test('admin jewelry product update validates identifier and rejects unapproved fields', async t => {
+  let calls = 0;
+  const base = await serve({ async query(statement) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    calls++;
+    return { rows: [{ data: { product_id: PRODUCT_ID, action: 'updated' } }] };
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION,
+    'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF,
+    'X-Admin-Step-Up': PROOF
+  };
+  const invalidId = await fetch(base + '/api/admin/products/not-a-uuid', {
+    method: 'PATCH', headers, body: JSON.stringify(PRODUCT_PAYLOAD)
+  });
+  assert.equal(invalidId.status, 400);
+  const unknown = await fetch(base + '/api/admin/products/' + PRODUCT_ID, {
+    method: 'PATCH', headers,
+    body: JSON.stringify({ ...PRODUCT_PAYLOAD, role: 'admin' })
+  });
+  assert.equal(unknown.status, 400);
+  assert.equal(calls, 0);
+});
+
 test('admin router rejects short CSRF secret at construction', () => {
   assert.throws(() => createAdminBusinessRouter({
     pool: { query() {} }, rateHmacSecret: 'short'
