@@ -75,7 +75,7 @@ BEGIN
        OR v_existing.idempotency_fingerprint IS DISTINCT FROM v_fingerprint THEN
       RAISE EXCEPTION 'idempotency_conflict' USING ERRCODE = 'P0001';
     END IF;
-    RETURN v_existing.idempotency_response;
+    RETURN v_existing.idempotency_response || jsonb_build_object('replayed', true);
   END IF;
 
   -- Lock cart rows first, then products in canonical UUID order to avoid deadlocks.
@@ -176,7 +176,8 @@ BEGIN
     'currency', 'تومان',
     'subtotal_toman', v_subtotal,
     'shipping_toman', 0,
-    'total_toman', v_subtotal
+    'total_toman', v_subtotal,
+    'replayed', false
   );
   UPDATE public.orders SET idempotency_response = v_response WHERE id = v_order_id;
   RETURN v_response;
