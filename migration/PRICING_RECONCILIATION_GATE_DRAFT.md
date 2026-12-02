@@ -85,3 +85,44 @@ A later saved storefront snapshot (2026-11-29) also shows that the admin save pa
 ### Recovery outcome
 
 The historical UI artifacts are now identified, but no authoritative pricing SQL/trigger was recovered from the searched Library files or current migration branch. Keep `pricing.js` fail-closed and do not add quote synchronization or bulk repricing until the exact source SQL/function is supplied or recovered from a non-production migration artifact.
+
+
+## Correction: source behavior summary recovered from the migration inventory
+
+A further review of `migration/source-schema-inventory.md` found a previously recorded read-only source-database behavior summary under **Product pricing** and **Trigger inventory observed**. This is stronger evidence than the historical UI snapshots and corrects the earlier statement that no pricing behavior had been recovered at all.
+
+The recorded source formula is:
+
+1. Gold base = weight × 18k rate × (karat / 18).
+2. Labor = weight × labor_value for `per_gram`; `labor_value` for `fixed`; otherwise gold base × labor_value / 100.
+3. Seller profit = (gold base + labor) × seller_profit_percent / 100.
+4. Commission = (gold base + labor + seller profit) × commission_percent / 100.
+5. VAT = 10% × (labor + seller profit + commission).
+6. Final price = rounded sum of gold base + labor + seller profit + commission + VAT.
+
+The same inventory records jewelry-only eligibility, positive weight, valid karat up to 24, nonnegative labor/profit/commission, a fresh positive `gold_18k` quote with five-minute age and one-minute future tolerance, and consistent source/`is_live` flags. It also records a `market_quotes` trigger that refreshes automatic product prices after insert or update of `price_toman`, `observed_at`, or `is_live`.
+
+### Comparison with the current pure calculator
+
+The current `pricing.js` formula order and percentage bases match the recovered inventory summary:
+
+- gold base and all three labor modes match;
+- seller profit is based on gold base + labor;
+- commission is based on gold base + labor + seller profit;
+- VAT is 10% of labor + seller profit + commission (gold principal excluded);
+- the final sum is rounded to a whole Toman.
+
+The current fail-closed checks also require `pricing_mode='auto'`, reject nonzero `markup_percent`, and reject `vat_percent` values other than 10. The inventory formula does not include a separate markup term and specifies 10% VAT. The schema nevertheless contains both `markup_percent` and `vat_percent`, and the inventory says financial settings/default markup require source AAL2. Therefore, do not remove these guards or infer that arbitrary nonzero markup/VAT configurations are supported.
+
+### What remains unverified
+
+The recovered inventory is a summarized source-behavior record, not the exact `pg_get_functiondef` / trigger SQL text. It does not record:
+
+- exact PostgreSQL NUMERIC precision/scale and intermediate casts;
+- the exact source rounding expression and where rounding occurs;
+- edge behavior for disabled products or missing/zero-weight products beyond the stated positive-weight rule;
+- the exact trigger/function names, full SQL body, and all update columns.
+
+Accordingly, the arithmetic contract is now **behaviorally reconciled at the formula/order/percentage-base level**, but implementation parity is not fully certified. Keep the calculator pure and fail-closed; do not wire quote synchronization or product-price writes until numeric/rounding behavior and transaction semantics are confirmed from the exact source function or reliable golden examples.
+
+No new database query was run for this correction. No SQL, production database, Supabase, hosting, `main`, or published storefront was changed.
