@@ -35,6 +35,35 @@ BEGIN
     END IF;
   END LOOP;
 
+  -- Prices and order calculation snapshots use signed BIGINT, not NUMERIC.
+  IF (SELECT data_type FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='products' AND column_name='price_toman') <> 'bigint'
+     OR (SELECT data_type FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='order_items' AND column_name='unit_price_toman') <> 'bigint'
+     OR (SELECT data_type FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='order_items' AND column_name='line_total_toman') <> 'bigint'
+     OR (SELECT data_type FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='order_items' AND column_name='gold_value_toman') <> 'bigint'
+     OR (SELECT data_type FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='order_items' AND column_name='labor_toman') <> 'bigint'
+     OR (SELECT data_type FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='order_items' AND column_name='seller_profit_toman') <> 'bigint'
+     OR (SELECT data_type FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='order_items' AND column_name='commission_toman') <> 'bigint'
+     OR (SELECT data_type FROM information_schema.columns
+       WHERE table_schema='public' AND table_name='order_items' AND column_name='vat_toman') <> 'bigint' THEN
+    RAISE EXCEPTION 'Price and order snapshot columns must remain BIGINT';
+  END IF;
+
+  IF 9223372036854775807::bigint <> 9223372036854775807 THEN
+    RAISE EXCEPTION 'BIGINT maximum boundary mismatch';
+  END IF;
+  BEGIN
+    PERFORM 9223372036854775808::numeric::bigint;
+    RAISE EXCEPTION 'BIGINT overflow was not rejected';
+  EXCEPTION WHEN numeric_value_out_of_range THEN NULL;
+  END;
+
   -- order_items.gold_rate_toman is intentionally unconstrained NUMERIC in this draft.
   SELECT numeric_precision, numeric_scale
     INTO actual_precision, actual_scale
