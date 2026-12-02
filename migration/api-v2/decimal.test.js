@@ -34,3 +34,9 @@ test('rejects invalid decimals and division by zero', () => {
 test('detects integer overflow before converting a final price to JavaScript Number', () => {
   assert.throws(() => Decimal.from('9007199254740992').toSafeIntegerNumber(), /decimal_integer_out_of_safe_range/);
 });
+
+
+test('rejects JavaScript Number inputs to prevent pre-rounded financial values', () => {
+  assert.throws(() => Decimal.from(1.005), /decimal_must_be_string/);
+  assert.throws(() => Decimal.from(9007199254740993), /decimal_must_be_string/);
+});
