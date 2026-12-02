@@ -5,6 +5,8 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { Pool } = require('pg');
 const { createAuthRouter } = require('./auth');
+const { createAdminAuthRouter } = require('./admin-auth');
+const { encryptionKeyFromBase64 } = require('./mfa');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -51,7 +53,7 @@ app.use((req, res, next) => {
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token, Idempotency-Key');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token, X-Admin-Step-Up, Idempotency-Key');
   } else if (origin) {
     return res.status(403).json({ ok: false, error: 'origin_not_allowed' });
   }
@@ -92,6 +94,14 @@ app.use('/api/auth', createAuthRouter({
   pool,
   otpHmacSecret: process.env.OTP_HMAC_SECRET,
   rateHmacSecret: process.env.RATE_HMAC_SECRET
+}));
+
+app.use('/api/admin-auth', createAdminAuthRouter({
+  pool,
+  otpHmacSecret: process.env.OTP_HMAC_SECRET,
+  rateHmacSecret: process.env.RATE_HMAC_SECRET,
+  recoveryHmacSecret: process.env.RECOVERY_HMAC_SECRET,
+  mfaEncryptionKey: encryptionKeyFromBase64(process.env.MFA_ENCRYPTION_KEY)
 }));
 
 // Business routes intentionally remain unavailable until schema review,
