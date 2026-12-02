@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   requireStepUp,
+  createRequireAdmin,
   SCOPES,
   generateRecoveryCodes,
   normalizeRecoveryCode
@@ -27,4 +28,9 @@ test('recovery codes are random, unique, formatted and normalized', () => {
   }
   assert.equal(normalizeRecoveryCode('ABCDE-12345'), 'ABCDE12345');
   assert.equal(normalizeRecoveryCode(null), '');
+});
+
+test('admin session middleware requires a database pool', () => {
+  assert.throws(() => createRequireAdmin(null), /pool is required/);
+  assert.throws(() => createRequireAdmin({}), /pool is required/);
 });
