@@ -49,3 +49,19 @@ Status: test specification. Execute only after the auth schema and handlers are 
 - Database errors return generic client messages and detailed but redacted server logs.
 - Test data is synthetic and isolated from live customer data.
 - No production DNS, storefront API configuration or Supabase setting is changed during these tests.
+
+
+## Additional database-backed MFA and throttling cases
+
+| Test | Expected result |
+|---|---|
+| Insert second unconsumed OTP for same destination/purpose | Unique constraint rejects it; API must invalidate the prior challenge first |
+| OTP attempt count reaches 5 | Further verification is rejected; challenge cannot be used |
+| OTP request rate limit across separate API processes | Shared PostgreSQL counter enforces the same limit |
+| TOTP seed stored in database | Only authenticated-encrypted ciphertext is present; no plaintext seed |
+| Reuse the same TOTP time-step | Rejected by atomic `last_used_step` compare-and-set |
+| Revoke active MFA factor | Factor cannot authenticate; associated sessions/step-up proofs are revoked |
+| Use step-up proof for a different action scope | Rejected |
+| Reuse a consumed step-up proof | Rejected |
+| Use expired or revoked step-up proof | Rejected |
+| Redeem recovery code twice | First redemption succeeds; second is rejected |
