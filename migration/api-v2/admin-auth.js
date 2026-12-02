@@ -252,14 +252,22 @@ function createAdminAuthRouter({
         return res.status(400).json({ ok: false, error: 'invalid_or_expired_code' });
       }
       const challenge = challengeResult.rows[0];
-      if (new Date(challenge.expires_at).getTime() <= Date.now() || challenge.attempts >= MAX_ATTEMPTS ||
-          !equalHex(mac(otpHmacSecret, email + ':admin_login:' + otp), challenge.code_digest)) {
-        await client.query(
-          'UPDATE mahgold_private.auth_otps SET attempts = attempts + 1, ' +
-          'consumed_at = CASE WHEN attempts + 1 >= $2 OR expires_at <= now() THEN now() ELSE consumed_at END ' +
-          'WHERE id = $1',
-          [challenge.id, MAX_ATTEMPTS]
-        );
+      const challengeExpired = new Date(challenge.expires_at).getTime() <= Date.now();
+      const challengeLocked = challenge.attempts >= MAX_ATTEMPTS;
+      const otpMatches = equalHex(mac(otpHmacSecret, email + ':admin_login:' + otp), challenge.code_digest);
+      if (challengeExpired || challengeLocked || !otpMatches) {
+        if (challengeExpired || challengeLocked) {
+          await client.query(
+            'UPDATE mahgold_private.auth_otps SET consumed_at = now() WHERE id = $1',
+            [challenge.id]
+          );
+        } else {
+          await client.query(
+            'UPDATE mahgold_private.auth_otps SET attempts = attempts + 1, ' +
+            'consumed_at = CASE WHEN attempts + 1 >= $2 THEN now() ELSE consumed_at END WHERE id = $1',
+            [challenge.id, MAX_ATTEMPTS]
+          );
+        }
         await client.query('COMMIT');
         return res.status(400).json({ ok: false, error: 'invalid_or_expired_code' });
       }
@@ -280,12 +288,17 @@ function createAdminAuthRouter({
         secondFactorOk = await verifyAndConsumeTotp(client, challenge.user_id, totp);
       }
       if (!secondFactorOk && recoveryCode.length >= 16 && recoveryCode.length <= 40) {
+        const activeFactor = await client.query(
+          'SELECT id FROM mahgold_private.admin_mfa_factors ' +
+          'WHERE user_id = $1 AND confirmed_at IS NOT NULL AND revoked_at IS NULL FOR UPDATE',
+          [challenge.user_id]
+        );
         const recoveryDigest = mac(recoveryHmacSecret, challenge.user_id + ':' + recoveryCode);
-        const used = await client.query(
+        const used = activeFactor.rowCount === 1 ? await client.query(
           'UPDATE mahgold_private.admin_recovery_codes SET used_at = now() ' +
           'WHERE user_id = $1 AND code_digest = $2 AND used_at IS NULL AND revoked_at IS NULL RETURNING id',
           [challenge.user_id, recoveryDigest]
-        );
+        ) : { rowCount: 0 };
         secondFactorOk = used.rowCount === 1;
       }
       if (!secondFactorOk) {
@@ -349,6 +362,7 @@ function createAdminAuthRouter({
     try {
       client = await pool.connect();
       await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['mahgold-admin-mfa-enroll:' + req.admin.user_id]);
       if (!(await enforceMfaRateLimit(client, req.admin.user_id, 'enroll-start', 3, 3600))) {
         await client.query('ROLLBACK');
         return res.status(429).json({ ok: false, error: 'rate_limit_exceeded' });
