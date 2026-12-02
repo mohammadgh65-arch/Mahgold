@@ -65,3 +65,12 @@ Status: test specification. Execute only after the auth schema and handlers are 
 | Reuse a consumed step-up proof | Rejected |
 | Use expired or revoked step-up proof | Rejected |
 | Redeem recovery code twice | First redemption succeeds; second is rejected |
+
+
+## Unit tests added to the API scaffold
+
+- `auth.test.js`: email validation/normalization and supported Iranian mobile formats.
+- `mfa.test.js`: Base32 round-trip, RFC HOTP counter vectors used by the TOTP primitive, AES-256-GCM round-trip/tamper rejection, and provisioning URI parameters.
+- `package.json` exposes `npm test` via Node's built-in test runner.
+
+These tests have been authored but **have not been executed** in this environment. Run them in the isolated API workspace after dependencies are installed. Passing unit tests will not replace database-backed integration, concurrency, CSRF, OTP-delivery, or PostgreSQL 13.23 staging tests.
