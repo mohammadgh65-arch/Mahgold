@@ -216,6 +216,22 @@ CREATE TABLE IF NOT EXISTS public.customer_cart_items (
 CREATE INDEX IF NOT EXISTS customer_cart_items_product_id_idx ON public.customer_cart_items(product_id);
 CREATE INDEX IF NOT EXISTS customer_cart_items_user_id_idx ON public.customer_cart_items(user_id);
 
+-- Guest checkout scopes are opaque, server-issued identities for anonymous checkout.
+-- Store only a keyed digest; raw bearer tokens exist only in the Secure HttpOnly cookie.
+CREATE TABLE IF NOT EXISTS mahgold_private.guest_scopes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  token_digest bytea NOT NULL UNIQUE CHECK (octet_length(token_digest) = 32),
+  key_version smallint NOT NULL DEFAULT 1 CHECK (key_version > 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL,
+  revoked_at timestamptz,
+  last_seen_at timestamptz,
+  CHECK (expires_at > created_at)
+);
+CREATE INDEX IF NOT EXISTS guest_scopes_expiry_idx
+  ON mahgold_private.guest_scopes(expires_at)
+  WHERE revoked_at IS NULL;
+
 -- Orders are schema-only at initial launch. No rows are imported or seeded.
 -- The API must enforce the full order lifecycle transactionally.
 CREATE TABLE IF NOT EXISTS public.orders (
@@ -239,6 +255,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   customer_id uuid REFERENCES public.app_users(id) ON DELETE SET NULL,
+  guest_scope_id uuid REFERENCES mahgold_private.guest_scopes(id) ON DELETE RESTRICT,
   idempotency_key uuid,
   idempotency_fingerprint text,
   idempotency_response jsonb,
@@ -246,6 +263,7 @@ CREATE TABLE IF NOT EXISTS public.orders (
   archived_by uuid REFERENCES public.app_users(id) ON DELETE SET NULL,
   deleted_at timestamptz,
   deleted_by uuid REFERENCES public.app_users(id) ON DELETE SET NULL,
+  CONSTRAINT orders_customer_or_guest_scope_exclusive CHECK (customer_id IS NULL OR guest_scope_id IS NULL),
   CONSTRAINT orders_positive_amounts CHECK (subtotal_toman > 0 AND total_toman > 0),
   CONSTRAINT orders_total_consistency CHECK (total_toman = subtotal_toman + shipping_toman)
 );
