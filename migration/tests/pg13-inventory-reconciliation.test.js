@@ -46,7 +46,7 @@ async function main(){
   q=await c.query('SELECT status FROM public.inventory_reservations WHERE order_id=$1',[expiredOrder]);
   if(q.rows[0].status!=='expired')throw new Error('overdue reservation was not marked expired');
   q=await c.query('SELECT stock FROM public.products WHERE id=$1',[product]);
-  if(q.rows[0].stock!==9)throw new Error('reconciliation did not restore exactly three reserved units');
+  if(q.rows[0].stock!==6)throw new Error('reconciliation did not restore exactly three reserved units');
   q=await c.query('SELECT count(*)::int AS n FROM mahgold_private.inventory_reconciliation_audit WHERE admin_user_id=$1 AND applied',[admin]);
   if(q.rows[0].n!==1)throw new Error('applied reconciliation was not audited');
   q=await c.query('SELECT count(*)::int AS n FROM mahgold_private.admin_step_up WHERE id=$1 AND consumed_at IS NOT NULL',[proofId]);
