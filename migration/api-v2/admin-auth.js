@@ -306,6 +306,10 @@ function createAdminAuthRouter({
       }
 
       await client.query('UPDATE mahgold_private.auth_otps SET consumed_at = now() WHERE id = $1', [challenge.id]);
+      await client.query(
+        'UPDATE mahgold_private.auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL',
+        [challenge.user_id]
+      );
       const rawSession = randomToken();
       const csrfToken = randomToken();
       const created = await client.query(
