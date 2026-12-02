@@ -96,6 +96,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/009_admin_reservation_release_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/010_reservation_terminal_semantics_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/011_inventory_reconciliation_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/012_admin_product_mutations_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
@@ -124,6 +125,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/011_inventory_reconciliation_pg13_DRAFT.sql
       - name: Run Stage 40 inventory reconciliation regression
         run: node migration/tests/pg13-inventory-reconciliation.test.js
+      - name: Apply Stage 41 administrator product mutations
+        run: psql -v ON_ERROR_STOP=1 -f migration/012_admin_product_mutations_pg13_DRAFT.sql
+      - name: Run Stage 41 administrator product mutation regression
+        run: node migration/tests/pg13-admin-product-mutations.test.js
       - name: Run PostgreSQL reservation expiry worker integration regression
         run: node migration/tests/pg13-reservation-worker.test.js
       - name: Run Stage 39 full reservation lifecycle accounting matrix
