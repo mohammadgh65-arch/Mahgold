@@ -118,7 +118,9 @@ async function main() {
 
     // Payment failure is also terminal for stock and releases before the HTTP
     // request completes, with the same one-use MFA proof contract.
+    await c.query('SET ROLE mahgold_api');
     const paymentFailed = await changeStatus(c, sessionDigest, proofPaymentFailedDigest, orderPaymentFailed, 'payment_failed', 'Payment was not completed');
+    await c.query('RESET ROLE');
     if (paymentFailed.rows[0].data.released_reservations !== 1 ||
         paymentFailed.rows[0].data.restored_units !== 4) {
       throw new Error('payment_failed did not report the released reservation');
