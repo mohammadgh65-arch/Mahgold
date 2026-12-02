@@ -67,3 +67,16 @@ All request bodies need strict schemas, size limits and rate limits. Responses m
 - Test OTP replay, expiry, attempt lockout, resend invalidation, enumeration, concurrent verification, session rotation/revocation, CSRF, TOTP replay and admin authorization.
 - Do not create the initial admin until the owner explicitly approves the identity and bootstrap method.
 - No live customer or order data is required for the initial auth test. Use synthetic staging-only accounts.
+
+
+## Database enforcement additions (draft schema)
+
+The initial PostgreSQL draft now includes:
+
+- `mahgold_private.auth_rate_limits`: distributed rate-limit windows keyed only by keyed digests, not raw IP addresses or destinations.
+- `auth_otps`: maximum five attempts, request IP digest, and a partial unique index allowing only one unconsumed challenge per destination/purpose. The API must invalidate an old or expired challenge transactionally before inserting a replacement.
+- `admin_mfa_factors`: TOTP ciphertext, key version, confirmation/revocation timestamps, and `last_used_step` for replay prevention. The API must encrypt the seed using authenticated encryption (for example AES-256-GCM) with a key held only in the hosting environment; never store the seed in plaintext.
+- `admin_recovery_codes`: unique keyed digests, single-use timestamps, and revocation.
+- `admin_step_up`: mandatory `action_scope`, expiry, revocation, and `consumed_at`; proof must be bound to the exact sensitive action and consumed atomically.
+
+No MFA factor, recovery code, user, OTP or session has been created. These are schema definitions only.
