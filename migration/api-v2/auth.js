@@ -225,7 +225,7 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
       let userResult;
       if (channel === 'email') {
         userResult = await client.query(
-          'INSERT INTO public.app_users (email, role, email_verified_at) VALUES ($1, \'customer\', now()) ' +
+          'INSERT INTO public.app_users (email, email_verified_at) VALUES ($1, now()) ' +
           'ON CONFLICT (email) WHERE email IS NOT NULL DO UPDATE ' +
           'SET email_verified_at = COALESCE(public.app_users.email_verified_at, now()), updated_at = now() ' +
           'RETURNING id, email, phone, full_name, role, is_active',
@@ -233,8 +233,8 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
         );
       } else {
         userResult = await client.query(
-          'INSERT INTO public.app_users (phone, role, phone_verified_at, preferred_auth_method) ' +
-          'VALUES ($1, \'customer\', now(), \'phone\') ' +
+          'INSERT INTO public.app_users (phone, phone_verified_at, preferred_auth_method) ' +
+          'VALUES ($1, now(), \'phone\') ' +
           'ON CONFLICT (phone) WHERE phone IS NOT NULL DO UPDATE ' +
           'SET phone_verified_at = COALESCE(public.app_users.phone_verified_at, now()), updated_at = now() ' +
           'RETURNING id, email, phone, full_name, role, is_active',
