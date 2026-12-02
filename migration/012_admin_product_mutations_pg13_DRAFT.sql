@@ -71,9 +71,8 @@ BEGIN
      OR length(btrim(p_payload->>'name')) NOT BETWEEN 1 AND 180
      OR jsonb_typeof(p_payload->'category') <> 'string'
      OR (p_payload->>'category') NOT IN (
-       'طلای زینتی','طلای آب‌شده','سکه','شمش','انگشتر','گردنبند',
-       'دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند',
-       'سرویس طلا','نیم ست','سایر زیورآلات'
+       'طلای زینتی','انگشتر','گردنبند','دستبند','النگو','گوشواره',
+       'آویز و پلاک','زنجیر','پابند','سرویس طلا','نیم ست','سایر زیورآلات'
      )
      OR jsonb_typeof(p_payload->'description') <> 'string'
      OR length(p_payload->>'description') > 5000
@@ -125,9 +124,11 @@ BEGIN
     RAISE EXCEPTION 'invalid_product_tag' USING ERRCODE = '22023';
   END IF;
 
-  IF p_payload ? 'attributes'
-     AND (jsonb_typeof(p_payload->'attributes') <> 'object'
-       OR jsonb_object_length(p_payload->'attributes') > 64) THEN
+  IF p_payload ? 'attributes' AND (
+    jsonb_typeof(p_payload->'attributes') IS DISTINCT FROM 'object'
+    OR CASE WHEN jsonb_typeof(p_payload->'attributes') = 'object'
+      THEN jsonb_object_length(p_payload->'attributes') > 64 ELSE false END
+  ) THEN
     RAISE EXCEPTION 'invalid_product_attributes' USING ERRCODE = '22023';
   END IF;
 
