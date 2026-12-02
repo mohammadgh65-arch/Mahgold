@@ -42,6 +42,15 @@ function calculateAutoPrice(product, quote, options = {}) {
   if (!product || !JEWELRY_CATEGORIES.has(product.category)) {
     return { ok: false, reason: 'auto_pricing_jewelry_only' };
   }
+  // Fail closed until source-trigger parity is established: never reprice a manual item.
+  if (product.pricing_mode !== 'auto') {
+    return { ok: false, reason: 'product_not_auto_priced' };
+  }
+  // These schema fields exist, but their source formula semantics are not yet reconciled.
+  // Reject non-default values rather than silently ignoring them.
+  if (Number(product.markup_percent ?? 0) !== 0 || Number(product.vat_percent ?? 10) !== 10) {
+    return { ok: false, reason: 'unreconciled_pricing_configuration' };
+  }
 
   const weight = Number(product.weight_grams);
   const karat = Number(product.karat);
