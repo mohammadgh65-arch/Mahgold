@@ -125,3 +125,13 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - Stage 29 intentionally defines no automatic idempotency TTL. The unique key, fingerprint and stored response remain on the order record; archive/delete are soft markers. A purge policy needs explicit business/privacy approval and must preserve retry/replay guarantees.
 - Stage 30 extends PostgreSQL privilege assertions to verify all application tables and trigger functions are owned by `mahgold_owner`, a NOLOGIN role. Runtime role remains unable to read/write orders, cart or inventory.
 - Stage 31 executes the schema, security, grants and regression suites on a disposable PostgreSQL 13.23 service; reapplies migrations; and runs all Node unit/HTTP tests. Passing CI does not authorize deployment.
+
+
+## Stages 32-33 — customer cart and order history (staging implementation)
+
+- `GET /api/cart`, `PUT /api/cart/:productId`, and `DELETE /api/cart/:productId` are mounted behind the verified customer session. Mutations require the session CSRF token and validate UUID/quantity inputs.
+- `GET /api/orders` returns only the authenticated customer's non-archived, non-deleted orders, immutable item snapshots, and status history.
+- The API role receives EXECUTE only on narrowly scoped PostgreSQL `SECURITY DEFINER` functions. Each function resolves the user from the SHA-256 digest of the server-issued session cookie and independently checks that the session is active, unexpired, unrevoked, and customer-role. The API role receives no direct cart/order table access.
+- Migration `004_customer_business_functions_pg13_DRAFT.sql` creates these functions. PostgreSQL assertions verify ownership, SECURITY DEFINER status, EXECUTE grants, and absence of direct table privileges. A separate disposable-PostgreSQL integration test checks customer A/B isolation, API-role execution, direct-table denial, and revoked-session rejection.
+- These routes do not implement checkout or order creation. Guest Scope is not yet connected to an HTTP endpoint. Order history for guest scopes is intentionally unavailable until guest ownership middleware is implemented.
+- All changes remain on `mahgold-independent-backend-migration`; no production database, Supabase project, live domain, or published storefront was changed.
