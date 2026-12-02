@@ -187,3 +187,18 @@ Added a disposable CI test path:
 - `migration/tests/README.md`: explains the isolated test scope and limitations.
 
 The GitHub Actions workflow was committed, but the GitHub Actions API returned no workflow run for the migration branch/commit when checked. Therefore, the SQL migrations and Node test suite have **not** yet been executed in CI, and no test pass is claimed. A visible successful workflow run is required before approving the DDL. This test harness does not connect to the cPanel host, Supabase, or the live storefront.
+
+
+## Least-privilege PostgreSQL role draft
+
+Added `migration/003_runtime_privileges_pg13_DRAFT.sql` and `migration/api-v2/privileges.test.js`.
+
+- Dedicated non-login owner role and restricted API login role are required; role attributes and unexpected role memberships are checked before grants.
+- Private schema and application objects are assigned to the owner role.
+- PUBLIC access to the private schema and PUBLIC EXECUTE on trigger functions are revoked.
+- Runtime grants are limited to current auth/MFA queries and storefront SELECT operations.
+- API role cannot write the `app_users.role` column; customer registration now omits role and uses the database's `customer` default.
+- Runtime role receives no order, order-item, cart or inventory DML grants until those business routes are implemented and reviewed.
+- A SELECT grant for rate-limit upsert conflict/returning columns was included.
+
+The source-level security regression test is added to the existing `npm test` suite. It has not yet been executed. GitHub Actions still returned no workflow run for the latest branch commit, so neither the SQL privilege script nor test suite has been validated against PostgreSQL 13.23. Host-specific role creation and ownership transfer capabilities remain unconfirmed. No production, cPanel, or Supabase changes were made.
