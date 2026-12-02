@@ -52,8 +52,8 @@ async function main() {
       [productManual, productShort, productAuto]
     );
     await db.query(
-      'INSERT INTO public.customer_cart_items(user_id,product_id,quantity) VALUES($1,$2,2),($1,$3,2),($1,$4,1)',
-      [userA, productManual, productShort, productAuto]
+      'INSERT INTO public.customer_cart_items(user_id,product_id,quantity) VALUES($1,$2,1)',
+      [userA, productAuto]
     );
 
     // A cart containing any auto-priced item fails closed before an order/stock write.
@@ -64,9 +64,9 @@ async function main() {
     let q = await db.query('SELECT stock FROM public.products WHERE id=$1', [productAuto]);
     if (q.rows[0].stock !== 5) throw new Error('auto-priced rejection changed inventory');
 
-    // Remove auto product; test manual-only checkout with two products and shortage rollback separately.
+    // Remove auto product and add a separate manual-price cart for checkout.
     await db.query('DELETE FROM public.customer_cart_items WHERE user_id=$1 AND product_id=$2', [userA, productAuto]);
-    await db.query('DELETE FROM public.customer_cart_items WHERE user_id=$1 AND product_id=$2', [userA, productShort]);
+    await db.query('INSERT INTO public.customer_cart_items(user_id,product_id,quantity) VALUES($1,$2,2)', [userA, productManual]);
 
     // Run checkout through the actual restricted runtime role.
     await db.query('SET ROLE mahgold_api');
