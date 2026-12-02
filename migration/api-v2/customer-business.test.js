@@ -176,3 +176,27 @@ test('POST checkout sends only validated contact fields, session digest and idem
     'Tehran, Example Street, No 10', 'Call first'
   ]);
 });
+
+
+test('POST checkout returns HTTP 200 for a durable idempotency replay', async t => {
+  const key = '00000000-0000-4000-8000-000000000002';
+  const base = await serve({ async query(q) {
+    if (q.includes('FROM mahgold_private.auth_sessions')) return sessionResult();
+    return { rows: [{ data: { order_id: 'prior-order', status: 'pending', replayed: true } }] };
+  } }, t);
+  const response = await fetch(base + '/api/checkout', {
+    method: 'POST',
+    headers: {
+      Cookie: 'mahgold_session=' + RAW_SESSION,
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': CSRF,
+      'Idempotency-Key': key
+    },
+    body: JSON.stringify({
+      customerName: 'Customer Name', customerPhone: '+989121234567',
+      shippingAddress: 'Tehran, Example Street, No 10'
+    })
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).data.replayed, true);
+});
