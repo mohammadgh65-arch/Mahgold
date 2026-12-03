@@ -131,9 +131,65 @@ function assertMediaStorageDirectory(value) {
   return value;
 }
 
+
+async function persistImageStream(source, options = {}) {
+  const fs = require('node:fs');
+  const fsp = require('node:fs/promises');
+  const path = require('node:path');
+  const { Transform } = require('node:stream');
+  const { pipeline } = require('node:stream/promises');
+  const storageDir = assertMediaStorageDirectory(options.storageDir);
+  if (typeof options.webRoot !== 'string' || options.webRoot.trim() === '') fail('media_web_root_required');
+  if (!path.isAbsolute(storageDir) || !path.isAbsolute(options.webRoot)) fail('media_paths_must_be_absolute');
+  const resolvedRoot = path.resolve(options.webRoot), resolvedStorage = path.resolve(storageDir);
+  const isInside = (root, candidate) => {
+    const rel = path.relative(root, candidate);
+    return rel === '' || (rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel));
+  };
+  if (isInside(resolvedRoot, resolvedStorage)) fail('media_storage_must_be_outside_web_root');
+  await fsp.mkdir(resolvedStorage, { recursive: true, mode: 0o700 });
+  const stat = await fsp.lstat(resolvedStorage);
+  if (!stat.isDirectory() || stat.isSymbolicLink()) fail('media_storage_directory_invalid');
+  const realStorage = await fsp.realpath(resolvedStorage);
+  const realRoot = await fsp.realpath(resolvedRoot).catch(error => {
+    if (error.code === 'ENOENT') return resolvedRoot;
+    throw error;
+  });
+  if (isInside(realRoot, realStorage)) fail('media_storage_must_be_outside_web_root');
+  if (!source || typeof source.pipe !== 'function') fail('invalid_image_stream');
+  const policy = { ...DEFAULT_LIMITS, ...(options.limits || {}) };
+  const tempPath = path.join(realStorage, '.' + crypto.randomUUID() + '.uploading');
+  let byteCount = 0;
+  const chunks = [];
+  const limiter = new Transform({
+    transform(chunk, _encoding, callback) {
+      const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      byteCount += part.length;
+      if (byteCount > policy.maxBytes) {
+        const error = new Error('image_too_large'); error.code = 'image_too_large';
+        callback(error); return;
+      }
+      chunks.push(part); callback(null, part);
+    }
+  });
+  try {
+    await pipeline(source, limiter, fs.createWriteStream(tempPath, { flags: 'wx', mode: 0o600 }));
+    const metadata = validateImageBuffer(Buffer.concat(chunks, byteCount), policy);
+    const key = createMediaObjectKey(metadata.format);
+    const finalPath = path.join(realStorage, key);
+    await fsp.link(tempPath, finalPath);
+    await fsp.unlink(tempPath);
+    return Object.freeze({ key, metadata, path: finalPath });
+  } catch (error) {
+    await fsp.unlink(tempPath).catch(() => {});
+    throw error;
+  }
+}
+
 module.exports = {
   DEFAULT_LIMITS,
   validateImageBuffer,
   createMediaObjectKey,
-  assertMediaStorageDirectory
+  assertMediaStorageDirectory,
+  persistImageStream
 };
