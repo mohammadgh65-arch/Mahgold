@@ -37,7 +37,7 @@ async function main() {
       [userId, username, hash]
     );
 
-    await client.query('SET ROLE mahgold_api');
+    await client.query('SET ROLE mahgoldi_mahgold_api');
     const read = await client.query(
       'SELECT user_id,username,password_hash,failed_attempts FROM mahgold_private.admin_login_credentials WHERE username=$1',
       [username]
