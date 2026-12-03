@@ -19,7 +19,7 @@ async function main(){
     await c.query("INSERT INTO public.app_users(id,email,role) VALUES($1,$2,'admin')",[adminId,adminId+'@example.test']);
     await c.query('INSERT INTO public.store_admins(user_id) VALUES($1)',[adminId]);
     await c.query("INSERT INTO mahgold_private.auth_sessions(user_id,token_digest,csrf_digest,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')",[adminId,sessionDigest,'c'.repeat(64)]);
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const saved=await c.query(
       'SELECT mahgold_private.record_media_upload($1,$2,$3,$4,$5,$6) AS data',
       [sessionDigest,objectKey,'image/webp',320,240,12345]
@@ -36,7 +36,7 @@ async function main(){
     let directDenied=false;
     try{await c.query("INSERT INTO mahgold_private.media_upload_audit(admin_user_id,object_key,mime_type,width,height,byte_size) VALUES($1,$2,'image/png',10,10,100)",[adminId,randomUUID()+'.png']);}
     catch(error){directDenied=error.code==='42501';}
-    if(!directDenied)throw new Error('mahgold_api unexpectedly has direct media audit INSERT');
+    if(!directDenied)throw new Error('mahgoldi_mahgold_api unexpectedly has direct media audit INSERT');
     await c.query('RESET ROLE');
     const audit=await c.query('SELECT count(*)::int AS n FROM mahgold_private.media_upload_audit WHERE admin_user_id=$1',[adminId]);
     if(audit.rows[0].n!==1)throw new Error('media audit row missing or unexpected');
