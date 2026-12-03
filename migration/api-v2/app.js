@@ -7,6 +7,7 @@ const { Pool } = require('pg');
 const { createAuthRouter } = require('./auth');
 const { createMediaUploadRouter } = require('./media-router');
 const { createMediaReadRouter } = require('./media-read-router');
+const { createMediaAdminRouter } = require('./media-admin-router');
 const { createAdminAuthRouter } = require('./admin-auth');
 const { createAdminBusinessRouter } = require('./admin-business');
 const { createCatalogRouter } = require('./catalog');
@@ -134,6 +135,15 @@ app.use('/api', createMediaUploadRouter({
   storageDir: process.env.MAHGOLD_MEDIA_STORAGE_DIR,
   webRoot: process.env.MAHGOLD_WEB_ROOT
 }));
+
+// Admin gallery inventory and deletion are enabled only with a configured private media directory.
+if (process.env.MAHGOLD_MEDIA_STORAGE_DIR) {
+  app.use('/api', createMediaAdminRouter({
+    pool,
+    rateHmacSecret: process.env.RATE_HMAC_SECRET,
+    storageDir: process.env.MAHGOLD_MEDIA_STORAGE_DIR
+  }));
+}
 
 // Public media reads remain unavailable until the private storage path is configured.
 if (process.env.MAHGOLD_MEDIA_STORAGE_DIR && process.env.MAHGOLD_MEDIA_PUBLIC_READ_ENABLED === '1') {
