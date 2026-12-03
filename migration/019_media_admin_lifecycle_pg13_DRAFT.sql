@@ -49,6 +49,7 @@ BEGIN
       'in_use',(
         EXISTS (SELECT 1 FROM public.products p WHERE position(m.object_key in to_jsonb(p)::text)>0)
         OR EXISTS (SELECT 1 FROM public.site_content c WHERE position(m.object_key in c.content::text)>0)
+        OR EXISTS (SELECT 1 FROM public.categories c WHERE position(m.object_key in to_jsonb(c)::text)>0)
       )
     ) AS item
     FROM mahgold_private.media_upload_audit m
@@ -86,6 +87,7 @@ BEGIN
     'in_use',(
       EXISTS (SELECT 1 FROM public.products p WHERE position(m.object_key in to_jsonb(p)::text)>0)
       OR EXISTS (SELECT 1 FROM public.site_content c WHERE position(m.object_key in c.content::text)>0)
+        OR EXISTS (SELECT 1 FROM public.categories c WHERE position(m.object_key in to_jsonb(c)::text)>0)
     )
   ) INTO v_data
   FROM mahgold_private.media_upload_audit m
@@ -130,6 +132,7 @@ BEGIN
   SELECT (
     EXISTS (SELECT 1 FROM public.products p WHERE position(p_object_key in to_jsonb(p)::text)>0)
     OR EXISTS (SELECT 1 FROM public.site_content c WHERE position(p_object_key in c.content::text)>0)
+    OR EXISTS (SELECT 1 FROM public.categories c WHERE position(p_object_key in to_jsonb(c)::text)>0)
   ) INTO v_in_use;
   IF v_in_use THEN RAISE EXCEPTION 'media_in_use' USING ERRCODE='23503'; END IF;
 
