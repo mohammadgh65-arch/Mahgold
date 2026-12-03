@@ -116,11 +116,12 @@ jobs:
       - name: Run Node.js pricing, money and numeric typmod unit tests
         working-directory: migration/api-v2
         run: npm test
-      - name: Syntax-check API entrypoint and admin gallery UI script
+      - name: Syntax-check API entrypoint and independent admin UI scripts
         working-directory: migration/api-v2
         run: |
           node --check app.js
           node --check media-admin-gallery.js
+          node --check admin-site-content.js
       - name: Run two-session PostgreSQL inventory concurrency regression
         run: node migration/tests/pg13-inventory-concurrency.test.js
       - name: Run two-session PostgreSQL idempotency contract regression
