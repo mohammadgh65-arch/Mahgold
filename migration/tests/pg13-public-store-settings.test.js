@@ -23,7 +23,7 @@ async function main(){
     await c.query('INSERT INTO public.store_admins(user_id) VALUES($1)',[adminId]);
     await c.query("INSERT INTO mahgold_private.auth_sessions(user_id,token_digest,csrf_digest,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')",[adminId,sessionDigest,'d'.repeat(64)]);
     await c.query("INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,expires_at) VALUES($1,$2,'store_settings.public',now()+interval '1 hour'),($1,$3,'store_content.write',now()+interval '1 hour')",[adminId,proof,wrongScope]);
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const result=await c.query('SELECT mahgold_private.admin_save_public_store_name($1,$2,$3) AS data',[sessionDigest,proof,'مه گلد تست']);
     if(result.rows[0].data.store_name!=='مه گلد تست')throw new Error('store name update mismatch');
     await expectCode(c.query('SELECT mahgold_private.admin_save_public_store_name($1,$2,$3) AS data',[sessionDigest,proof,'مه گلد تکراری']),'42501','MFA proof replay');
@@ -32,7 +32,7 @@ async function main(){
     let directDenied=false;
     try{await c.query("UPDATE public.store_settings SET store_name='forged' WHERE id=1");}
     catch(error){directDenied=error.code==='42501';}
-    if(!directDenied)throw new Error('mahgold_api unexpectedly has direct store_settings UPDATE');
+    if(!directDenied)throw new Error('mahgoldi_mahgold_api unexpectedly has direct store_settings UPDATE');
     await c.query('RESET ROLE');
     const audit=await c.query('SELECT count(*)::int AS n FROM mahgold_private.store_settings_admin_audit WHERE admin_user_id=$1',[adminId]);
     if(audit.rows[0].n!==1)throw new Error('public store settings audit missing or unexpected');
