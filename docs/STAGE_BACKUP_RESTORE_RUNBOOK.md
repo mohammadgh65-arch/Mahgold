@@ -1,0 +1,98 @@
+# Mahgold Stage — Backup and Restore Runbook
+
+Status: prepared; no backup has been taken and no restore has been performed.
+Target: `mahgoldi_mahgold_stage` only.
+Production: explicitly out of scope.
+
+## 1. Safety boundaries
+
+- Never export, import, restore, truncate, drop, or alter the production database as part of this runbook.
+- Do not restore a dump over the existing Stage database. A restore rehearsal must use a separate, disposable database.
+- Do not upload database dumps, credentials, OTPs, MFA secrets, customer data, or order data to GitHub, chat, or public storage.
+- Keep the Stage database password out of repository files and command history. Rotate the previously exposed Stage password after the test cycle.
+- Do not run migration installer 900 again. The verified Stage schema already exists.
+- Payment remains disabled.
+
+## 2. Create a Stage backup using the hosting control panel
+
+The current operator has access to phpPgAdmin for `mahgoldi_mahgold_stage`. Its database-level export endpoint is exposed by phpPgAdmin as the **Download / Export** action.
+
+1. Open phpPgAdmin and select the database `mahgoldi_mahgold_stage` (verify the database name in the page header before exporting).
+2. Use the database-level **Download / Export** action, not an export of an individual table.
+3. Select SQL as the export format if offered.
+4. Include the schema definitions and table data. Include sequences/identity-related definitions and ownership/privilege statements if the exporter offers those options.
+5. If the interface offers a choice between plain SQL and a compressed archive, prefer plain SQL for the first reviewable backup; compression is optional after the file is safely saved.
+6. Save the file locally with a timestamped name, for example:
+   `mahgold-stage-YYYY-MM-DD-HHMM.sql`
+7. Store it in an encrypted local location. Do not commit it to Git or send it in chat.
+8. Record the exact file size and timestamp. Confirm the file is non-empty and can be opened as text if plain SQL was selected.
+
+Important: phpPgAdmin versions differ. If the export page does not clearly offer a database-wide SQL export containing both schema and data, stop and do not assume that a partial/table-only export is a complete backup.
+
+## 3. What to record as backup evidence
+
+Record these items without sharing secrets or database contents:
+
+- Database name: `mahgoldi_mahgold_stage`
+- PostgreSQL version: `13.23`
+- Backup timestamp and timezone
+- Export format
+- Whether schema and data were both selected
+- File size
+- Whether the file is non-empty and readable
+- Where the encrypted local copy is stored
+
+Do not paste dump contents into chat. A filename, size, and export-settings screenshot are sufficient for an initial review.
+
+## 4. Restore rehearsal — isolated database only
+
+A backup is not proven until it can be restored. The rehearsal must not target the existing Stage database or Production.
+
+1. Use the hosting control panel's PostgreSQL database manager, if it permits creation of a temporary database under the same account, to create a disposable database with a clearly temporary name such as `mahgoldi_mahgold_restore_test`.
+2. Do not grant the runtime role `mahgoldi_mahgold_api` owner privileges on the temporary database.
+3. Restore the backup into that temporary database only, using the control panel's import/restore function.
+4. If the dump contains ownership statements for roles unavailable in the temporary environment, do not edit or replay it blindly. Stop and inspect the dump header and restore error first.
+5. After restore, run read-only catalog checks to compare the expected schema, relation counts, routine counts, and ownership with the verified Stage baseline.
+6. Do not connect the live Stage API or storefront to the temporary database.
+7. Once the rehearsal is verified, delete the temporary database only through its explicit control-panel database deletion action, after confirming its exact temporary name. Never delete the real Stage or Production database.
+
+If the hosting account does not provide a way to create a disposable database or restore into it, do not rehearse by overwriting Stage. Report that the restore test is blocked by the available account interface; keep the backup as unverified and continue only with non-destructive checks.
+
+## 5. Read-only baseline from the verified Stage database
+
+The following baseline was observed in the user's actual read-only verification output:
+
+- Database: `mahgoldi_mahgold_stage`
+- PostgreSQL: `13.23`
+- Database owner: `mahgoldi_mahgold_stage`
+- Relations in `public`: 12 tables and 2 sequences
+- Relations in `mahgold_private`: 16 tables, 5 sequences, and 1 view
+- Private routines: 24
+- All counted relations and routines are owned by `mahgoldi_mahgold_stage`
+- Expected core objects from migrations 001–021 were present
+- Runtime API has USAGE but no CREATE in `public` and `mahgold_private`
+- PUBLIC has no CREATE on `public`
+- `pgcrypto` is absent; PostgreSQL core SHA-256 and UUID checks pass
+
+This is a structural baseline only. It does not assert that business data has been backed up or that a restore has succeeded.
+
+## 6. Completion criteria
+
+Mark the backup as **taken** only after a complete database-level export file has been saved and its non-empty size recorded.
+
+Mark the backup as **restore-tested** only after a restore into a separate disposable database succeeds and the read-only structural checks pass.
+
+Until then:
+- Do not start media migration from Supabase Storage.
+- Do not migrate customer authentication or MFA records.
+- Do not point the Stage API at this database for live integration.
+- Do not perform production cutover.
+
+## 7. Next stage after restore test
+
+After a verified backup and successful isolated restore:
+1. Inspect the current API implementation and environment-variable contract.
+2. Plan media migration from Supabase Storage without deleting the source objects.
+3. Wire the Stage API to the verified Stage database using the least-privilege runtime role.
+4. Run Stage-only integration and security tests.
+5. Keep payment disabled and Production unchanged until the user explicitly approves a separate cutover plan.
