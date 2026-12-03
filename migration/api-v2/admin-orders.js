@@ -54,8 +54,7 @@
     }catch(error){message('تغییر وضعیت انجام نشد: '+error.message,'error');}
     finally{button.disabled=false;}
   }
-  $('requestForm').addEventListener('submit',async e=>{e.preventDefault();try{await api('/api/admin-auth/login/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim()})});message('اگر ایمیل مدیر معتبر باشد، کد ورود ارسال می‌شود.','success');}catch(error){message('ارسال کد ناموفق بود: '+error.message,'error');}});
-  $('verifyForm').addEventListener('submit',async e=>{e.preventDefault();try{const data=await api('/api/admin-auth/login/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),code:$('otp').value.trim(),totp:$('loginTotp').value.trim()})});csrfToken=data.csrfToken;showWorkspace();await loadOrders(false);}catch(error){message('ورود ناموفق بود: '+error.message,'error');}});
+  $('passwordLoginForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('password').value;try{const data=await api('/api/admin-auth/login/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('username').value.trim(),password,totp:$('loginTotp').value.trim()})});csrfToken=data.csrfToken;$('password').value='';$('loginTotp').value='';showWorkspace();await loadOrders(false);}catch(error){$('password').value='';$('loginTotp').value='';message('ورود ناموفق بود؛ نام کاربری، رمز عبور و کد تأیید را بررسی کنید. '+error.message,'error');}});
   $('reloadButton').addEventListener('click',()=>loadOrders(false));$('moreButton').addEventListener('click',()=>loadOrders(true));
   $('statusFilter').addEventListener('change',()=>{cursor=null;loadOrders(false);});
   $('logoutButton').addEventListener('click',async()=>{try{await api('/api/admin-auth/logout',{method:'POST',headers:{'X-CSRF-Token':csrfToken}});}catch(_){}showLogin();message('از پنل خارج شدید.');});
