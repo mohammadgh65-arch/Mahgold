@@ -101,6 +101,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/014_talasanj_quote_persistence_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/016_media_upload_audit_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/017_admin_public_store_settings_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
@@ -148,6 +149,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
       - name: Apply Stage 45C media upload audit
         run: psql -v ON_ERROR_STOP=1 -f migration/016_media_upload_audit_pg13_DRAFT.sql
+      - name: Apply Stage 46C public store settings
+        run: psql -v ON_ERROR_STOP=1 -f migration/017_admin_public_store_settings_pg13_DRAFT.sql
       - name: Run Stage 46A site content integration regression
         run: node migration/tests/pg13-admin-site-content.test.js
       - name: Run PostgreSQL reservation expiry worker integration regression
@@ -174,3 +177,5 @@ jobs:
         run: node migration/tests/pg13-admin-order-status.test.js
       - name: Run Stage 45C media upload audit integration regression
         run: node migration/tests/pg13-media-upload-audit.test.js
+      - name: Run Stage 46C public store settings integration regression
+        run: node migration/tests/pg13-public-store-settings.test.js
