@@ -49,7 +49,7 @@
 ### Stage 43 — منبع قیمت و همگام‌سازی Talasanj
 - [x] adapter سمت سرور و تست‌شده برای GET `/api/v1/prices`، Bearer key، استخراج gram18، واحد تومان، اعتبارسنجی timestamp/freshness و خطاهای 401/timeout/network
 - [x] ثبت الزام attribution «قیمت‌ها از طلاسنج» و لینک همان‌صفحه در مستندات API
-- [ ] اتصال به persistence، تاریخچه quote، repricing اتمیک و cron؛ تا تأیید کامل Stage 42 ممنوع/غیرفعال است
+- [x] اتصال persistence و تاریخچه quote با upsert اتمیک، اعتبارسنجی freshness/precision و منع overwrite خارج از ترتیب؛ repricing و cron همچنان تا تأیید کامل Stage 42 ممنوع/غیرفعال است
 - پیاده‌سازی adapter سمت سرور برای Talasanj با secret محیطی و timeout/retry محدود
 - اعتبارسنجی پاسخ، واحد پول، زمان دریافت، منبع و وضعیت خطا؛ عدم جایگزینی نرخ stale با مقدار ساختگی
 - upsert اتمیک quote و ثبت تاریخچه/وضعیت سلامت منبع
@@ -159,6 +159,9 @@
 - بستن پروژه فقط پس از پذیرش مالک و اثبات استقلال عملیاتی از Supabase
 
 ## وضعیت اجرایی به‌روزشده — ۳ دسامبر ۲۰۲۶
+
+- Stage 43A (ذخیره‌سازی quote): migration 014، تابع upsert اتمیک، history خصوصی، endpoint داخلی با Bearer secret مستقل و تست‌های HTTP/PostgreSQL اضافه شده‌اند؛ هیچ repricing یا cron فعال نشده و تأیید نهایی منوط به CI سبز است.
+
 
 - Stage 42A (زیرمرحله مدیریت دسته‌بندی): migration 013، endpointهای POST/PATCH، MFA scope `category.catalog`، audit و تست‌های PostgreSQL/HTTP اضافه شده‌اند؛ تا سبز شدن CI هنوز تأیید نهایی نشده است.
 
