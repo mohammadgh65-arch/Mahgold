@@ -69,7 +69,7 @@ test('admin multipart upload requires session, CSRF and media.upload MFA scope',
   const dirs=await fixture(t), pool=poolStub(), base=await serve(pool,dirs,t);
   const noCsrf=await fetch(base+'/api/admin/media',{method:'POST',headers:{...headers(),'X-CSRF-Token':''},body:form(await png())});
   assert.equal(noCsrf.status,403);
-  const noProof=await fetch(base+'/api/admin/media',{method:'POST',headers:{...headers(),'X-Admin-Step-Up':''},body:form()});
+  const noProof=await fetch(base+'/api/admin/media',{method:'POST',headers:{...headers(),'X-Admin-Step-Up':''},body:form(await png())});
   assert.equal(noProof.status,403);
   assert.equal(pool.calls.filter(x=>x.sql.includes('record_media_upload')).length,0);
   assert.deepEqual(await fs.readdir(dirs.storageDir).catch(()=>[]),[]);
@@ -77,7 +77,7 @@ test('admin multipart upload requires session, CSRF and media.upload MFA scope',
 
 test('admin multipart upload stores validated image and records only server metadata',async t=>{
   const dirs=await fixture(t), pool=poolStub(), base=await serve(pool,dirs,t);
-  const response=await fetch(base+'/api/admin/media',{method:'POST',headers:headers(),body:form()});
+  const response=await fetch(base+'/api/admin/media',{method:'POST',headers:headers(),body:form(await png())});
   const responseBody=await response.json();
   assert.equal(response.status,201,JSON.stringify(responseBody));
   const body=responseBody;
@@ -111,7 +111,7 @@ test('rejects unexpected multipart fields and malformed images without leaving f
 test('deletes stored file if the audit database write fails',async t=>{
   const dirs=await fixture(t), pool=poolStub({auditError:new Error('database unavailable')});
   const base=await serve(pool,dirs,t);
-  const response=await fetch(base+'/api/admin/media',{method:'POST',headers:headers(),body:form()});
+  const response=await fetch(base+'/api/admin/media',{method:'POST',headers:headers(),body:form(await png())});
   const responseBody=await response.json();
   assert.equal(response.status,500,JSON.stringify(responseBody));
   assert.deepEqual(await fs.readdir(dirs.storageDir),[]);
