@@ -61,7 +61,7 @@ async function main() {
     );
 
     // Run the real guest checkout under the least-privilege API role on two sessions.
-    await Promise.all([a.query('SET ROLE mahgold_api'), b.query('SET ROLE mahgold_api')]);
+    await Promise.all([a.query('SET ROLE mahgoldi_mahgold_api'), b.query('SET ROLE mahgoldi_mahgold_api')]);
     const [first, concurrentReplay] = await Promise.all([
       checkout(a, tokenA, key, items),
       checkout(b, tokenA, key, items)
@@ -145,15 +145,15 @@ async function main() {
     if (!rejected) throw new Error('missing guest product was not rejected');
 
     // API role cannot directly write orders or delete guest scopes.
-    await a.query('SET ROLE mahgold_api');
+    await a.query('SET ROLE mahgoldi_mahgold_api');
     let directDenied = false;
     try { await a.query("INSERT INTO public.orders(customer_name,customer_phone,subtotal_toman,total_toman) VALUES('x','+989121234567',1,1)"); }
     catch (error) { directDenied = error.code === '42501'; }
-    if (!directDenied) throw new Error('mahgold_api unexpectedly has direct order INSERT');
+    if (!directDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct order INSERT');
     directDenied = false;
     try { await a.query('DELETE FROM mahgold_private.guest_scopes WHERE id=$1', [scopeA]); }
     catch (error) { directDenied = error.code === '42501'; }
-    if (!directDenied) throw new Error('mahgold_api unexpectedly has direct guest scope DELETE');
+    if (!directDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct guest scope DELETE');
     await a.query('RESET ROLE');
 
     // Only the HMAC digest is stored; raw token bytes are not equal to the stored digest.
@@ -162,7 +162,7 @@ async function main() {
       throw new Error('raw guest bearer token was persisted');
     }
 
-    console.log('PASS: guest scope-bound checkout under mahgold_api; concurrent replay; guest A/B isolation; fingerprint conflict; expiry/revocation/invalid-token rejection; manual-only pricing; stock rollback; missing-product rejection; direct DML denied');
+    console.log('PASS: guest scope-bound checkout under mahgoldi_mahgold_api; concurrent replay; guest A/B isolation; fingerprint conflict; expiry/revocation/invalid-token rejection; manual-only pricing; stock rollback; missing-product rejection; direct DML denied');
   } finally {
     await Promise.all([a.query('RESET ROLE').catch(() => {}), b.query('RESET ROLE').catch(() => {})]);
     await a.query('DELETE FROM public.orders WHERE idempotency_key=ANY($1::uuid[])', [[key, shortKey, autoKey, missingKey]]).catch(() => {});
