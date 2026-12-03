@@ -189,3 +189,28 @@ test('rejects filesystem root and a parent directory containing the web root', a
     error => error.code === 'media_storage_directory_invalid'
   );
 });
+
+
+test('re-encodes a valid PNG plus trailing payload into clean metadata-free WebP', async t => {
+  const fs = require('node:fs/promises'), os = require('node:os'), path = require('node:path');
+  const { Readable } = require('node:stream');
+  const sharp = require('sharp');
+  const { persistImageStream } = require('./media-upload');
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'mahgold-media-sanitize-'));
+  const webRoot = path.join(base, 'public'), storageDir = path.join(base, 'private-media');
+  await fs.mkdir(webRoot);
+  t.after(() => fs.rm(base, { recursive: true, force: true }));
+  const cleanPng = await sharp({ create: { width: 120, height: 80, channels: 3, background: 'orange' } }).png().toBuffer();
+  const polyglotLike = Buffer.concat([cleanPng, Buffer.from('<script>must not survive</script>')]);
+  const result = await persistImageStream(Readable.from([polyglotLike]), { storageDir, webRoot });
+  assert.equal(result.metadata.mimeType, 'image/webp');
+  const output = await sharp(result.path).metadata();
+  assert.equal(output.format, 'webp');
+  assert.equal(output.width, 120);
+  assert.equal(output.height, 80);
+  assert.equal(output.exif, undefined);
+  assert.equal(output.xmp, undefined);
+  assert.equal(output.iptc, undefined);
+  const bytes = await fs.readFile(result.path);
+  assert.equal(bytes.includes(Buffer.from('<script>')), false);
+});
