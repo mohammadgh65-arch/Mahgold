@@ -5,8 +5,10 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { Pool } = require('pg');
 const { createAuthRouter } = require('./auth');
+const { createMediaUploadRouter } = require('./media-router');
 const { createAdminAuthRouter } = require('./admin-auth');
 const { createAdminBusinessRouter } = require('./admin-business');
+const { createMediaUploadRouter } = require('./media-router');
 const { createCatalogRouter } = require('./catalog');
 const { createCustomerBusinessRouter } = require('./customer-business');
 const { createGuestScopeRouter } = require('./guest-scope');
@@ -126,6 +128,12 @@ if (process.env.GUEST_SCOPE_HMAC_SECRET) {
 }
 
 app.use('/api', createAdminBusinessRouter({ pool, rateHmacSecret: process.env.RATE_HMAC_SECRET }));
+app.use('/api', createMediaUploadRouter({
+  pool,
+  rateHmacSecret: process.env.RATE_HMAC_SECRET,
+  storageDir: process.env.MAHGOLD_MEDIA_STORAGE_DIR,
+  webRoot: process.env.MAHGOLD_WEB_ROOT
+}));
 
 app.use('/api/admin-auth', createAdminAuthRouter({
   pool,
