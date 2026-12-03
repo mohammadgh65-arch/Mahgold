@@ -113,6 +113,47 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     return saveProduct(req, res, next, req.params.productId);
   });
 
+
+  const categoryFields = new Set(['name', 'slug', 'description', 'icon', 'sort_order', 'is_active']);
+  async function saveCategory(req, res, next, categoryId) {
+    const body = req.body;
+    const proof = req.get('X-Admin-Step-Up') || '';
+    if (!body || typeof body !== 'object' || Array.isArray(body) ||
+        Object.keys(body).some(name => !categoryFields.has(name)) ||
+        typeof body.name !== 'string' || typeof body.slug !== 'string' ||
+        typeof body.description !== 'string' ||
+        !(body.icon === null || typeof body.icon === 'string') ||
+        !Number.isSafeInteger(body.sort_order) ||
+        typeof body.is_active !== 'boolean' || !STEP_UP_TOKEN.test(proof)) {
+      return res.status(400).json({ ok: false, error: 'invalid_category_request' });
+    }
+    try {
+      const result = await pool.query(
+        'SELECT mahgold_private.admin_save_category($1,$2,$3::uuid,$4::jsonb) AS data',
+        [digest(req.rawSessionToken), digest(proof), categoryId, JSON.stringify(body)]
+      );
+      return res.status(categoryId ? 200 : 201).json({ ok: true, data: result.rows[0].data });
+    } catch (error) {
+      if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === '22023' || error.code === '23505') return res.status(400).json({ ok: false, error: 'invalid_category_request' });
+      if (error.code === '23514') return res.status(409).json({ ok: false, error: 'category_in_use_or_invalid_transition' });
+      if (error.code === 'P0002') return res.status(404).json({ ok: false, error: 'category_not_found' });
+      return next(error);
+    }
+  }
+
+  router.post('/admin/categories', requireAdmin, csrf, (req, res, next) =>
+    saveCategory(req, res, next, null)
+  );
+
+  router.patch('/admin/categories/:categoryId', requireAdmin, csrf, (req, res, next) => {
+    if (!UUID.test(req.params.categoryId)) {
+      return res.status(400).json({ ok: false, error: 'invalid_category_id' });
+    }
+    return saveCategory(req, res, next, req.params.categoryId);
+  });
+
   router.post('/admin/inventory/reconcile', requireAdmin, csrf, async (req, res, next) => {
     const body = req.body || {};
     const allowed = new Set(['apply', 'batchSize']);
