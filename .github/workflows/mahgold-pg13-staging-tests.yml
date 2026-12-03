@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   pg13-and-node-tests:
@@ -132,9 +132,26 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-pricing-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-numeric-capacity-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-order-arithmetic-regression.sql
-      - name: Install API dependencies
+      - name: Generate npm lockfile when absent
         working-directory: migration/api-v2
-        run: npm install --no-audit --no-fund
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+      - name: Commit generated lockfile on the migration branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/mahgold-independent-backend-migration'
+        working-directory: migration/api-v2
+        run: |
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "build: add reproducible API dependency lockfile"
+            git push origin HEAD:mahgold-independent-backend-migration
+          fi
+      - name: Install API dependencies from lockfile
+        working-directory: migration/api-v2
+        run: npm ci --no-audit --no-fund
       - name: Verify packaged site-content bridge matches canonical source
         working-directory: migration/api-v2
         run: |
