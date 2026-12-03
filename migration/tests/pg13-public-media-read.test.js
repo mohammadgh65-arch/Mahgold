@@ -18,7 +18,7 @@ async function main() {
     await c.query('INSERT INTO public.store_admins(user_id) VALUES($1)', [adminId]);
     await c.query("INSERT INTO mahgold_private.auth_sessions(user_id,token_digest,csrf_digest,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')", [adminId, sessionDigest, 'd'.repeat(64)]);
     await c.query('SELECT mahgold_private.record_media_upload($1,$2,$3,$4,$5,$6)', [sessionDigest, objectKey, 'image/webp', 24, 24, 321]);
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const found = await c.query('SELECT mahgold_private.get_public_media_metadata($1) AS data', [objectKey]);
     if (!found.rows[0].data || found.rows[0].data.key !== objectKey || found.rows[0].data.mime_type !== 'image/webp' || found.rows[0].data.bytes !== 321) {
       throw new Error('public media metadata projection mismatch');
@@ -30,7 +30,7 @@ async function main() {
     let directDenied = false;
     try { await c.query('SELECT * FROM mahgold_private.media_upload_audit LIMIT 1'); }
     catch (error) { directDenied = error.code === '42501'; }
-    if (!directDenied) throw new Error('mahgold_api unexpectedly has direct audit table read access');
+    if (!directDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct audit table read access');
     await c.query('RESET ROLE');
     console.log('PASS: Stage 45D audited public media metadata and runtime privilege boundary');
   } finally {
