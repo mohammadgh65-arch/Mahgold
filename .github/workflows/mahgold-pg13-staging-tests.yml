@@ -53,6 +53,22 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -c "SELECT version();"
           psql -v ON_ERROR_STOP=1 -Atc "SHOW server_version_num" | awk '$1 >= 130000 && $1 < 140000 { ok=1 } END { exit !ok }'
+      - name: Verify PostgreSQL 13 core UUID and SHA-256 without pgcrypto
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $mahgold$
+          BEGIN
+            IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pgcrypto') THEN
+              RAISE EXCEPTION 'pgcrypto must not be preinstalled for this regression';
+            END IF;
+            IF encode(sha256(convert_to('abc', 'UTF8')), 'hex') <>
+               'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' THEN
+              RAISE EXCEPTION 'PostgreSQL core SHA-256 self-test failed';
+            END IF;
+            PERFORM gen_random_uuid();
+          END
+          $mahgold$;
+          SQL
       - name: Apply draft schema to disposable database
         run: psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
       - name: Apply draft security triggers
