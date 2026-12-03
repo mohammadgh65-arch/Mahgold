@@ -100,6 +100,5 @@ SELECT
   ) AS public_schema_public_and_api_acl,
   to_regprocedure('gen_random_uuid()') IS NOT NULL AS core_gen_random_uuid_available,
   EXISTS (
-    SELECT 1 FROM pg_available_extensions
-    WHERE name = 'pgcrypto' AND COALESCE(trusted, false)
-  ) AS pgcrypto_is_trusted_extension
+    SELECT 1 FROM pg_available_extensions WHERE name = 'pgcrypto'
+  ) AS pgcrypto_is_available_to_install
