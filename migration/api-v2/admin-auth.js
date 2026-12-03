@@ -23,7 +23,8 @@ const SCOPES = new Set([
   'admin.membership',
   'orders.archive',
   'inventory.reconcile',
-  'product.catalog'
+  'product.catalog',
+  'category.catalog'
 ]);
 
 function requireSecret(value, name) {
