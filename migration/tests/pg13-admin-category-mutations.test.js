@@ -87,7 +87,7 @@ async function main() {
     await c.query('RESET ROLE');
     if (deactivated.rows[0].data.is_active !== false) throw new Error('category soft deactivation failed');
 
-    await expectCode(save(c, sessionDigest, proofReplay, categoryId, deactivatedPayload), '42501',
+    await expectCode(save(c, sessionDigest, proofDeactivate, categoryId, deactivatedPayload), '42501',
       'replayed category proof');
 
     const audit = await c.query(
