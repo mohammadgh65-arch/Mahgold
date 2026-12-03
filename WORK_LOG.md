@@ -120,3 +120,12 @@ This is an append-only operational record. Record only actions supported by repo
 - Tests/evidence: public HTTP smoke checks; Cloudflare Pages project/config read; current preview /api/health returned HTTP 503; staging /api/health returned storefront HTML; live API /api/health returned JSON. No database or authenticated mutation performed.
 - Host/deployment evidence: Pages preview deployment is successful, but backend proxy is not configured. Bia2Host Node app remains unverified from cPanel. No DNS, Cloudflare configuration, production Pages environment, production API, Supabase, or customer data changed.
 - Remaining work: obtain a verified isolated staging API origin, then set only the Pages Preview MAHGOLD_API_ORIGIN and smoke-test /api/health, /api/ready, and admin static routes. Do not use api.mah-gold.ir until isolation is established.
+
+
+## 2026-12-04 — API bootstrap role reconciliation
+- Reviewed `migration/api-v2/app.js`, API environment contract, and administrator bootstrap scripts after Stage backup/restore rehearsal was blocked by the available phpPgAdmin UI.
+- Found a concrete deployment blocker: both `bootstrap-admin-identity.js` and `bootstrap-admin-password.js` attempted `SET ROLE mahgold_owner`, but the actual cPanel Stage owner role is `mahgoldi_mahgold_stage` (NOLOGIN); runtime role is `mahgoldi_mahgold_api`.
+- Updated both bootstrap scripts to use and verify the actual Stage owner role. Updated `migration/api-v2/README.md` to specify that the privileged bootstrap connection must authenticate as `mahgoldi` (or another explicitly authorized owner member) and then assume `mahgoldi_mahgold_stage`.
+- Commits: `be459c533f6c334e5baf65739d05610e8ee5dc2a` (identity bootstrap), `b4a17bd26914581e1adc4925b309f4aca03bb208` (password bootstrap), `25a73a6d655b6d274c0e699e2a9df1a3cf61673e` (API README).
+- No database, host process, cPanel setting, production resource, or live storefront was changed. No bootstrap script was executed. CI status for these commits remains to be checked.
+- Next: verify CI for the updated branch; then continue read-only API/host configuration reconciliation. Do not deploy until the restore limitation and isolated host runtime are resolved.
