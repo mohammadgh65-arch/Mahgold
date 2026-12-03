@@ -1,57 +1,50 @@
-# Stage 50 — Complete role-reference matrix (read-only audit)
+# Stage 50 — PostgreSQL role reference matrix
 
 Date: 2026-12-04
 Branch: `mahgold-independent-backend-migration`
-Audited branch head before this report: `9771aab7eedd15937a28a2e32635cfc25276b940`
+Verified branch head: `13931e140aec78e071c9cd6fcb379aa08e61ffb8`
 
-## Scope
+## Confirmed host mapping
 
-All 18 SQL migration files from `004` through `021` were fetched from the active branch and scanned for literal owner transfers and runtime grants/revokes. No database was contacted and no migration was executed.
+- Migration connection: `mahgoldi`
+- Non-login object owner: `mahgoldi_mahgold_stage`
+- Runtime API login: `mahgoldi_mahgold_api`
 
-## Exact reference counts
+The actual Stage read-only preflight confirms the owner is NOLOGIN and non-privileged, the migration login is a direct member of the owner role, and the API login has no inherited memberships and does not inherit owner privileges.
 
-| Migration | OWNER TO mahgold_owner | GRANT/REVOKE mentioning mahgold_api |
-|---|---:|---:|
-| 004_customer_business_functions | 5 | 9 |
-| 005_customer_checkout | 1 | 2 |
-| 006_guest_checkout | 1 | 2 |
-| 007_admin_order_status | 1 | 2 |
-| 008_reservation_expiry_worker | 1 | 2 |
-| 009_admin_reservation_release | 2 | 4 |
-| 010_reservation_terminal_semantics | 2 | 4 |
-| 011_inventory_reconciliation | 3 | 4 |
-| 012_admin_product_mutations | 2 | 3 |
-| 013_admin_category_mutations | 2 | 3 |
-| 014_talasanj_quote_persistence | 2 | 3 |
-| 015_admin_site_content | 2 | 3 |
-| 016_media_upload_audit | 2 | 3 |
-| 017_admin_public_store_settings | 2 | 3 |
-| 018_public_media_read | 1 | 1 |
-| 019_media_admin_lifecycle | 5 | 9 |
-| 020_admin_order_list | 1 | 2 |
-| 021_admin_login_credentials | 1 | 2 |
-| **Total** | **36** | **61** |
+## Migration reference inventory
 
-This confirms the role-name dependency is distributed across every migration in the 004–021 chain. A one-file substitution or a simple text replacement is not a safe remediation.
+Migration `001` creates the extension, schemas, tables and indexes. Migration `002` creates security triggers/functions. Migration `003` validates the host role contract, transfers object ownership to `mahgoldi_mahgold_stage`, and grants the restricted runtime privilege matrix to `mahgoldi_mahgold_api`.
 
-## Compatibility decision
+Migrations `004`–`021` consistently transfer SECURITY DEFINER functions and related protected objects to `mahgoldi_mahgold_stage`, then selectively grant execution to `mahgoldi_mahgold_api`.
 
-Known host names:
-- Database owner: `mahgoldi_mahgold_stage`
-- API runtime: `mahgoldi_mahgold_api`
-- Reported phpPgAdmin login: `mahgoldi`
+The previously audited exact reference counts across migrations `004`–`021` remain:
+- 36 explicit `OWNER TO mahgoldi_mahgold_stage` transfers.
+- 61 GRANT/REVOKE references to `mahgoldi_mahgold_api`.
 
-The intended owner contract in Migration 003 is a dedicated `NOLOGIN`, non-privileged owner. The database-owner role's `rolcanlogin` state and the migration principal's effective membership/ability to assume it have not yet been established by a successful complete live preflight.
+No remaining migration uses the obsolete logical names `mahgold_owner` or `mahgold_api` as its role contract.
 
-Therefore this report deliberately does **not** rewrite the 36 owner transfers or 61 runtime grants/revokes. Mapping the cPanel database-owner login directly to the security owner without proving it satisfies the owner contract would weaken the security boundary. The runtime role must remain separate and must not own application objects.
+## Security assertions
 
-## Next safe engineering step
+The CI privilege regression checks:
+- Owner role is NOLOGIN and has no elevated role attributes.
+- API role is LOGIN and has no elevated attributes or role memberships.
+- API has USAGE but no CREATE on `public` and `mahgold_private`.
+- PUBLIC has no CREATE on either application schema.
+- API has no direct DML on protected order/cart/inventory tables.
+- Application tables and trigger functions are owned by the non-login owner.
+- Default privileges do not expose future tables, sequences, or functions to PUBLIC.
 
-1. Obtain the complete read-only role preflight result from the actual Stage connection.
-2. If the host owner is already a suitable NOLOGIN role and the migration principal can assume it, define one explicit role mapping and update the full 003–021 chain, CI fixtures, and assertions in a single reviewed change.
-3. If not, provision a dedicated NOLOGIN owner through the hosting provider or select a host-supported ownership model without granting owner membership to the API runtime.
-4. Test the exact host-role names and privilege boundaries in PostgreSQL 13.23 before any Stage migration is considered.
+Migration `003` now performs an explicit fail-closed check for PUBLIC CREATE on `public` and API CREATE on either application schema.
+
+## Execution evidence
+
+GitHub Actions run 540 passed both jobs:
+1. Full existing PostgreSQL 13.23 and Node.js suite.
+2. Dedicated non-superuser execution of migrations `001`–`021`, owner transfer checks, least-privilege assertions, and negative runtime DDL/SET ROLE tests.
+
+https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47209880299
 
 ## Safety boundary
 
-No Stage or Production SQL was executed. No customer/order/payment data was changed. The main branch and published storefront were not modified.
+This matrix is evidence from read-only Stage metadata plus disposable CI. No SQL migration was executed on the actual Stage database. Production, main, the published storefront, Supabase, customer/order data, and payment configuration were not changed.
