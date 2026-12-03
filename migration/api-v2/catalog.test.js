@@ -106,3 +106,29 @@ test('GET gold quote reports unavailable when no row exists', async t => {
   assert.equal(response.status, 503);
   assert.equal((await response.json()).reason, 'gold_quote_missing');
 });
+
+
+test('GET store settings exposes only approved public fields and omits financial internals', async t => {
+  let query;
+  const row = {
+    store_name: 'مه گلد', currency: 'تومان',
+    price_provider_status: 'connected', updated_at: '2026-12-03T12:00:00.000Z'
+  };
+  const base = await serve({ async query(sql) {
+    query = sql;
+    return { rowCount: 1, rows: [row] };
+  } }, t);
+  const response = await fetch(base + '/api/store-settings');
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(body, { ok: true, settings: row });
+  assert.match(query, /SELECT store_name, currency, price_provider_status, updated_at/);
+  assert.doesNotMatch(query, /default_markup_percent|api_key|secret/i);
+  assert.equal(JSON.stringify(body).includes('default_markup_percent'), false);
+});
+
+test('GET store settings returns null when the singleton row is not initialized', async t => {
+  const base = await serve({ async query() { return { rowCount: 0, rows: [] }; } }, t);
+  const response = await fetch(base + '/api/store-settings');
+  assert.deepEqual(await response.json(), { ok: true, settings: null });
+});
