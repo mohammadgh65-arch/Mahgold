@@ -34,6 +34,14 @@ BEGIN
     RAISE EXCEPTION 'Runtime role is missing required schema USAGE';
   END IF;
 
+  -- Explicitly reject direct CREATE, including on the private schema.
+  IF has_schema_privilege('mahgold_api', 'public', 'CREATE')
+     OR has_schema_privilege('mahgold_api', 'mahgold_private', 'CREATE')
+     OR has_schema_privilege('PUBLIC', 'public', 'CREATE')
+     OR has_schema_privilege('PUBLIC', 'mahgold_private', 'CREATE') THEN
+    RAISE EXCEPTION 'PUBLIC or runtime role unexpectedly has schema CREATE';
+  END IF;
+
   IF has_schema_privilege('mahgold_api', 'public', 'CREATE')
      OR has_schema_privilege('mahgold_api', 'mahgold_private', 'CREATE') THEN
     RAISE EXCEPTION 'Runtime role unexpectedly has schema CREATE';
