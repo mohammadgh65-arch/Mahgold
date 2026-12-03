@@ -93,3 +93,11 @@ This is an append-only operational record. Record only actions supported by repo
 - The API HTTP tests cover authenticated session + CSRF, invalid limit/status/cursor, bounded parameter binding and opaque cursor generation.
 - Stage 47 is complete in CI/staging source. No deployment to Bia2Host or production has occurred.
 - Next implementation task: connect the independent admin interface to the new read endpoint, then verify its order queue UI against isolated staging. Preserve main and the approved storefront.
+
+## 2026-12-03 — Stage 47 administrator order queue UI integration
+
+- Verified GitHub Actions run #433 (`47073805145`) completed successfully for application commit `6d31eec7e76b5db170a655b9a6ac3cd8f6b05444`; all 56 job steps succeeded, including Stage 47 PostgreSQL integration and API tests.
+- Reconciled active branch HEAD `b5c48edad9090182fcfed81b9314c3df909b7c91`; commits after the CI-tested application commit were documentation-only.
+- Added staging-only `/admin/orders` page with independent admin email OTP + TOTP login, protected `GET /api/admin/orders` integration, status filtering, keyset pagination, order line-item/customer/shipping details, and MFA-gated status transitions using the existing `orders.status` scope. No paid status mutation is exposed.
+- Mounted page assets in `migration/api-v2/app.js`; added UI contract tests and CI syntax checks. No changes to `main`, production Supabase, live storefront, production data, or Bia2Host were made.
+- New UI implementation awaits CI verification. This is source-level staging work only; not deployed and not production-ready.
