@@ -54,6 +54,11 @@ The independent backend is a substantial CI-tested staging implementation, **not
 - After every commit/CI/deployment action, update `WORK_LOG.md` and this file with exact commit, run, evidence, and remaining work.
 - At the start of every new chat, read this file first, then `WORK_LOG.md`, `TEST_REGISTRY.md`, and the detailed migration README before doing anything.
 
+## 2026-12-04 API bootstrap role reconciliation
+- Source review found both administrator bootstrap scripts used the obsolete role name `mahgold_owner`, inconsistent with the actual cPanel Stage roles. Updated them to `mahgoldi_mahgold_stage`; README now documents the privileged connection requirement. Commits: `be459c5`, `b4a17bd`, `25a73a6`. No script was run and no host/database was changed. CI must be checked before treating the correction as verified.
+- The API source is under `migration/api-v2/app.js`, not repository-root `app.js`. Runtime requires `DATABASE_URL`, `OTP_HMAC_SECRET`, `RATE_HMAC_SECRET`, `MFA_ENCRYPTION_KEY`; additional features depend on their respective secrets and storage variables. Keep all values out of Git/chat.
+- Backup/restore: Stage SQL export (152.07 KB, Structure+Data) exists; restore is not tested. phpPgAdmin rejected the `\\restrict` psql meta-command; disposable `mahgoldi_restore_test` remains empty. UI has no Import option; no further blind SQL execution.
+
 ## Chat continuation instruction
 If a chat limit is reached, the user should open a new chat in the same Mahgold project and send only:
 `ادامه مه‌گلد از روی PROJECT_STATE.md؛ اول وضعیت و WORK_LOG و TEST_REGISTRY را از شاخه mahgold-independent-backend-migration بخوان، آخرین HEAD و CI را بررسی کن، کارهای انجام‌شده را تکرار نکن و مستقیم از اولین مورد باز ادامه بده. به main و نسخه منتشرشده دست نزن.`
