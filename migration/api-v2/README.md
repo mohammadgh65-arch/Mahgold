@@ -129,7 +129,9 @@ The older "Remaining work" note below previously overstated the missing API surf
 ### Administrator
 - Admin OTP/TOTP login, logout, MFA enrollment and scoped step-up under `/api/admin-auth`
 - `PATCH /api/admin/site-content`
-- `PATCH /api/admin/orders/:orderId/status`
+- `GET /api/admin/orders` (admin session + CSRF; status filter, bounded page size, opaque keyset cursor, order line items)
+- `PATCH /api/admin/orders/:orderId/status` (admin session + CSRF + one-use MFA proof scoped to `orders.status`)
+- Independent order queue UI: `/admin/orders` (email OTP + TOTP login, order details, status transitions, cursor pagination). This page is staging-only and does not alter the published storefront.
 - `POST /api/admin/products`, `PATCH /api/admin/products/:productId`
 - `POST /api/admin/categories`, `PATCH /api/admin/categories/:categoryId`
 - `POST /api/admin/inventory/reconcile`
