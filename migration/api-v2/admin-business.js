@@ -235,4 +235,4 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
   return router;
 }
 
-module.exports = { createAdminBusinessRouter, digest };
+module.exports = { createAdminBusinessRouter, digest, validateSiteContent };
