@@ -13,6 +13,8 @@ const { createGuestScopeRouter } = require('./guest-scope');
 const { createGuestBusinessRouter } = require('./guest-business');
 const { encryptionKeyFromBase64 } = require('./mfa');
 const { createResendMailer } = require('./resend-email');
+const { createTalasanjClient } = require('./talasanj');
+const { createTalasanjSyncRouter } = require('./talasanj-sync');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -105,6 +107,15 @@ app.use('/api/auth', createAuthRouter({
   otpHmacSecret: process.env.OTP_HMAC_SECRET,
   rateHmacSecret: process.env.RATE_HMAC_SECRET,
   sendOtp: resendMailer ? resendMailer.sendCustomerOtp : undefined
+}));
+
+const talasanjClient = process.env.TALASANJ_KEY
+  ? createTalasanjClient({ apiKey: process.env.TALASANJ_KEY })
+  : null;
+app.use('/', createTalasanjSyncRouter({
+  pool,
+  client: talasanjClient,
+  syncSecret: process.env.TALASANJ_SYNC_SECRET
 }));
 
 app.use('/api', createCatalogRouter({ pool }));
