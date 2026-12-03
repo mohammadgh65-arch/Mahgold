@@ -83,7 +83,7 @@ async function main() {
     );
     await a.query('COMMIT');
 
-    await a.query('SET ROLE mahgold_api');
+    await a.query('SET ROLE mahgoldi_mahgold_api');
     let totalProcessed = 0, totalReleased = 0, totalRestored = 0;
     for (let i=0;i<10;i++) {
       const result = await a.query('SELECT mahgold_private.release_expired_reservations(1) AS data');
