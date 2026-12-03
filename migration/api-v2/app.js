@@ -1,6 +1,7 @@
 'use strict';
 
 const express = require('express');
+const path = require('node:path');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { Pool } = require('pg');
@@ -143,6 +144,9 @@ if (process.env.MAHGOLD_MEDIA_STORAGE_DIR) {
     rateHmacSecret: process.env.RATE_HMAC_SECRET,
     storageDir: process.env.MAHGOLD_MEDIA_STORAGE_DIR
   }));
+  app.get('/admin/media-gallery', (_req, res) => res.sendFile(path.join(__dirname, 'media-admin-gallery.html')));
+  app.get('/admin/media-gallery.css', (_req, res) => res.sendFile(path.join(__dirname, 'media-admin-gallery.css')));
+  app.get('/admin/media-gallery.js', (_req, res) => res.sendFile(path.join(__dirname, 'media-admin-gallery.js')));
 }
 
 // Public media reads remain unavailable until the private storage path is configured.
