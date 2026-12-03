@@ -32,6 +32,7 @@ async function serve(pool,dirs,t) {
   app.use('/api',createMediaUploadRouter({
     pool,rateHmacSecret:SECRET,storageDir:dirs.storageDir,webRoot:dirs.webRoot
   }));
+  app.use((error,_req,res,_next)=>res.status(500).json({ok:false,error:'internal_server_error'}));
   const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
   t.after(()=>new Promise(resolve=>server.close(resolve)));
   return 'http://127.0.0.1:'+server.address().port;
