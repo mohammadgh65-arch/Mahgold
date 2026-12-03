@@ -81,6 +81,15 @@ It verifies the admin allow-list membership, refuses an existing active factor, 
 - Configure `TALASANJ_KEY` only in the staging/host environment. The provider adapter is not yet wired to quote persistence or bulk repricing: Stage 42 numeric/rounding certification must pass first.
 - The provider's free tier requires a visible, same-page attribution link reading `قیمت‌ها از طلاسنج` to `https://talasanj.info`. Keep that attribution visible wherever its live price is displayed.
 
+## Stage 42A — administrator jewelry categories
+
+- `POST /api/admin/categories` and `PATCH /api/admin/categories/:categoryId` create/update the allow-listed decorative-jewelry categories.
+- Both routes require an admin session, CSRF token and fresh single-use MFA proof scoped to `category.catalog`.
+- Category writes use the SECURITY DEFINER function `mahgold_private.admin_save_category`; the API role has no direct category DML.
+- Categories are deactivated with `is_active=false`; there is no hard-delete endpoint. Renaming is rejected while products still reference the old category name.
+- Category slugs are unique. Names outside the decorative-jewelry allow-list, unknown payload fields, invalid slugs and invalid sort orders are rejected.
+- Private before/after audit snapshots are retained in `mahgold_private.category_admin_audit`.
+
 ## Stage 40-41 administrator business routes
 
 - `POST /api/admin/inventory/reconcile`: administrator-only reconciliation report and controlled repair. Requires a valid admin session and CSRF token for both dry-run and apply. Apply additionally requires a fresh, one-use MFA proof scoped to `inventory.reconcile`. Batch size is restricted to 1..500. The database worker remains the sole mechanism for eligible reservation release/stock restoration; ambiguous historical stock differences remain manual-review items.
