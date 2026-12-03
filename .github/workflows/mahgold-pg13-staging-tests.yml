@@ -122,6 +122,8 @@ jobs:
         working-directory: migration/api-v2
         run: |
           node --check app.js
+          node --check admin-auth.js
+          node --check bootstrap-admin-password.js
           node --check media-admin-gallery.js
           node --check admin-site-content.js
           node --check admin-site-content.test.js
