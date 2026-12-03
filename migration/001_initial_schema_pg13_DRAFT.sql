@@ -6,7 +6,7 @@
 
 BEGIN;
 
-CREATE EXTENSION IF NOT EXISTS pgcrypto;
+-- PostgreSQL 13 provides gen_random_uuid() in core; no extension is required.
 CREATE SCHEMA IF NOT EXISTS mahgold_private;
 
 -- Independent identity store. Supabase auth.users is not reused.
