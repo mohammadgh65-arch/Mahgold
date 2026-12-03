@@ -16,6 +16,6 @@ test('Cloudflare Pages middleware injects the independent content bridge only in
   assert.match(source, /url\.pathname === '\/'/);
   assert.match(source, /content-type/);
   assert.match(source, /\/site-content-bridge\.js/);
-  assert.ok(source.indexOf('element.prepend') < source.indexOf('new HTMLRewriter'));
+  assert.ok(source.indexOf('new HTMLRewriter') < source.indexOf('element.prepend'));
   assert.match(source, /new HTMLRewriter\(\)/);
 });
