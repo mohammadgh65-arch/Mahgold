@@ -11,8 +11,9 @@ try{
 await c.query("INSERT INTO public.app_users(id,email,role) VALUES($1,$2,'admin'),($3,$4,'customer')",[admin,admin+'@example.test',customer,customer+'@example.test']);
 await c.query('INSERT INTO public.store_admins(user_id) VALUES($1)',[admin]);
 await c.query("INSERT INTO mahgold_private.auth_sessions(user_id,token_digest,csrf_digest,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')",[admin,session,'a'.repeat(64)]);
-await c.query("INSERT INTO public.orders(id,customer_name,customer_phone,shipping_address,customer_note,status,subtotal_toman,total_toman,created_at) VALUES($1,'Queue A','+989111111111','Address A','Note A','pending',1000,1000,now()-interval '1 minute'),($2,'Queue B','+989122222222','Address B','','processing',2000,2000,now()-interval '2 minutes'),($3,'Archived','+989133333333','Hidden','','pending',3000,3000,now()-interval '3 minutes')",[a,b,arch]);
+await c.query("INSERT INTO public.orders(id,customer_name,customer_phone,shipping_address,customer_note,status,subtotal_toman,total_toman,created_at) VALUES($1,'Queue A','+989111111111','Address A','Note A','pending',1000,1000,now()-interval '1 minute'),($2,'Queue B','+989122222222','Address B','','pending',2000,2000,now()-interval '2 minutes'),($3,'Archived','+989133333333','Hidden','','pending',3000,3000,now()-interval '3 minutes')",[a,b,arch]);
 await c.query('UPDATE public.orders SET archived_at=now() WHERE id=$1',[arch]);
+await c.query("UPDATE public.orders SET status='processing' WHERE id=$1",[b]);
 await c.query("INSERT INTO public.order_items(order_id,product_name,category,weight_grams,karat,quantity,unit_price_toman,line_total_toman) VALUES($1,'Ring','انگشتر',1.25,18,2,500,1000)",[a]);
 await c.query('SET ROLE mahgold_api');
 const p1=await c.query('SELECT mahgold_private.admin_list_orders($1,1,NULL,NULL,NULL) data',[session]);
