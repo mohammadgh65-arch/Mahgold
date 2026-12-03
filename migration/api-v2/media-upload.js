@@ -226,8 +226,8 @@ async function persistImageStream(source, options = {}) {
     const rel = path.relative(root, candidate);
     return rel === '' || (rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel));
   };
-  if (isInside(resolvedRoot, resolvedStorage) || isInside(resolvedStorage, resolvedRoot) ||
-      resolvedStorage === path.parse(resolvedStorage).root) fail('media_storage_directory_invalid');
+  if (isInside(resolvedRoot, resolvedStorage)) fail('media_storage_must_be_outside_web_root');
+  if (isInside(resolvedStorage, resolvedRoot) || resolvedStorage === path.parse(resolvedStorage).root) fail('media_storage_directory_invalid');
   await fsp.mkdir(resolvedStorage, { recursive: true, mode: 0o700 });
   const stat = await fsp.lstat(resolvedStorage);
   if (!stat.isDirectory() || stat.isSymbolicLink()) fail('media_storage_directory_invalid');
