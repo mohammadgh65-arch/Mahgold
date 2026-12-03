@@ -123,6 +123,7 @@
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
       body: JSON.stringify({ scope, totp })
     });
+    $('actionTotp').value = '';
     return data.proof;
   }
   async function deleteMedia(key) {
