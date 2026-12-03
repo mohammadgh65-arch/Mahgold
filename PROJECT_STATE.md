@@ -3,7 +3,7 @@
 Last reconciled: 2026-12-03
 Repository: https://github.com/mohammadgh65-arch/Mahgold
 Active development branch: `mahgold-independent-backend-migration`
-Last application-code HEAD at reconciliation: `136929c50d9aeb3577d41756e834be70b1debd19`\nTracking-doc commits added afterward: `05f2cd1`, `6f8e324`, `e11a397`, `355ebf0` (documentation only; no application code changed).\nCurrent branch HEAD after tracking setup: `355ebf07d012a7196fa2619f47e2b754ca595671`
+Last application-code HEAD at reconciliation: `136929c50d9aeb3577d41756e834be70b1debd19`\nTracking-doc commits added afterward: `05f2cd1`, `6f8e324`, `e11a397`, `355ebf0` (documentation only; no application code changed).\nBranch HEAD recorded at the last state-file checkpoint: `e2bf3831d423ee92ae6b99a38e917cc3daeffa2e`. The work log was updated afterward; always fetch the live branch HEAD before continuing.
 Last verified commit: `test(cloudflare): verify backend proxy fails closed`
 Last known CI: run #419, successful, on the above branch (success validates that workflow only; it is not a host deployment).
 Production/main branch: must remain untouched. The published storefront, Supabase production project/data, Bia2Host account, DNS and customer/order data are protected.
