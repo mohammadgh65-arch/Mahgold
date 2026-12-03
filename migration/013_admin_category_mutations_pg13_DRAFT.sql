@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS mahgold_private.category_admin_audit (
 );
 CREATE INDEX IF NOT EXISTS category_admin_audit_category_created_idx
   ON mahgold_private.category_admin_audit(category_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS categories_slug_uq
+  ON public.categories(slug) WHERE slug IS NOT NULL;
 
 CREATE OR REPLACE FUNCTION mahgold_private.admin_save_category(
   p_session_digest text,
