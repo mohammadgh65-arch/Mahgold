@@ -95,6 +95,14 @@ async function hashAdminPassword(password) {
   return '$scrypt$16384$8$1$' + salt.toString('base64url') + '$' + derived.toString('base64url');
 }
 
+async function burnAdminPasswordVerification(password) {
+  const safePassword = typeof password === 'string' ? password.slice(0, 256) : '';
+  await scryptAsync(safePassword, Buffer.alloc(16, 0xa5), ADMIN_PASSWORD_BYTES, {
+    N: ADMIN_PASSWORD_N, r: ADMIN_PASSWORD_R, p: ADMIN_PASSWORD_P,
+    maxmem: 64 * 1024 * 1024
+  });
+}
+
 async function verifyAdminPassword(password, encoded) {
   if (typeof password !== 'string' || typeof encoded !== 'string' ||
       Buffer.byteLength(password, 'utf8') > 256) return false;
@@ -228,14 +236,16 @@ function createAdminAuthRouter({
         [username]
       );
       if (result.rowCount !== 1) {
+        await burnAdminPasswordVerification(password);
         await client.query('COMMIT');
         return res.status(401).json({ ok: false, error: 'invalid_credentials_or_mfa' });
       }
 
       const credential = result.rows[0];
       if (credential.locked_until && new Date(credential.locked_until).getTime() > Date.now()) {
+        await burnAdminPasswordVerification(password);
         await client.query('COMMIT');
-        return res.status(429).json({ ok: false, error: 'admin_login_temporarily_locked' });
+        return res.status(401).json({ ok: false, error: 'invalid_credentials_or_mfa' });
       }
 
       const passwordOk = await verifyAdminPassword(password, credential.password_hash);
@@ -523,7 +533,7 @@ function createAdminAuthRouter({
       client = await pool.connect();
       await client.query('BEGIN');
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['mahgold-admin-mfa-enroll:' + req.admin.user_id]);
-      if (!(await enforceMfaRateLimit(pool, req.admin.user_id, 'enroll-start', 3, 3600))) {
+      if (!(await enforceMfaRateLimit(client, req.admin.user_id, 'enroll-start', 3, 3600))) {
         await client.query('ROLLBACK');
         return res.status(429).json({ ok: false, error: 'rate_limit_exceeded' });
       }
