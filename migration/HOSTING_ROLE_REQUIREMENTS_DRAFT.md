@@ -46,7 +46,7 @@ Migration `003` این مرزها را بررسی می‌کند و در صورت
 Preflight فقط‌خواندنی جدید:
 `migration/000_stage_core_crypto_preflight_read_only.sql`
 
-این Query بدون تغییر دیتابیس، وجود و اجرای توابع داخلی SHA-256 و UUID را روی همان Stage بررسی می‌کند.
+این Query بدون تغییر دیتابیس، وجود و اجرای توابع داخلی SHA-256 و UUID را روی همان Stage بررسی می‌کند. همین Query در CI نیز روی PostgreSQL 13.23 پاک و بدون نصب pgcrypto اجرا می‌شود.
 
 ## ۵. مواردی که درخواست نمی‌شود
 
