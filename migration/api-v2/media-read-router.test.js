@@ -8,8 +8,8 @@ const path = require('node:path');
 const express = require('express');
 const { createMediaReadRouter } = require('./media-read-router');
 
-const KEY = '123e4567-e89b-42d3-a456-426614174000.png';
-const PNG = Buffer.from([137,80,78,71,13,10,26,10,1,2,3]);
+const KEY = '123e4567-e89b-42d3-a456-426614174000.webp';
+const PNG = Buffer.from('RIFF0000WEBPtest');
 
 async function fixture(t, { metadata = true } = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'mahgold-media-read-'));
@@ -19,7 +19,7 @@ async function fixture(t, { metadata = true } = {}) {
     async query(sql, args) {
       this.calls.push({ sql, args });
       return { rows: [{ data: metadata ? {
-        key: KEY, mime_type: 'image/png', width: 1, height: 1, bytes: PNG.length
+        key: KEY, mime_type: 'image/webp', width: 1, height: 1, bytes: PNG.length
       } : null }] };
     }
   };
@@ -39,7 +39,7 @@ test('serves only audited media with fixed MIME, nosniff and immutable cache hea
   const f = await fixture(t);
   const response = await fetch(f.base + '/media/' + KEY);
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('content-type'), 'image/png');
+  assert.equal(response.headers.get('content-type'), 'image/webp');
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
   assert.match(response.headers.get('cache-control'), /immutable/);
   assert.equal(response.headers.get('accept-ranges'), 'none');
@@ -49,7 +49,7 @@ test('serves only audited media with fixed MIME, nosniff and immutable cache hea
 
 test('rejects traversal and malformed object keys before querying PostgreSQL', async t => {
   const f = await fixture(t);
-  for (const key of ['..%2fsecret.png', 'not-an-object', 'javascript:alert(1)']) {
+  for (const key of ['..%2fsecret.webp', 'not-an-object', 'javascript:alert(1)']) {
     const response = await fetch(f.base + '/media/' + key);
     assert.equal(response.status, 404);
   }
@@ -64,7 +64,7 @@ test('does not expose a file without an audit metadata row', async t => {
 
 test('rejects symlinked media objects', async t => {
   const f = await fixture(t);
-  const outside = path.join(f.root, 'outside.png');
+  const outside = path.join(f.root, 'outside.webp');
   await fs.writeFile(outside, PNG);
   await fs.unlink(path.join(f.root, KEY));
   await fs.symlink(outside, path.join(f.root, KEY));
