@@ -299,5 +299,6 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - PostgreSQL exposes only a narrow SECURITY DEFINER metadata projection to `mahgold_api`; the runtime role receives no direct SELECT access to the private audit table.
 - The API opens files without following symlinks, verifies regular-file status and recorded byte length, and emits fixed MIME, `nosniff`, restrictive CSP, immutable cache headers, an ETag and no range support.
 - Public media reads are rate-limited. No filesystem path or audit row details are returned to clients.
-- Configure `MAHGOLD_MEDIA_STORAGE_DIR` as an absolute directory outside the web root. The read route is not mounted if this setting is absent. Upload also requires `MAHGOLD_WEB_ROOT`.
+- Configure `MAHGOLD_MEDIA_STORAGE_DIR` as an absolute directory outside the web root. Upload also requires `MAHGOLD_WEB_ROOT`.
+- Public reads are additionally disabled unless `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED=1`; do not enable this flag until decode/re-encode sanitization has been implemented and verified on staging. This prevents original untrusted uploads from becoming public prematurely.
 - This is not a host deployment: no storage directory has been configured on the shared host, no live files were imported, and no store/admin UI was connected.
