@@ -84,3 +84,12 @@ This is an append-only operational record. Record only actions supported by repo
 - Host/deployment evidence: none. Bia2Host and production remain untouched.
 - Remaining work: verify CI #429; connect the admin order UI to this endpoint; deployment remains gated.
 - Retest trigger: any change to route validation, SQL projection, order schema, or migration/workflow.
+
+
+### Stage 47 verification follow-up — 2026-12-03
+- CI #433 passed on commit `6d31eec7e76b5db170a655b9a6ac3cd8f6b05444`: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47073805145.
+- Full workflow passed, including Node test suite (167 tests), PostgreSQL 13 migration application/re-application, and Stage 47 PostgreSQL order-list regression.
+- Stage 47 test fixtures now honor the database invariant that new orders start as pending and only use an allowed pending-to-awaiting_payment transition. SQL result alias uses a non-reserved identifier.
+- The API HTTP tests cover authenticated session + CSRF, invalid limit/status/cursor, bounded parameter binding and opaque cursor generation.
+- Stage 47 is complete in CI/staging source. No deployment to Bia2Host or production has occurred.
+- Next implementation task: connect the independent admin interface to the new read endpoint, then verify its order queue UI against isolated staging. Preserve main and the approved storefront.
