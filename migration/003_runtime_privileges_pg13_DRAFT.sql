@@ -72,7 +72,7 @@ REVOKE CREATE ON SCHEMA public, mahgold_private FROM mahgoldi_mahgold_api;
 REVOKE CREATE ON SCHEMA mahgold_private FROM PUBLIC;
 
 -- Fail closed if the migration principal cannot enforce the host's public-schema ACL.
-DO $
+DO $mahgold$
 BEGIN
   IF EXISTS (
     SELECT 1
@@ -90,7 +90,7 @@ BEGIN
     RAISE EXCEPTION 'Runtime API role must not have CREATE on application schemas';
   END IF;
 END
-$;
+$mahgold$;
 
 -- All application objects remain owned by the non-login migration owner.
 ALTER TABLE public.app_users OWNER TO mahgoldi_mahgold_stage;
