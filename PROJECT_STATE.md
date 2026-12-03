@@ -57,3 +57,11 @@ The independent backend is a substantial CI-tested staging implementation, **not
 ## Chat continuation instruction
 If a chat limit is reached, the user should open a new chat in the same Mahgold project and send only:
 `ادامه مه‌گلد از روی PROJECT_STATE.md؛ اول وضعیت و WORK_LOG و TEST_REGISTRY را از شاخه mahgold-independent-backend-migration بخوان، آخرین HEAD و CI را بررسی کن، کارهای انجام‌شده را تکرار نکن و مستقیم از اولین مورد باز ادامه بده. به main و نسخه منتشرشده دست نزن.`
+
+
+## Cloudflare and host routing audit — 2026-12-03
+- Live GitHub branch HEAD observed: `c9a71c1410ee513065266aeaf6208487c26f29cc`. Cloudflare Pages project `mahgold-production` has an automatically created preview deployment for this branch at `https://mahgold-independent-backend.mahgold-production.pages.dev`; the deployment succeeded.
+- The preview deployment has `uses_functions=true`, but its Preview environment variables do not contain `MAHGOLD_API_ORIGIN`. The current `functions/_middleware.js` intentionally fails closed with HTTP 503 for `/api/*`, `/admin/*`, and `/media/*` when that variable is absent. Live preview smoke test `/api/health` returned HTTP 503. This is a confirmed configuration gap, not an API source-code route defect.
+- Public host checks: `https://stage.mah-gold.ir/api/health` still returns the storefront HTML, so it is not a valid upstream API origin. `https://api.mah-gold.ir/api/health` currently returns JSON identifying a running Mahgold API version 2.0.0, and `/api/products` returns product data. Treat this API as potentially production-connected; do NOT configure it as the staging Pages upstream or change its data/config until isolation is proven.
+- The Pages Preview config can only be made useful after a verified isolated staging API origin exists. Do not set `MAHGOLD_API_ORIGIN` to the live API merely to clear the 503. No Cloudflare settings, DNS, production Pages environment, host files, or databases were changed in this audit.
+- Next safe task: establish an isolated backend origin on the existing staging host without external support. Current connected tools do not include cPanel filesystem/process controls; do not claim deployment or route repair until the stage origin returns API JSON.
