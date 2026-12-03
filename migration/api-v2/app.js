@@ -19,6 +19,7 @@ const { encryptionKeyFromBase64 } = require('./mfa');
 const { createResendMailer } = require('./resend-email');
 const { createTalasanjClient } = require('./talasanj');
 const { createTalasanjSyncRouter } = require('./talasanj-sync');
+const { createCorsMiddleware } = require('./cors-policy');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -62,21 +63,7 @@ app.use(helmet());
 app.use(express.json({ limit: '48kb', strict: true }));
 
 // Exact-origin CORS only. Empty allow-list means same-origin/server use only.
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
-  if (origin && ALLOWED_ORIGINS.has(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
-    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token, X-Admin-Step-Up, Idempotency-Key');
-  } else if (origin) {
-    return res.status(403).json({ ok: false, error: 'origin_not_allowed' });
-  }
-
-  if (req.method === 'OPTIONS') return res.sendStatus(204);
-  next();
-});
+app.use(createCorsMiddleware({ allowedOrigins: ALLOWED_ORIGINS }));
 
 const generalLimiter = rateLimit({
   windowMs: 60 * 1000,
