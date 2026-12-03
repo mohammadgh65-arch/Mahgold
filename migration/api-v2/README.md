@@ -302,3 +302,15 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - Configure `MAHGOLD_MEDIA_STORAGE_DIR` as an absolute directory outside the web root. Upload also requires `MAHGOLD_WEB_ROOT`.
 - Public reads are additionally disabled unless `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED=1`; do not enable this flag until decode/re-encode sanitization has been implemented and verified on staging. This prevents original untrusted uploads from becoming public prematurely.
 - This is not a host deployment: no storage directory has been configured on the shared host, no live files were imported, and no store/admin UI was connected.
+
+
+## Stage 45E — image decode, sanitization and WebP normalization
+
+- The multipart upload route now writes the incoming stream to a private temporary file, validates the signature/dimensions, and then decodes it with Sharp/libvips before any object is published.
+- JPEG, PNG and WebP inputs are re-encoded to a single-frame WebP derivative; source bytes are never served or retained after a successful conversion.
+- EXIF/XMP/IPTC metadata is not copied. Auto-orientation is applied, images are resized proportionally to a maximum 2400×2400 canvas, and WebP encoding uses quality 82.
+- Decode errors, unsupported/animated images, pixel-limit violations and output-size violations fail closed. Output is re-opened and verified as WebP before atomic publication.
+- The resulting WebP MIME, dimensions and byte size—not client-provided headers or source metadata—are recorded in the private media audit.
+- Runtime dependency: `sharp` (libvips-backed; Node.js >=18). The staging host must support Sharp's platform binary. Verify this on the actual hosting runtime before enabling uploads there.
+- Tests use real decodable image fixtures and assert the stored output is WebP, metadata is absent, appended payload bytes do not survive, and failures leave no published file.
+- No host storage path has been configured and no production media has been converted or imported.
