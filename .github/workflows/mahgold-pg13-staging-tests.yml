@@ -154,6 +154,7 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Run isolated Sharp image pipeline smoke test
+        working-directory: migration/api-v2
         run: npm run diagnose:sharp-host
       - name: Verify packaged site-content bridge matches canonical source
         working-directory: migration/api-v2
