@@ -11,7 +11,8 @@ const htmlPath = path.join(__dirname, '..', '..', 'index.html');
 test('store loads the independent content bridge after the app bundle', () => {
   const html = fs.readFileSync(htmlPath, 'utf8');
   assert.match(html, /site-content-bridge\.js/);
-  assert.match(html, /\/api\/site-content/);
+  const bridge = fs.readFileSync(bridgePath, 'utf8');
+  assert.match(bridge, /\/api\/site-content/);
 });
 
 test('legacy admin entry redirects before the old Supabase admin can mount', () => {
