@@ -60,7 +60,7 @@
       const data=await api('/api/admin/media',{method:'POST',
         headers:{'X-CSRF-Token':csrfToken,'X-Admin-Step-Up':proof},body:form});
       if(!data.media||!data.media.key)throw new Error('پاسخ بارگذاری فاقد کلید رسانه است.');
-      lastUploadedUrl='/media/'+data.media.key;$('uploadedUrl').textContent=lastUploadedUrl;
+      lastUploadedUrl=new URL('/media/'+data.media.key,window.location.origin).href;$('uploadedUrl').textContent=lastUploadedUrl;
       $('copyUrlButton').disabled=false;message('تصویر پاک‌سازی و به WebP تبدیل شد؛ نشانی را در JSON قرار دهید.','success');
     }catch(error){message('بارگذاری ناموفق بود: '+error.message,'error');}
   });
