@@ -109,10 +109,53 @@ It verifies the admin allow-list membership, refuses an existing active factor, 
 
 The Stage 40 and Stage 41 PostgreSQL 13.23 integration tests are part of the migration workflow. A green run validates only the disposable CI database, not the shared hosting account or production deployment.
 
-## Remaining work
-Approved email/SMS delivery adapter, execution of unit tests, PostgreSQL 13.23 integration/concurrency tests, admin bootstrap review, wiring step-up middleware into each sensitive business route, product/catalog endpoints, cart, order transactions, inventory reservation, price calculation, market quote synchronization, media storage and backups.
+## Current route coverage (source inspection, 2026-12-03)
 
-Order creation, cart mutations, customer order history, admin catalog mutations, quote ingestion/repricing and other write/business routes remain unavailable and return HTTP 501 intentionally. The two read-only catalog/quote routes are staging implementation only. Do not point the live storefront at this scaffold.
+The older "Remaining work" note below previously overstated the missing API surface. The following routes are present in the current source tree; their presence does not mean they have been deployed or verified on Bia2Host.
+
+### Public catalog and content
+- `GET /api/site-content`
+- `GET /api/store-settings` (limited public projection only)
+- `GET /api/categories`
+- `GET /api/products`
+- `GET /api/market-quotes/gold-18k` (fails closed for missing/stale/invalid quotes)
+
+### Customer and guest
+- `POST /api/auth/otp/request`, `POST /api/auth/otp/verify`, `GET /api/auth/me`, `POST /api/auth/logout`
+- `GET /api/cart`, `PUT /api/cart/:productId`, `DELETE /api/cart/:productId`
+- `GET /api/orders`, `POST /api/checkout` (server-side transaction and idempotency; payment remains disabled)
+- Optional guest scope: `POST /api/guest-scope`, `POST /api/guest-scope/revoke`, `POST /api/guest-checkout`; mounted only when `GUEST_SCOPE_HMAC_SECRET` is configured
+
+### Administrator
+- Admin OTP/TOTP login, logout, MFA enrollment and scoped step-up under `/api/admin-auth`
+- `PATCH /api/admin/site-content`
+- `PATCH /api/admin/orders/:orderId/status`
+- `POST /api/admin/products`, `PATCH /api/admin/products/:productId`
+- `POST /api/admin/categories`, `PATCH /api/admin/categories/:categoryId`
+- `POST /api/admin/inventory/reconcile`
+- `PATCH /api/admin/store-settings`
+- `POST /api/admin/media`; gallery list/detail/delete routes are mounted only when private media storage is configured
+
+### Internal / operational
+- `POST /internal/market-quotes/gold-18k/sync` (server-side Talasanj credentials and separate sync secret)
+- `GET /api/health`, `GET /api/ready`
+- Reservation expiry worker is a separate one-shot process and still requires an externally configured, monitored cron schedule.
+
+The final catch-all `501 route_not_implemented` is a deliberate response for routes that are not mounted; it does not mean that all business routes are absent. A specific remaining gap is that an administrator order-list/read endpoint is not currently mounted: status mutation exists, but an admin UI cannot yet retrieve a paginated order queue from this API.
+
+## Remaining work (reconciled against current source)
+
+1. Add a least-privilege, audited administrator order-list/read projection and tests; do not expose private audit data or customer records beyond fields needed for fulfillment.
+2. Finish legacy storefront integration for independent catalog, cart, customer auth, checkout-disabled behavior and content contract while preserving the approved design. The legacy 6 MB `index.html` still consumes Supabase and has not been rewritten.
+3. Reconcile the deployed Bia2Host v1.5.0 app and its environment with this v2 source. The deployed v1 source may not exist in GitHub.
+4. Verify Node runtime, dependency installation and Sharp/libvips compatibility on Bia2Host; configure isolated private media paths only after staging isolation.
+5. Provision staging-only environment secrets securely. Never commit or request them in chat.
+6. Apply migrations only to a confirmed isolated staging DB; validate schema/data compatibility with the actual PostgreSQL version. Migrate only approved non-order data and required media.
+7. Verify independent auth/MFA, catalog, site content, media, reservation worker/cron, backups and restore on staging.
+8. Execute deployment on Bia2Host only through authorized access. Current connected tools do not provide cPanel/File Manager access.
+9. Keep production cutover blocked until all gates in `migration/README.md` pass and the owner explicitly approves.
+
+Do not point the live storefront at this scaffold. CI and source-level route coverage are not deployment evidence.
 
 
 ## Isolated automatic jewelry pricing module (not wired to HTTP routes)
