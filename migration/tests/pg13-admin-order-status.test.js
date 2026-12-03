@@ -93,7 +93,7 @@ async function main() {
     await c.query('UPDATE public.products SET stock=stock-4 WHERE id=$1', [productPaymentFailed]);
 
     // Execute the scoped function using the actual restricted runtime role.
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const changed = await changeStatus(c, sessionDigest, proofOkDigest, orderOk, 'cancelled', 'Customer requested cancellation');
     await c.query('RESET ROLE');
     const response = changed.rows[0].data;
@@ -118,7 +118,7 @@ async function main() {
 
     // Payment failure is also terminal for stock and releases before the HTTP
     // request completes, with the same one-use MFA proof contract.
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const paymentFailed = await changeStatus(c, sessionDigest, proofPaymentFailedDigest, orderPaymentFailed, 'payment_failed', 'Payment was not completed');
     await c.query('RESET ROLE');
     if (paymentFailed.rows[0].data.released_reservations !== 1 ||
@@ -171,14 +171,14 @@ async function main() {
     );
 
     // Direct runtime order DML stays denied.
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     let directDenied = false;
     try { await c.query("UPDATE public.orders SET status='cancelled' WHERE id=$1", [orderInvalid]); }
     catch (error) { directDenied = error.code === '42501'; }
-    if (!directDenied) throw new Error('mahgold_api unexpectedly has direct order UPDATE');
+    if (!directDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct order UPDATE');
     await c.query('RESET ROLE');
 
-    console.log('PASS: PostgreSQL MFA-gated admin status update under mahgold_api; atomic one-use proof; scope/session/expiry checks; transition guard; note/status event; direct order DML denied');
+    console.log('PASS: PostgreSQL MFA-gated admin status update under mahgoldi_mahgold_api; atomic one-use proof; scope/session/expiry checks; transition guard; note/status event; direct order DML denied');
   } finally {
     await c.query('RESET ROLE').catch(() => {});
     await c.query('DELETE FROM public.orders WHERE id=ANY($1::uuid[])', [[orderOk, orderInvalid, orderWrongScope, orderExpired, orderMissingProof, orderPaymentFailed]]);
