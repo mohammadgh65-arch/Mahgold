@@ -71,10 +71,10 @@ BEGIN
 END;
 $$;
 
-ALTER TABLE mahgold_private.media_upload_audit OWNER TO mahgold_owner;
-ALTER FUNCTION mahgold_private.record_media_upload(text,text,text,integer,integer,bigint) OWNER TO mahgold_owner;
-REVOKE ALL ON TABLE mahgold_private.media_upload_audit FROM PUBLIC,mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.record_media_upload(text,text,text,integer,integer,bigint) FROM PUBLIC,mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.record_media_upload(text,text,text,integer,integer,bigint) TO mahgold_api;
+ALTER TABLE mahgold_private.media_upload_audit OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.record_media_upload(text,text,text,integer,integer,bigint) OWNER TO mahgoldi_mahgold_stage;
+REVOKE ALL ON TABLE mahgold_private.media_upload_audit FROM PUBLIC,mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.record_media_upload(text,text,text,integer,integer,bigint) FROM PUBLIC,mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.record_media_upload(text,text,text,integer,integer,bigint) TO mahgoldi_mahgold_api;
 
 COMMIT;
