@@ -37,9 +37,19 @@ BEGIN
   -- Explicitly reject direct CREATE, including on the private schema.
   IF has_schema_privilege('mahgold_api', 'public', 'CREATE')
      OR has_schema_privilege('mahgold_api', 'mahgold_private', 'CREATE')
-     OR has_schema_privilege('PUBLIC', 'public', 'CREATE')
-     OR has_schema_privilege('PUBLIC', 'mahgold_private', 'CREATE') THEN
-    RAISE EXCEPTION 'PUBLIC or runtime role unexpectedly has schema CREATE';
+THEN
+    RAISE EXCEPTION 'Runtime role unexpectedly has schema CREATE';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1
+    FROM pg_namespace n
+    CROSS JOIN LATERAL aclexplode(COALESCE(n.nspacl, acldefault('n', n.nspowner))) a
+    WHERE n.nspname IN ('public', 'mahgold_private')
+      AND a.grantee = 0
+      AND a.privilege_type = 'CREATE'
+  ) THEN
+    RAISE EXCEPTION 'PUBLIC unexpectedly has schema CREATE';
   END IF;
 
   IF has_schema_privilege('mahgold_api', 'public', 'CREATE')
