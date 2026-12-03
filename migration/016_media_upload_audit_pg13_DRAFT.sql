@@ -13,9 +13,9 @@ CREATE TABLE IF NOT EXISTS mahgold_private.media_upload_audit (
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (width::bigint * height::bigint <= 24000000),
   CHECK (
-    (mime_type='image/jpeg' AND object_key ~ '^[0-9a-f-]{36}\\.jpg$') OR
-    (mime_type='image/png' AND object_key ~ '^[0-9a-f-]{36}\\.png$') OR
-    (mime_type='image/webp' AND object_key ~ '^[0-9a-f-]{36}\\.webp$')
+    (mime_type='image/jpeg' AND object_key ~ '^[0-9a-f-]{36}[.]jpg$') OR
+    (mime_type='image/png' AND object_key ~ '^[0-9a-f-]{36}[.]png$') OR
+    (mime_type='image/webp' AND object_key ~ '^[0-9a-f-]{36}[.]webp$')
   )
 );
 CREATE INDEX IF NOT EXISTS media_upload_audit_created_idx
@@ -41,9 +41,9 @@ BEGIN
      OR p_width::bigint * p_height::bigint > 24000000
      OR p_byte_size IS NULL OR p_byte_size < 1 OR p_byte_size > 8388608
      OR NOT (
-       (p_mime_type='image/jpeg' AND p_object_key ~ '^[0-9a-f-]{36}\\.jpg$') OR
-       (p_mime_type='image/png' AND p_object_key ~ '^[0-9a-f-]{36}\\.png$') OR
-       (p_mime_type='image/webp' AND p_object_key ~ '^[0-9a-f-]{36}\\.webp$')
+       (p_mime_type='image/jpeg' AND p_object_key ~ '^[0-9a-f-]{36}[.]jpg$') OR
+       (p_mime_type='image/png' AND p_object_key ~ '^[0-9a-f-]{36}[.]png$') OR
+       (p_mime_type='image/webp' AND p_object_key ~ '^[0-9a-f-]{36}[.]webp$')
      ) THEN
     RAISE EXCEPTION 'invalid_media_metadata' USING ERRCODE='22023';
   END IF;
