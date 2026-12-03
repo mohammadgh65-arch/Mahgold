@@ -102,6 +102,41 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     }
   });
 
+
+  router.get('/admin/orders', requireAdmin, csrf, async (req, res, next) => {
+    const rawLimit = req.query.limit === undefined ? '25' : req.query.limit;
+    if (typeof rawLimit !== 'string' || !/^(?:[1-9]\\d?|100)$/.test(rawLimit))
+      return res.status(400).json({ ok:false,error:'invalid_admin_order_list_request' });
+    const limit=Number(rawLimit), status=req.query.status===undefined?null:req.query.status;
+    const statuses=new Set(['pending','awaiting_payment','paid','processing','shipped','completed','cancelled','payment_failed']);
+    if(status!==null&&(typeof status!=='string'||!statuses.has(status)))
+      return res.status(400).json({ok:false,error:'invalid_admin_order_list_request'});
+    let beforeAt=null,beforeId=null;
+    if(req.query.cursor!==undefined){
+      try{
+        const raw=req.query.cursor;
+        if(typeof raw!=='string'||raw.length>512||!/^[A-Za-z0-9_-]+$/.test(raw))throw Error('bad cursor');
+        const decoded=Buffer.from(raw,'base64url').toString('utf8'),c=JSON.parse(decoded);
+        if(!c||Object.keys(c).sort().join(',')!=='created_at,id'||typeof c.created_at!=='string'||
+          Number.isNaN(Date.parse(c.created_at))||typeof c.id!=='string'||!UUID.test(c.id)||
+          Buffer.from(decoded,'utf8').toString('base64url')!==raw)throw Error('bad cursor');
+        beforeAt=new Date(c.created_at).toISOString();beforeId=c.id;
+      }catch(_){return res.status(400).json({ok:false,error:'invalid_admin_order_list_request'});}
+    }
+    try{
+      const result=await pool.query('SELECT mahgold_private.admin_list_orders($1,$2,$3,$4::timestamptz,$5::uuid) AS data',
+        [digest(req.rawSessionToken),limit,status,beforeAt,beforeId]);
+      const data=result.rows[0].data,items=Array.isArray(data.items)?data.items:[];
+      const last=items[items.length-1],nextCursor=data.has_more&&last?
+        Buffer.from(JSON.stringify({created_at:last.created_at,id:last.id}),'utf8').toString('base64url'):null;
+      return res.json({ok:true,data:{items,next_cursor:nextCursor}});
+    }catch(error){
+      if(error.code==='28000')return res.status(401).json({ok:false,error:'admin_authentication_required'});
+      if(error.code==='22023')return res.status(400).json({ok:false,error:'invalid_admin_order_list_request'});
+      return next(error);
+    }
+  });
+
   router.patch('/admin/orders/:orderId/status', requireAdmin, csrf, async (req, res, next) => {
     const orderId = req.params.orderId;
     const proof = req.get('X-Admin-Step-Up') || '';
