@@ -290,3 +290,14 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - MAHGOLD_MEDIA_STORAGE_DIR and MAHGOLD_WEB_ROOT are optional until a separate staging host is provisioned; without both, upload fails closed with 503. Do not set these to the live store's public directory.
 - CI runs #317, #326 and #327 passed against Node.js tests and disposable PostgreSQL 13.23, including multipart authorization, file cleanup, metadata audit and runtime DML denial.
 - This is not image re-encoding/compression, a public media-serving route, frontend gallery wiring or Supabase Storage migration. Those remain separate tasks; no real media or production data was accessed.
+
+
+## Stage 45D — audited public media delivery (CI only)
+
+- Public media is served only from object keys present in the private `media_upload_audit` table.
+- `GET /media/:key` accepts only UUID object keys with `.jpg`, `.png`, or `.webp` extensions; unknown keys and missing files return the same 404 response.
+- PostgreSQL exposes only a narrow SECURITY DEFINER metadata projection to `mahgold_api`; the runtime role receives no direct SELECT access to the private audit table.
+- The API opens files without following symlinks, verifies regular-file status and recorded byte length, and emits fixed MIME, `nosniff`, restrictive CSP, immutable cache headers, an ETag and no range support.
+- Public media reads are rate-limited. No filesystem path or audit row details are returned to clients.
+- Configure `MAHGOLD_MEDIA_STORAGE_DIR` as an absolute directory outside the web root. The read route is not mounted if this setting is absent. Upload also requires `MAHGOLD_WEB_ROOT`.
+- This is not a host deployment: no storage directory has been configured on the shared host, no live files were imported, and no store/admin UI was connected.
