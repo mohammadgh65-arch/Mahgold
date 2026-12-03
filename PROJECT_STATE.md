@@ -3,7 +3,7 @@
 Last reconciled: 2026-12-03
 Repository: https://github.com/mohammadgh65-arch/Mahgold
 Active development branch: `mahgold-independent-backend-migration`
-Live development HEAD: `6d31eec7e76b5db170a655b9a6ac3cd8f6b05444` (Stage 47 admin order queue; CI #433 passed).
+Latest application-code HEAD: `6d31eec7e76b5db170a655b9a6ac3cd8f6b05444` (Stage 47 admin order queue; CI #433 passed). Subsequent commits update tracking documentation only.
 Latest verified application change: Stage 47 added `GET /api/admin/orders`, a SECURITY DEFINER PostgreSQL 13 projection, status filter and stable cursor pagination. Full CI #433 passed, including 167 Node tests and Stage 47 PostgreSQL integration: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47073805145.
 Previous CORS fix commit: `de34092e5c9e950cafcf9e5bd69c096ce01acd1f`; CI #422 passed.
 CI success is staging evidence only, not a Bia2Host deployment.
