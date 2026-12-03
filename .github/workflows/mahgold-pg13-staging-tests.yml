@@ -69,6 +69,8 @@ jobs:
           END
           $mahgold$;
           SQL
+      - name: Validate read-only PostgreSQL 13 core crypto preflight query
+        run: psql -v ON_ERROR_STOP=1 -f migration/000_stage_core_crypto_preflight_read_only.sql
       - name: Apply draft schema to disposable database
         run: psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
       - name: Apply draft security triggers
