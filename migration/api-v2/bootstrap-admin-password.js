@@ -1,6 +1,6 @@
 'use strict';
 
-// One-time Stage bootstrap. Requires a privileged connection able to SET ROLE mahgold_owner.
+// One-time Stage bootstrap. Requires a privileged connection able to SET ROLE mahgoldi_mahgold_stage.
 // Never run this with the normal mahgold_api runtime connection.
 const { Pool } = require('pg');
 const { hashAdminPassword } = require('./admin-auth');
@@ -25,10 +25,10 @@ async function main() {
     if (!/_stage$/i.test(database.rows[0].database_name)) {
       throw new Error('Refusing to bootstrap credentials outside a database ending in _stage');
     }
-    await client.query('SET LOCAL ROLE mahgold_owner');
+    await client.query('SET LOCAL ROLE mahgoldi_mahgold_stage');
     const role = await client.query('SELECT current_user AS role_name');
-    if (role.rows[0].role_name !== 'mahgold_owner') {
-      throw new Error('Bootstrap connection could not assume mahgold_owner');
+    if (role.rows[0].role_name !== 'mahgoldi_mahgold_stage') {
+      throw new Error('Bootstrap connection could not assume mahgoldi_mahgold_stage');
     }
     const admin = await client.query(
       'SELECT u.id FROM public.app_users u ' +
