@@ -218,6 +218,8 @@ async function persistImageStream(source, options = {}) {
   const path = require('node:path');
   const { Transform } = require('node:stream');
   const { pipeline } = require('node:stream/promises');
+  const sharp = require('sharp');
+
   const storageDir = assertMediaStorageDirectory(options.storageDir);
   if (typeof options.webRoot !== 'string' || options.webRoot.trim() === '') fail('media_web_root_required');
   if (!path.isAbsolute(storageDir) || !path.isAbsolute(options.webRoot)) fail('media_paths_must_be_absolute');
@@ -240,9 +242,12 @@ async function persistImageStream(source, options = {}) {
   if (isInside(realRoot, realStorage)) fail('media_storage_must_be_outside_web_root');
   if (isInside(realStorage, realRoot) || realStorage === path.parse(realStorage).root) fail('media_storage_directory_invalid');
   if (!source || typeof source.pipe !== 'function') fail('invalid_image_stream');
+
   const policy = { ...DEFAULT_LIMITS, ...(options.limits || {}) };
-  const tempPath = path.join(realStorage, '.' + crypto.randomUUID() + '.uploading');
+  const inputPath = path.join(realStorage, '.' + crypto.randomUUID() + '.uploading');
+  const outputPath = path.join(realStorage, '.' + crypto.randomUUID() + '.normalized');
   let byteCount = 0;
+  let publishedPath = null;
   const limiter = new Transform({
     transform(chunk, _encoding, callback) {
       const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
@@ -254,17 +259,100 @@ async function persistImageStream(source, options = {}) {
       callback(null, part);
     }
   });
+
   try {
-    await pipeline(source, limiter, fs.createWriteStream(tempPath, { flags: 'wx', mode: 0o600 }));
+    await pipeline(source, limiter, fs.createWriteStream(inputPath, { flags: 'wx', mode: 0o600 }));
     if (source.truncated) fail('image_too_large');
-    const metadata = await validateImageFile(tempPath, policy);
-    const key = createMediaObjectKey(metadata.format);
-    const finalPath = path.join(realStorage, key);
-    await fsp.link(tempPath, finalPath);
-    await fsp.unlink(tempPath);
-    return Object.freeze({ key, metadata, path: finalPath });
+
+    // Cheap signature/dimension checks run before invoking the native decoder.
+    const inputMetadata = await validateImageFile(inputPath, policy);
+    let decoded;
+    try {
+      decoded = await sharp(inputPath, {
+        failOn: 'error',
+        limitInputPixels: policy.maxPixels,
+        sequentialRead: true,
+        animated: false
+      }).metadata();
+    } catch (_) {
+      fail('unsupported_or_malformed_image');
+    }
+    const normalizedFormat = decoded.format === 'jpg' ? 'jpeg' : decoded.format;
+    if (normalizedFormat !== inputMetadata.format ||
+        !Number.isSafeInteger(decoded.width) || !Number.isSafeInteger(decoded.height) ||
+        decoded.width < 1 || decoded.height < 1 ||
+        decoded.width > policy.maxWidth || decoded.height > policy.maxHeight ||
+        decoded.width * decoded.height > policy.maxPixels ||
+        (decoded.pages || 1) !== 1) {
+      fail('unsupported_or_malformed_image');
+    }
+
+    // Decode and re-encode every accepted upload. Sharp strips EXIF/XMP/IPTC
+    // metadata unless withMetadata() is explicitly requested (it is not).
+    // Every stored object is a single-frame WebP derivative, never the source.
+    try {
+      await sharp(inputPath, {
+        failOn: 'error',
+        limitInputPixels: policy.maxPixels,
+        sequentialRead: true,
+        animated: false
+      })
+        .rotate()
+        .resize({
+          width: 2400,
+          height: 2400,
+          fit: 'inside',
+          withoutEnlargement: true,
+          fastShrinkOnLoad: true
+        })
+        .webp({ quality: 82, effort: 4, smartSubsample: true })
+        .toFile(outputPath);
+    } catch (_) {
+      fail('image_reencode_failed');
+    }
+
+    const outputStat = await fsp.stat(outputPath);
+    if (!outputStat.isFile() || outputStat.size < 1 || outputStat.size > policy.maxBytes) {
+      fail(outputStat.size > policy.maxBytes ? 'image_output_too_large' : 'image_reencode_failed');
+    }
+    let finalMetadata;
+    try {
+      finalMetadata = await sharp(outputPath, {
+        failOn: 'error',
+        limitInputPixels: policy.maxPixels
+      }).metadata();
+    } catch (_) {
+      fail('image_reencode_failed');
+    }
+    if (finalMetadata.format !== 'webp' || (finalMetadata.pages || 1) !== 1 ||
+        !Number.isSafeInteger(finalMetadata.width) || !Number.isSafeInteger(finalMetadata.height) ||
+        finalMetadata.width < 1 || finalMetadata.height < 1 ||
+        finalMetadata.width > 2400 || finalMetadata.height > 2400) {
+      fail('image_reencode_failed');
+    }
+
+    const key = createMediaObjectKey('webp');
+    publishedPath = path.join(realStorage, key);
+    await fsp.link(outputPath, publishedPath);
+    await fsp.chmod(publishedPath, 0o600);
+    await fsp.unlink(inputPath);
+    await fsp.unlink(outputPath);
+    return Object.freeze({
+      key,
+      metadata: Object.freeze({
+        format: 'webp',
+        mimeType: 'image/webp',
+        extension: 'webp',
+        width: finalMetadata.width,
+        height: finalMetadata.height,
+        bytes: outputStat.size
+      }),
+      path: publishedPath
+    });
   } catch (error) {
-    await fsp.unlink(tempPath).catch(() => {});
+    await fsp.unlink(inputPath).catch(() => {});
+    await fsp.unlink(outputPath).catch(() => {});
+    if (publishedPath) await fsp.unlink(publishedPath).catch(() => {});
     throw error;
   }
 }
