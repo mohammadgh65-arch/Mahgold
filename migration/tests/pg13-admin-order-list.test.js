@@ -15,7 +15,7 @@ await c.query("INSERT INTO public.orders(id,customer_name,customer_phone,shippin
 await c.query('UPDATE public.orders SET archived_at=now() WHERE id=$1',[arch]);
 await c.query("UPDATE public.orders SET status='awaiting_payment' WHERE id=$1",[b]);
 await c.query("INSERT INTO public.order_items(order_id,product_name,category,weight_grams,karat,quantity,unit_price_toman,line_total_toman) VALUES($1,'Ring','انگشتر',1.25,18,2,500,1000)",[a]);
-await c.query('SET ROLE mahgold_api');
+await c.query('SET ROLE mahgoldi_mahgold_api');
 const p1=await c.query('SELECT mahgold_private.admin_list_orders($1,1,NULL,NULL,NULL) AS result_data',[session]);
 const page=p1.rows[0].result_data;if(page.items.length!==1||page.items[0].id!==a||!page.has_more||page.items[0].items.length!==1)throw Error('page, archive exclusion, or line-item projection failed');
 const p2=await c.query('SELECT mahgold_private.admin_list_orders($1,1,NULL,$2::timestamptz,$3::uuid) AS result_data',[session,page.items[0].created_at,a]);
