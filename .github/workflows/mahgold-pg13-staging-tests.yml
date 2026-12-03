@@ -104,6 +104,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/017_admin_public_store_settings_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/018_public_media_read_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/019_media_admin_lifecycle_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/020_admin_order_list_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
@@ -161,6 +162,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/018_public_media_read_pg13_DRAFT.sql
       - name: Apply Stage 45F/45G media gallery lifecycle
         run: psql -v ON_ERROR_STOP=1 -f migration/019_media_admin_lifecycle_pg13_DRAFT.sql
+      - name: Apply Stage 47 administrator order queue projection
+        run: psql -v ON_ERROR_STOP=1 -f migration/020_admin_order_list_pg13_DRAFT.sql
+      - name: Run Stage 47 administrator order queue regression
+        run: node migration/tests/pg13-admin-order-list.test.js
       - name: Run Stage 46A site content integration regression
         run: node migration/tests/pg13-admin-site-content.test.js
       - name: Run PostgreSQL reservation expiry worker integration regression
