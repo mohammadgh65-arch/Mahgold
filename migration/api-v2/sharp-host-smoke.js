@@ -10,6 +10,16 @@ const sharp = require('sharp');
 const { persistImageStream } = require('./media-upload');
 
 async function main() {
+  let cpuSse42 = null;
+  if (process.platform === 'linux' && process.arch === 'x64') {
+    try {
+      const cpuInfo = await fs.readFile('/proc/cpuinfo', 'utf8');
+      const flags = cpuInfo.match(/^flags\s*:\s*(.+)$/m);
+      cpuSse42 = Boolean(flags && flags[1].split(/\s+/).includes('sse4_2'));
+    } catch (_) {
+      cpuSse42 = null;
+    }
+  }
   const report = process.report && process.report.getReport
     ? process.report.getReport().header
     : {};
@@ -18,6 +28,8 @@ async function main() {
     platform: process.platform,
     architecture: process.arch,
     glibcRuntime: report.glibcVersionRuntime || null,
+    libcFamily: report.glibcVersionRuntime ? 'glibc' : 'unknown-or-musl',
+    cpuSse42,
     sharp: sharp.versions.sharp,
     libvips: sharp.versions.vips,
     formats: {
@@ -30,6 +42,15 @@ async function main() {
 
   if (process.versions.node.split('.').map(Number)[0] < 20) {
     throw new Error('Node.js runtime is below Sharp Node-API v9 minimum');
+  }
+  if (process.platform === 'linux' && process.arch === 'x64' && cpuSse42 === false) {
+    throw new Error('Linux x64 CPU does not advertise the required SSE4.2 feature');
+  }
+  if (report.glibcVersionRuntime) {
+    const [major, minor] = report.glibcVersionRuntime.split('.').map(Number);
+    if (major < 2 || (major === 2 && minor < 28)) {
+      throw new Error('glibc is older than the Sharp 0.34.5 Linux x64 baseline (2.28)');
+    }
   }
   if (!diagnostics.formats.pngInput || !diagnostics.formats.webpOutput) {
     throw new Error('Required PNG input or WebP output codec is unavailable');
