@@ -69,7 +69,7 @@ async function main() {
     await db.query('INSERT INTO public.customer_cart_items(user_id,product_id,quantity) VALUES($1,$2,2)', [userA, productManual]);
 
     // Race two independent connections through the actual restricted runtime role.
-    await Promise.all([db.query('SET ROLE mahgold_api'), db2.query('SET ROLE mahgold_api')]);
+    await Promise.all([db.query('SET ROLE mahgoldi_mahgold_api'), db2.query('SET ROLE mahgoldi_mahgold_api')]);
     const [first, concurrentRetry] = await Promise.all([
       checkout(db, tokenA, key),
       checkout(db2, tokenA, key)
@@ -137,7 +137,7 @@ async function main() {
     q = await db.query('SELECT count(*)::int AS n FROM public.customer_cart_items WHERE user_id=$1 AND product_id=$2', [userA, productShort]);
     if (q.rows[0].n !== 1) throw new Error('insufficient-stock failure unexpectedly cleared cart');
 
-    console.log('PASS: PostgreSQL 13 customer checkout via mahgold_api; manual pricing only; atomic order/item/reservation/status; cart clearing; same-key replay; payload and cross-customer conflict; insufficient-stock rollback; auto-price fail-closed');
+    console.log('PASS: PostgreSQL 13 customer checkout via mahgoldi_mahgold_api; manual pricing only; atomic order/item/reservation/status; cart clearing; same-key replay; payload and cross-customer conflict; insufficient-stock rollback; auto-price fail-closed');
   } finally {
     await Promise.all([
       db.query('RESET ROLE').catch(() => {}),
