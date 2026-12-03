@@ -335,3 +335,8 @@ CI شماره 353: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/470
 - [x] لینک متقابل بین ویرایشگر محتوا و گالری مستقل
 - [ ] اتصال renderer فروشگاه به API مستقل؛ فایل فعلی `index.html` هنوز یک bundle قدیمی متصل به Supabase است و عمداً دست‌نخورده باقی مانده
 - [ ] پیاده‌سازی نمایش واقعی پیشنهادهای ویژه در storefront و آزمون رگرسیون دسکتاپ/موبایل
+
+
+### شواهد Stage 46D
+- CI شماره 404 موفق: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47061313886
+- تست syntax و قرارداد UI و مجموعه رگرسیون PostgreSQL 13 موفق.
