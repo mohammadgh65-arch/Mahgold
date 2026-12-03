@@ -69,7 +69,7 @@ async function main() {
       [adminId, proofCreateDigest, proofUpdateDigest, proofWrongScopeDigest]
     );
 
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const created = await save(c, sessionDigest, proofCreateDigest, null, payload);
     productId = created.rows[0].data.product_id;
     if (created.rows[0].data.action !== 'created') throw new Error('product create action mismatch');
@@ -82,7 +82,7 @@ async function main() {
     }
 
     const updatedPayload = { ...payload, name: 'Stage 41 updated ring', price_toman: 13000000, stock: 4 };
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const updated = await save(c, sessionDigest, proofUpdateDigest, productId, updatedPayload);
     await c.query('RESET ROLE');
     if (updated.rows[0].data.action !== 'updated') throw new Error('product update action mismatch');
@@ -115,14 +115,14 @@ async function main() {
       '22023', 'automatic pricing while source parity is not certified'
     );
 
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     let directDenied = false;
     try { await c.query('UPDATE public.products SET price_toman=1 WHERE id=$1', [productId]); }
     catch (error) { directDenied = error.code === '42501'; }
-    if (!directDenied) throw new Error('mahgold_api unexpectedly has direct product UPDATE');
+    if (!directDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct product UPDATE');
     await c.query('RESET ROLE');
 
-    console.log('PASS: Stage 41 product create/update through SECURITY DEFINER under mahgold_api; jewelry-only/manual pricing guard; MFA scope/replay; audit trail; direct product DML denied');
+    console.log('PASS: Stage 41 product create/update through SECURITY DEFINER under mahgoldi_mahgold_api; jewelry-only/manual pricing guard; MFA scope/replay; audit trail; direct product DML denied');
   } finally {
     await c.query('RESET ROLE').catch(() => {});
     if (productId) {
