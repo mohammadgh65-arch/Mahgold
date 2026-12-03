@@ -9,7 +9,8 @@
     "test": "node --test",
     "bootstrap:admin-mfa": "node bootstrap-admin-mfa.js",
     "worker:reservations": "node reservation-worker.js",
-    "bootstrap:admin-password": "node bootstrap-admin-password.js"
+    "bootstrap:admin-password": "node bootstrap-admin-password.js",
+    "bootstrap:admin-identity": "node bootstrap-admin-identity.js"
   },
   "engines": {
     "node": ">=18"
