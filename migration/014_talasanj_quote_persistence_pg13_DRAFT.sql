@@ -50,7 +50,12 @@ BEGIN
     observed_at=EXCLUDED.observed_at,
     is_live=true,
     provider_updated_at=EXCLUDED.provider_updated_at
+  WHERE EXCLUDED.observed_at >= public.market_quotes.observed_at
   RETURNING * INTO v_quote;
+
+  IF v_quote.id IS NULL THEN
+    RAISE EXCEPTION 'out_of_order_talasanj_quote' USING ERRCODE='22023';
+  END IF;
 
   INSERT INTO mahgold_private.market_quote_history(
     quote_id,symbol,price_toman,source,observed_at,provider_updated_at
