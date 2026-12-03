@@ -111,3 +111,35 @@ test('requires a configured storage directory before any disk write', () => {
   assert.equal(assertMediaStorageDirectory('/outside/app/media'), '/outside/app/media');
   assert.throws(() => assertMediaStorageDirectory(' '), { code: 'media_storage_dir_required' });
 });
+
+test('streams a validated image to a private random file outside the web root', async t => {
+  const fs = require('node:fs/promises'), os = require('node:os'), path = require('node:path');
+  const { Readable } = require('node:stream');
+  const { persistImageStream } = require('./media-upload');
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'mahgold-media-'));
+  const webRoot = path.join(base, 'public'), storageDir = path.join(base, 'private-media');
+  await fs.mkdir(webRoot);
+  t.after(() => fs.rm(base, { recursive: true, force: true }));
+  const result = await persistImageStream(Readable.from([png()]), { storageDir, webRoot });
+  assert.match(result.key, /^[0-9a-f-]{36}\.png$/);
+  assert.equal(result.metadata.mimeType, 'image/png');
+  assert.equal((await fs.stat(result.path)).mode & 0o777, 0o600);
+  assert.deepEqual(await fs.readFile(result.path), png());
+});
+test('rejects oversize streams and removes incomplete temporary objects', async t => {
+  const fs = require('node:fs/promises'), os = require('node:os'), path = require('node:path');
+  const { Readable } = require('node:stream');
+  const { persistImageStream } = require('./media-upload');
+  const base = await fs.mkdtemp(path.join(os.tmpdir(), 'mahgold-media-limit-'));
+  const webRoot = path.join(base, 'public'), storageDir = path.join(base, 'private-media');
+  await fs.mkdir(webRoot);
+  t.after(() => fs.rm(base, { recursive: true, force: true }));
+  await assert.rejects(persistImageStream(Readable.from([png()]), { storageDir, webRoot, limits: { maxBytes: 10 } }), error => error.code === 'image_too_large');
+  assert.deepEqual(await fs.readdir(storageDir), []);
+});
+test('refuses media storage inside the web root or without an absolute web root', async () => {
+  const { Readable } = require('node:stream');
+  const { persistImageStream } = require('./media-upload');
+  await assert.rejects(persistImageStream(Readable.from([png()]), { storageDir: '/tmp/public/uploads', webRoot: '/tmp/public' }), error => error.code === 'media_storage_must_be_outside_web_root');
+  await assert.rejects(persistImageStream(Readable.from([png()]), { storageDir: '/tmp/private-media' }), error => error.code === 'media_web_root_required');
+});
