@@ -185,6 +185,8 @@ jobs:
         run: node migration/tests/pg13-media-upload-audit.test.js
       - name: Run Stage 45D public media read integration regression
         run: node migration/tests/pg13-public-media-read.test.js
+      - name: Run Stage 45F/45G PostgreSQL media lifecycle integration regression
+        run: node migration/tests/pg13-media-admin-lifecycle.test.js
       - name: Run Stage 45F/45G admin media lifecycle HTTP regression
         working-directory: migration/api-v2
         run: node --test media-admin-router.test.js
