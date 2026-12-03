@@ -7,6 +7,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const express = require('express');
+const sharp = require('sharp');
 const { createMediaUploadRouter } = require('./media-router');
 
 const SECRET='media-csrf-hmac-secret-for-ci-only-123456';
@@ -15,13 +16,8 @@ const PROOF=crypto.randomBytes(32).toString('base64url');
 const CSRF='media-csrf-token';
 const csrfDigest=crypto.createHmac('sha256',SECRET).update('csrf:'+CSRF).digest('hex');
 
-function png() {
-  const b=Buffer.alloc(33);
-  Buffer.from([137,80,78,71,13,10,26,10]).copy(b,0);
-  b.writeUInt32BE(13,8); b.write('IHDR',12,'ascii');
-  b.writeUInt32BE(16,16); b.writeUInt32BE(12,20);
-  b[24]=8; b[25]=6; b.write('IDAT',29,'ascii');
-  return b;
+async function png() {
+  return sharp({ create: { width: 16, height: 12, channels: 4, background: { r: 220, g: 40, b: 80, alpha: 1 } } }).png().toBuffer();
 }
 function adminSession() {
   return {rowCount:1,rows:[{session_id:'s1',user_id:'u1',csrf_digest:csrfDigest,
@@ -63,7 +59,7 @@ function poolStub({auditError}={}) {
 function headers() {
   return {Cookie:'mahgold_session='+RAW,'X-CSRF-Token':CSRF,'X-Admin-Step-Up':PROOF};
 }
-function form(body=png(),field='file') {
+function form(body,field='file') {
   const data=new FormData();
   data.append(field,new Blob([body],{type:'image/png'}),'client-name.png');
   return data;
@@ -71,7 +67,7 @@ function form(body=png(),field='file') {
 
 test('admin multipart upload requires session, CSRF and media.upload MFA scope',async t=>{
   const dirs=await fixture(t), pool=poolStub(), base=await serve(pool,dirs,t);
-  const noCsrf=await fetch(base+'/api/admin/media',{method:'POST',headers:{...headers(),'X-CSRF-Token':''},body:form()});
+  const noCsrf=await fetch(base+'/api/admin/media',{method:'POST',headers:{...headers(),'X-CSRF-Token':''},body:form(await png())});
   assert.equal(noCsrf.status,403);
   const noProof=await fetch(base+'/api/admin/media',{method:'POST',headers:{...headers(),'X-Admin-Step-Up':''},body:form()});
   assert.equal(noProof.status,403);
@@ -86,13 +82,16 @@ test('admin multipart upload stores validated image and records only server meta
   assert.equal(response.status,201,JSON.stringify(responseBody));
   const body=responseBody;
   assert.equal(body.ok,true);
-  assert.equal(body.media.mime_type,'image/png');
+  assert.equal(body.media.mime_type,'image/webp');
   assert.equal(body.media.width,16);
   assert.equal(body.media.height,12);
-  assert.match(body.media.key,/^[0-9a-f-]{36}\.png$/);
+  assert.match(body.media.key,/^[0-9a-f-]{36}\.webp$/);
   const files=await fs.readdir(dirs.storageDir);
   assert.deepEqual(files,[body.media.key]);
-  assert.deepEqual(await fs.readFile(path.join(dirs.storageDir,files[0])),png());
+  const storedMetadata = await sharp(path.join(dirs.storageDir,files[0])).metadata();
+  assert.equal(storedMetadata.format,'webp');
+  assert.equal(storedMetadata.width,16);
+  assert.equal(storedMetadata.height,12);
   const audit=pool.calls.find(x=>x.sql.includes('record_media_upload'));
   assert.equal(audit.args[0],crypto.createHash('sha256').update(RAW).digest('hex'));
   assert.equal(audit.args[1],body.media.key);
