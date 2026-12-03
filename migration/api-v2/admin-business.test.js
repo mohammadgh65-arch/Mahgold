@@ -322,3 +322,32 @@ test('admin router rejects short CSRF secret at construction', () => {
     pool: { query() {} }, rateHmacSecret: 'short'
   }), /at least 32 bytes/);
 });
+
+test('public store name update requires admin session, CSRF, exact fields and scoped MFA proof', async t => {
+  let sql, args, mutations=0;
+  const base=await serve({async query(statement,values){
+    if(statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    sql=statement;args=values;mutations++;
+    return {rows:[{data:{updated:true,store_name:'مه گلد'}}]};
+  }},t);
+  const headers={
+    Cookie:'mahgold_session='+RAW_SESSION,'Content-Type':'application/json',
+    'X-CSRF-Token':CSRF,'X-Admin-Step-Up':PROOF
+  };
+  const noCsrf=await fetch(base+'/api/admin/store-settings',{method:'PATCH',
+    headers:{...headers,'X-CSRF-Token':''},body:JSON.stringify({store_name:'مه گلد'})});
+  assert.equal(noCsrf.status,403);
+  const unknown=await fetch(base+'/api/admin/store-settings',{method:'PATCH',
+    headers,body:JSON.stringify({store_name:'مه گلد',default_markup_percent:99})});
+  assert.equal(unknown.status,400);
+  const invalid=await fetch(base+'/api/admin/store-settings',{method:'PATCH',
+    headers,body:JSON.stringify({store_name:'<script>x</script>'})});
+  assert.equal(invalid.status,400);
+  const ok=await fetch(base+'/api/admin/store-settings',{method:'PATCH',
+    headers,body:JSON.stringify({store_name:'مه گلد'})});
+  assert.equal(ok.status,200);
+  assert.match(sql,/admin_save_public_store_name/);
+  assert.deepEqual(args,[digest(RAW_SESSION),digest(PROOF),'مه گلد']);
+  assert.equal(mutations,1);
+});
+
