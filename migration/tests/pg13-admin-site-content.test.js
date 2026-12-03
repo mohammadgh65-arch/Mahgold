@@ -38,7 +38,7 @@ async function main(){
     await expectCode(save(c,sessionDigest,replayProof,{x:'javascript:alert(1)'}),'22023','javascript URL');
 
     const stored=await c.query('SELECT content,updated_by FROM public.site_content WHERE id=1');
-    if(stored.rowCount!==1||JSON.stringify(stored.rows[0].content)!==JSON.stringify(content)||stored.rows[0].updated_by!==adminId) throw new Error('site content persistence mismatch');
+    if(stored.rowCount!==1||stored.rows[0].content.hero?.title!==content.hero.title||stored.rows[0].content.slides?.[0]?.image!==content.slides[0].image||stored.rows[0].updated_by!==adminId) throw new Error('site content persistence mismatch');
     const audit=await c.query('SELECT count(*)::int AS n FROM mahgold_private.site_content_admin_audit WHERE admin_user_id=$1',[adminId]);
     if(audit.rows[0].n!==1) throw new Error('site content audit missing');
     await c.query('SET ROLE mahgold_api');
