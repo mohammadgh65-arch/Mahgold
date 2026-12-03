@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS mahgold_private.admin_login_credentials (
     CHECK (username = lower(btrim(username))
       AND username ~ '^[a-z0-9][a-z0-9._-]{2,31}$'),
   CONSTRAINT admin_login_scrypt_verifier_format
-    CHECK (password_hash ~ '^\\$scrypt\\$16384\\$8\\$1\\$[A-Za-z0-9_-]{22}\\$[A-Za-z0-9_-]{86}$')
+    CHECK (password_hash ~ '^[$]scrypt[$]16384[$]8[$]1[$][A-Za-z0-9_-]{22}[$][A-Za-z0-9_-]{86}$')
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS admin_login_username_uq
