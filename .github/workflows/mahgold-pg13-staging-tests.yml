@@ -273,8 +273,8 @@ jobs:
           PGPASSWORD: mahgold_migrator_ci_only
           PGOPTIONS: "-c role=mahgoldi_mahgold_stage"
         run: |
-          psql -v ON_ERROR_STOP=1 -c "SELECT session_user, current_user, rolsuper FROM pg_roles WHERE rolname=current_user"
-          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT rolsuper FROM pg_roles WHERE rolname=current_user) OR NOT pg_has_role(current_user, 'mahgoldi_mahgold_stage', 'MEMBER') THEN RAISE EXCEPTION 'migration login must be non-superuser and member of owner role'; END IF; END \$\$"
+          psql -v ON_ERROR_STOP=1 -c "SELECT session_user, current_user, rolsuper FROM pg_roles WHERE rolname=session_user"
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT rolsuper FROM pg_roles WHERE rolname=session_user) OR NOT pg_has_role(session_user, 'mahgoldi_mahgold_stage', 'MEMBER') THEN RAISE EXCEPTION 'migration login must be non-superuser and member of owner role'; END IF; IF current_user <> 'mahgoldi_mahgold_stage' THEN RAISE EXCEPTION 'migration session did not assume owner role'; END IF; END \$\$"
           psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/002_security_triggers_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/003_runtime_privileges_pg13_DRAFT.sql
