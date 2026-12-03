@@ -129,3 +129,5 @@ This is an append-only operational record. Record only actions supported by repo
 - Commits: `be459c533f6c334e5baf65739d05610e8ee5dc2a` (identity bootstrap), `b4a17bd26914581e1adc4925b309f4aca03bb208` (password bootstrap), `25a73a6d655b6d274c0e699e2a9df1a3cf61673e` (API README).
 - No database, host process, cPanel setting, production resource, or live storefront was changed. No bootstrap script was executed. CI status for these commits remains to be checked.
 - Next: verify CI for the updated branch; then continue read-only API/host configuration reconciliation. Do not deploy until the restore limitation and isolated host runtime are resolved.
+
+- CI verification completed: GitHub Actions run #570, ID `47223699237`, commit `25a73a6d655b6d274c0e699e2a9df1a3cf61673e`, conclusion **success**. Both `pg13-and-node-tests` and `pg13-non-superuser-migration` jobs passed, including syntax checks for the two changed bootstrap scripts and the full Node/PostgreSQL 13 suite. Run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47223699237. This is CI evidence only; no real bootstrap or host deployment was performed.
