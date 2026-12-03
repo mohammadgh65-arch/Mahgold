@@ -1,0 +1,93 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const express = require('express');
+const { createTalasanjSyncRouter } = require('./talasanj-sync');
+
+const SECRET = 'talasanj-sync-secret-for-tests-0123456789abcdef';
+const QUOTE = {
+  symbol: 'gold_18k', title: 'طلای ۱۸ عیار، هر گرم',
+  price_toman: '26217739', source: 'talasanj', is_live: true,
+  observed_at: '2026-12-03T12:00:00.000Z',
+  provider_updated_at: '2026-12-03T12:00:00.000Z'
+};
+
+async function serve(options, t) {
+  const app = express();
+  app.use(express.json());
+  app.use(createTalasanjSyncRouter(options));
+  const server = await new Promise(resolve => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  return 'http://127.0.0.1:' + server.address().port;
+}
+
+test('quote sync is fail-closed when provider or sync secret is not configured', async t => {
+  const base = await serve({ pool: { async query() { throw new Error('must not query'); } } }, t);
+  const response = await fetch(base + '/internal/market-quotes/gold-18k/sync', { method: 'POST' });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { ok: false, error: 'quote_sync_not_configured' });
+});
+
+test('quote sync rejects missing and invalid bearer secrets before contacting Talasanj', async t => {
+  let fetches = 0;
+  const base = await serve({
+    pool: { async query() { throw new Error('must not query'); } },
+    client: { async fetchGold18kQuote() { fetches++; return QUOTE; } },
+    syncSecret: SECRET
+  }, t);
+  for (const authorization of ['', 'Bearer wrong-token']) {
+    const response = await fetch(base + '/internal/market-quotes/gold-18k/sync', {
+      method: 'POST', headers: authorization ? { Authorization: authorization } : {}
+    });
+    assert.equal(response.status, 401);
+    assert.deepEqual(await response.json(), { ok: false, error: 'unauthorized' });
+  }
+  assert.equal(fetches, 0);
+});
+
+test('quote sync validates body and atomically persists the validated provider quote', async t => {
+  let query, values, fetches = 0;
+  const base = await serve({
+    pool: { async query(sql, params) {
+      query = sql; values = params;
+      return { rows: [{ data: { quote_id: 1, history_id: 1, symbol: 'gold_18k', price_toman: '26217739' } }] };
+    } },
+    client: { async fetchGold18kQuote() { fetches++; return QUOTE; } },
+    syncSecret: SECRET
+  }, t);
+  const headers = { Authorization: 'Bearer ' + SECRET, 'Content-Type': 'application/json' };
+  const invalid = await fetch(base + '/internal/market-quotes/gold-18k/sync', {
+    method: 'POST', headers, body: JSON.stringify({ price_toman: 1 })
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal(fetches, 0);
+
+  const response = await fetch(base + '/internal/market-quotes/gold-18k/sync', {
+    method: 'POST', headers, body: '{}'
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).quote, {
+    quote_id: 1, history_id: 1, symbol: 'gold_18k', price_toman: '26217739'
+  });
+  assert.match(query, /ingest_talasanj_gold18_quote/);
+  assert.deepEqual(values, [QUOTE.price_toman, QUOTE.observed_at, QUOTE.provider_updated_at]);
+  assert.equal(fetches, 1);
+});
+
+test('quote sync hides provider and database errors and never returns their messages', async t => {
+  const base = await serve({
+    pool: { async query() { throw new Error('database password leaked'); } },
+    client: { async fetchGold18kQuote() { return QUOTE; } },
+    syncSecret: SECRET
+  }, t);
+  const response = await fetch(base + '/internal/market-quotes/gold-18k/sync', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + SECRET }
+  });
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.deepEqual(body, { ok: false, error: 'quote_sync_unavailable' });
+  assert.equal(JSON.stringify(body).includes('password'), false);
+});
