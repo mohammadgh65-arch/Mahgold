@@ -151,3 +151,13 @@ This is an append-only operational record. Record only actions supported by repo
 - Commits: bridge copy `2c38782`; app path `54a2240`; Node engine `96b860c`; CI package test `bc129e6`; Node 22 CI `216d15a`; deployment readiness doc `9cb560e`.
 
 - CI run #575 completed successfully: ID `47224603772`, commit `216d15afe4c872217444a89ceee164fdd4d41d38`. Both PostgreSQL 13 and Node test jobs passed on the updated Node 22.23.0 workflow; packaged bridge parity check, npm dependency installation, and Node unit tests all passed. Run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47224603772.
+
+
+## 2026-12-04 — API dependency lockfile
+- Generated `migration/api-v2/package-lock.json` with npm under Node 22.23.0 in GitHub Actions; committed by the workflow to the migration branch (branch head at verification: `b84a1c8451b8be7d08d962ae678a4846295e0580`).
+- Lockfile is npm lockfileVersion 3, 55,176 bytes, with 117 package entries. It pins Sharp 0.34.5 and its optional platform packages.
+- CI now installs using `npm ci --no-audit --no-fund`; this step completed successfully in run #576, proving lockfile consistency and dependency resolution in Ubuntu CI.
+- Run #576 (ID `47226016516`) overall failed because `media-read-router.test.js` emitted an asynchronous post-test `EBADF: Closing file descriptor ... on garbage collection failed`; Node test summary: 177 passed, 1 failed. PostgreSQL non-superuser migration job passed. This is a test cleanup failure, not a dependency install/lockfile error; rerun validation on the lockfile commit.
+- The lockfile includes linux x64 and linuxmusl variants for Sharp, but actual cPanel OS/libc/architecture and Sharp image processing remain unverified. Do not deploy until the host-specific smoke test passes.
+- No host, cPanel, database, Cloudflare route, Production, main branch or published storefront was changed.
+- Run #576: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47226016516
