@@ -68,3 +68,8 @@ This is an append-only operational record. Record only actions supported by repo
 - Tracking update commits: project state `1ac10add7f5f6365c74303a4dc6f9e633641fda3`; test registry `f13f40d31b00af0763df7aa66314a0eceb1d4619`.
 - Next action: implement a paginated, least-privilege admin order-list projection with independent PostgreSQL 13 tests; do not repeat CORS tests unless its policy changes.
 - Deployment remains unverified; this work is source/CI only.
+
+- Follow-up verification: CI run #423 completed successfully for README route-inventory reconciliation: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47071580457.
+- All audit-era CI runs #420–#423 are green; #422 is the relevant code/test result for the CORS change, while #423 covers documentation-only changes.
+- Updated `PROJECT_STATE.md` to record #423 and clarify the next open code task; update commit: `c2538fc4207e946dfbf363b5079500ab29e6724f`.
+- Branch HEAD observed immediately before this work-log update: `c2538fc4207e946dfbf363b5079500ab29e6724f`. Fetch the live HEAD at the start of the next task.
