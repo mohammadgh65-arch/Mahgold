@@ -1,0 +1,45 @@
+'use strict';
+// Stage 45D PostgreSQL 13 integration: public media lookup is audit-backed and least-privilege.
+const { Client } = require('../api-v2/node_modules/pg');
+const { randomUUID, randomBytes, createHash } = require('node:crypto');
+const cs = process.env.PG_TEST_URL || process.env.DATABASE_URL;
+const cfg = cs ? { connectionString: cs } : {
+  host: process.env.PGHOST, port: Number(process.env.PGPORT || 5432),
+  user: process.env.PGUSER, password: process.env.PGPASSWORD, database: process.env.PGDATABASE
+};
+if (!cfg.host && !cfg.connectionString) throw new Error('PostgreSQL connection variables required');
+const db = () => new Client({ ...cfg, ssl: false });
+const sha = value => createHash('sha256').update(value).digest('hex');
+async function main() {
+  const c = db(); await c.connect();
+  const adminId = randomUUID(), sessionDigest = sha(randomBytes(32)), objectKey = randomUUID() + '.png';
+  try {
+    await c.query("INSERT INTO public.app_users(id,email,role) VALUES($1,$2,'admin')", [adminId, adminId + '@example.test']);
+    await c.query('INSERT INTO public.store_admins(user_id) VALUES($1)', [adminId]);
+    await c.query("INSERT INTO mahgold_private.auth_sessions(user_id,token_digest,csrf_digest,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')", [adminId, sessionDigest, 'd'.repeat(64)]);
+    await c.query('SELECT mahgold_private.record_media_upload($1,$2,$3,$4,$5,$6)', [sessionDigest, objectKey, 'image/png', 24, 24, 321]);
+    await c.query('SET ROLE mahgold_api');
+    const found = await c.query('SELECT mahgold_private.get_public_media_metadata($1) AS data', [objectKey]);
+    if (!found.rows[0].data || found.rows[0].data.key !== objectKey || found.rows[0].data.mime_type !== 'image/png' || found.rows[0].data.bytes !== 321) {
+      throw new Error('public media metadata projection mismatch');
+    }
+    const missing = await c.query('SELECT mahgold_private.get_public_media_metadata($1) AS data', [randomUUID() + '.png']);
+    if (missing.rows[0].data !== null) throw new Error('unrecorded media unexpectedly visible');
+    const malformed = await c.query("SELECT mahgold_private.get_public_media_metadata('../private.png') AS data");
+    if (malformed.rows[0].data !== null) throw new Error('malformed key unexpectedly visible');
+    let directDenied = false;
+    try { await c.query('SELECT * FROM mahgold_private.media_upload_audit LIMIT 1'); }
+    catch (error) { directDenied = error.code === '42501'; }
+    if (!directDenied) throw new Error('mahgold_api unexpectedly has direct audit table read access');
+    await c.query('RESET ROLE');
+    console.log('PASS: Stage 45D audited public media metadata and runtime privilege boundary');
+  } finally {
+    await c.query('RESET ROLE').catch(() => {});
+    await c.query('DELETE FROM mahgold_private.media_upload_audit WHERE admin_user_id=$1', [adminId]).catch(() => {});
+    await c.query('DELETE FROM mahgold_private.auth_sessions WHERE token_digest=$1', [sessionDigest]).catch(() => {});
+    await c.query('DELETE FROM public.store_admins WHERE user_id=$1', [adminId]).catch(() => {});
+    await c.query('DELETE FROM public.app_users WHERE id=$1', [adminId]).catch(() => {});
+    await c.end();
+  }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
