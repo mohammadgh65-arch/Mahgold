@@ -54,9 +54,9 @@ BEGIN
   RETURN jsonb_build_object('updated',true,'updated_at',now(),'content_bytes',octet_length(v_after::text));
 END;
 $$;
-ALTER TABLE mahgold_private.site_content_admin_audit OWNER TO mahgold_owner;
-ALTER FUNCTION mahgold_private.admin_save_site_content(text,text,jsonb) OWNER TO mahgold_owner;
-REVOKE ALL ON TABLE mahgold_private.site_content_admin_audit FROM PUBLIC,mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.admin_save_site_content(text,text,jsonb) FROM PUBLIC,mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.admin_save_site_content(text,text,jsonb) TO mahgold_api;
+ALTER TABLE mahgold_private.site_content_admin_audit OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.admin_save_site_content(text,text,jsonb) OWNER TO mahgoldi_mahgold_stage;
+REVOKE ALL ON TABLE mahgold_private.site_content_admin_audit FROM PUBLIC,mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.admin_save_site_content(text,text,jsonb) FROM PUBLIC,mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_save_site_content(text,text,jsonb) TO mahgoldi_mahgold_api;
 COMMIT;
