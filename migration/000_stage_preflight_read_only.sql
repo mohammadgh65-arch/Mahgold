@@ -1,6 +1,6 @@
 -- Read-only preflight for the isolated Mahgold Stage database.
 -- Run this before any migration. It creates or changes nothing.
-WITH current_role AS (
+WITH connected_role AS (
   SELECT oid, rolname, rolsuper FROM pg_roles WHERE rolname = current_user
 ),
 owner_role AS (
@@ -16,7 +16,7 @@ SELECT
   current_user AS connected_as,
   current_setting('server_version') AS postgres_version,
   current_database() ~* '_stage$' AS database_name_is_stage,
-  EXISTS (SELECT 1 FROM current_role WHERE rolsuper) AS connected_role_is_superuser,
+  EXISTS (SELECT 1 FROM connected_role WHERE rolsuper) AS connected_role_is_superuser,
   EXISTS (SELECT 1 FROM owner_role) AS owner_role_exists,
   COALESCE((SELECT NOT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb
             AND NOT rolcreaterole AND NOT rolreplication FROM owner_role), false)
@@ -30,9 +30,9 @@ SELECT
     WHERE m.member = (SELECT oid FROM api_role)
   ) AS api_role_has_inherited_memberships,
   CASE
-    WHEN EXISTS (SELECT 1 FROM current_role WHERE rolsuper) THEN true
-    WHEN EXISTS (SELECT 1 FROM current_role) AND EXISTS (SELECT 1 FROM owner_role)
-      THEN pg_has_role((SELECT oid FROM current_role), (SELECT oid FROM owner_role), 'MEMBER')
+    WHEN EXISTS (SELECT 1 FROM connected_role WHERE rolsuper) THEN true
+    WHEN EXISTS (SELECT 1 FROM connected_role) AND EXISTS (SELECT 1 FROM owner_role)
+      THEN pg_has_role((SELECT oid FROM connected_role), (SELECT oid FROM owner_role), 'MEMBER')
     ELSE false
   END AS migration_user_is_owner_member,
   CASE WHEN EXISTS (SELECT 1 FROM owner_role)
