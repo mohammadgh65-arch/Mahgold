@@ -145,35 +145,30 @@
     }
   }
 
-  $('requestForm').addEventListener('submit', async event => {
+  $('passwordLoginForm').addEventListener('submit', async event => {
     event.preventDefault();
+    const password = $('password').value;
     try {
-      await api('/api/admin-auth/login/request', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: $('email').value.trim() })
-      });
-      message('اگر ایمیل مدیر معتبر باشد، کد ورود ارسال می‌شود.', 'success');
-    } catch (error) { message('ارسال کد ناموفق بود: ' + error.message, 'error'); }
-  });
-
-  $('verifyForm').addEventListener('submit', async event => {
-    event.preventDefault();
-    try {
-      const data = await api('/api/admin-auth/login/verify', {
+      const data = await api('/api/admin-auth/login/password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: $('email').value.trim(),
-          code: $('otp').value.trim(),
+          username: $('username').value.trim(),
+          password,
           totp: $('loginTotp').value.trim()
         })
       });
       csrfToken = data.csrfToken;
+      $('password').value = '';
+      $('loginTotp').value = '';
       showWorkspace();
       await loadGallery();
       message('ورود مدیر موفق بود.', 'success');
-    } catch (error) { message('ورود ناموفق بود: ' + error.message, 'error'); }
+    } catch (error) {
+      $('password').value = '';
+      $('loginTotp').value = '';
+      message('ورود ناموفق بود؛ اطلاعات ورود را بررسی کنید. ' + error.message, 'error');
+    }
   });
 
   $('imageFile').addEventListener('change', () => {
