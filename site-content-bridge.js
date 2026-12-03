@@ -7,6 +7,45 @@
   let latestContent = null;
   let renderQueued = false;
 
+  // Install before the React module initializes Supabase. Legacy site-content
+  // reads are fulfilled from the independent API and never reach Supabase.
+  const nativeFetch = window.fetch.bind(window);
+  const independentContent = nativeFetch(CONTENT_ENDPOINT, {
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: { Accept: 'application/json' }
+  }).then(async response => {
+    if (!response.ok) throw new Error('site_content_unavailable');
+    const payload = await response.json();
+    if (!payload || payload.ok !== true || !payload.content ||
+        typeof payload.content !== 'object' || Array.isArray(payload.content)) {
+      throw new Error('invalid_site_content_response');
+    }
+    return payload;
+  });
+
+  window.fetch = function(input, init) {
+    let requestUrl = '';
+    try {
+      requestUrl = new URL(typeof input === 'string' || input instanceof URL ? input : input.url,
+        window.location.origin).href;
+    } catch (_) {}
+    if (requestUrl) {
+      const parsed = new URL(requestUrl);
+      if (parsed.hostname.endsWith('.supabase.co') &&
+          parsed.pathname === '/rest/v1/site_content') {
+        return independentContent.then(payload => new Response(
+          JSON.stringify({ content: payload.content }),
+          { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+        )).catch(() => new Response(
+          JSON.stringify({ message: 'Independent site content is unavailable' }),
+          { status: 503, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+        ));
+      }
+    }
+    return nativeFetch(input, init);
+  };
+
   function safeImageUrl(value) {
     if (typeof value !== 'string' || value.length > 2048) return '';
     try {
@@ -129,18 +168,7 @@
 
   async function loadContent() {
     try {
-      const response = await fetch(CONTENT_ENDPOINT, {
-        method: 'GET',
-        credentials: 'same-origin',
-        cache: 'no-store',
-        headers: { Accept: 'application/json' }
-      });
-      if (!response.ok) throw new Error('site_content_unavailable');
-      const payload = await response.json();
-      if (!payload || payload.ok !== true || !payload.content ||
-          typeof payload.content !== 'object' || Array.isArray(payload.content)) {
-        throw new Error('invalid_site_content_response');
-      }
+      const payload = await independentContent;
       latestContent = payload.content;
       renderOffers();
     } catch (error) {
