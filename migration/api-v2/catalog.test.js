@@ -26,6 +26,22 @@ test('catalog limit parser accepts bounded integers only', () => {
   }
 });
 
+
+test('GET categories returns only active categories in deterministic display order', async t => {
+  let query, values;
+  const rows = [{ id: 'c1', name: 'انگشتر', slug: 'rings', sort_order: 10 }];
+  const base = await serve({ async query(sql, params) {
+    query = sql; values = params; return { rows, rowCount: rows.length };
+  } }, t);
+  const response = await fetch(base + '/api/categories');
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(body, { ok: true, categories: rows });
+  assert.deepEqual(values, undefined);
+  assert.match(query, /FROM public\.categories WHERE is_active = true/);
+  assert.match(query, /ORDER BY sort_order ASC, name ASC, id ASC/);
+});
+
 test('GET products uses parameterized filters and returns only active catalog rows', async t => {
   let query, values;
   const rows = [{ id: 'p1', name: 'Ring', category: 'انگشتر', price_toman: '1250000' }];
