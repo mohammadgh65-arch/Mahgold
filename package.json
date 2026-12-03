@@ -1,0 +1,9 @@
+{
+  "name": "mahgold-storefront-preview",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static build for the standalone Mahgold storefront preview",
+  "scripts": {
+    "build": "node scripts/build-pages.js"
+  }
+}
