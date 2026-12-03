@@ -38,6 +38,11 @@ async function main() {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('ADMIN_EMAIL is invalid');
 
   const pool = new Pool({ connectionString: databaseUrl, max: 1, ssl: false });
+  const database = await pool.query('SELECT current_database() AS database_name');
+  if (!/_stage$/i.test(database.rows[0].database_name)) {
+    await pool.end();
+    throw new Error('Refusing to enroll administrator MFA outside a database ending in _stage');
+  }
   const rl = readline.createInterface({ input: stdin, output: stdout });
   let factorId;
   try {
