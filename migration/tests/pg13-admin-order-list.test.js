@@ -16,16 +16,16 @@ await c.query('UPDATE public.orders SET archived_at=now() WHERE id=$1',[arch]);
 await c.query("UPDATE public.orders SET status='awaiting_payment' WHERE id=$1",[b]);
 await c.query("INSERT INTO public.order_items(order_id,product_name,category,weight_grams,karat,quantity,unit_price_toman,line_total_toman) VALUES($1,'Ring','انگشتر',1.25,18,2,500,1000)",[a]);
 await c.query('SET ROLE mahgold_api');
-const p1=await c.query('SELECT mahgold_private.admin_list_orders($1,1,NULL,NULL,NULL) data',[session]);
-const page=p1.rows[0].data;if(page.items.length!==1||page.items[0].id!==a||!page.has_more||page.items[0].items.length!==1)throw Error('page, archive exclusion, or line-item projection failed');
-const p2=await c.query('SELECT mahgold_private.admin_list_orders($1,1,NULL,$2::timestamptz,$3::uuid) data',[session,page.items[0].created_at,a]);
-if(p2.rows[0].data.items.length!==1||p2.rows[0].data.items[0].id!==b||p2.rows[0].data.has_more)throw Error('stable cursor pagination failed');
-const filtered=await c.query("SELECT mahgold_private.admin_list_orders($1,10,'awaiting_payment',NULL,NULL) data",[session]);
+const p1=await c.query('SELECT mahgold_private.admin_list_orders($1,1,NULL,NULL,NULL) AS result_data',[session]);
+const page=p1.rows[0].result_data;if(page.items.length!==1||page.items[0].id!==a||!page.has_more||page.items[0].items.length!==1)throw Error('page, archive exclusion, or line-item projection failed');
+const p2=await c.query('SELECT mahgold_private.admin_list_orders($1,1,NULL,$2::timestamptz,$3::uuid) AS result_data',[session,page.items[0].created_at,a]);
+if(p2.rows[0].result_data.items.length!==1||p2.rows[0].result_data.items[0].id!==b||p2.rows[0].result_data.has_more)throw Error('stable cursor pagination failed');
+const filtered=await c.query("SELECT mahgold_private.admin_list_orders($1,10,'awaiting_payment',NULL,NULL) AS result_data",[session]);
 await expectCode(c.query("SELECT mahgold_private.admin_list_orders($1,10,'bad',NULL,NULL)",[session]),'22023');
 await expectCode(c.query('SELECT mahgold_private.admin_list_orders($1,10,NULL,NULL,NULL)',[sha(token())]),'28000');
 let denied=false;try{await c.query('SELECT * FROM public.orders LIMIT 1');}catch(e){denied=e.code==='42501';}
 await c.query('RESET ROLE');
-if(filtered.rows[0].data.items.length!==1||filtered.rows[0].data.items[0].id!==b||!denied)throw Error('status filter or direct table denial failed');
+if(filtered.rows[0].result_data.items.length!==1||filtered.rows[0].result_data.items[0].id!==b||!denied)throw Error('status filter or direct table denial failed');
 console.log('PASS: Stage 47 admin order queue; session validation, least-privilege projection, nested items, archive exclusion, filter and cursor pagination');
 }finally{await c.query('RESET ROLE').catch(()=>{});await c.query('DELETE FROM public.orders WHERE id=ANY($1::uuid[])',[[a,b,arch]]);await c.query('DELETE FROM mahgold_private.auth_sessions WHERE token_digest=$1',[session]);await c.query('DELETE FROM public.store_admins WHERE user_id=$1',[admin]);await c.query('DELETE FROM public.app_users WHERE id=ANY($1::uuid[])',[[admin,customer]]);await c.end();}}
 main().catch(e=>{console.error(e);process.exitCode=1;});
