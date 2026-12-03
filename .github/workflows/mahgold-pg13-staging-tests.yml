@@ -61,6 +61,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-role-fixture.sql
       - name: Apply draft runtime privileges
         run: psql -v ON_ERROR_STOP=1 -f migration/003_runtime_privileges_pg13_DRAFT.sql
+      - name: Validate read-only Stage preflight query
+        run: psql -v ON_ERROR_STOP=1 -f migration/000_stage_preflight_read_only.sql
       - name: Apply scoped customer business functions
         run: psql -v ON_ERROR_STOP=1 -f migration/004_customer_business_functions_pg13_DRAFT.sql
       - name: Apply atomic customer checkout function
