@@ -157,3 +157,16 @@ test('validates staged image files without reading the whole upload into memory'
   assert.equal(result.height, 240);
   await assert.rejects(validateImageFile(file, { maxBytes: 10 }), error => error.code === 'image_too_large');
 });
+
+test('rejects filesystem root and a parent directory containing the web root', async () => {
+  const { Readable } = require('node:stream');
+  const { persistImageStream } = require('./media-upload');
+  await assert.rejects(
+    persistImageStream(Readable.from([png()]), { storageDir: '/', webRoot: '/tmp/mahgold-public' }),
+    error => error.code === 'media_storage_directory_invalid'
+  );
+  await assert.rejects(
+    persistImageStream(Readable.from([png()]), { storageDir: '/tmp/mahgold-parent', webRoot: '/tmp/mahgold-parent/public' }),
+    error => error.code === 'media_storage_directory_invalid'
+  );
+});
