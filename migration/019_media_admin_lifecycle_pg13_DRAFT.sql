@@ -28,7 +28,7 @@ BEGIN
   JOIN public.store_admins a ON a.user_id=u.id
   WHERE s.token_digest=p_session_digest AND s.revoked_at IS NULL
     AND s.expires_at>now() AND u.is_active AND u.role='admin'
-  FOR SHARE OF s,u,a;
+;
   IF v_admin IS NULL THEN RAISE EXCEPTION 'admin_authentication_required' USING ERRCODE='28000'; END IF;
 
   SELECT COALESCE(jsonb_agg(x.item ORDER BY x.id DESC),'[]'::jsonb) INTO v_data
@@ -68,7 +68,7 @@ BEGIN
   JOIN public.store_admins a ON a.user_id=u.id
   WHERE s.token_digest=p_session_digest AND s.revoked_at IS NULL
     AND s.expires_at>now() AND u.is_active AND u.role='admin'
-  FOR SHARE OF s,u,a;
+;
   IF v_admin IS NULL THEN RAISE EXCEPTION 'admin_authentication_required' USING ERRCODE='28000'; END IF;
   SELECT jsonb_build_object(
     'id',m.id,'key',m.object_key,'mime_type',m.mime_type,
