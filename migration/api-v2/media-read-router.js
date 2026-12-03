@@ -5,8 +5,8 @@ const fsp = require('node:fs/promises');
 const path = require('node:path');
 const express = require('express');
 
-const KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp)$/i;
-const MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/i;
+const MIME = new Set(['image/webp']);
 
 function createMediaReadRouter({ pool, storageDir }) {
   if (!pool || typeof pool.query !== 'function') throw new Error('pool is required');
