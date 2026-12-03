@@ -35,6 +35,11 @@ Generate the HMAC secrets locally with a cryptographically secure generator (for
 ## Database connection
 The host support team confirmed PostgreSQL is local-only and reachable from Node on localhost. This scaffold uses `ssl: false` for that local connection only. Do not reuse this setting for a remote database. If local TLS is required by the host, configure the correct CA and certificate verification.
 
+## Dependency reproducibility
+
+- The API package commits `package-lock.json` (npm lockfileVersion 3). Install dependencies with `npm ci --no-audit --no-fund`; do not use `npm install` for host deployment because it can change the resolved dependency tree.
+- The lockfile was generated in GitHub Actions with Node.js 22.23.0. CI validates the lockfile installation; cPanel's native Sharp runtime still requires a separate Stage image-processing smoke test.
+
 ## Install and test (staging only)
 1. Use a separate staging Node app directory and a newly created empty staging database.
 2. Upload this directory as a separate application; do not replace the existing `mahgold-api`.
