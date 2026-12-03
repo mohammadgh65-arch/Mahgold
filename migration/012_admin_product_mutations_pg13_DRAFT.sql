@@ -216,11 +216,11 @@ BEGIN
 END;
 $$;
 
-ALTER TABLE mahgold_private.product_admin_audit OWNER TO mahgold_owner;
-ALTER FUNCTION mahgold_private.admin_save_product(text,text,uuid,jsonb) OWNER TO mahgold_owner;
+ALTER TABLE mahgold_private.product_admin_audit OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.admin_save_product(text,text,uuid,jsonb) OWNER TO mahgoldi_mahgold_stage;
 
-REVOKE ALL ON TABLE mahgold_private.product_admin_audit FROM PUBLIC, mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.admin_save_product(text,text,uuid,jsonb) FROM PUBLIC, mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.admin_save_product(text,text,uuid,jsonb) TO mahgold_api;
+REVOKE ALL ON TABLE mahgold_private.product_admin_audit FROM PUBLIC, mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.admin_save_product(text,text,uuid,jsonb) FROM PUBLIC, mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_save_product(text,text,uuid,jsonb) TO mahgoldi_mahgold_api;
 
 COMMIT;
