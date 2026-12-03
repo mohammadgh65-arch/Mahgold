@@ -1,7 +1,7 @@
 'use strict';
 
 // One-time Stage-only creation of the first administrator identity.
-// Requires a privileged connection that can SET ROLE mahgold_owner.
+// Requires a privileged connection that can SET ROLE mahgoldi_mahgold_stage.
 // This creates no password and does not enroll MFA.
 const { Pool } = require('pg');
 
@@ -22,10 +22,10 @@ async function main() {
     if (!/_stage$/i.test(database.rows[0].database_name)) {
       throw new Error('Refusing to create an administrator outside a database ending in _stage');
     }
-    await client.query('SET LOCAL ROLE mahgold_owner');
+    await client.query('SET LOCAL ROLE mahgoldi_mahgold_stage');
     const role = await client.query('SELECT current_user AS role_name');
-    if (role.rows[0].role_name !== 'mahgold_owner') {
-      throw new Error('Bootstrap connection could not assume mahgold_owner');
+    if (role.rows[0].role_name !== 'mahgoldi_mahgold_stage') {
+      throw new Error('Bootstrap connection could not assume mahgoldi_mahgold_stage');
     }
     await client.query(
       'SELECT pg_advisory_xact_lock(hashtext($1))',
