@@ -12,20 +12,20 @@ const db = () => new Client({ ...cfg, ssl: false });
 const sha = value => createHash('sha256').update(value).digest('hex');
 async function main() {
   const c = db(); await c.connect();
-  const adminId = randomUUID(), sessionDigest = sha(randomBytes(32)), objectKey = randomUUID() + '.png';
+  const adminId = randomUUID(), sessionDigest = sha(randomBytes(32)), objectKey = randomUUID() + '.webp';
   try {
     await c.query("INSERT INTO public.app_users(id,email,role) VALUES($1,$2,'admin')", [adminId, adminId + '@example.test']);
     await c.query('INSERT INTO public.store_admins(user_id) VALUES($1)', [adminId]);
     await c.query("INSERT INTO mahgold_private.auth_sessions(user_id,token_digest,csrf_digest,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')", [adminId, sessionDigest, 'd'.repeat(64)]);
-    await c.query('SELECT mahgold_private.record_media_upload($1,$2,$3,$4,$5,$6)', [sessionDigest, objectKey, 'image/png', 24, 24, 321]);
+    await c.query('SELECT mahgold_private.record_media_upload($1,$2,$3,$4,$5,$6)', [sessionDigest, objectKey, 'image/webp', 24, 24, 321]);
     await c.query('SET ROLE mahgold_api');
     const found = await c.query('SELECT mahgold_private.get_public_media_metadata($1) AS data', [objectKey]);
-    if (!found.rows[0].data || found.rows[0].data.key !== objectKey || found.rows[0].data.mime_type !== 'image/png' || found.rows[0].data.bytes !== 321) {
+    if (!found.rows[0].data || found.rows[0].data.key !== objectKey || found.rows[0].data.mime_type !== 'image/webp' || found.rows[0].data.bytes !== 321) {
       throw new Error('public media metadata projection mismatch');
     }
-    const missing = await c.query('SELECT mahgold_private.get_public_media_metadata($1) AS data', [randomUUID() + '.png']);
+    const missing = await c.query('SELECT mahgold_private.get_public_media_metadata($1) AS data', [randomUUID() + '.webp']);
     if (missing.rows[0].data !== null) throw new Error('unrecorded media unexpectedly visible');
-    const malformed = await c.query("SELECT mahgold_private.get_public_media_metadata('../private.png') AS data");
+    const malformed = await c.query("SELECT mahgold_private.get_public_media_metadata('../private.webp') AS data");
     if (malformed.rows[0].data !== null) throw new Error('malformed key unexpectedly visible');
     let directDenied = false;
     try { await c.query('SELECT * FROM mahgold_private.media_upload_audit LIMIT 1'); }
