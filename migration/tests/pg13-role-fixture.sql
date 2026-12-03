@@ -8,4 +8,6 @@ CREATE ROLE mahgoldi_mahgold_api
 -- Mirror the verified cPanel ownership boundary in the disposable CI database.
 -- The CI connection is a disposable superuser; production/stage roles are untouched.
 ALTER DATABASE mahgold_ci OWNER TO mahgoldi_mahgold_stage;
+-- Match the cPanel Stage preflight: PUBLIC has USAGE but not CREATE on public.
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT CREATE ON SCHEMA public TO mahgoldi_mahgold_stage;
