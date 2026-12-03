@@ -6,6 +6,7 @@ const rateLimit = require('express-rate-limit');
 const { Pool } = require('pg');
 const { createAuthRouter } = require('./auth');
 const { createMediaUploadRouter } = require('./media-router');
+const { createMediaReadRouter } = require('./media-read-router');
 const { createAdminAuthRouter } = require('./admin-auth');
 const { createAdminBusinessRouter } = require('./admin-business');
 const { createCatalogRouter } = require('./catalog');
@@ -133,6 +134,11 @@ app.use('/api', createMediaUploadRouter({
   storageDir: process.env.MAHGOLD_MEDIA_STORAGE_DIR,
   webRoot: process.env.MAHGOLD_WEB_ROOT
 }));
+
+// Public media reads remain unavailable until the private storage path is configured.
+if (process.env.MAHGOLD_MEDIA_STORAGE_DIR) {
+  app.use(createMediaReadRouter({ pool, storageDir: process.env.MAHGOLD_MEDIA_STORAGE_DIR }));
+}
 
 app.use('/api/admin-auth', createAdminAuthRouter({
   pool,
