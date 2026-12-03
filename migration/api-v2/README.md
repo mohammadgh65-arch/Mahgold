@@ -384,3 +384,13 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 
 
 Implementation verification: GitHub Actions run #404 passed for the independent content editor UI, its route mounts and syntax checks, and the complete PostgreSQL 13 regression suite. Run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47061313886
+
+
+## Stage 47 — administrator order queue/read projection (CI verification pending)
+
+- Added `GET /api/admin/orders` to the independent admin business router. It requires the authenticated administrator session and CSRF validation; it does not require a mutation step-up because it is read-only.
+- Added PostgreSQL SECURITY DEFINER function `mahgold_private.admin_list_orders`. It independently revalidates the live session, active admin membership and role, returns only fulfillment-relevant order fields and line-item snapshots, excludes archived/deleted orders, and grants the runtime role EXECUTE only (no direct orders/order_items SELECT).
+- Pagination is stable cursor-based on `(created_at,id)`, descending, with a default limit of 25 and a hard maximum of 100. Optional status filter is allow-listed. Cursor is opaque base64url and validated by the API.
+- Migration `020_admin_order_list_pg13_DRAFT.sql` is PostgreSQL 13 compatible. API HTTP tests and a disposable PostgreSQL 13 integration test cover session/CSRF, request validation, scoped projection, line items, archive exclusion, status filter, direct table access denial and pagination.
+- Workflow applies and re-applies migration 020 and runs the new integration test. First CI attempt exposed a JavaScript digit-regex escaping defect in the limit validator; it was corrected in commit `23980de790ea67ad77ac94309f0092f551d1a376`. The current CI result must be checked before this stage is marked passed.
+- This is source/CI staging work only. No Bia2Host deployment, production DB, Supabase, DNS, main branch or published storefront was changed.
