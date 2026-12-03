@@ -105,7 +105,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
 
   router.get('/admin/orders', requireAdmin, csrf, async (req, res, next) => {
     const rawLimit = req.query.limit === undefined ? '25' : req.query.limit;
-    if (typeof rawLimit !== 'string' || !/^(?:[1-9]\\d?|100)$/.test(rawLimit))
+    if (typeof rawLimit !== 'string' || !/^(?:[1-9]\d?|100)$/.test(rawLimit))
       return res.status(400).json({ ok:false,error:'invalid_admin_order_list_request' });
     const limit=Number(rawLimit), status=req.query.status===undefined?null:req.query.status;
     const statuses=new Set(['pending','awaiting_payment','paid','processing','shipped','completed','cancelled','payment_failed']);
