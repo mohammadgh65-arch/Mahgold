@@ -24,8 +24,10 @@ async function main(){
     await c.query("INSERT INTO public.app_users(id,email,role) VALUES($1,$2,'admin')",[adminId,adminId+'@example.test']);
     await c.query('INSERT INTO public.store_admins(user_id) VALUES($1)',[adminId]);
     await c.query("INSERT INTO mahgold_private.auth_sessions(user_id,token_digest,csrf_digest,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')",[adminId,sessionDigest,'b'.repeat(64)]);
-    await c.query("INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,expires_at) VALUES($1,$2,'store_content.write',now()+interval '2 minutes'),($1,$3,'store_content.write',now()+interval '2 minutes'),($1,$4,'category.catalog',now()+interval '2 minutes')",[adminId,proof,replayProof,wrongScopeProof]);
+    await c.query("INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,expires_at) VALUES($1,$2,'store_content.write',now()+interval '1 hour'),($1,$3,'store_content.write',now()+interval '1 hour'),($1,$4,'category.catalog',now()+interval '1 hour')",[adminId,proof,replayProof,wrongScopeProof]);
 
+    const proofCheck=await c.query("SELECT count(*)::int AS n FROM mahgold_private.admin_step_up WHERE user_id=$1 AND proof_digest=$2 AND action_scope='store_content.write' AND consumed_at IS NULL AND expires_at>now()",[adminId,proof]);
+    if(proofCheck.rows[0].n!==1) throw new Error('test fixture MFA proof was not inserted correctly');
     await c.query('SET ROLE mahgold_api');
     const result=await save(c,sessionDigest,proof,content);
     await c.query('RESET ROLE');
