@@ -1,6 +1,3 @@
--- Read-only preflight for the isolated Mahgold Stage database.
--- Run this before any migration. It creates or changes nothing.
--- Includes the actual cPanel database-owner and prefixed API-role identities.
 WITH connected_role AS (
   SELECT oid, rolname, rolsuper FROM pg_roles WHERE rolname = current_user
 ),
