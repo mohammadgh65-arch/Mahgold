@@ -18,6 +18,9 @@ test('Cloudflare Pages middleware injects the independent content bridge only in
   assert.match(source, /\/site-content-bridge\.js/);
   assert.ok(source.indexOf('new HTMLRewriter') < source.indexOf('element.prepend'));
   assert.match(source, /new HTMLRewriter\(\)/);
+  assert.match(source, /MAHGOLD_API_ORIGIN/);
+  assert.match(source, /url\.pathname\.startsWith\('\/api\/'\)/);
+  assert.match(source, /independent_api_origin_not_configured/);
 });
 
 test('standalone Pages build copies the inline store and independent bridge', () => {
