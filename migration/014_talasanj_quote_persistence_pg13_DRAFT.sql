@@ -28,6 +28,7 @@ DECLARE
   v_history_id bigint;
 BEGIN
   IF p_price_toman IS NULL OR p_price_toman <= 0
+     OR p_price_toman <> round(p_price_toman,2)
      OR p_price_toman > 9999999999999999.99
      OR p_observed_at IS NULL
      OR p_observed_at < now() - interval '5 minutes'
@@ -64,8 +65,9 @@ BEGIN
     v_quote.observed_at,v_quote.provider_updated_at
   ) RETURNING id INTO v_history_id;
 
-  UPDATE public.store_settings SET price_provider_status='connected',updated_at=now()
-  WHERE id=1;
+  INSERT INTO public.store_settings(id,price_provider_status)
+  VALUES(1,'connected')
+  ON CONFLICT(id) DO UPDATE SET price_provider_status='connected',updated_at=now();
 
   RETURN jsonb_build_object(
     'quote_id',v_quote.id,'history_id',v_history_id,
