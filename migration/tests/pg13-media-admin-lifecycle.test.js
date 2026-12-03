@@ -63,6 +63,8 @@ async function main() {
     await c.query('RESET ROLE');
     const tombstone = await c.query('SELECT deleted_at FROM mahgold_private.media_upload_audit WHERE object_key=$1', [freeKey]);
     if (!tombstone.rows[0]?.deleted_at) throw new Error('media audit tombstone missing');
+    const deleteAudit = await c.query('SELECT admin_user_id,object_key FROM mahgold_private.media_delete_audit WHERE object_key=$1', [freeKey]);
+    if (deleteAudit.rowCount !== 1 || deleteAudit.rows[0].admin_user_id !== adminId) throw new Error('media deletion audit actor missing');
     console.log('PASS: Stage 45F/45G media listing, reference guard, MFA consumption, tombstone and public-read revocation');
   } finally {
     await c.query('RESET ROLE').catch(() => {});
@@ -72,6 +74,7 @@ async function main() {
     } else {
       await c.query('DELETE FROM public.site_content WHERE id=1 AND updated_by=$1', [adminId]).catch(() => {});
     }
+    await c.query('DELETE FROM mahgold_private.media_delete_audit WHERE admin_user_id=$1', [adminId]).catch(() => {});
     await c.query('DELETE FROM mahgold_private.media_upload_audit WHERE admin_user_id=$1', [adminId]).catch(() => {});
     await c.query('DELETE FROM mahgold_private.admin_step_up WHERE user_id=$1', [adminId]).catch(() => {});
     await c.query('DELETE FROM mahgold_private.auth_sessions WHERE token_digest=$1', [sessionDigest]).catch(() => {});
