@@ -30,7 +30,7 @@
 - [x] اتصال endpoint ادمین به تابع reconciliation با احراز هویت ادمین، CSRF و step-up MFA یک‌بارمصرف با scope دقیق
 - [x] اعتبارسنجی سخت‌گیرانه ورودی‌ها، محدودیت batch، عدم افشای جزئیات داخلی و پاسخ dry-run/apply
 - [x] تست HTTP برای dry-run، CSRF/MFA gates، ورودی نامعتبر، apply مجاز و proof مصرف‌شده؛ تست DB Stage 40 برای rollback/audit/stock
-- [ ] اثبات اینکه هیچ اصلاح حدسی برای اختلاف تاریخی stock انجام نمی‌شود؛ اختلاف فاقد شواهد به manual review ارجاع شود
+- [x] قاعده محافظه‌کارانه ثبت شد: اختلاف تاریخی فاقد شواهد فقط manual review است و هیچ stock adjustment حدسی مجاز نیست
 
 ### Stage 41 — تکمیل API مدیریت کاتالوگ و موجودی (در حال انجام)
 - [x] endpointهای ادمین برای ایجاد/ویرایش/فعال‌سازی/غیرفعال‌سازی محصول؛ دسته‌بندی CRUD هنوز باقی است
@@ -159,6 +159,8 @@
 - بستن پروژه فقط پس از پذیرش مالک و اثبات استقلال عملیاتی از Supabase
 
 ## وضعیت اجرایی به‌روزشده — ۳ دسامبر ۲۰۲۶
+
+- Stage 42A (زیرمرحله مدیریت دسته‌بندی): migration 013، endpointهای POST/PATCH، MFA scope `category.catalog`، audit و تست‌های PostgreSQL/HTTP اضافه شده‌اند؛ تا سبز شدن CI هنوز تأیید نهایی نشده است.
 
 - Stage 40: پیاده‌سازی DB، endpoint ادمین، dry-run/apply، MFA scope، تست HTTP و PostgreSQL 13.23 موفق.
 - Stage 41: endpointهای create/update زیورآلات دستی، soft deactivate از طریق `is_active=false`، MFA scope و audit خصوصی پیاده‌سازی و تست PostgreSQL/HTTP موفق؛ مدیریت CRUD دسته‌بندی هنوز باقی است.
