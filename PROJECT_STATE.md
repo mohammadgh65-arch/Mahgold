@@ -63,6 +63,11 @@ The independent backend is a substantial CI-tested staging implementation, **not
 ## 2026-12-04 Stage API environment contract
 - Added `docs/STAGE_API_HOST_ENVIRONMENT_CONTRACT.md` with source-derived startup requirements, optional feature gates, one-time admin bootstrap inputs, actual cPanel roles, and Pages Preview upstream safety. Commit: `d25b7c7`. No secrets or host settings were changed.
 
+## 2026-12-04 Stage API package and runtime audit
+- API package is `migration/api-v2`. Its bridge asset is now bundled locally and app.js serves it locally; CI compares it with canonical root copy. Node engine set to `>=22.23.0`; workflow Node changed from 20 to 22.23.0. CI run #575 on `216d15a` is pending at handoff. Previous package commits #571-574 passed.
+- `docs/STAGE_API_DEPLOYMENT_READINESS.md` documents the cPanel flat package layout and deployment gates. No host/cPanel/database/Cloudflare/storefront changes were made.
+- No `migration/api-v2/package-lock.json` exists. This blocks reproducible deployment; generate/review lockfile and use `npm ci` before deployment. Sharp native binary compatibility also needs actual cPanel Stage verification.
+
 ## Chat continuation instruction
 If a chat limit is reached, the user should open a new chat in the same Mahgold project and send only:
 `ادامه مه‌گلد از روی PROJECT_STATE.md؛ اول وضعیت و WORK_LOG و TEST_REGISTRY را از شاخه mahgold-independent-backend-migration بخوان، آخرین HEAD و CI را بررسی کن، کارهای انجام‌شده را تکرار نکن و مستقیم از اولین مورد باز ادامه بده. به main و نسخه منتشرشده دست نزن.`
