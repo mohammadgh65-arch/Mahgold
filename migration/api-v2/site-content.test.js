@@ -26,6 +26,14 @@ test('site content validator accepts bounded plain JSON objects',()=>{
   assert.equal(validateSiteContent([]),false);
   assert.equal(validateSiteContent({x:'<script>alert(1)</script>'}),false);
   assert.equal(validateSiteContent({x:'javascript:alert(1)'}),false);
+
+  assert.equal(validateSiteContent({hero:{image:'//attacker.example/image.png'}}),false);
+  assert.equal(validateSiteContent({hero:{image:'http://attacker.example/image.png'}}),false);
+  assert.equal(validateSiteContent({hero:{image:'https://user:pass@example.com/image.png'}}),false);
+  assert.equal(validateSiteContent({hero:{image:'/media/../private.png'}}),false);
+  assert.equal(validateSiteContent({hero:{image:'/media/550e8400-e29b-41d4-a716-446655440000.webp'}}),true);
+  assert.equal(validateSiteContent({hero:{href:'https://mah-gold.ir/contact'}}),true);
+
   assert.equal(validateSiteContent({x:'<img src=x onerror=alert(1)>'}),false);
   assert.equal(validateSiteContent({x:'x'.repeat(5001)}),false);
   assert.equal(validateSiteContent({x:{y:{z:{a:{b:{c:{d:{e:{f:1}}}}}}}}}),false);
