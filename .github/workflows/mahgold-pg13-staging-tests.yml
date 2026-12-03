@@ -283,7 +283,7 @@ jobs:
           PGPASSWORD: mahgold_migrator_ci_only
         run: |
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
-          psql -v ON_ERROR_STOP=1 -c "DO \\$\\$ BEGIN IF (SELECT rolsuper FROM pg_roles WHERE rolname='mahgold_migrator') THEN RAISE EXCEPTION 'migration login unexpectedly superuser'; END IF; IF pg_get_userbyid((SELECT relowner FROM pg_class WHERE oid='public.products'::regclass)) <> 'mahgoldi_mahgold_stage' THEN RAISE EXCEPTION 'product table ownership was not transferred'; END IF; IF has_schema_privilege('mahgoldi_mahgold_api','public','CREATE') OR has_schema_privilege('mahgoldi_mahgold_api','mahgold_private','CREATE') THEN RAISE EXCEPTION 'API role has schema CREATE'; END IF; END \\$\\$"
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT rolsuper FROM pg_roles WHERE rolname='mahgold_migrator') THEN RAISE EXCEPTION 'migration login unexpectedly superuser'; END IF; IF pg_get_userbyid((SELECT relowner FROM pg_class WHERE oid='public.products'::regclass)) <> 'mahgoldi_mahgold_stage' THEN RAISE EXCEPTION 'product table ownership was not transferred'; END IF; IF has_schema_privilege('mahgoldi_mahgold_api','public','CREATE') OR has_schema_privilege('mahgoldi_mahgold_api','mahgold_private','CREATE') THEN RAISE EXCEPTION 'API role has schema CREATE'; END IF; END \$\$"
       - name: Prove runtime API cannot perform DDL or assume owner role
         env:
           PGUSER: mahgoldi_mahgold_api
