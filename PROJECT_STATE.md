@@ -60,6 +60,9 @@ The independent backend is a substantial CI-tested staging implementation, **not
 - Backup/restore: Stage SQL export (152.07 KB, Structure+Data) exists; restore is not tested. phpPgAdmin rejected the `\\restrict` psql meta-command; disposable `mahgoldi_restore_test` remains empty. UI has no Import option; no further blind SQL execution.
 - The bootstrap role correction passed GitHub Actions run #570 (ID `47223699237`, commit `25a73a6d655b6d274c0e699e2a9df1a3cf61673e`): both PostgreSQL 13 and Node test jobs succeeded. This does not prove execution on cPanel.
 
+## 2026-12-04 Stage API environment contract
+- Added `docs/STAGE_API_HOST_ENVIRONMENT_CONTRACT.md` with source-derived startup requirements, optional feature gates, one-time admin bootstrap inputs, actual cPanel roles, and Pages Preview upstream safety. Commit: `d25b7c7`. No secrets or host settings were changed.
+
 ## Chat continuation instruction
 If a chat limit is reached, the user should open a new chat in the same Mahgold project and send only:
 `ادامه مه‌گلد از روی PROJECT_STATE.md؛ اول وضعیت و WORK_LOG و TEST_REGISTRY را از شاخه mahgold-independent-backend-migration بخوان، آخرین HEAD و CI را بررسی کن، کارهای انجام‌شده را تکرار نکن و مستقیم از اولین مورد باز ادامه بده. به main و نسخه منتشرشده دست نزن.`
