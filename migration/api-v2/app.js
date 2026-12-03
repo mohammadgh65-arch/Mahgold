@@ -137,6 +137,13 @@ app.use('/api', createMediaUploadRouter({
 
 // Public media reads remain unavailable until the private storage path is configured.
 if (process.env.MAHGOLD_MEDIA_STORAGE_DIR) {
+  app.use('/media', rateLimit({
+    windowMs: 60 * 1000,
+    limit: 120,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { ok: false, error: 'rate_limit_exceeded' }
+  }));
   app.use(createMediaReadRouter({ pool, storageDir: process.env.MAHGOLD_MEDIA_STORAGE_DIR }));
 }
 
