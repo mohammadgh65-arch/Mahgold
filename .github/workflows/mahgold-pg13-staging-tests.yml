@@ -123,6 +123,8 @@ jobs:
         run: |
           node --check app.js
           node --check admin-auth.js
+          node --check bootstrap-admin-identity.js
+          node --check bootstrap-admin-mfa.js
           node --check bootstrap-admin-password.js
           node --check media-admin-gallery.js
           node --check admin-site-content.js
