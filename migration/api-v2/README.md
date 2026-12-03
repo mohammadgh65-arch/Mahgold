@@ -314,3 +314,16 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - Runtime dependency: `sharp` (libvips-backed; Node.js >=18). The staging host must support Sharp's platform binary. Verify this on the actual hosting runtime before enabling uploads there.
 - Tests use real decodable image fixtures and assert the stored output is WebP, metadata is absent, appended payload bytes do not survive, and failures leave no published file.
 - No host storage path has been configured and no production media has been converted or imported.
+
+
+## Stage 45F/45G — authenticated media gallery lifecycle (staging/CI)
+
+- `GET /api/admin/media?limit=50&before_id=<id>` returns a descending, cursor-paginated inventory of active audited WebP objects. The response includes dimensions, byte size, immutable public URL and a conservative `in_use` indicator.
+- `GET /api/admin/media/:key` returns one audited object. Both read routes require the existing administrator session; the database SECURITY DEFINER functions independently revalidate the session and administrator membership.
+- `DELETE /api/admin/media/:key` requires administrator session, CSRF and a fresh one-use MFA proof created with scope `media.delete`. The database function consumes the proof, locks the audit row, and refuses deletion with HTTP 409 when the key is referenced anywhere in a product row or site-content JSON.
+- Deletion is a database tombstone, not an audit-row erasure. Public metadata lookup excludes tombstoned objects immediately. The API then unlinks the exact generated object key from the configured private media directory; a failed unlink returns 202 and leaves a private, non-public orphan for operational cleanup.
+- Migration `019_media_admin_lifecycle_pg13_DRAFT.sql` is PostgreSQL 13 compatible and grants only EXECUTE on narrowly scoped SECURITY DEFINER functions to `mahgold_api`. No direct audit-table DML or SELECT privilege is granted.
+- The API mounts the gallery routes only when `MAHGOLD_MEDIA_STORAGE_DIR` is configured. Upload still additionally requires `MAHGOLD_WEB_ROOT`; public reads remain independently gated by `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED=1`.
+- HTTP tests cover authenticated listing/detail, pagination validation, CSRF/MFA, tombstone/unlink behavior and refusal to delete referenced media. CI applies migration 019, reruns it for idempotency, and runs the HTTP tests.
+- This completes the backend gallery API contract only. The existing monolithic storefront/admin HTML has not been edited, and no frontend gallery, slider, category image or special-offer wiring is claimed. That work requires a separately reviewed UI integration that preserves the approved published storefront.
+- No production storage, hosting runtime, Supabase project, live customer data, domain, `main`, or published storefront was changed.
