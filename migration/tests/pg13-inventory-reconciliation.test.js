@@ -33,7 +33,7 @@ async function main(){
   const codes=q.rows.map(x=>x.issue_code);
   if(!codes.includes('reserved_on_terminal_order')||!codes.includes('overdue_reservation')) throw new Error('report failed to identify terminal and overdue reservations');
 
-  await c.query('SET ROLE mahgold_api');
+  await c.query('SET ROLE mahgoldi_mahgold_api');
   q=await c.query('SELECT mahgold_private.admin_reconcile_inventory($1,NULL,false,50) AS result',[sd]);
   if(q.rows[0].result.applied!==false)throw new Error('dry-run unexpectedly applied changes');
 
