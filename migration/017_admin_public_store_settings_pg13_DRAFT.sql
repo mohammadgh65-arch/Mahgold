@@ -65,10 +65,10 @@ BEGIN
 END;
 $$;
 
-ALTER TABLE mahgold_private.store_settings_admin_audit OWNER TO mahgold_owner;
-ALTER FUNCTION mahgold_private.admin_save_public_store_name(text,text,text) OWNER TO mahgold_owner;
-REVOKE ALL ON TABLE mahgold_private.store_settings_admin_audit FROM PUBLIC,mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.admin_save_public_store_name(text,text,text) FROM PUBLIC,mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.admin_save_public_store_name(text,text,text) TO mahgold_api;
+ALTER TABLE mahgold_private.store_settings_admin_audit OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.admin_save_public_store_name(text,text,text) OWNER TO mahgoldi_mahgold_stage;
+REVOKE ALL ON TABLE mahgold_private.store_settings_admin_audit FROM PUBLIC,mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.admin_save_public_store_name(text,text,text) FROM PUBLIC,mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_save_public_store_name(text,text,text) TO mahgoldi_mahgold_api;
 
 COMMIT;
