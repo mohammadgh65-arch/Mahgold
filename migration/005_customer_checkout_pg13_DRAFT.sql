@@ -198,8 +198,8 @@ BEGIN
 END;
 $$;
 
-ALTER FUNCTION mahgold_private.customer_checkout(text,uuid,text,text,text,text) OWNER TO mahgold_owner;
-REVOKE ALL ON FUNCTION mahgold_private.customer_checkout(text,uuid,text,text,text,text) FROM PUBLIC, mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.customer_checkout(text,uuid,text,text,text,text) TO mahgold_api;
+ALTER FUNCTION mahgold_private.customer_checkout(text,uuid,text,text,text,text) OWNER TO mahgoldi_mahgold_stage;
+REVOKE ALL ON FUNCTION mahgold_private.customer_checkout(text,uuid,text,text,text,text) FROM PUBLIC, mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.customer_checkout(text,uuid,text,text,text,text) TO mahgoldi_mahgold_api;
 
 COMMIT;
