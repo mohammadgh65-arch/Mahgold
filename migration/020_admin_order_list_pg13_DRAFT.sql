@@ -41,7 +41,7 @@ BEGIN
  COALESCE(bool_or(n.rn>p_limit),false) INTO v_items,v_has_more FROM numbered n;
  RETURN jsonb_build_object('items',v_items,'has_more',v_has_more);
 END; $$;
-ALTER FUNCTION mahgold_private.admin_list_orders(text,integer,text,timestamptz,uuid) OWNER TO mahgold_owner;
-REVOKE ALL ON FUNCTION mahgold_private.admin_list_orders(text,integer,text,timestamptz,uuid) FROM PUBLIC,mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.admin_list_orders(text,integer,text,timestamptz,uuid) TO mahgold_api;
+ALTER FUNCTION mahgold_private.admin_list_orders(text,integer,text,timestamptz,uuid) OWNER TO mahgoldi_mahgold_stage;
+REVOKE ALL ON FUNCTION mahgold_private.admin_list_orders(text,integer,text,timestamptz,uuid) FROM PUBLIC,mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_list_orders(text,integer,text,timestamptz,uuid) TO mahgoldi_mahgold_api;
 COMMIT;
