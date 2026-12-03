@@ -58,6 +58,7 @@ The independent backend is a substantial CI-tested staging implementation, **not
 - Source review found both administrator bootstrap scripts used the obsolete role name `mahgold_owner`, inconsistent with the actual cPanel Stage roles. Updated them to `mahgoldi_mahgold_stage`; README now documents the privileged connection requirement. Commits: `be459c5`, `b4a17bd`, `25a73a6`. No script was run and no host/database was changed. CI must be checked before treating the correction as verified.
 - The API source is under `migration/api-v2/app.js`, not repository-root `app.js`. Runtime requires `DATABASE_URL`, `OTP_HMAC_SECRET`, `RATE_HMAC_SECRET`, `MFA_ENCRYPTION_KEY`; additional features depend on their respective secrets and storage variables. Keep all values out of Git/chat.
 - Backup/restore: Stage SQL export (152.07 KB, Structure+Data) exists; restore is not tested. phpPgAdmin rejected the `\\restrict` psql meta-command; disposable `mahgoldi_restore_test` remains empty. UI has no Import option; no further blind SQL execution.
+- The bootstrap role correction passed GitHub Actions run #570 (ID `47223699237`, commit `25a73a6d655b6d274c0e699e2a9df1a3cf61673e`): both PostgreSQL 13 and Node test jobs succeeded. This does not prove execution on cPanel.
 
 ## Chat continuation instruction
 If a chat limit is reached, the user should open a new chat in the same Mahgold project and send only:
