@@ -53,6 +53,9 @@ Do not paste dump contents into chat. A filename, size, and export-settings scre
 - Reported export size: 152.07 KB.
 - A separate database was created through cPanel: `mahgoldi_restore_test`.
 - The export is recorded as **taken**, not **restore-tested**. No import/restore has been run yet.
+- The first attempted phpPgAdmin import rejected the `\\restrict` psql meta-command; the disposable database remained empty (read-only catalog check returned zero objects).
+- The phpPgAdmin UI exposes database Export but the user reports no Import action. A second export was made using `Structure and data` + `COPY SQL`, with the same reported size (152.07 KB); its compatibility has not been verified.
+- Restore rehearsal is currently blocked by the available phpPgAdmin interface. Do not try to execute the dump blindly in the SQL editor, do not enable Drop, and do not restore over Stage.
 - Before importing, verify that `mahgoldi_restore_test` is visible in phpPgAdmin and that the import screen is explicitly scoped to that exact database. Do not select `mahgoldi_mahgold_stage`.
 
 
