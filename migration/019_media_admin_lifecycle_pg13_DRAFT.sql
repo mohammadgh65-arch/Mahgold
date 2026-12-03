@@ -9,6 +9,16 @@ CREATE INDEX IF NOT EXISTS media_upload_audit_active_idx
   ON mahgold_private.media_upload_audit(id DESC)
   WHERE deleted_at IS NULL;
 
+CREATE TABLE IF NOT EXISTS mahgold_private.media_delete_audit (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  media_id bigint NOT NULL UNIQUE REFERENCES mahgold_private.media_upload_audit(id) ON DELETE RESTRICT,
+  admin_user_id uuid NOT NULL REFERENCES public.app_users(id) ON DELETE RESTRICT,
+  object_key text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS media_delete_audit_created_idx
+  ON mahgold_private.media_delete_audit(created_at DESC);
+
 CREATE OR REPLACE FUNCTION mahgold_private.admin_list_media(
   p_session_digest text, p_limit integer DEFAULT 50, p_before_id bigint DEFAULT NULL
 ) RETURNS jsonb
@@ -125,6 +135,8 @@ BEGIN
   IF v_in_use THEN RAISE EXCEPTION 'media_in_use' USING ERRCODE='23503'; END IF;
 
   UPDATE mahgold_private.media_upload_audit SET deleted_at=now() WHERE id=v_id;
+  INSERT INTO mahgold_private.media_delete_audit(media_id,admin_user_id,object_key)
+  VALUES(v_id,v_admin,p_object_key);
   RETURN jsonb_build_object('deleted',true,'key',p_object_key,'audit_id',v_id);
 END;
 $$;
@@ -154,6 +166,7 @@ ALTER FUNCTION mahgold_private.admin_get_media(text,text) OWNER TO mahgold_owner
 ALTER FUNCTION mahgold_private.admin_delete_media(text,text,text) OWNER TO mahgold_owner;
 ALTER FUNCTION mahgold_private.get_public_media_metadata(text) OWNER TO mahgold_owner;
 
+REVOKE ALL ON TABLE mahgold_private.media_delete_audit FROM PUBLIC,mahgold_api;
 REVOKE ALL ON FUNCTION mahgold_private.admin_list_media(text,integer,bigint) FROM PUBLIC,mahgold_api;
 REVOKE ALL ON FUNCTION mahgold_private.admin_get_media(text,text) FROM PUBLIC,mahgold_api;
 REVOKE ALL ON FUNCTION mahgold_private.admin_delete_media(text,text,text) FROM PUBLIC,mahgold_api;
