@@ -137,6 +137,11 @@ app.use('/api', createMediaUploadRouter({
   webRoot: process.env.MAHGOLD_WEB_ROOT
 }));
 
+// Independent content editor is available even when media storage is not configured.
+app.get('/admin/site-content-editor', (_req, res) => res.sendFile(path.join(__dirname, 'admin-site-content.html')));
+app.get('/admin/site-content-editor.css', (_req, res) => res.sendFile(path.join(__dirname, 'admin-site-content.css')));
+app.get('/admin/site-content-editor.js', (_req, res) => res.sendFile(path.join(__dirname, 'admin-site-content.js')));
+
 // Admin gallery inventory and deletion are enabled only with a configured private media directory.
 if (process.env.MAHGOLD_MEDIA_STORAGE_DIR) {
   app.use('/api', createMediaAdminRouter({
