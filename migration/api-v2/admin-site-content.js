@@ -27,20 +27,15 @@
     $('actionTotp').value='';
     return data.proof;
   }
-  $('requestForm').addEventListener('submit',async e=>{
+  $('passwordLoginForm').addEventListener('submit',async e=>{
     e.preventDefault();
-    try{await api('/api/admin-auth/login/request',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({email:$('email').value.trim()})});
-      message('اگر ایمیل مدیر معتبر باشد، کد ورود ارسال می‌شود.','success');
-    }catch(error){message('ارسال کد ناموفق بود: '+error.message,'error');}
-  });
-  $('verifyForm').addEventListener('submit',async e=>{
-    e.preventDefault();
+    const password=$('password').value;
     try{
-      const data=await api('/api/admin-auth/login/verify',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({email:$('email').value.trim(),code:$('otp').value.trim(),totp:$('loginTotp').value.trim()})});
-      csrfToken=data.csrfToken;showWorkspace();await loadContent();
-    }catch(error){message('ورود ناموفق بود: '+error.message,'error');}
+      const data=await api('/api/admin-auth/login/password',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({username:$('username').value.trim(),password,totp:$('loginTotp').value.trim()})});
+      csrfToken=data.csrfToken;$('password').value='';$('loginTotp').value='';
+      showWorkspace();await loadContent();
+    }catch(error){$('password').value='';$('loginTotp').value='';message('ورود ناموفق بود؛ اطلاعات ورود را بررسی کنید. '+error.message,'error');}
   });
   $('reloadButton').addEventListener('click',async()=>{try{await loadContent();}catch(error){message(error.message,'error');}});
   $('saveButton').addEventListener('click',async()=>{
