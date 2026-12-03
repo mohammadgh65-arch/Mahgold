@@ -27,8 +27,8 @@ test('public customer registration relies on database customer default and never
 });
 
 test('runtime role cannot insert or update app_users.role', () => {
-  assert.match(grants, /GRANT INSERT \(email,email_verified_at\)\s+ON public\.app_users TO mahgold_api/);
-  assert.match(grants, /GRANT INSERT \(phone,phone_verified_at,preferred_auth_method\)\s+ON public\.app_users TO mahgold_api/);
+  assert.match(grants, /GRANT INSERT \(email,email_verified_at\)\s+ON public\.app_users TO mahgoldi_mahgold_api/);
+  assert.match(grants, /GRANT INSERT \(phone,phone_verified_at,preferred_auth_method\)\s+ON public\.app_users TO mahgoldi_mahgold_api/);
   assert.doesNotMatch(grants, /GRANT INSERT \([^)]*\brole\b[^)]*\)\s+ON public\.app_users/);
   assert.doesNotMatch(grants, /GRANT UPDATE \([^)]*\brole\b[^)]*\)\s+ON public\.app_users/);
 });
@@ -39,9 +39,9 @@ test('runtime role receives no order, order-item, or inventory DML grants', () =
 
 test('private schema is not PUBLIC-accessible and trigger functions are not callable by runtime role', () => {
   assert.match(grants, /REVOKE ALL ON SCHEMA mahgold_private FROM PUBLIC/);
-  assert.match(grants, /REVOKE ALL ON FUNCTION mahgold_private\.reject_paid_while_payment_disabled\(\) FROM PUBLIC, mahgold_api/);
-  assert.match(grants, /ALTER DEFAULT PRIVILEGES FOR ROLE mahgold_owner IN SCHEMA mahgold_private\s+REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC/);
-  assert.match(grants, /ALTER DEFAULT PRIVILEGES FOR ROLE mahgold_owner IN SCHEMA public\s+REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC/);
+  assert.match(grants, /REVOKE ALL ON FUNCTION mahgold_private\.reject_paid_while_payment_disabled\(\) FROM PUBLIC, mahgoldi_mahgold_api/);
+  assert.match(grants, /ALTER DEFAULT PRIVILEGES FOR ROLE mahgoldi_mahgold_stage IN SCHEMA mahgold_private\s+REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC/);
+  assert.match(grants, /ALTER DEFAULT PRIVILEGES FOR ROLE mahgoldi_mahgold_stage IN SCHEMA public\s+REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC/);
 });
 
 test('PostgreSQL integration assertions cover table, column, and function privilege catalogs', () => {
@@ -51,7 +51,7 @@ test('PostgreSQL integration assertions cover table, column, and function privil
 });
 
 test('runtime privilege migration preflights ownership-transfer capabilities', () => {
-  assert.match(grants, /pg_has_role\(current_user, 'mahgold_owner', 'MEMBER'\)/);
-  assert.match(grants, /has_database_privilege\('mahgold_owner', current_database\(\), 'CREATE'\)/);
-  assert.match(grants, /has_schema_privilege\('mahgold_owner', 'public', 'CREATE'\)/);
+  assert.match(grants, /pg_has_role\(current_user, 'mahgoldi_mahgold_stage', 'MEMBER'\)/);
+  assert.match(grants, /has_database_privilege\('mahgoldi_mahgold_stage', current_database\(\), 'CREATE'\)/);
+  assert.match(grants, /has_schema_privilege\('mahgoldi_mahgold_stage', 'public', 'CREATE'\)/);
 });
