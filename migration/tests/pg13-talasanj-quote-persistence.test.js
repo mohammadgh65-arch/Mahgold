@@ -30,7 +30,7 @@ async function main() {
   const firstAt = new Date(new Date(now.rows[0].t).getTime() - 30000).toISOString();
   const secondAt = new Date(new Date(now.rows[0].t).getTime() - 10000).toISOString();
   try {
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const first = await ingest(c, '26217739', firstAt);
     const quoteId = first.rows[0].data.quote_id;
     const second = await ingest(c, '26218888', secondAt);
@@ -58,15 +58,15 @@ async function main() {
       '22023', 'stale quote');
     await expectCode(ingest(c, '26210000.001', secondAt), '22023', 'unsupported quote precision');
 
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     let directWriteDenied = false;
     try { await c.query("UPDATE public.market_quotes SET price_toman=1 WHERE symbol='gold_18k'"); }
     catch (error) { directWriteDenied = error.code === '42501'; }
-    if (!directWriteDenied) throw new Error('mahgold_api unexpectedly has direct market quote UPDATE');
+    if (!directWriteDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct market quote UPDATE');
     let historyDenied = false;
     try { await c.query("SELECT * FROM mahgold_private.market_quote_history"); }
     catch (error) { historyDenied = error.code === '42501'; }
-    if (!historyDenied) throw new Error('mahgold_api unexpectedly has direct quote history SELECT');
+    if (!historyDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct quote history SELECT');
     await c.query('RESET ROLE');
 
     console.log('PASS: Stage 43A Talasanj quote upsert/history atomicity, monotonic timestamp, freshness/precision validation, provider status and least-privilege API function');
