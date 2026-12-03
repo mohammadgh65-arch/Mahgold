@@ -327,3 +327,14 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - HTTP tests cover authenticated listing/detail, pagination validation, CSRF/MFA, tombstone/unlink behavior and refusal to delete referenced media. CI applies migration 019, reruns it for idempotency, and runs the HTTP tests.
 - The isolated admin gallery page is connected to the new API and can upload, list, copy URLs and safely delete unused images. The existing monolithic storefront/admin HTML has not been edited; slider, category and special-offer content wiring is still pending a separately reviewed UI integration that preserves the approved published storefront.
 - No production storage, hosting runtime, Supabase project, live customer data, domain, `main`, or published storefront was changed.
+
+
+## Stage 46D — independent content editor UI (development branch)
+
+- Added `/admin/site-content-editor`, served by the independent API process. It uses the independent email OTP + TOTP administrator authentication and never reads or forwards the legacy storefront/Supabase session.
+- The editor reads the public content projection from `GET /api/site-content` and saves a validated JSON object through `PATCH /api/admin/site-content`, protected by CSRF and a one-use `store_content.write` MFA proof.
+- The editor can upload JPEG/PNG/WebP through the audited media pipeline, then returns an absolute HTTPS media URL based on the API origin for use in content JSON.
+- Supported content contract keys documented in the editor: `slides`, `tiles`, and `special_offers`. Unknown existing keys are preserved because the editor updates the complete JSON object rather than replacing selected fields.
+- `/admin/media-gallery` and `/admin/site-content-editor` link to each other.
+- CI syntax-checks the new browser script; existing Stage 46A HTTP and PostgreSQL integration tests cover the protected content write and public content read endpoints.
+- This is an independent editor UI and API persistence integration only. The legacy 6 MB `index.html` bundle still consumes Supabase content and has not been rewritten; storefront rendering of independent `slides`, `tiles`, and `special_offers` remains a separate integration task. No production files or data were changed.
