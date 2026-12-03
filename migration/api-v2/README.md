@@ -51,28 +51,21 @@ The host support team confirmed PostgreSQL is local-only and reachable from Node
 
 Customer and administrator email OTP can use the optional server-side Resend adapter when `RESEND_API_KEY` and `MAHGOLD_EMAIL_FROM` are configured. The adapter sends only through `https://api.resend.com/emails`, never logs codes or credentials, and fails closed on provider errors. SMS remains disabled and returns a delivery error until a separate SMS provider is approved. A verified sender domain and valid API key are prerequisites; no live email was sent by CI.
 
-### Administrator authentication (implemented in the scaffold; provider-dependent)
-- `POST /api/admin-auth/login/request`: request a short-lived email OTP for an already provisioned admin.
-- `POST /api/admin-auth/login/verify`: requires both the email OTP and TOTP, or a single-use recovery code, then creates an 8-hour admin session. Previous sessions are revoked.
-- `GET /api/admin-auth/me` and `POST /api/admin-auth/logout`: admin-only profile and CSRF-protected session revocation.
-- `POST /api/admin-auth/mfa/enroll/start` and `/confirm`: authenticated enrollment, encrypted TOTP seed, confirmation, and ten one-time recovery codes.
+### Administrator authentication (Stage-only password + MFA login)
+
+- `POST /api/admin-auth/login/password`: verifies a normalized username, scrypt password verifier and a fresh, single-use TOTP code; creates an eight-hour Secure/HttpOnly admin session and revokes older sessions.
+- `GET /api/admin-auth/me` and `POST /api/admin-auth/logout`: admin session inspection and CSRF-protected session revocation.
+- `POST /api/admin-auth/mfa/enroll/start` and `/confirm`: authenticated enrollment, encrypted TOTP seed, confirmation and ten one-time recovery codes.
 - `POST /api/admin-auth/mfa/step-up`: verifies a fresh TOTP and issues a two-minute proof bound to one whitelisted action scope.
+- Password verifiers use Node.js scrypt; failed attempts are bounded and temporarily lock the credential. Passwords and TOTP seeds are never stored in plaintext.
+- Admin login UI for orders, site content and media gallery uses the same username/password/TOTP route. Customer OTP login remains separate.
 
-The initial administrator must still be provisioned by the owner outside public registration. `bootstrap-admin-mfa.js` is an owner-operated one-time CLI utility for that first factor: it verifies an already-created `app_users` admin row plus `store_admins` allow-list entry, enrolls TOTP, and issues one-time recovery codes. It is not an HTTP endpoint. After bootstrap, admin email OTP delivery must be connected before login can work.
+The first Stage administrator is provisioned only through owner-operated one-time scripts; there is no public admin registration:
+1. `npm run bootstrap:admin-identity` creates the first admin identity and allow-list entry in an empty `*_stage` database. It refuses to promote an existing customer or add a second admin.
+2. `npm run bootstrap:admin-mfa` enrolls Google Authenticator and issues recovery codes. It refuses non-Stage databases and refuses to replace an active/recent factor.
+3. `npm run bootstrap:admin-password` creates the username/password verifier after confirmed MFA. It requires a privileged owner connection and refuses non-Stage databases or existing credentials.
 
-`requireStepUp(pool, scope)` exports single-use, exact-user, exact-scope proof consumption for future sensitive business routes. No business route currently uses it because those routes remain unimplemented. Public customer registration cannot create or promote an administrator.
-
-## Initial administrator MFA bootstrap (owner-operated only)
-
-This is not part of deployment and must not be run until the owner has explicitly provisioned the first admin identity and `store_admins` allow-list row in the isolated staging database.
-
-The one-time CLI requires `DATABASE_URL`, `ADMIN_EMAIL`, `MFA_ENCRYPTION_KEY`, and `RECOVERY_HMAC_SECRET` in the shell environment, then runs with:
-
-```bash
-npm run bootstrap:admin-mfa
-```
-
-It verifies the admin allow-list membership, refuses an existing active factor, displays a TOTP provisioning URI once, asks for a current authenticator code, and only then confirms the factor and issues one-time recovery codes. Keep the URI and recovery codes private and offline. Do not run this against the live database.
+The identity and password bootstrap utilities require `ADMIN_BOOTSTRAP_DATABASE_URL` for a privileged connection able to assume `mahgold_owner`. Identity bootstrap also requires `ADMIN_BOOTSTRAP_EMAIL` and `ADMIN_BOOTSTRAP_FULL_NAME`; password bootstrap requires `ADMIN_BOOTSTRAP_EMAIL`, `ADMIN_BOOTSTRAP_USERNAME` and `ADMIN_BOOTSTRAP_PASSWORD`. MFA bootstrap uses the Stage runtime `DATABASE_URL`, `ADMIN_EMAIL`, `MFA_ENCRYPTION_KEY` and `RECOVERY_HMAC_SECRET`. Never place these values in Git or send them in chat. Run these utilities only against the isolated Stage database.
 
 ## Stage 43 — Talasanj provider adapter (validated, persistence intentionally gated)
 
