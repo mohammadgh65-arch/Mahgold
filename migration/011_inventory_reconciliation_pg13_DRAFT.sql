@@ -147,13 +147,13 @@ BEGIN
 END;
 $$;
 
-ALTER VIEW mahgold_private.inventory_reconciliation_report OWNER TO mahgold_owner;
-ALTER TABLE mahgold_private.inventory_reconciliation_audit OWNER TO mahgold_owner;
-ALTER FUNCTION mahgold_private.admin_reconcile_inventory(text,text,boolean,integer) OWNER TO mahgold_owner;
+ALTER VIEW mahgold_private.inventory_reconciliation_report OWNER TO mahgoldi_mahgold_stage;
+ALTER TABLE mahgold_private.inventory_reconciliation_audit OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.admin_reconcile_inventory(text,text,boolean,integer) OWNER TO mahgoldi_mahgold_stage;
 
-REVOKE ALL ON TABLE mahgold_private.inventory_reconciliation_report FROM PUBLIC, mahgold_api;
-REVOKE ALL ON TABLE mahgold_private.inventory_reconciliation_audit FROM PUBLIC, mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.admin_reconcile_inventory(text,text,boolean,integer) FROM PUBLIC, mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.admin_reconcile_inventory(text,text,boolean,integer) TO mahgold_api;
+REVOKE ALL ON TABLE mahgold_private.inventory_reconciliation_report FROM PUBLIC, mahgoldi_mahgold_api;
+REVOKE ALL ON TABLE mahgold_private.inventory_reconciliation_audit FROM PUBLIC, mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.admin_reconcile_inventory(text,text,boolean,integer) FROM PUBLIC, mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_reconcile_inventory(text,text,boolean,integer) TO mahgoldi_mahgold_api;
 
 COMMIT;
