@@ -30,7 +30,7 @@ async function main() {
     await a.query("INSERT INTO inventory_reservations(order_id,product_id,quantity,status,expires_at,created_at) VALUES($1,$2,3,'reserved',now()-interval '1 minute',now()-interval '2 minutes')", [order, product]);
     await a.query('COMMIT');
 
-    await Promise.all([a.query('SET ROLE mahgold_api'), b.query('SET ROLE mahgold_api')]);
+    await Promise.all([a.query('SET ROLE mahgoldi_mahgold_api'), b.query('SET ROLE mahgoldi_mahgold_api')]);
     const duplicate = await Promise.all([worker(a), worker(b)]);
     await Promise.all([a.query('RESET ROLE'), b.query('RESET ROLE')]);
     const released = duplicate.reduce((sum, r) => sum + r.rows[0].data.released_reservations, 0);
@@ -59,7 +59,7 @@ async function main() {
       'SELECT mahgold_private.admin_update_order_status($1,$2,$3::uuid,$4,$5) AS data',
       [sessionDigest, proofDigest, orderRace, 'cancelled', 'CI cancellation race']
     );
-    await b.query('SET ROLE mahgold_api');
+    await b.query('SET ROLE mahgoldi_mahgold_api');
     const expiryWorker = worker(b);
     const [adminResult, workerResult] = await Promise.allSettled([adminCancel, expiryWorker]);
     await b.query('RESET ROLE');
@@ -69,7 +69,7 @@ async function main() {
     // If the admin transaction held the order lock, SKIP LOCKED correctly left
     // it for the next cron tick. Run one follow-up batch to release the now-
     // cancelled order immediately without waiting for its original expiry.
-    await b.query('SET ROLE mahgold_api');
+    await b.query('SET ROLE mahgoldi_mahgold_api');
     await worker(b);
     await b.query('RESET ROLE');
 
@@ -83,12 +83,12 @@ async function main() {
     if (q.rows[0].n !== 1) throw new Error('admin-cancel/worker race created duplicate cancellation events');
 
     // Runtime role may execute only the scoped worker function, not mutate inventory directly.
-    await a.query('SET ROLE mahgold_api');
+    await a.query('SET ROLE mahgoldi_mahgold_api');
     let denied = false;
     try { await a.query('UPDATE public.products SET stock=stock+1 WHERE id=$1', [product]); }
     catch (error) { denied = error.code === '42501'; }
     await a.query('RESET ROLE');
-    if (!denied) throw new Error('mahgold_api unexpectedly has direct product stock update');
+    if (!denied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct product stock update');
 
     console.log('PASS: PostgreSQL 13 reservation expiry worker; concurrent duplicate execution; atomic stock restoration; pending-order cancellation/event; MFA admin-cancel race; runtime direct-DML denial');
   } finally {
