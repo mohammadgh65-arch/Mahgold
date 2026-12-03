@@ -51,10 +51,9 @@ function createMediaReadRouter({ pool, storageDir }) {
         'ETag': '"' + key + '"',
         'Accept-Ranges': 'none'
       });
-      const stream = require('node:fs').createReadStream(filePath, {
-        fd: handle.fd,
-        autoClose: true
-      });
+      // Keep FileHandle ownership with its stream so Node does not later
+      // finalize a handle whose descriptor was already closed by createReadStream.
+      const stream = handle.createReadStream({ autoClose: true });
       handle = null;
       stream.on('error', () => {
         if (!res.headersSent) res.status(404).end();
