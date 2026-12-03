@@ -215,3 +215,86 @@ jobs:
         run: node --test media-admin-router.test.js
       - name: Run Stage 46C public store settings integration regression
         run: node migration/tests/pg13-public-store-settings.test.js
+
+  pg13-non-superuser-migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:13.23
+        env:
+          POSTGRES_USER: mahgold_ci
+          POSTGRES_PASSWORD: mahgold_ci_ephemeral_only
+          POSTGRES_DB: mahgold_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mahgold_ci -d mahgold_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: mahgold_ci
+    steps:
+      - name: Check out migration branch
+        uses: actions/checkout@v4
+      - name: Provision cPanel-shaped roles in disposable PostgreSQL
+        env:
+          PGPASSWORD: mahgold_ci_ephemeral_only
+        run: |
+          psql -U mahgold_ci -v ON_ERROR_STOP=1 -f migration/tests/pg13-role-fixture.sql
+          psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "CREATE ROLE mahgold_migrator LOGIN PASSWORD 'mahgold_migrator_ci_only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION"
+          psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "ALTER ROLE mahgoldi_mahgold_api PASSWORD 'mahgold_api_ci_only'"
+          psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "GRANT mahgoldi_mahgold_stage TO mahgold_migrator"
+          psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "GRANT CONNECT ON DATABASE mahgold_ci TO mahgold_migrator"
+      - name: Apply migrations 001-021 as non-superuser owner member
+        env:
+          PGUSER: mahgold_migrator
+          PGPASSWORD: mahgold_migrator_ci_only
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "SELECT current_user, rolsuper FROM pg_roles WHERE rolname=current_user"
+          psql -v ON_ERROR_STOP=1 -c "SELECT CASE WHEN NOT (SELECT rolsuper FROM pg_roles WHERE rolname=current_user) AND pg_has_role(current_user, 'mahgoldi_mahgold_stage', 'MEMBER') THEN 'non-superuser owner membership verified' ELSE (SELECT 1/0)::text END"
+          psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/002_security_triggers_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/003_runtime_privileges_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/004_customer_business_functions_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/005_customer_checkout_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/006_guest_checkout_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/007_admin_order_status_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/008_reservation_expiry_worker_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/009_admin_reservation_release_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/010_reservation_terminal_semantics_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/011_inventory_reconciliation_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/012_admin_product_mutations_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/013_admin_category_mutations_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/014_talasanj_quote_persistence_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/016_media_upload_audit_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/017_admin_public_store_settings_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/018_public_media_read_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/019_media_admin_lifecycle_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/020_admin_order_list_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
+      - name: Assert least privilege and owner transfer after non-superuser migrations
+        env:
+          PGUSER: mahgold_migrator
+          PGPASSWORD: mahgold_migrator_ci_only
+        run: |
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
+          psql -v ON_ERROR_STOP=1 -c "DO \\$\\$ BEGIN IF (SELECT rolsuper FROM pg_roles WHERE rolname='mahgold_migrator') THEN RAISE EXCEPTION 'migration login unexpectedly superuser'; END IF; IF pg_get_userbyid((SELECT relowner FROM pg_class WHERE oid='public.products'::regclass)) <> 'mahgoldi_mahgold_stage' THEN RAISE EXCEPTION 'product table ownership was not transferred'; END IF; IF has_schema_privilege('mahgoldi_mahgold_api','public','CREATE') OR has_schema_privilege('mahgoldi_mahgold_api','mahgold_private','CREATE') THEN RAISE EXCEPTION 'API role has schema CREATE'; END IF; END \\$\\$"
+      - name: Prove runtime API cannot perform DDL or assume owner role
+        env:
+          PGUSER: mahgoldi_mahgold_api
+          PGPASSWORD: mahgold_api_ci_only
+        run: |
+          if psql -v ON_ERROR_STOP=1 -c "CREATE TABLE public.runtime_ddl_must_fail(id integer)"; then
+            echo "ERROR: runtime API unexpectedly created a table"
+            exit 1
+          fi
+          if psql -v ON_ERROR_STOP=1 -c "SET ROLE mahgoldi_mahgold_stage"; then
+            echo "ERROR: runtime API unexpectedly assumed the owner role"
+            exit 1
+          fi
+
