@@ -238,8 +238,8 @@ BEGIN
 END;
 $$;
 
-ALTER FUNCTION mahgold_private.guest_checkout(bytea,uuid,text,text,text,text,jsonb) OWNER TO mahgold_owner;
-REVOKE ALL ON FUNCTION mahgold_private.guest_checkout(bytea,uuid,text,text,text,text,jsonb) FROM PUBLIC, mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.guest_checkout(bytea,uuid,text,text,text,text,jsonb) TO mahgold_api;
+ALTER FUNCTION mahgold_private.guest_checkout(bytea,uuid,text,text,text,text,jsonb) OWNER TO mahgoldi_mahgold_stage;
+REVOKE ALL ON FUNCTION mahgold_private.guest_checkout(bytea,uuid,text,text,text,text,jsonb) FROM PUBLIC, mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.guest_checkout(bytea,uuid,text,text,text,text,jsonb) TO mahgoldi_mahgold_api;
 
 COMMIT;
