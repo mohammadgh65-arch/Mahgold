@@ -19,6 +19,27 @@ function safeEqualHex(a, b) {
       !/^[a-f0-9]{64}$/i.test(a) || !/^[a-f0-9]{64}$/i.test(b)) return false;
   return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
 }
+
+function validateSiteContent(value, limits = {}) {
+  const maxBytes = limits.maxBytes || 262144, maxDepth = limits.maxDepth || 8, maxNodes = limits.maxNodes || 5000;
+  let nodes = 0;
+  function walk(item, depth) {
+    if (++nodes > maxNodes || depth > maxDepth) return false;
+    if (item === null || typeof item === 'boolean') return true;
+    if (typeof item === 'number') return Number.isFinite(item);
+    if (typeof item === 'string') return item.length <= 5000 &&
+      !/<\s*\/?\s*[a-z][^>]*>/i.test(item) && !/javascript\s*:/i.test(item) &&
+      !/data\s*:\s*text\/html/i.test(item) && !/\bon[a-z]+\s*=/i.test(item);
+    if (Array.isArray(item)) return item.every(child => walk(child, depth + 1));
+    if (typeof item === 'object') return Object.keys(item).length <= 500 &&
+      Object.entries(item).every(([key, child]) => key.length > 0 && key.length <= 100 &&
+        !/^(?:__proto__|prototype|constructor)$/i.test(key) && walk(child, depth + 1));
+    return false;
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !walk(value, 0)) return false;
+  try { return Buffer.byteLength(JSON.stringify(value), 'utf8') <= maxBytes; } catch (_) { return false; }
+}
+
 function createAdminBusinessRouter({ pool, rateHmacSecret }) {
   if (!pool || typeof pool.query !== 'function') throw new Error('pool is required');
   if (typeof rateHmacSecret !== 'string' || Buffer.byteLength(rateHmacSecret, 'utf8') < 32) {
@@ -38,6 +59,29 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     }
     return next();
   }
+
+
+  router.patch('/admin/site-content', requireAdmin, csrf, async (req, res, next) => {
+    const proof = req.get('X-Admin-Step-Up') || '';
+    const body = req.body;
+    if (!STEP_UP_TOKEN.test(proof) || !body || typeof body !== 'object' ||
+        Array.isArray(body) || Object.keys(body).length !== 1 ||
+        !Object.prototype.hasOwnProperty.call(body, 'content') || !validateSiteContent(body.content)) {
+      return res.status(400).json({ ok: false, error: 'invalid_site_content_request' });
+    }
+    try {
+      const result = await pool.query(
+        'SELECT mahgold_private.admin_save_site_content($1,$2,$3::jsonb) AS data',
+        [digest(req.rawSessionToken), digest(proof), JSON.stringify(body.content)]
+      );
+      return res.json({ ok: true, data: result.rows[0].data });
+    } catch (error) {
+      if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === '22023') return res.status(400).json({ ok: false, error: 'invalid_site_content_request' });
+      return next(error);
+    }
+  });
 
   router.patch('/admin/orders/:orderId/status', requireAdmin, csrf, async (req, res, next) => {
     const orderId = req.params.orderId;
