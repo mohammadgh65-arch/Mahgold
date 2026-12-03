@@ -52,6 +52,7 @@ test('rejects traversal and malformed object keys before querying PostgreSQL', a
   for (const key of ['..%2fsecret.webp', 'not-an-object', 'javascript:alert(1)']) {
     const response = await fetch(f.base + '/media/' + key);
     assert.equal(response.status, 404);
+    await response.body?.cancel();
   }
   assert.equal(f.pool.calls.length, 0);
 });
@@ -60,6 +61,7 @@ test('does not expose a file without an audit metadata row', async t => {
   const f = await fixture(t, { metadata: false });
   const response = await fetch(f.base + '/media/' + KEY);
   assert.equal(response.status, 404);
+  await response.body?.cancel();
 });
 
 test('rejects symlinked media objects', async t => {
@@ -70,4 +72,5 @@ test('rejects symlinked media objects', async t => {
   await fs.symlink(outside, path.join(f.root, KEY));
   const response = await fetch(f.base + '/media/' + KEY);
   assert.equal(response.status, 404);
+  await response.body?.cancel();
 });
