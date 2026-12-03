@@ -42,3 +42,14 @@ This is an append-only operational record. Record only actions supported by repo
 - Remaining work:
 - Retest trigger (if any):
 
+
+## 2026-12-03 — Tracking system commit reconciliation
+
+- Created `PROJECT_STATE.md`: commit `05f2cd1b7f8cdd5838e24c9ac01284f0f056a4a5`; later checkpoint update: `e2bf3831d423ee92ae6b99a38e917cc3daeffa2e`.
+- Created this `WORK_LOG.md`: commit `6f8e3247b5c538a83a11b8e1af5bcc563442ee50`.
+- Created `TEST_REGISTRY.md`: commit `e11a397aebfd800e0be70955c711c571c8d59091`.
+- Created `CHAT_HANDOFF.md`: commit `355ebf07d012a7196fa2619f47e2b754ca595671`.
+- Verified all four files can be fetched from the development branch after creation.
+- Latest branch HEAD observed before this log update: `e2bf3831d423ee92ae6b99a38e917cc3daeffa2e`.
+- Latest known CI remains #419 (success) on application commit `136929c50d9aeb3577d41756e834be70b1debd19`. No new CI result is claimed for the documentation-only tracking commits.
+- No application code, host, production data, main branch or live storefront changed.
