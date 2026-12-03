@@ -25,6 +25,8 @@ These are handoff facts, not a live read of cPanel. The current contents of the 
 - CI uses `npm ci --no-audit --no-fund`; the handoff reports the PostgreSQL 13 / Node 22.23 workflow passed.
 - A host-only diagnostic command, `npm run diagnose:sharp-host`, has been added. It does not start the API, read environment secrets, connect to PostgreSQL, access the network, or use customer media. It creates a synthetic image in memory, passes it through the real `persistImageStream` pipeline, checks the WebP result and private file permissions, then deletes its temporary directory.
 
+- The diagnostic is also executed in CI from the API package root. GitHub Actions run [584](https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47227872663) passed both jobs. Its Ubuntu runner reported Node 22.23.0, Linux x64, glibc 2.43, SSE4.2 present, Sharp 0.34.5, libvips 8.17.3, PNG input and WebP output available; the real media pipeline produced a 96×64 WebP (504 bytes) with mode 0600 and confirmed storage isolation. This proves the package and smoke test work on that CI runner only; it is **not** evidence about the cPanel host.
+
 The lockfile is no longer absent. The earlier statement in this readiness document claiming otherwise was stale and is superseded by this section.
 
 ## Sharp / libvips compatibility gate
