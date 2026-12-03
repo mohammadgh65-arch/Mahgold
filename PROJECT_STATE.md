@@ -65,7 +65,7 @@ The independent backend is a substantial CI-tested staging implementation, **not
 
 ## 2026-12-04 Stage API package and runtime audit
 - API package is `migration/api-v2`. Its bridge asset is now bundled locally and app.js serves it locally; CI compares it with canonical root copy. Node engine set to `>=22.23.0`; workflow Node changed from 20 to 22.23.0. CI run #575 on `216d15a` is pending at handoff. Previous package commits #571-574 passed.
-- `docs/STAGE_API_DEPLOYMENT_READINESS.md` documents the cPanel flat package layout and deployment gates. No host/cPanel/database/Cloudflare/storefront changes were made.
+- `docs/STAGE_API_DEPLOYMENT_READINESS.md` documents the cPanel flat package layout and deployment gates. CI run #575 (`47224603772`, commit `216d15a`) succeeded on Node 22.23.0, including bridge parity, dependency install, Node tests, and both PostgreSQL jobs. No host/cPanel/database/Cloudflare/storefront changes were made.
 - No `migration/api-v2/package-lock.json` exists. This blocks reproducible deployment; generate/review lockfile and use `npm ci` before deployment. Sharp native binary compatibility also needs actual cPanel Stage verification.
 
 ## Chat continuation instruction
