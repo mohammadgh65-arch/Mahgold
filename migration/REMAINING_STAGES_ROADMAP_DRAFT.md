@@ -320,6 +320,7 @@ CI شماره 353: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/470
 - [x] Tombstone deleted audit entries so public media lookup stops immediately; preserve audit history and append a separate deletion-actor audit record.
 - [x] Unlink only the server-generated WebP object key inside the configured private media directory; report cleanup-pending state if unlink fails.
 - [x] Add PostgreSQL 13 migration 019, API router tests, app mounting and CI application/re-run steps.
-- [ ] Connect the actual admin gallery UI and storefront slider/category/special-offer components. The current single-file UI bundle is intentionally untouched pending a focused source review.
+- [x] Add a standalone Persian RTL admin gallery page at `/admin/media-gallery` with OTP/TOTP login, secure upload, list, copy URL and MFA-gated delete.
+- [ ] Add a navigation entry inside the existing monolithic admin panel and wire slider/category/special-offer content fields. The published storefront bundle remains intentionally untouched pending a focused source review.
 - [ ] Verify Sharp/libvips and private filesystem permissions on the actual staging host; no production path is configured.
 - [ ] Perform a read-only media manifest and migration rehearsal before any legacy media transfer.
