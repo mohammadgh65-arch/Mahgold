@@ -41,3 +41,5 @@ Purpose: prevent unnecessary repeated tests. A result is valid only for the code
 - Whether it ran in CI, isolated staging, Bia2Host, or production
 - Next retest trigger
 
+
+| ADMIN-ORDER-UI | Independent `/admin/orders` UI contract + syntax | Newly added on development branch after CI #433; new CI pending | Pending | Covers route mount, required controls, protected list request, cursor pagination and MFA-scoped status updates; never treats static contract test as browser E2E |
