@@ -3,8 +3,8 @@
 Last reconciled: 2026-12-03
 Repository: https://github.com/mohammadgh65-arch/Mahgold
 Active development branch: `mahgold-independent-backend-migration`
-Latest application-code HEAD: `6d31eec7e76b5db170a655b9a6ac3cd8f6b05444` (Stage 47 admin order queue; CI #433 passed). Subsequent commits update tracking documentation only.
-Latest verified application change: Stage 47 added `GET /api/admin/orders`, a SECURITY DEFINER PostgreSQL 13 projection, status filter and stable cursor pagination. Full CI #433 passed, including 167 Node tests and Stage 47 PostgreSQL integration: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47073805145.
+Latest Stage 47 application-code baseline: `6d31eec7e76b5db170a655b9a6ac3cd8f6b05444` (CI #433 passed). New administrator order queue UI integration has been committed on the active branch after that baseline and is awaiting its own CI result; fetch live HEAD before continuing.
+Latest verified API change: Stage 47 added `GET /api/admin/orders`, a SECURITY DEFINER PostgreSQL 13 projection, status filter and stable cursor pagination. CI #433 passed, including Stage 47 PostgreSQL integration: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47073805145. The subsequent admin queue UI is newly committed and awaits CI.
 Previous CORS fix commit: `de34092e5c9e950cafcf9e5bd69c096ce01acd1f`; CI #422 passed.
 CI success is staging evidence only, not a Bia2Host deployment.
 Production/main branch: must remain untouched. The published storefront, Supabase production project/data, Bia2Host account, DNS and customer/order data are protected.
@@ -37,7 +37,7 @@ The independent backend is a substantial CI-tested staging implementation, **not
 - Stages 45A–45G, 46A, 46B and 46D are documented as CI/staging implementation. In particular media upload requires configured private storage paths and Sharp support; public media reads remain gated. Legacy storefront still does not render the new content contract (`slides`, `tiles`, `special_offers`).
 
 ## Known open work — do not re-run completed tests blindly
-1. Stage 47 administrator order-list/read endpoint is implemented and CI #433 passed. Next: connect the independent admin UI to GET /api/admin/orders and render the order queue/details/status controls without changing the published storefront. This is the next code task.
+1. Stage 47 API endpoint is implemented and CI #433 passed. A staging-only `/admin/orders` UI has now been added and wired to GET /api/admin/orders, cursor pagination, status filtering, order details, and MFA-gated status updates. Await the new CI run and inspect UI integration tests before considering this subtask complete. This is the next code task.
 2. Finish legacy storefront integration for independent catalog, cart, customer auth, checkout-disabled behavior and content contract while preserving the approved visual design; no production edit.
 3. Reconcile existing deployed v1.5.0 app and its host configuration with v2. The deployed v1 source may not exist in GitHub.
 4. Confirm Node runtime and Sharp/libvips compatibility on Bia2Host; configure private media paths only after safe staging isolation.
