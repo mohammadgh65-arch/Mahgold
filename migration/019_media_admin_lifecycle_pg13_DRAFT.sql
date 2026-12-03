@@ -163,20 +163,20 @@ BEGIN
 END;
 $$;
 
-ALTER TABLE mahgold_private.media_delete_audit OWNER TO mahgold_owner;
-ALTER FUNCTION mahgold_private.admin_list_media(text,integer,bigint) OWNER TO mahgold_owner;
-ALTER FUNCTION mahgold_private.admin_get_media(text,text) OWNER TO mahgold_owner;
-ALTER FUNCTION mahgold_private.admin_delete_media(text,text,text) OWNER TO mahgold_owner;
-ALTER FUNCTION mahgold_private.get_public_media_metadata(text) OWNER TO mahgold_owner;
+ALTER TABLE mahgold_private.media_delete_audit OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.admin_list_media(text,integer,bigint) OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.admin_get_media(text,text) OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.admin_delete_media(text,text,text) OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.get_public_media_metadata(text) OWNER TO mahgoldi_mahgold_stage;
 
-REVOKE ALL ON TABLE mahgold_private.media_delete_audit FROM PUBLIC,mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.admin_list_media(text,integer,bigint) FROM PUBLIC,mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.admin_get_media(text,text) FROM PUBLIC,mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.admin_delete_media(text,text,text) FROM PUBLIC,mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.get_public_media_metadata(text) FROM PUBLIC,mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.admin_list_media(text,integer,bigint) TO mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.admin_get_media(text,text) TO mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.admin_delete_media(text,text,text) TO mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.get_public_media_metadata(text) TO mahgold_api;
+REVOKE ALL ON TABLE mahgold_private.media_delete_audit FROM PUBLIC,mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.admin_list_media(text,integer,bigint) FROM PUBLIC,mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.admin_get_media(text,text) FROM PUBLIC,mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.admin_delete_media(text,text,text) FROM PUBLIC,mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.get_public_media_metadata(text) FROM PUBLIC,mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_list_media(text,integer,bigint) TO mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_get_media(text,text) TO mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_delete_media(text,text,text) TO mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.get_public_media_metadata(text) TO mahgoldi_mahgold_api;
 
 COMMIT;
