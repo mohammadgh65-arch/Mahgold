@@ -317,6 +317,44 @@ jobs:
           fi
           if psql -v ON_ERROR_STOP=1 -c "SET ROLE mahgoldi_mahgold_stage"; then
             echo "ERROR: runtime API unexpectedly assumed the owner role"
+       - name: Provision isolated exact-name database for guarded installer smoke test
+         env:
+           PGUSER: mahgold_ci
+           PGPASSWORD: mahgold_ci_ephemeral_only
+         run: |
+           psql -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+           CREATE ROLE mahgoldi LOGIN PASSWORD 'mahgoldi_ci_only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+           GRANT mahgoldi_mahgold_stage TO mahgoldi;
+           CREATE DATABASE mahgoldi_mahgold_stage OWNER mahgoldi_mahgold_stage;
+           SQL
+           psql -d mahgoldi_mahgold_stage -v ON_ERROR_STOP=1 -c "REVOKE CREATE ON SCHEMA public FROM PUBLIC; GRANT CREATE ON SCHEMA public TO mahgoldi_mahgold_stage; GRANT USAGE ON SCHEMA public TO mahgoldi_mahgold_api"
+       - name: Execute the exact guarded Stage installer on disposable PostgreSQL 13
+         env:
+           PGUSER: mahgoldi
+           PGPASSWORD: mahgoldi_ci_only
+           PGDATABASE: mahgoldi_mahgold_stage
+         run: psql -v ON_ERROR_STOP=1 -f migration/900_stage_install_001_021_REVIEW_ONLY.sql
+       - name: Verify guarded installer object ownership and payment safety
+         env:
+           PGUSER: mahgoldi
+           PGPASSWORD: mahgoldi_ci_only
+           PGDATABASE: mahgoldi_mahgold_stage
+         run: |
+           psql -v ON_ERROR_STOP=1 <<'SQL'
+           DO $verify$
+           DECLARE bad_count integer;
+           BEGIN
+             IF current_database() <> 'mahgoldi_mahgold_stage' THEN RAISE EXCEPTION 'wrong database'; END IF;
+             SELECT count(*) INTO bad_count FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','mahgold_private') AND c.relkind IN ('r','p','v','m','S','f') AND pg_get_userbyid(c.relowner) <> 'mahgoldi_mahgold_stage';
+             IF bad_count <> 0 THEN RAISE EXCEPTION 'installer created % relations with wrong owner', bad_count; END IF;
+             SELECT count(*) INTO bad_count FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='mahgold_private' AND pg_get_userbyid(p.proowner) <> 'mahgoldi_mahgold_stage';
+             IF bad_count <> 0 THEN RAISE EXCEPTION 'installer created % private functions with wrong owner', bad_count; END IF;
+             IF EXISTS (SELECT 1 FROM pg_extension WHERE extname='pgcrypto') THEN RAISE EXCEPTION 'installer unexpectedly installed pgcrypto'; END IF;
+             IF has_schema_privilege('mahgoldi_mahgold_api','public','CREATE') OR has_schema_privilege('mahgoldi_mahgold_api','mahgold_private','CREATE') THEN RAISE EXCEPTION 'runtime API has CREATE'; END IF;
+             IF has_database_privilege('mahgoldi_mahgold_api', current_database(), 'CREATE') THEN RAISE EXCEPTION 'runtime API has database CREATE'; END IF;
+           END
+           $verify$;
+           SQL
             exit 1
           fi
 
