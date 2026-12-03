@@ -67,6 +67,9 @@ ALTER SCHEMA mahgold_private OWNER TO mahgold_owner;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 REVOKE ALL ON SCHEMA mahgold_private FROM PUBLIC;
 GRANT USAGE ON SCHEMA public, mahgold_private TO mahgold_api;
+-- Runtime role must never create objects, even if a hosting default or prior grant exists.
+REVOKE CREATE ON SCHEMA public, mahgold_private FROM mahgold_api;
+REVOKE CREATE ON SCHEMA mahgold_private FROM PUBLIC;
 
 -- All application objects remain owned by the non-login migration owner.
 ALTER TABLE public.app_users OWNER TO mahgold_owner;
