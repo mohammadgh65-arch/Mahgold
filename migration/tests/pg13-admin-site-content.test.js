@@ -33,7 +33,7 @@ async function main(){
     await c.query('RESET ROLE');
     if(result.rows[0].data.updated!==true) throw new Error('content save result mismatch');
     await expectCode(save(c,sessionDigest,proof,content),'42501','MFA proof replay');
-    await expectCode(save(c,sessionDigest,sha(token()),content),'28000','invalid session');
+    await expectCode(save(c,sha(token()),sha(token()),content),'28000','invalid session');
     await expectCode(save(c,sessionDigest,replayProof,{x:'<script>alert(1)</script>'}),'22023','HTML payload');
     await expectCode(save(c,sessionDigest,replayProof,{x:'javascript:alert(1)'}),'22023','javascript URL');
 
