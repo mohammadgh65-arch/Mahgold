@@ -10,7 +10,7 @@ h1{font-size:clamp(25px,4vw,36px);margin:0;color:#f1d59a}
 h2{font-size:22px;margin:0 0 8px}
 h3{font-size:18px;margin:0 0 14px;color:#f1d59a}
 .subhead,.muted,.hint{color:#bcb5a7;line-height:1.9;margin:6px 0}
-.secure-mark{border:1px solid #84672e;border-radius:999px;padding:8px 14px;color:#e8c77d;font-size:12px;white-space:nowrap}
+.secure-mark{display:inline-block;border:1px solid #84672e;border-radius:999px;padding:8px 14px;color:#e8c77d;font-size:12px;white-space:nowrap;text-decoration:none}
 .panel{background:#1b1a17;border:1px solid #3d3425;border-radius:18px;padding:22px;margin:24px 0;box-shadow:0 14px 40px #0005}
 .stack{display:grid;gap:10px;margin-top:18px}
 label{color:#e8d8b8;font-size:13px}
