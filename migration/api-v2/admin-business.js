@@ -20,20 +20,39 @@ function safeEqualHex(a, b) {
   return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
 }
 
+function isSafeContentUrl(value) {
+  if (typeof value !== 'string' || value.length === 0 || value.length > 2048 ||
+      /[\u0000-\u001f\u007f]/.test(value)) return false;
+  if (value.startsWith('/')) {
+    if (value.startsWith('//') || value.includes('\\')) return false;
+    let decoded;
+    try { decoded = decodeURIComponent(value.split(/[?#]/, 1)[0]); } catch (_) { return false; }
+    return !decoded.split('/').some(segment => segment === '.' || segment === '..');
+  }
+  if (value.startsWith('#')) return /^#[A-Za-z0-9_-]{1,128}$/.test(value);
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'https:' && !!parsed.hostname &&
+      !parsed.username && !parsed.password;
+  } catch (_) { return false; }
+}
+
 function validateSiteContent(value, limits = {}) {
   const maxBytes = limits.maxBytes || 262144, maxDepth = limits.maxDepth || 8, maxNodes = limits.maxNodes || 5000;
+  const urlKeys = /^(?:href|url|src|image|image_url|imageUrl|link)$/i;
   let nodes = 0;
-  function walk(item, depth) {
+  function walk(item, depth, keyName = '') {
     if (++nodes > maxNodes || depth > maxDepth) return false;
     if (item === null || typeof item === 'boolean') return true;
     if (typeof item === 'number') return Number.isFinite(item);
     if (typeof item === 'string') return item.length <= 5000 &&
       !/<\s*\/?\s*[a-z][^>]*>/i.test(item) && !/javascript\s*:/i.test(item) &&
-      !/data\s*:\s*text\/html/i.test(item) && !/\bon[a-z]+\s*=/i.test(item);
-    if (Array.isArray(item)) return item.every(child => walk(child, depth + 1));
+      !/vbscript\s*:/i.test(item) && !/data\s*:/i.test(item) &&
+      !/\bon[a-z]+\s*=/i.test(item) && (!urlKeys.test(keyName) || isSafeContentUrl(item));
+    if (Array.isArray(item)) return item.every(child => walk(child, depth + 1, keyName));
     if (typeof item === 'object') return Object.keys(item).length <= 500 &&
       Object.entries(item).every(([key, child]) => key.length > 0 && key.length <= 100 &&
-        !/^(?:__proto__|prototype|constructor)$/i.test(key) && walk(child, depth + 1));
+        !/^(?:__proto__|prototype|constructor)$/i.test(key) && walk(child, depth + 1, key));
     return false;
   }
   if (!value || typeof value !== 'object' || Array.isArray(value) || !walk(value, 0)) return false;
