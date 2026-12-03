@@ -1,0 +1,58 @@
+# Mahgold — Project State (authoritative handoff)
+
+Last reconciled: 2026-12-03
+Repository: https://github.com/mohammadgh65-arch/Mahgold
+Active development branch: `mahgold-independent-backend-migration`
+Last verified branch HEAD at reconciliation: `136929c50d9aeb3577d41756e834be70b1debd19`
+Last verified commit: `test(cloudflare): verify backend proxy fails closed`
+Last known CI: run #419, successful, on the above branch (success validates that workflow only; it is not a host deployment).
+Production/main branch: must remain untouched. The published storefront, Supabase production project/data, Bia2Host account, DNS and customer/order data are protected.
+
+## One-line truth
+The independent backend is a substantial CI-tested staging implementation, **not deployed**. The approved live storefront still uses its legacy 6 MB `index.html`/Supabase integration. Do not describe this project as migrated, production-ready, or connected to Bia2Host until verified evidence proves it.
+
+## Fixed destination and constraints
+- Store: `https://mah-gold.ir`
+- Intended API: `https://api.mah-gold.ir`
+- Hosting: existing Bia2Host cPanel Node.js plan (10 GB, 6 GB RAM, 3 CPU cores); do not change provider/plan.
+- PostgreSQL database previously created: `mahgoldi_Store`; app DB user previously reported: `mahgoldi_apiuser`. Never ask for or print passwords/secrets.
+- Existing host Node app v1.5.0 was reported running on 2026-11-29, with PostgreSQL connection successful at that time. Its routes were limited (health/db-check/db-tables/db-summary/products); auth/orders/cart returned 404; destination tables were reported empty. Its deployed source was not found in GitHub and may differ from `migration/api-v2`.
+- cPanel hostname previously seen: `ci.mitralhost.com:2083`; host IP previously reported: `91.216.159.3`. Do not assume the cPanel hostname is the PostgreSQL hostname.
+- Existing app v2 in `migration/api-v2` requires Node >=18, Express, pg, Sharp and environment configuration. Sharp/libvips compatibility on Bia2Host is unverified.
+- Do not ask again whether PostgreSQL or the Bia2Host Node.js host exists; that history is established.
+- No payment gateway: keep checkout/payment disabled and never mark an order paid.
+- Preserve approved storefront appearance and logo. No changes to `main`, published store, production Supabase, production DB, DNS, or customer data without explicit approval.
+- Test orders and dependent order history/reservation/line-item records must not be migrated.
+- User prefers no additional paid services.
+
+## Verified repository facts at last reconciliation
+- Branch HEAD: `136929c50d9aeb3577d41756e834be70b1debd19`.
+- Main was previously observed at `b173786afbbe4143c3e76ab7b5e7c7b6d6985501`; re-check before any future comparison.
+- CI #419 passed on the development branch.
+- `migration/README.md` and `migration/api-v2/README.md` explicitly describe planning/staging-only work and no production deployment.
+- Source inventory recorded in `migration/README.md`: Supabase PostgreSQL 17.11, 14 app tables, 47 migration entries; 21 products, 6 categories, 7 market quotes, one settings row, one site-content row; 2 test orders excluded from migration.
+- Destination compatibility target documented as PostgreSQL 13.23. Reconcile this with the host's current actual version before applying DDL.
+- New API has independent auth, catalog/customer/admin routes, order/reservation protections, Talasanj integration, secure media pipeline and content editor; consult detailed stage records in `migration/api-v2/README.md`. This does not imply host installation.
+- Stages 45A–45G, 46A, 46B and 46D are documented as CI/staging implementation. In particular media upload requires configured private storage paths and Sharp support; public media reads remain gated. Legacy storefront still does not render the new content contract (`slides`, `tiles`, `special_offers`).
+
+## Known open work — do not re-run completed tests blindly
+1. Inspect complete API route inventory and TODO/501 handlers; distinguish implemented code from missing business routes.
+2. Finish legacy storefront integration for independent API/content while preserving the approved visual design; no production edit.
+3. Reconcile existing deployed v1.5.0 app and its host configuration with v2. The deployed v1 source may not exist in GitHub.
+4. Confirm Node runtime and Sharp/libvips compatibility on Bia2Host; configure private media paths only after safe staging isolation.
+5. Provision staging-only environment secrets securely (never commit or request them in chat).
+6. Apply migrations only to a confirmed isolated staging DB, validate schema/data compatibility with actual PostgreSQL version, and migrate only approved non-order data/media.
+7. Verify independent auth/MFA, catalog, site content, media, reservation worker/cron, backups and restore on staging.
+8. Execute deployment on Bia2Host only through authorized access; currently connected tools do not provide cPanel/File Manager access.
+9. Cutover remains blocked until all gates in `migration/README.md` pass and owner explicitly approves.
+
+## Test/retest policy
+- Every test has a stable ID in `TEST_REGISTRY.md`. Before running it, inspect its last result and the code/dependency/migration fingerprint.
+- If the relevant code and environment have not changed since a passing test, reuse the recorded result; do not rerun it merely to fill time.
+- CI success is scoped to the exact workflow/commit. Never convert CI success into a claim of live-host success.
+- After every commit/CI/deployment action, update `WORK_LOG.md` and this file with exact commit, run, evidence, and remaining work.
+- At the start of every new chat, read this file first, then `WORK_LOG.md`, `TEST_REGISTRY.md`, and the detailed migration README before doing anything.
+
+## Chat continuation instruction
+If a chat limit is reached, the user should open a new chat in the same Mahgold project and send only:
+`ادامه مه‌گلد از روی PROJECT_STATE.md؛ اول وضعیت و WORK_LOG و TEST_REGISTRY را از شاخه mahgold-independent-backend-migration بخوان، آخرین HEAD و CI را بررسی کن، کارهای انجام‌شده را تکرار نکن و مستقیم از اولین مورد باز ادامه بده. به main و نسخه منتشرشده دست نزن.`
