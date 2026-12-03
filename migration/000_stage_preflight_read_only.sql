@@ -80,4 +80,26 @@ SELECT
     ELSE false END AS actual_api_has_public_usage,
   CASE WHEN EXISTS (SELECT 1 FROM hosting_api_role)
     THEN has_schema_privilege((SELECT oid FROM hosting_api_role), 'public', 'CREATE')
-    ELSE false END AS actual_api_has_public_create;
+    ELSE false END AS actual_api_has_public_create,
+  (
+    SELECT string_agg(granted.rolname, ', ' ORDER BY granted.rolname)
+    FROM pg_auth_members m
+    JOIN pg_roles granted ON granted.oid = m.roleid
+    WHERE m.member = (SELECT oid FROM hosting_api_role)
+  ) AS actual_api_member_of_roles,
+  (
+    SELECT string_agg(
+      COALESCE(grantee.rolname, 'PUBLIC') || ':' || privilege.privilege_type,
+      ', ' ORDER BY COALESCE(grantee.rolname, 'PUBLIC'), privilege.privilege_type
+    )
+    FROM pg_namespace n
+    CROSS JOIN LATERAL aclexplode(COALESCE(n.nspacl, acldefault('n', n.nspowner))) privilege
+    LEFT JOIN pg_roles grantee ON grantee.oid = privilege.grantee
+    WHERE n.nspname = 'public'
+      AND privilege.grantee IN (0, (SELECT oid FROM hosting_api_role))
+  ) AS public_schema_public_and_api_acl,
+  to_regprocedure('gen_random_uuid()') IS NOT NULL AS core_gen_random_uuid_available,
+  EXISTS (
+    SELECT 1 FROM pg_available_extensions
+    WHERE name = 'pgcrypto' AND COALESCE(trusted, false)
+  ) AS pgcrypto_is_trusted_extension
