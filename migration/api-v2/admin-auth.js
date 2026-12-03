@@ -25,7 +25,8 @@ const SCOPES = new Set([
   'inventory.reconcile',
   'product.catalog',
   'category.catalog',
-  'store_content.write'
+  'store_content.write',
+  'media.upload'
 ]);
 
 function requireSecret(value, name) {
