@@ -27,6 +27,7 @@ const SCOPES = new Set([
   'category.catalog',
   'store_content.write',
   'media.upload',
+  'media.delete',
   'store_settings.public'
 ]);
 
