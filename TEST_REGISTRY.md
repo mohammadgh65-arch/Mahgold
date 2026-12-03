@@ -43,3 +43,8 @@ Purpose: prevent unnecessary repeated tests. A result is valid only for the code
 
 
 | ADMIN-ORDER-UI | Independent `/admin/orders` UI contract + syntax | CI #440 success, run `47074772513`, commit `856fbe1f71302145b652a40152811e7f4fc3a826` | Pass in CI | Covers route mount, required controls, protected list request, cursor pagination and MFA-scoped status updates; static contract test, not browser E2E. Staging only. |
+
+
+| PAGES-PREVIEW-ROUTING | Cloudflare Pages preview /api proxy readiness | Read-only smoke test on preview for branch commit c9a71c1410ee513065266aeaf6208487c26f29cc; /api/health returned HTTP 503 because Preview MAHGOLD_API_ORIGIN is absent | Blocked by configuration | Retest only after a verified isolated staging API origin is available and the Preview variable is configured |
+| HOST-STAGE-HEALTH | Bia2Host stage API health routing | 2026-12-03 public HTTP check: https://stage.mah-gold.ir/api/health returned storefront HTML, not API JSON | Failed / misrouted | Retest after host Passenger/vhost routing is changed; do not repeat before configuration changes |
+| API-PRODUCTION-HEALTH | Existing api.mah-gold.ir public health endpoint | 2026-12-03 public HTTP check returned JSON identifying Mahgold API v2.0.0; /api/products returned 9 product records | Responding; isolation unknown | Do not use as staging origin until database and environment isolation are proven |
