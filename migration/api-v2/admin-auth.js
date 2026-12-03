@@ -26,7 +26,8 @@ const SCOPES = new Set([
   'product.catalog',
   'category.catalog',
   'store_content.write',
-  'media.upload'
+  'media.upload',
+  'store_settings.public'
 ]);
 
 function requireSecret(value, name) {
