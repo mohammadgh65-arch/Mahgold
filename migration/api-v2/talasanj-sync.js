@@ -1,0 +1,48 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const express = require('express');
+
+function digest(value) {
+  return crypto.createHash('sha256').update(value).digest();
+}
+
+function createTalasanjSyncRouter({ pool, client = null, syncSecret = null }) {
+  if (!pool || typeof pool.query !== 'function') throw new Error('pool is required');
+  const router = express.Router();
+
+  router.post('/internal/market-quotes/gold-18k/sync', async (req, res) => {
+    if (!client || typeof client.fetchGold18kQuote !== 'function' ||
+        typeof syncSecret !== 'string' || Buffer.byteLength(syncSecret, 'utf8') < 32) {
+      return res.status(503).json({ ok: false, error: 'quote_sync_not_configured' });
+    }
+
+    const authorization = req.get('Authorization') || '';
+    const match = /^Bearer ([A-Za-z0-9._~-]{32,512})$/.exec(authorization);
+    if (!match || !crypto.timingSafeEqual(digest(match[1]), digest(syncSecret))) {
+      return res.status(401).json({ ok: false, error: 'unauthorized' });
+    }
+    if (req.body && Object.keys(req.body).length) {
+      return res.status(400).json({ ok: false, error: 'request_body_not_allowed' });
+    }
+
+    try {
+      const quote = await client.fetchGold18kQuote();
+      const result = await pool.query(
+        'SELECT mahgold_private.ingest_talasanj_gold18_quote($1::numeric,$2::timestamptz,$3::timestamptz) AS data',
+        [quote.price_toman, quote.observed_at, quote.provider_updated_at || quote.observed_at]
+      );
+      return res.json({ ok: true, quote: result.rows[0].data });
+    } catch (error) {
+      // Only stable error codes are logged/returned; provider bodies and secrets are never exposed.
+      const code = typeof error.code === 'string' && /^[a-z0-9_]{1,80}$/.test(error.code)
+        ? error.code : 'quote_sync_failed';
+      console.error('Talasanj quote sync failed:', code);
+      return res.status(503).json({ ok: false, error: 'quote_sync_unavailable' });
+    }
+  });
+
+  return router;
+}
+
+module.exports = { createTalasanjSyncRouter };
