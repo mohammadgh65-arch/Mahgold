@@ -5,7 +5,7 @@ Repository: https://github.com/mohammadgh65-arch/Mahgold
 Active development branch: `mahgold-independent-backend-migration`
 Last application-code HEAD at reconciliation: `136929c50d9aeb3577d41756e834be70b1debd19`\nTracking-doc commits added afterward: `05f2cd1`, `6f8e324`, `e11a397`, `355ebf0` (documentation only; no application code changed).\nBranch HEAD recorded at the last state-file checkpoint: `e2bf3831d423ee92ae6b99a38e917cc3daeffa2e`. The work log was updated afterward; always fetch the live branch HEAD before continuing.
 Last verified application fix: `de34092e5c9e950cafcf9e5bd69c096ce01acd1f` — exact-origin CORS now permits PUT for authenticated cart mutations.
-Latest code CI: run #422 passed on `de34092e5c9e950cafcf9e5bd69c096ce01acd1f`. Run #423 for the documentation reconciliation is still in progress at the last check. CI success is not a host deployment.
+Latest CI: run #423 passed on documentation reconciliation commit `d69a9e0ec4fe8789bc93ccc7b581cecb382d4720`; code fix CI #422 also passed on `de34092e5c9e950cafcf9e5bd69c096ce01acd1f`. CI success is not a host deployment.
 Production/main branch: must remain untouched. The published storefront, Supabase production project/data, Bia2Host account, DNS and customer/order data are protected.
 
 ## One-line truth
@@ -26,7 +26,7 @@ The independent backend is a substantial CI-tested staging implementation, **not
 - User prefers no additional paid services.
 
 ## Verified repository facts at last reconciliation
-- Branch HEAD: `136929c50d9aeb3577d41756e834be70b1debd19`.
+- Application baseline before this audit: `136929c50d9aeb3577d41756e834be70b1debd19`; CORS fix and tracking/documentation commits are recorded in `WORK_LOG.md`. Current branch HEAD must be fetched live.
 - Main was previously observed at `b173786afbbe4143c3e76ab7b5e7c7b6d6985501`; re-check before any future comparison.
 - CI #419 passed on the development branch.
 - `migration/README.md` and `migration/api-v2/README.md` explicitly describe planning/staging-only work and no production deployment.
@@ -36,7 +36,7 @@ The independent backend is a substantial CI-tested staging implementation, **not
 - Stages 45A–45G, 46A, 46B and 46D are documented as CI/staging implementation. In particular media upload requires configured private storage paths and Sharp support; public media reads remain gated. Legacy storefront still does not render the new content contract (`slides`, `tiles`, `special_offers`).
 
 ## Known open work — do not re-run completed tests blindly
-1. Add a least-privilege administrator order-list/read endpoint; status updates exist but no admin queue/read route is mounted.
+1. Add a least-privilege administrator order-list/read endpoint; status updates exist but no admin queue/read route is mounted. This is the next code task.
 2. Finish legacy storefront integration for independent catalog, cart, customer auth, checkout-disabled behavior and content contract while preserving the approved visual design; no production edit.
 3. Reconcile existing deployed v1.5.0 app and its host configuration with v2. The deployed v1 source may not exist in GitHub.
 4. Confirm Node runtime and Sharp/libvips compatibility on Bia2Host; configure private media paths only after safe staging isolation.
