@@ -18,15 +18,11 @@
 
     <section class="panel" id="authPanel">
       <h2>ورود مدیر</h2>
-      <p class="muted">این صفحه نشست مستقل دارد و از ورود قدیمی فروشگاه استفاده نمی‌کند.</p>
-      <form id="requestForm" class="stack">
-        <label for="email">ایمیل مدیر</label>
-        <div class="inline"><input id="email" type="email" required maxlength="254" autocomplete="username">
-          <button type="submit">ارسال کد ورود</button></div>
-      </form>
-      <form id="verifyForm" class="stack">
-        <label for="otp">کد ایمیل</label><input id="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
-        <label for="loginTotp">کد Google Authenticator</label><input id="loginTotp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+      <p class="muted">ورود با نام کاربری، رمز عبور و کد Google Authenticator</p>
+      <form id="passwordLoginForm" class="stack">
+        <label for="username">نام کاربری</label><input id="username" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]+" autocomplete="username">
+        <label for="password">رمز عبور</label><input id="password" type="password" required minlength="12" maxlength="256" autocomplete="current-password">
+        <label for="loginTotp">کد Google Authenticator</label><input id="loginTotp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
         <button type="submit">ورود امن</button>
       </form>
     </section>
