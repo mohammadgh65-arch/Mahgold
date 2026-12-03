@@ -28,7 +28,7 @@ async function main(){
 
     const proofCheck=await c.query("SELECT count(*)::int AS n FROM mahgold_private.admin_step_up WHERE user_id=$1 AND proof_digest=$2 AND action_scope='store_content.write' AND consumed_at IS NULL AND expires_at>now()",[adminId,proof]);
     if(proofCheck.rows[0].n!==1) throw new Error('test fixture MFA proof was not inserted correctly');
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const result=await save(c,sessionDigest,proof,content);
     await c.query('RESET ROLE');
     if(result.rows[0].data.updated!==true) throw new Error('content save result mismatch');
@@ -41,9 +41,9 @@ async function main(){
     if(stored.rowCount!==1||stored.rows[0].content.hero?.title!==content.hero.title||stored.rows[0].content.slides?.[0]?.image!==content.slides[0].image||stored.rows[0].updated_by!==adminId) throw new Error('site content persistence mismatch');
     const audit=await c.query('SELECT count(*)::int AS n FROM mahgold_private.site_content_admin_audit WHERE admin_user_id=$1',[adminId]);
     if(audit.rows[0].n!==1) throw new Error('site content audit missing');
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     let directDenied=false; try{await c.query("UPDATE public.site_content SET content='{}'::jsonb WHERE id=1");}catch(error){directDenied=error.code==='42501';}
-    if(!directDenied) throw new Error('mahgold_api unexpectedly has direct site_content UPDATE');
+    if(!directDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct site_content UPDATE');
     await c.query('RESET ROLE');
     console.log('PASS: Stage 46A public content storage, scoped MFA/replay, session validation, unsafe HTML/script rejection, audit and direct DML denial');
   }finally{
