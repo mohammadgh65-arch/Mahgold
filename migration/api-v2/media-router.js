@@ -102,7 +102,7 @@ function createMediaUploadRouter({ pool, rateHmacSecret, storageDir, webRoot }) 
       if (/unexpected_multipart_field|invalid_file_field|too_many_files|too_many_multipart_parts/.test(error.message)) {
         return res.status(400).json({ ok: false, error: 'invalid_multipart_request' });
       }
-      if (/empty_image|unsupported_or_malformed_image|invalid_image_dimensions|image_dimensions_exceeded/.test(error.code || '')) {
+      if (/empty_image|unsupported_or_malformed_image|invalid_image_dimensions|image_dimensions_exceeded|image_reencode_failed|image_output_too_large/.test(error.code || '')) {
         return res.status(400).json({ ok: false, error: error.code });
       }
       if (error.message === 'image_file_required') {
