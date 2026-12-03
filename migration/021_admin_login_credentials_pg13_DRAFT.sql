@@ -24,8 +24,8 @@ CREATE TABLE IF NOT EXISTS mahgold_private.admin_login_credentials (
 CREATE UNIQUE INDEX IF NOT EXISTS admin_login_username_uq
   ON mahgold_private.admin_login_credentials(username);
 
-ALTER TABLE mahgold_private.admin_login_credentials OWNER TO mahgold_owner;
-REVOKE ALL ON TABLE mahgold_private.admin_login_credentials FROM PUBLIC, mahgold_api;
-GRANT SELECT, UPDATE ON TABLE mahgold_private.admin_login_credentials TO mahgold_api;
+ALTER TABLE mahgold_private.admin_login_credentials OWNER TO mahgoldi_mahgold_stage;
+REVOKE ALL ON TABLE mahgold_private.admin_login_credentials FROM PUBLIC, mahgoldi_mahgold_api;
+GRANT SELECT, UPDATE ON TABLE mahgold_private.admin_login_credentials TO mahgoldi_mahgold_api;
 
 COMMIT;
