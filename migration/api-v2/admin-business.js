@@ -258,7 +258,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).length !== 1 || !Object.prototype.hasOwnProperty.call(body, 'store_name') ||
         typeof body.store_name !== 'string' || body.store_name.trim().length < 2 ||
-        body.store_name.length > 120 || /[<>\\u0000-\\u001f\\u007f]/.test(body.store_name) ||
+        body.store_name.length > 120 || /[<>\u0000-\u001f\u007f]/.test(body.store_name) ||
         !STEP_UP_TOKEN.test(proof)) {
       return res.status(400).json({ ok: false, error: 'invalid_public_store_settings_request' });
     }
