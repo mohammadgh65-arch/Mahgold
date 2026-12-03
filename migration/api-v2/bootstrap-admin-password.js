@@ -21,6 +21,10 @@ async function main() {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    const database = await client.query('SELECT current_database() AS database_name');
+    if (!/_stage$/i.test(database.rows[0].database_name)) {
+      throw new Error('Refusing to bootstrap credentials outside a database ending in _stage');
+    }
     await client.query('SET LOCAL ROLE mahgold_owner');
     const role = await client.query('SELECT current_user AS role_name');
     if (role.rows[0].role_name !== 'mahgold_owner') {
