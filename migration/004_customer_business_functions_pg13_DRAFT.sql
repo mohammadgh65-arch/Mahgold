@@ -1,5 +1,5 @@
 -- Stage 32-33: customer-scoped business read/write functions.
--- SECURITY DEFINER functions keep mahgold_api away from direct cart/order table DML.
+-- SECURITY DEFINER functions keep mahgoldi_mahgold_api away from direct cart/order table DML.
 -- Apply only after 001-003 on the disposable PostgreSQL 13 staging database.
 BEGIN;
 
@@ -129,21 +129,21 @@ BEGIN
 END;
 $$;
 
-ALTER FUNCTION mahgold_private.resolve_customer_session(text) OWNER TO mahgold_owner;
-ALTER FUNCTION mahgold_private.customer_cart_snapshot(text) OWNER TO mahgold_owner;
-ALTER FUNCTION mahgold_private.customer_cart_set(text,uuid,integer) OWNER TO mahgold_owner;
-ALTER FUNCTION mahgold_private.customer_cart_remove(text,uuid) OWNER TO mahgold_owner;
-ALTER FUNCTION mahgold_private.customer_orders_snapshot(text) OWNER TO mahgold_owner;
+ALTER FUNCTION mahgold_private.resolve_customer_session(text) OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.customer_cart_snapshot(text) OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.customer_cart_set(text,uuid,integer) OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.customer_cart_remove(text,uuid) OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.customer_orders_snapshot(text) OWNER TO mahgoldi_mahgold_stage;
 
-REVOKE ALL ON FUNCTION mahgold_private.resolve_customer_session(text) FROM PUBLIC, mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.customer_cart_snapshot(text) FROM PUBLIC, mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.customer_cart_set(text,uuid,integer) FROM PUBLIC, mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.customer_cart_remove(text,uuid) FROM PUBLIC, mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.customer_orders_snapshot(text) FROM PUBLIC, mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.resolve_customer_session(text) FROM PUBLIC, mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.customer_cart_snapshot(text) FROM PUBLIC, mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.customer_cart_set(text,uuid,integer) FROM PUBLIC, mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.customer_cart_remove(text,uuid) FROM PUBLIC, mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.customer_orders_snapshot(text) FROM PUBLIC, mahgoldi_mahgold_api;
 
-GRANT EXECUTE ON FUNCTION mahgold_private.customer_cart_snapshot(text) TO mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.customer_cart_set(text,uuid,integer) TO mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.customer_cart_remove(text,uuid) TO mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.customer_orders_snapshot(text) TO mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.customer_cart_snapshot(text) TO mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.customer_cart_set(text,uuid,integer) TO mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.customer_cart_remove(text,uuid) TO mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.customer_orders_snapshot(text) TO mahgoldi_mahgold_api;
 
 COMMIT;
