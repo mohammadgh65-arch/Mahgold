@@ -108,3 +108,15 @@ This is an append-only operational record. Record only actions supported by repo
 - The workflow's `pg13-and-node-tests` job passed, including Node test suite, API/UI syntax checks, Stage 47 PostgreSQL migration/regression, and all prior migration/integration steps.
 - The new UI contract test is included in `npm test`; the added order-page JavaScript and test file both passed `node --check`.
 - The active branch subsequently advanced through documentation-only commits; latest HEAD must be fetched live. The new UI remains a staging implementation and has not undergone browser-based end-to-end testing or Bia2Host deployment.
+
+
+## 2026-12-03 — Cloudflare Pages preview and public API routing audit
+- Scope: read-only audit of branch mahgold-independent-backend-migration, Pages project mahgold-production, its preview deployment/configuration, and public staging/API health endpoints.
+- Branch HEAD observed: c9a71c1410ee513065266aeaf6208487c26f29cc. Pages preview deployment mahgold-independent-backend.mahgold-production.pages.dev deployed successfully from this commit.
+- Confirmed: Pages Preview environment lacks MAHGOLD_API_ORIGIN; functions/_middleware.js therefore deliberately returns 503 for API/admin/media routes. Preview /api/health returned 503. This is a Pages preview environment configuration gap.
+- Confirmed: stage.mah-gold.ir/api/health returns storefront HTML and cannot currently serve as the upstream API. api.mah-gold.ir/api/health returns JSON identifying a running Mahgold API v2.0.0; its product endpoint returns live product records. It was not configured as the preview upstream because its database/environment isolation is unproven and it may be production-connected.
+- Source review: independent API has GET /api/health and GET /api/ready; route definitions exist. The Cloudflare Pages middleware proxies only when MAHGOLD_API_ORIGIN is set and intentionally fails closed otherwise. The root index.html does not embed the content bridge directly; Pages middleware injects it at response time.
+- Change: updated PROJECT_STATE.md with confirmed findings and safe next step (commit 323de4cd7b3f97b5d6ce22acdf93d93eb11d81e4). No application code changed.
+- Tests/evidence: public HTTP smoke checks; Cloudflare Pages project/config read; current preview /api/health returned HTTP 503; staging /api/health returned storefront HTML; live API /api/health returned JSON. No database or authenticated mutation performed.
+- Host/deployment evidence: Pages preview deployment is successful, but backend proxy is not configured. Bia2Host Node app remains unverified from cPanel. No DNS, Cloudflare configuration, production Pages environment, production API, Supabase, or customer data changed.
+- Remaining work: obtain a verified isolated staging API origin, then set only the Pages Preview MAHGOLD_API_ORIGIN and smoke-test /api/health, /api/ready, and admin static routes. Do not use api.mah-gold.ir until isolation is established.
