@@ -6,37 +6,37 @@ DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_roles
-    WHERE rolname = 'mahgold_owner'
+    WHERE rolname = 'mahgoldi_mahgold_stage'
       AND NOT rolcanlogin AND NOT rolsuper AND NOT rolcreatedb
       AND NOT rolcreaterole AND NOT rolreplication
   ) THEN
-    RAISE EXCEPTION 'mahgold_owner role attributes are unsafe';
+    RAISE EXCEPTION 'mahgoldi_mahgold_stage role attributes are unsafe';
   END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM pg_roles
-    WHERE rolname = 'mahgold_api'
+    WHERE rolname = 'mahgoldi_mahgold_api'
       AND rolcanlogin AND NOT rolsuper AND NOT rolcreatedb
       AND NOT rolcreaterole AND NOT rolreplication
   ) THEN
-    RAISE EXCEPTION 'mahgold_api role attributes are unsafe';
+    RAISE EXCEPTION 'mahgoldi_mahgold_api role attributes are unsafe';
   END IF;
 
   IF EXISTS (
     SELECT 1 FROM pg_auth_members m
-    WHERE m.member = 'mahgold_api'::regrole
+    WHERE m.member = 'mahgoldi_mahgold_api'::regrole
   ) THEN
-    RAISE EXCEPTION 'mahgold_api unexpectedly inherits another role';
+    RAISE EXCEPTION 'mahgoldi_mahgold_api unexpectedly inherits another role';
   END IF;
 
-  IF NOT has_schema_privilege('mahgold_api', 'public', 'USAGE')
-     OR NOT has_schema_privilege('mahgold_api', 'mahgold_private', 'USAGE') THEN
+  IF NOT has_schema_privilege('mahgoldi_mahgold_api', 'public', 'USAGE')
+     OR NOT has_schema_privilege('mahgoldi_mahgold_api', 'mahgold_private', 'USAGE') THEN
     RAISE EXCEPTION 'Runtime role is missing required schema USAGE';
   END IF;
 
   -- Explicitly reject direct CREATE, including on the private schema.
-  IF has_schema_privilege('mahgold_api', 'public', 'CREATE')
-     OR has_schema_privilege('mahgold_api', 'mahgold_private', 'CREATE')
+  IF has_schema_privilege('mahgoldi_mahgold_api', 'public', 'CREATE')
+     OR has_schema_privilege('mahgoldi_mahgold_api', 'mahgold_private', 'CREATE')
 THEN
     RAISE EXCEPTION 'Runtime role unexpectedly has schema CREATE';
   END IF;
@@ -52,55 +52,55 @@ THEN
     RAISE EXCEPTION 'PUBLIC unexpectedly has schema CREATE';
   END IF;
 
-  IF NOT has_table_privilege('mahgold_api', 'public.products', 'SELECT')
-     OR NOT has_table_privilege('mahgold_api', 'public.categories', 'SELECT')
-     OR NOT has_table_privilege('mahgold_api', 'public.market_quotes', 'SELECT') THEN
+  IF NOT has_table_privilege('mahgoldi_mahgold_api', 'public.products', 'SELECT')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'public.categories', 'SELECT')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'public.market_quotes', 'SELECT') THEN
     RAISE EXCEPTION 'Runtime role is missing storefront catalog SELECT';
   END IF;
 
-  IF has_table_privilege('mahgold_api', 'public.orders', 'SELECT')
-     OR has_table_privilege('mahgold_api', 'public.orders', 'INSERT')
-     OR has_table_privilege('mahgold_api', 'public.orders', 'UPDATE')
-     OR has_table_privilege('mahgold_api', 'public.orders', 'DELETE')
-     OR has_table_privilege('mahgold_api', 'public.order_items', 'INSERT')
-     OR has_table_privilege('mahgold_api', 'public.inventory_reservations', 'UPDATE')
-     OR has_table_privilege('mahgold_api', 'public.customer_cart_items', 'SELECT') THEN
+  IF has_table_privilege('mahgoldi_mahgold_api', 'public.orders', 'SELECT')
+     OR has_table_privilege('mahgoldi_mahgold_api', 'public.orders', 'INSERT')
+     OR has_table_privilege('mahgoldi_mahgold_api', 'public.orders', 'UPDATE')
+     OR has_table_privilege('mahgoldi_mahgold_api', 'public.orders', 'DELETE')
+     OR has_table_privilege('mahgoldi_mahgold_api', 'public.order_items', 'INSERT')
+     OR has_table_privilege('mahgoldi_mahgold_api', 'public.inventory_reservations', 'UPDATE')
+     OR has_table_privilege('mahgoldi_mahgold_api', 'public.customer_cart_items', 'SELECT') THEN
     RAISE EXCEPTION 'Runtime role has unexpected order, inventory, or cart access';
   END IF;
 
-  IF NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_otps', 'SELECT')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_otps', 'INSERT')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_otps', 'UPDATE')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_sessions', 'SELECT')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_sessions', 'INSERT')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_sessions', 'UPDATE')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_step_up', 'SELECT')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_step_up', 'INSERT')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_step_up', 'UPDATE')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_mfa_factors', 'SELECT')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_mfa_factors', 'INSERT')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_mfa_factors', 'UPDATE')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_recovery_codes', 'SELECT')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_recovery_codes', 'INSERT')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.admin_recovery_codes', 'UPDATE')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_rate_limits', 'INSERT')
-     OR NOT has_table_privilege('mahgold_api', 'mahgold_private.auth_rate_limits', 'UPDATE')
-     OR NOT has_table_privilege('mahgold_api', 'public.store_admins', 'SELECT') THEN
+  IF NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.auth_otps', 'SELECT')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.auth_otps', 'INSERT')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.auth_otps', 'UPDATE')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.auth_sessions', 'SELECT')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.auth_sessions', 'INSERT')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.auth_sessions', 'UPDATE')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.admin_step_up', 'SELECT')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.admin_step_up', 'INSERT')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.admin_step_up', 'UPDATE')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.admin_mfa_factors', 'SELECT')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.admin_mfa_factors', 'INSERT')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.admin_mfa_factors', 'UPDATE')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.admin_recovery_codes', 'SELECT')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.admin_recovery_codes', 'INSERT')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.admin_recovery_codes', 'UPDATE')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.auth_rate_limits', 'INSERT')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.auth_rate_limits', 'UPDATE')
+     OR NOT has_table_privilege('mahgoldi_mahgold_api', 'public.store_admins', 'SELECT') THEN
     RAISE EXCEPTION 'Runtime role is missing required private authentication/admin-read privileges';
   END IF;
 
-  IF has_table_privilege('mahgold_api', 'public.store_admins', 'INSERT')
-     OR has_table_privilege('mahgold_api', 'public.store_admins', 'UPDATE')
-     OR has_table_privilege('mahgold_api', 'public.store_admins', 'DELETE') THEN
+  IF has_table_privilege('mahgoldi_mahgold_api', 'public.store_admins', 'INSERT')
+     OR has_table_privilege('mahgoldi_mahgold_api', 'public.store_admins', 'UPDATE')
+     OR has_table_privilege('mahgoldi_mahgold_api', 'public.store_admins', 'DELETE') THEN
     RAISE EXCEPTION 'Runtime role can modify the administrator allow-list';
   END IF;
 
-  IF has_table_privilege('mahgold_api', 'mahgold_private.auth_otps', 'DELETE')
-     OR has_table_privilege('mahgold_api', 'mahgold_private.auth_sessions', 'DELETE')
-     OR has_table_privilege('mahgold_api', 'mahgold_private.admin_step_up', 'DELETE')
-     OR has_table_privilege('mahgold_api', 'mahgold_private.admin_mfa_factors', 'DELETE')
-     OR has_table_privilege('mahgold_api', 'mahgold_private.admin_recovery_codes', 'DELETE')
-     OR has_table_privilege('mahgold_api', 'mahgold_private.auth_rate_limits', 'DELETE') THEN
+  IF has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.auth_otps', 'DELETE')
+     OR has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.auth_sessions', 'DELETE')
+     OR has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.admin_step_up', 'DELETE')
+     OR has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.admin_mfa_factors', 'DELETE')
+     OR has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.admin_recovery_codes', 'DELETE')
+     OR has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.auth_rate_limits', 'DELETE') THEN
     RAISE EXCEPTION 'Runtime role unexpectedly has DELETE on authentication tables';
   END IF;
 
@@ -111,30 +111,30 @@ THEN
     WHERE c.relkind = 'S'
       AND n.nspname IN ('public', 'mahgold_private')
       AND (
-        has_sequence_privilege('mahgold_api', c.oid, 'USAGE')
-        OR has_sequence_privilege('mahgold_api', c.oid, 'SELECT')
-        OR has_sequence_privilege('mahgold_api', c.oid, 'UPDATE')
+        has_sequence_privilege('mahgoldi_mahgold_api', c.oid, 'USAGE')
+        OR has_sequence_privilege('mahgoldi_mahgold_api', c.oid, 'SELECT')
+        OR has_sequence_privilege('mahgoldi_mahgold_api', c.oid, 'UPDATE')
       )
   ) THEN
     RAISE EXCEPTION 'Runtime role unexpectedly has privileges on an application sequence';
   END IF;
 
-  IF NOT has_column_privilege('mahgold_api', 'public.app_users', 'email', 'INSERT')
-     OR NOT has_column_privilege('mahgold_api', 'public.app_users', 'phone', 'INSERT')
-     OR NOT has_column_privilege('mahgold_api', 'public.app_users', 'role', 'SELECT')
-     OR has_column_privilege('mahgold_api', 'public.app_users', 'role', 'INSERT')
-     OR has_column_privilege('mahgold_api', 'public.app_users', 'role', 'UPDATE') THEN
+  IF NOT has_column_privilege('mahgoldi_mahgold_api', 'public.app_users', 'email', 'INSERT')
+     OR NOT has_column_privilege('mahgoldi_mahgold_api', 'public.app_users', 'phone', 'INSERT')
+     OR NOT has_column_privilege('mahgoldi_mahgold_api', 'public.app_users', 'role', 'SELECT')
+     OR has_column_privilege('mahgoldi_mahgold_api', 'public.app_users', 'role', 'INSERT')
+     OR has_column_privilege('mahgoldi_mahgold_api', 'public.app_users', 'role', 'UPDATE') THEN
     RAISE EXCEPTION 'app_users column privilege boundary is incorrect';
   END IF;
 
-  IF NOT has_column_privilege('mahgold_api', 'mahgold_private.auth_rate_limits', 'request_count', 'SELECT')
-     OR has_column_privilege('mahgold_api', 'mahgold_private.auth_rate_limits', 'updated_at', 'SELECT') THEN
+  IF NOT has_column_privilege('mahgoldi_mahgold_api', 'mahgold_private.auth_rate_limits', 'request_count', 'SELECT')
+     OR has_column_privilege('mahgoldi_mahgold_api', 'mahgold_private.auth_rate_limits', 'updated_at', 'SELECT') THEN
     RAISE EXCEPTION 'Rate-limit column privileges are broader or narrower than intended';
   END IF;
 
-  IF has_function_privilege('mahgold_api', 'mahgold_private.reject_paid_while_payment_disabled()', 'EXECUTE')
-     OR has_function_privilege('mahgold_api', 'mahgold_private.record_order_status_event()', 'EXECUTE')
-     OR has_function_privilege('mahgold_api', 'mahgold_private.set_updated_at()', 'EXECUTE') THEN
+  IF has_function_privilege('mahgoldi_mahgold_api', 'mahgold_private.reject_paid_while_payment_disabled()', 'EXECUTE')
+     OR has_function_privilege('mahgoldi_mahgold_api', 'mahgold_private.record_order_status_event()', 'EXECUTE')
+     OR has_function_privilege('mahgoldi_mahgold_api', 'mahgold_private.set_updated_at()', 'EXECUTE') THEN
     RAISE EXCEPTION 'Runtime role can directly execute a trigger function';
   END IF;
 
@@ -142,20 +142,20 @@ THEN
     SELECT 1
     FROM pg_default_acl d
     CROSS JOIN LATERAL aclexplode(d.defaclacl) a
-    WHERE d.defaclrole = 'mahgold_owner'::regrole
+    WHERE d.defaclrole = 'mahgoldi_mahgold_stage'::regrole
       AND d.defaclnamespace IN ('public'::regnamespace, 'mahgold_private'::regnamespace)
       AND d.defaclobjtype = 'f'
       AND a.grantee = 0
       AND a.privilege_type = 'EXECUTE'
   ) THEN
-    RAISE EXCEPTION 'Future functions created by mahgold_owner remain executable by PUBLIC';
+    RAISE EXCEPTION 'Future functions created by mahgoldi_mahgold_stage remain executable by PUBLIC';
   END IF;
 
   IF EXISTS (
     SELECT 1
     FROM pg_default_acl d
     CROSS JOIN LATERAL aclexplode(d.defaclacl) a
-    WHERE d.defaclrole = 'mahgold_owner'::regrole
+    WHERE d.defaclrole = 'mahgoldi_mahgold_stage'::regrole
       AND d.defaclnamespace IN ('public'::regnamespace, 'mahgold_private'::regnamespace)
       AND a.grantee = 0
       AND (
@@ -164,7 +164,7 @@ THEN
         (d.defaclobjtype = 'S' AND a.privilege_type IN ('USAGE','SELECT','UPDATE'))
       )
   ) THEN
-    RAISE EXCEPTION 'Future tables or sequences created by mahgold_owner grant privileges to PUBLIC';
+    RAISE EXCEPTION 'Future tables or sequences created by mahgoldi_mahgold_stage grant privileges to PUBLIC';
   END IF;
 END
 $$;
@@ -268,8 +268,8 @@ BEGIN
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE n.nspname = item.schema_name AND c.relname = item.table_name
       AND c.relkind IN ('r','p');
-    IF actual_owner IS DISTINCT FROM 'mahgold_owner' THEN
-      RAISE EXCEPTION 'Expected %.% owner mahgold_owner, got %',
+    IF actual_owner IS DISTINCT FROM 'mahgoldi_mahgold_stage' THEN
+      RAISE EXCEPTION 'Expected %.% owner mahgoldi_mahgold_stage, got %',
         item.schema_name, item.table_name, actual_owner;
     END IF;
   END LOOP;
@@ -284,8 +284,8 @@ BEGIN
     SELECT pg_get_userbyid(p.proowner) INTO actual_owner
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = item.schema_name AND p.proname = item.function_name;
-    IF actual_owner IS DISTINCT FROM 'mahgold_owner' THEN
-      RAISE EXCEPTION 'Expected function %.% owner mahgold_owner, got %',
+    IF actual_owner IS DISTINCT FROM 'mahgoldi_mahgold_stage' THEN
+      RAISE EXCEPTION 'Expected function %.% owner mahgoldi_mahgold_stage, got %',
         item.schema_name, item.function_name, actual_owner;
     END IF;
   END LOOP;
