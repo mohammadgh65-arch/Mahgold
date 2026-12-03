@@ -132,3 +132,23 @@ test('GET store settings returns null when the singleton row is not initialized'
   const response = await fetch(base + '/api/store-settings');
   assert.deepEqual(await response.json(), { ok: true, settings: null });
 });
+
+
+test('GET site content exposes the independent public content document only', async t => {
+  let query;
+  const content = {
+    slides: [{ title: 'Independent slide', image: '/media/00000000-0000-4000-8000-000000000001.webp' }],
+    tiles: [{ name: 'انگشتر', image: '/media/00000000-0000-4000-8000-000000000002.webp' }],
+    special_offers: [{ title: 'پیشنهاد ویژه', image: '/media/00000000-0000-4000-8000-000000000003.webp', active: true }]
+  };
+  const base = await serve({ async query(sql) {
+    query = sql;
+    return { rowCount: 1, rows: [{ content, updated_at: '2026-12-03T12:00:00.000Z' }] };
+  } }, t);
+  const response = await fetch(base + '/api/site-content');
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.deepEqual(body, { ok: true, content, updated_at: '2026-12-03T12:00:00.000Z' });
+  assert.match(query, /SELECT content, updated_at FROM public\.site_content WHERE id=1/);
+  assert.doesNotMatch(query, /supabase|auth|secret/i);
+});
