@@ -72,6 +72,20 @@ SELECT
     SELECT 1 FROM pg_auth_members m
     WHERE m.member = (SELECT oid FROM hosting_api_role)
   ) AS actual_api_has_inherited_memberships,
+  (
+    SELECT m.admin_option
+    FROM pg_auth_members m
+    JOIN hosting_owner_role owner ON owner.oid = m.roleid
+    WHERE m.member = (SELECT oid FROM hosting_api_role)
+    LIMIT 1
+  ) AS actual_api_owner_membership_admin_option,
+  CASE WHEN EXISTS (SELECT 1 FROM hosting_owner_role)
+    THEN pg_has_role((SELECT oid FROM hosting_api_role), (SELECT oid FROM hosting_owner_role), 'USAGE')
+    ELSE false END AS actual_api_inherits_owner_privileges,
+  (
+    SELECT pg_get_userbyid(n.nspowner)
+    FROM pg_namespace n WHERE n.nspname = 'public'
+  ) AS public_schema_owner,
   CASE WHEN EXISTS (SELECT 1 FROM hosting_api_role)
     THEN has_database_privilege((SELECT oid FROM hosting_api_role), current_database(), 'CONNECT')
     ELSE false END AS actual_api_can_connect_database,
