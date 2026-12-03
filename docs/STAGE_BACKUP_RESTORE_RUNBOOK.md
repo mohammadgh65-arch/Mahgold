@@ -69,6 +69,18 @@ A backup is not proven until it can be restored. The rehearsal must not target t
 6. Do not connect the live Stage API or storefront to the temporary database.
 7. Once the rehearsal is verified, delete the temporary database only through its explicit control-panel database deletion action, after confirming its exact temporary name. Never delete the real Stage or Production database.
 
+### phpPgAdmin SQL-editor compatibility gate
+
+The current phpPgAdmin interface reported by the operator has an SQL editor but no visible Import action. An SQL editor is not automatically equivalent to a PostgreSQL dump restore utility.
+
+- A dump containing psql meta-commands such as `\\restrict`, `\\unrestrict`, `\\connect`, or a `COPY ... FROM stdin` data stream is not directly executable as one SQL-editor script.
+- Do not solve this by deleting meta-command lines or replacing COPY blocks by hand. That can silently omit data or change restore semantics.
+- If the exporter explicitly offers a plain SQL **INSERT statements** data mode (not COPY), export a new copy with schema + data to a local encrypted file. Inspect it offline first: it must contain ordinary SQL statements only, must not contain psql backslash commands, and must not contain COPY FROM STDIN blocks. Preserve the original 152.07 KB exports unchanged.
+- Only if all those checks pass, and the SQL editor can be explicitly scoped to the disposable database `mahgoldi_restore_test`, may a restore rehearsal be attempted there. Start with a read-only check of the editor's selected database. Never paste the dump into an editor whose selected database is ambiguous.
+- If INSERT mode is unavailable, or the SQL editor cannot be confidently scoped to the disposable database, stop. The available UI does not currently provide a safe restore path; keep the backup marked unverified. Do not invent a workaround involving the real Stage database.
+
+The successful CI Sharp test does not change this restore gate. Backup restoration remains a separate prerequisite before media migration, Auth/MFA migration, or cutover.
+
 If the hosting account does not provide a way to create a disposable database or restore into it, do not rehearse by overwriting Stage. Report that the restore test is blocked by the available account interface; keep the backup as unverified and continue only with non-destructive checks.
 
 ## 5. Read-only baseline from the verified Stage database
