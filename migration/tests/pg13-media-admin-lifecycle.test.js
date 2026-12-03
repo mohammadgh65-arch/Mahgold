@@ -38,7 +38,7 @@ async function main() {
       [JSON.stringify({ gallery: [{ image: '/media/' + usedKey }] }), adminId]
     );
 
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const list = await c.query('SELECT mahgold_private.admin_list_media($1,50,NULL) AS data', [sessionDigest]);
     const items = list.rows[0].data;
     const usedItem = items.find(item => item.key === usedKey);
@@ -68,7 +68,7 @@ async function main() {
     let directDenied = false;
     try { await c.query('SELECT * FROM mahgold_private.media_upload_audit LIMIT 1'); }
     catch (error) { directDenied = error.code === '42501'; }
-    if (!directDenied) throw new Error('mahgold_api unexpectedly has direct media audit SELECT');
+    if (!directDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct media audit SELECT');
     await c.query('RESET ROLE');
     const tombstone = await c.query('SELECT deleted_at FROM mahgold_private.media_upload_audit WHERE object_key=$1', [freeKey]);
     if (!tombstone.rows[0]?.deleted_at) throw new Error('media audit tombstone missing');
