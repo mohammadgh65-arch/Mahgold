@@ -105,6 +105,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/018_public_media_read_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/019_media_admin_lifecycle_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/020_admin_order_list_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
@@ -126,6 +127,7 @@ jobs:
           node --check admin-site-content.test.js
           node --check admin-orders.js
           node --check admin-orders.ui.test.js
+          node --check ../tests/pg13-admin-login-credentials.test.js
       - name: Run two-session PostgreSQL inventory concurrency regression
         run: node migration/tests/pg13-inventory-concurrency.test.js
       - name: Run two-session PostgreSQL idempotency contract regression
@@ -168,6 +170,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/020_admin_order_list_pg13_DRAFT.sql
       - name: Run Stage 47 administrator order queue regression
         run: node migration/tests/pg13-admin-order-list.test.js
+      - name: Apply Stage 48 administrator login credential storage
+        run: psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
+      - name: Run Stage 48 administrator login credential regression
+        run: node migration/tests/pg13-admin-login-credentials.test.js
       - name: Run Stage 46A site content integration regression
         run: node migration/tests/pg13-admin-site-content.test.js
       - name: Run PostgreSQL reservation expiry worker integration regression
