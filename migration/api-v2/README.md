@@ -261,3 +261,12 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - Server-generated UUID object keys prevent path/name reuse from client-supplied filenames.
 - A missing storage directory fails closed. This module is validation-only: it does not write files, expose an upload endpoint, or claim to compress/re-encode images.
 - Host-specific storage, image decoding/optimization, cache policy, cleanup and transfer from Supabase Storage remain gated on confirmation of a writable non-executable media directory and a compatible image-processing option. No production or source media was accessed.
+
+
+## Stage 46A — bounded site content API (staging-only)
+
+- Public read endpoint: \`GET /api/site-content\`, returning the singleton JSON content and update timestamp.
+- Admin write endpoint: \`PATCH /api/admin/site-content\`, requiring authenticated admin session, CSRF and one-use MFA proof scoped to \`store_content.write\`.
+- PostgreSQL function performs the mutation atomically, enforces object JSON and a 256 KiB serialized limit, rejects HTML tags and common script/event-handler vectors, and appends before/after snapshots to a private audit table.
+- Runtime role receives function execution only for writes; direct UPDATE/INSERT/DELETE on \`site_content\` remains denied.
+- This is a safe generic content envelope, not yet a field-by-field storefront schema. No assumption is made about slider/gallery keys; exact source content shape and media URL rules must be reviewed before frontend wiring.
