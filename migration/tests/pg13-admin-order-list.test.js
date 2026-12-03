@@ -13,14 +13,14 @@ await c.query('INSERT INTO public.store_admins(user_id) VALUES($1)',[admin]);
 await c.query("INSERT INTO mahgold_private.auth_sessions(user_id,token_digest,csrf_digest,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')",[admin,session,'a'.repeat(64)]);
 await c.query("INSERT INTO public.orders(id,customer_name,customer_phone,shipping_address,customer_note,status,subtotal_toman,total_toman,created_at) VALUES($1,'Queue A','+989111111111','Address A','Note A','pending',1000,1000,now()-interval '1 minute'),($2,'Queue B','+989122222222','Address B','','pending',2000,2000,now()-interval '2 minutes'),($3,'Archived','+989133333333','Hidden','','pending',3000,3000,now()-interval '3 minutes')",[a,b,arch]);
 await c.query('UPDATE public.orders SET archived_at=now() WHERE id=$1',[arch]);
-await c.query("UPDATE public.orders SET status='processing' WHERE id=$1",[b]);
+await c.query("UPDATE public.orders SET status='awaiting_payment' WHERE id=$1",[b]);
 await c.query("INSERT INTO public.order_items(order_id,product_name,category,weight_grams,karat,quantity,unit_price_toman,line_total_toman) VALUES($1,'Ring','انگشتر',1.25,18,2,500,1000)",[a]);
 await c.query('SET ROLE mahgold_api');
 const p1=await c.query('SELECT mahgold_private.admin_list_orders($1,1,NULL,NULL,NULL) data',[session]);
 const page=p1.rows[0].data;if(page.items.length!==1||page.items[0].id!==a||!page.has_more||page.items[0].items.length!==1)throw Error('page, archive exclusion, or line-item projection failed');
 const p2=await c.query('SELECT mahgold_private.admin_list_orders($1,1,NULL,$2::timestamptz,$3::uuid) data',[session,page.items[0].created_at,a]);
 if(p2.rows[0].data.items.length!==1||p2.rows[0].data.items[0].id!==b||p2.rows[0].data.has_more)throw Error('stable cursor pagination failed');
-const filtered=await c.query("SELECT mahgold_private.admin_list_orders($1,10,'processing',NULL,NULL) data",[session]);
+const filtered=await c.query("SELECT mahgold_private.admin_list_orders($1,10,'awaiting_payment',NULL,NULL) data",[session]);
 await expectCode(c.query("SELECT mahgold_private.admin_list_orders($1,10,'bad',NULL,NULL)",[session]),'22023');
 await expectCode(c.query('SELECT mahgold_private.admin_list_orders($1,10,NULL,NULL,NULL)',[sha(token())]),'28000');
 let denied=false;try{await c.query('SELECT * FROM public.orders LIMIT 1');}catch(e){denied=e.code==='42501';}
