@@ -1,0 +1,25 @@
+.admin-side nav .mahgold-independent-media-link{
+  display:block;
+  box-sizing:border-box;
+  width:100%;
+  min-height:43px;
+  padding:12px 14px;
+  border:1px solid rgba(218,190,130,.3);
+  border-radius:11px;
+  color:#f5d797;
+  background:rgba(201,164,94,.10);
+  text-align:right;
+  text-decoration:none;
+  font:inherit;
+  font-size:13px;
+  transition:background .18s,border-color .18s,color .18s;
+}
+.admin-side nav .mahgold-independent-media-link:hover{
+  background:rgba(201,164,94,.2);
+  border-color:rgba(218,190,130,.55);
+  color:#fff;
+}
+.admin-side nav .mahgold-independent-media-link:focus-visible{
+  outline:2px solid #edc879;
+  outline-offset:3px;
+}
