@@ -51,7 +51,7 @@ function createMediaUploadRouter({ pool, rateHmacSecret, storageDir, webRoot }) 
     try {
       parser = Busboy({
         headers: req.headers,
-        limits: { fileSize: MAX_BYTES, files: 2, fields: 1, parts: 2, fieldNameSize: 32 }
+        limits: { fileSize: MAX_BYTES, files: 5, fields: 10, parts: 10, fieldNameSize: 32, fieldSize: 1024 }
       });
     } catch (_) {
       return res.status(400).json({ ok: false, error: 'invalid_multipart_request' });
