@@ -271,3 +271,22 @@ Stage 45B فقط هسته ذخیره‌سازی جریانی را پوشش می�
 - تنظیمات مالی و فرمول قیمت‌گذاری عمداً خارج از این مرحله باقی مانده‌اند.
 
 هیچ Production، main، Supabase، دامنه، فروشگاه منتشرشده یا داده واقعی تغییر نکرده است. مسیر ذخیره‌سازی رسانه هنوز روی هاست واقعی تنظیم نشده و هیچ فشرده‌سازی یا انتقال واقعی فایل اجرا نشده است.
+
+
+## وضعیت بسته کاری Stage 45D — ۳ دسامبر ۲۰۲۶
+
+### Stage 45D — سرویس‌دهی عمومی رسانه با metadata ممیزی‌شده (CI موفق)
+- [x] migration شماره 018: تابع محدود SECURITY DEFINER برای خواندن metadata فقط از رکوردهای ثبت‌شده در `media_upload_audit`
+- [x] نقش runtime فقط EXECUTE تابع را دارد و SELECT مستقیم جدول خصوصی ممنوع است
+- [x] مسیر `GET /media/:key` فقط UUID با پسوند jpg/png/webp را می‌پذیرد؛ مسیرهای نامعتبر و رسانه ثبت‌نشده پاسخ یکسان 404 می‌گیرند
+- [x] بازکردن فایل بدون دنبال‌کردن symlink، کنترل regular-file و تطبیق byte length با audit
+- [x] MIME ثابت از metadata دیتابیس، `nosniff`، CSP محدود، ETag، cache immutable و غیرفعال‌بودن Range
+- [x] محدودیت نرخ برای خواندن رسانه و عدم افشای مسیر فایل یا جزئیات DB
+- [x] public read به‌صورت پیش‌فرض خاموش است و فقط با `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED=1` mount می‌شود
+- [x] تست HTTP/Node و PostgreSQL 13 برای کلید نامعتبر، traversal، فایل symlink، فایل بدون audit و مرز دسترسی runtime
+- [x] CI شماره 344 موفق: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47052645704
+- [ ] فعال‌سازی روی هاست ممنوع تا تکمیل decode/re-encode و آزمون فایل‌های واقعی در staging
+- [ ] اتصال UI گالری/اسلایدر و انتقال رسانه‌های موجود همچنان باز است
+
+Commit تست‌شده: `6e9b00ca4a1b3a64e9707cf2d2820efea3fade60`.
+این بسته فقط در شاخه توسعه و PostgreSQL دورریختنی CI اجرا شده است؛ هیچ storage واقعی، دامنه، فروشگاه منتشرشده یا Supabase تغییر نکرده است.
