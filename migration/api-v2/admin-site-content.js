@@ -23,7 +23,8 @@
     if(!/^\d{6}$/.test((totp||'').trim())) throw new Error('کد شش‌رقمی MFA معتبر نیست.');
     const data=await api('/api/admin-auth/mfa/step-up',{method:'POST',
       headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
-      body:JSON.stringify({scope,totp:totp.trim()})});
+      body:JSON.stringify({scope,totp})});
+    $('actionTotp').value='';
     return data.proof;
   }
   $('requestForm').addEventListener('submit',async e=>{
