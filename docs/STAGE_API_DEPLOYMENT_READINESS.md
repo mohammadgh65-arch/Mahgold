@@ -1,6 +1,6 @@
 # Stage API deployment readiness — cPanel Node.js 22.23
 
-Status: source packaging corrections prepared; deployment is still blocked pending reproducible dependency installation and host-side verification. This document does not authorize deployment.
+Status: source packaging is corrected and CI has validated the lockfile installation. Deployment remains blocked pending actual cPanel runtime compatibility, isolated image processing, live Stage-root/environment inspection, hostname isolation, and a restore-tested recovery path. This document does not authorize deployment.
 
 ## Verified host facts from the project handoff
 
@@ -14,46 +14,72 @@ Status: source packaging corrections prepared; deployment is still blocked pendi
 - Database: `mahgoldi_mahgold_stage`
 - Runtime DB role: `mahgoldi_mahgold_api`
 
-These are handoff facts, not a live read of cPanel. The current contents of the host application root have not been inspected through an authorized host connector.
+These are handoff facts, not a live read of cPanel. The current contents of the host application root and its live environment have not been inspected through an authorized host connector.
 
-## Source package corrections on the migration branch
+## Source package and CI state
 
 - `migration/api-v2` is the API package root and contains its own `package.json`.
-- The API previously served `site-content-bridge.js` from two directories above `__dirname`, which would break if only the API directory were copied into the cPanel application root.
-- A branch-local copy of the canonical root bridge is now included at `migration/api-v2/site-content-bridge.js`; `app.js` serves the local packaged copy.
-- CI compares the packaged bridge byte-for-byte with the canonical repository-root copy.
-- `package.json` now requires Node `>=22.23.0`.
-- The workflow's Node runtime was changed from Node 20 to Node 22.23.0 to match cPanel's stated runtime. The corresponding CI run must pass before packaging is considered validated.
+- The package includes a local `site-content-bridge.js`; the app serves this packaged copy rather than reaching outside the API directory.
+- `package.json` requires Node `>=22.23.0`.
+- `package-lock.json` is present, npm lockfileVersion 3, and pins Sharp `0.34.5` plus its optional platform packages.
+- CI uses `npm ci --no-audit --no-fund`; the handoff reports the PostgreSQL 13 / Node 22.23 workflow passed.
+- A host-only diagnostic command, `npm run diagnose:sharp-host`, has been added. It does not start the API, read environment secrets, connect to PostgreSQL, access the network, or use customer media. It creates a synthetic image in memory, passes it through the real `persistImageStream` pipeline, checks the WebP result and private file permissions, then deletes its temporary directory.
+
+The lockfile is no longer absent. The earlier statement in this readiness document claiming otherwise was stale and is superseded by this section.
+
+## Sharp / libvips compatibility gate
+
+The pinned Sharp release is `0.34.5`. Its published prebuilt Linux x64 binary requires:
+- Linux x64 CPU with SSE4.2.
+- glibc 2.28 or newer, or musl 1.2.5 or newer.
+- Node-API v9, supported by Node.js 22.23.
+
+The lockfile contains the Linux x64 Sharp and libvips optional packages, but that does not prove that the cPanel host matches the OS, CPU, and libc requirements. The host OS family, architecture, libc family/version, and CPU feature support are currently unknown. Do not infer them from the Node version.
+
+### Required isolated test
+
+After explicit approval for a Stage-only test, install the package in an isolated disposable location that is not the published web root and is not the current production application. Run the package diagnostic command `npm run diagnose:sharp-host` in the cPanel Node 22.23 environment before starting/restarting the Stage API.
+
+A passing result must report:
+- Node version, OS platform, architecture, and glibc runtime version when available.
+- Sharp and bundled libvips versions.
+- PNG input and WebP output codec availability.
+- Successful decoding and WebP re-encoding through the actual `persistImageStream` implementation.
+- Output dimensions, file size, and mode `0600`.
+- Storage outside the synthetic web root, with no leftover temporary files.
+
+The test uses only generated synthetic pixels, temporary directories under the OS temp directory, and no DB, API listener, environment secrets, public hostname, or customer data. A nonzero exit, missing native binding, unsupported libc, missing codec, or any mismatch is a hard stop. Do not attempt a source build or install system packages on shared hosting as an unapproved workaround.
+
+If the host is older than the prebuilt binary baseline, stop and evaluate an explicitly compatible Sharp release or a separately isolated image-processing design. Do not change Sharp version or lockfile speculatively.
 
 ## Required deployment layout (not yet installed)
 
-The contents of `migration/api-v2/` must be the contents of:
+The contents of `migration/api-v2/` must become the contents of:
 
 `/home/mahgoldi/mahgold-api-stage/`
 
-Therefore the resulting application root must contain `app.js`, `package.json`, all route/module files, admin HTML/CSS/JS assets, and the packaged `site-content-bridge.js` at the same directory level. Do not copy the repository root `index.html`, Cloudflare Pages files, migrations, tests, or any production storefront assets into this Node application root.
+Therefore the resulting application root must contain `app.js`, `package.json`, `package-lock.json`, all route/module files, admin HTML/CSS/JS assets, and the packaged `site-content-bridge.js` at the same directory level. Do not copy the repository root `index.html`, Cloudflare Pages files, migrations, tests, or production storefront assets into this Node application root.
 
-Startup command: `npm start` (cPanel's configured startup file remains `app.js`).
+Startup file remains `app.js`. Install dependencies from the package root using the committed lockfile; prefer `npm ci --no-audit --no-fund` where the cPanel environment permits it. Do not upload a local `node_modules` tree from another OS or architecture.
 
 ## Blocking items before any restart
 
-1. **Dependency lockfile is absent from the branch.** No `package-lock.json` exists in `migration/api-v2/`. The current CI runs `npm install`, which resolves dependency ranges at run time; this is not a reproducible release artifact. Generate and review a lockfile using Node 22.23/npm on the target-compatible environment, then switch deployment/CI installation to `npm ci`.
-2. **Native Sharp compatibility is not host-verified.** CI dependency installation is not proof that the cPanel host has a compatible prebuilt Sharp binary or required OS libraries. Verify installation and image processing in the isolated Stage app before enabling media routes.
-3. **No live cPanel filesystem inspection is available.** Confirm that the current application root contains only the intended Stage API package before replacing any file. Preserve a copy of the existing Stage app first; never touch Production.
-4. **No Stage API environment values have been verified or changed.** Configure required values only in cPanel's Stage application environment, using the exact role and secret contract in `docs/STAGE_API_HOST_ENVIRONMENT_CONTRACT.md`. Never paste secrets into chat or GitHub.
-5. **No isolated Stage hostname has been proven for the new process.** Do not point Cloudflare Pages Preview or the storefront at `api.mah-gold.ir` until DNS/proxy routing and database isolation are independently confirmed.
+1. **Sharp/native runtime not host-verified.** Run the isolated diagnostic described above in the actual cPanel Node 22.23 runtime. CI on a different runner is not host proof.
+2. **No live cPanel filesystem inspection.** Confirm the current application root contents before replacing any file. Preserve a copy of the existing Stage app first; never touch Production.
+3. **Environment values not verified.** Configure required values only in cPanel's Stage application environment, using the exact role and secret contract in `docs/STAGE_API_HOST_ENVIRONMENT_CONTRACT.md`. Never paste secrets into chat or GitHub.
+4. **API hostname isolation not proven.** Do not point Cloudflare Pages Preview or the storefront at `api.mah-gold.ir` until DNS/proxy routing and database isolation are independently confirmed.
+5. **Restore path not proven.** The Stage backup has not passed a real restore test. Resolve the phpPgAdmin import limitation or establish and test a separate safe restore path before media migration, Auth/MFA bootstrap, or API cutover.
 
-## Required pre-cutover checks
+## Required checks after a separately approved Stage-only installation
 
-After a separately approved Stage-only installation:
-- Start the Stage Node app and confirm process liveness at `/api/health`.
-- Confirm DB readiness at `/api/ready`; a 503 means stop and inspect logs privately.
-- Verify the runtime DB identity is `mahgoldi_mahgold_api` and that it cannot create objects, assume the owner role, or change paid order state.
-- Verify admin routes require password + fresh TOTP, CSRF, and scoped MFA step-up where applicable.
+- Start the Stage Node app only after all pre-start gates pass; confirm `/api/health`.
+- Confirm DB readiness at `/api/ready`; a 503 is a stop condition.
+- Verify runtime DB identity is `mahgoldi_mahgold_api` and it cannot create objects, assume the owner role, or change paid order state.
+- Verify administrator routes require password + fresh TOTP, CSRF, and scoped MFA step-up where applicable.
 - Confirm payment remains disabled and no customer/order data was imported.
-- Run a real image normalization smoke test before enabling media storage or public reads.
+- Run the image normalization smoke test before enabling media storage or public reads.
 - Do not change the published store, Production API, main branch, or Cloudflare production routes.
 
 ## Current decision
 
-**Do not restart or deploy yet.** The source package path issue is fixed, Node 22.23 CI passed, and the lockfile is committed and validated with `npm ci`. However, Sharp/native libvips compatibility and image normalization remain unverified on the actual cPanel host; the exact Stage application root and environment have not been inspected live. The independent backup/restore limitation also remains open. These host and recovery gates must be resolved before installation is safe.
+**Do not install, restart, or deploy yet.** The source package and lockfile are present and CI validation is reported successful. Sharp's cPanel compatibility is not proven until the host-specific isolated diagnostic passes. The live application root, environment, hostname isolation, and restore procedure also remain unresolved. No host, database, DNS, Cloudflare, or Production change is authorized by this document.
