@@ -231,6 +231,7 @@ async function persistImageStream(source, options = {}) {
   const stat = await fsp.lstat(resolvedStorage);
   if (!stat.isDirectory() || stat.isSymbolicLink()) fail('media_storage_directory_invalid');
   const realStorage = await fsp.realpath(resolvedStorage);
+  await fsp.chmod(realStorage, 0o700);
   const realRoot = await fsp.realpath(resolvedRoot).catch(error => {
     if (error.code === 'ENOENT') return resolvedRoot;
     throw error;
