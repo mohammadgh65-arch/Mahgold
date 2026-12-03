@@ -15,6 +15,17 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
   if (typeof now !== 'function') throw new Error('now must be a function');
   const router = express.Router();
 
+  router.get('/categories', async (_req, res, next) => {
+    try {
+      const result = await pool.query(
+        'SELECT id, name, slug, description, icon, sort_order ' +
+        'FROM public.categories WHERE is_active = true ' +
+        'ORDER BY sort_order ASC, name ASC, id ASC'
+      );
+      return res.json({ ok: true, categories: result.rows });
+    } catch (error) { return next(error); }
+  });
+
   router.get('/products', async (req, res, next) => {
     const limit = parseLimit(req.query.limit);
     const category = req.query.category === undefined ? null : req.query.category;
