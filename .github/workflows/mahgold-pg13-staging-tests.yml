@@ -300,6 +300,7 @@ jobs:
         env:
           PGUSER: mahgold_migrator
           PGPASSWORD: mahgold_migrator_ci_only
+          PGOPTIONS: "-c role=mahgoldi_mahgold_stage"
         run: |
           psql -v ON_ERROR_STOP=1 -c "SELECT n.nspname, pg_get_userbyid(n.nspowner) AS schema_owner, n.nspacl, has_schema_privilege('mahgoldi_mahgold_api', n.oid, 'USAGE') AS api_usage, has_schema_privilege('mahgoldi_mahgold_api', n.oid, 'CREATE') AS api_create FROM pg_namespace n WHERE n.nspname IN ('public','mahgold_private') ORDER BY n.nspname"
           psql -v ON_ERROR_STOP=1 -c "SELECT granted.rolname AS granted_role, member.rolname AS member_role, m.admin_option FROM pg_auth_members m JOIN pg_roles granted ON granted.oid=m.roleid JOIN pg_roles member ON member.oid=m.member WHERE member.rolname='mahgoldi_mahgold_api'"
