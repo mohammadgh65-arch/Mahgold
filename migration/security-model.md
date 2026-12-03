@@ -8,6 +8,7 @@ Status: security design and Stage role mapping updated from the operator-provide
 2. The API authenticates an opaque session cookie by digest lookup in `mahgold_private.auth_sessions`.
 3. User identity and role are loaded from `app_users` on the server for every privileged request. Never accept user_id, role, admin=true, prices, stock, totals, or payment status from the browser as authority.
 4. Database owner/migration credentials are never present in the Node runtime.
+5. PostgreSQL 13 core `sha256(bytea)` and `gen_random_uuid()` are used; the migration has no `pgcrypto` extension dependency.
 5. The runtime DB role receives only required DML on explicitly named tables and sequence usage. No ownership, superuser, CREATEDB, CREATEROLE, TRUNCATE, REFERENCES, TRIGGER, or schema CREATE.
 6. OTP HMAC key, session signing material, provider credentials and MFA secrets are environment secrets, not repository files or database plaintext.
 7. Payment processing remains disabled. No route or database role may mark an order paid.
@@ -69,7 +70,7 @@ Status: security design and Stage role mapping updated from the operator-provide
 File: `migration/003_runtime_privileges_pg13_DRAFT.sql` (review-only; not executed).
 
 - Uses the verified cPanel roles `mahgoldi_mahgold_stage` (NOLOGIN owner) and `mahgoldi_mahgold_api` (LOGIN runtime); migrations 003–021, SQL regression fixtures/assertions, Node static assertions, and PostgreSQL integration tests are mapped to these exact names.
-- Rejects missing roles, unsafe role attributes, and any direct role memberships granted to `mahgold_api`.
+- Rejects missing roles, unsafe role attributes, and any direct role memberships granted to `mahgoldi_mahgold_api`.
 - Transfers application tables, private tables, private schema and trigger functions to the non-login owner.
 - Removes PUBLIC access to the private schema, revokes broad table/sequence grants, and removes PUBLIC EXECUTE from the trigger functions.
 - Grants only the current authentication/MFA endpoints' required access plus SELECT on public storefront catalog/configuration tables.
@@ -79,4 +80,4 @@ File: `migration/003_runtime_privileges_pg13_DRAFT.sql` (review-only; not execut
 
 A Node static regression test (`migration/api-v2/privileges.test.js`) asserts the customer-only role default, absence of runtime role write grants, absence of order/inventory DML grants, and private-function restrictions. These are source-level assertions, not a substitute for checking effective privileges with `has_table_privilege`, `has_column_privilege`, `has_function_privilege` and attempted SQL statements against PostgreSQL 13.
 
-Remaining deployment gates: verify owner CREATE on `public` and `mahgold_private` with the additional read-only preflight, and inventory the target Stage objects before migration. CI run 47202034526 passed all 63 steps on PostgreSQL 13.23 with the cPanel-prefixed role names. This is isolated CI evidence only; no role, grant, function owner, or database object has been changed on the host or Production.
+Remaining deployment gates: run `migration/000_stage_core_crypto_preflight_read_only.sql`, verify owner CREATE on `public` and `mahgold_private` with the additional read-only preflight, and inventory the target Stage objects before migration. PostgreSQL 13 core SHA-256 and UUID functions replace the former `pgcrypto` dependency; no extension installation or hosting-support request is required. CI run 47202034526 passed all 63 steps on PostgreSQL 13.23 with the cPanel-prefixed role names. This is isolated CI evidence only; no role, grant, function owner, or database object has been changed on the host or Production.
