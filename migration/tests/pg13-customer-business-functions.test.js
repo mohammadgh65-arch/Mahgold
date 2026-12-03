@@ -59,21 +59,21 @@ async function main() {
     }
 
     // Exercise the same callable surface as the least-privilege API role.
-    await db.query('SET ROLE mahgold_api');
+    await db.query('SET ROLE mahgoldi_mahgold_api');
     r = await db.query('SELECT mahgold_private.customer_cart_snapshot($1) AS data', [tokenA]);
-    if (r.rows[0].data.length !== 1) throw new Error('mahgold_api cannot execute scoped cart function');
+    if (r.rows[0].data.length !== 1) throw new Error('mahgoldi_mahgold_api cannot execute scoped cart function');
     r = await db.query('SELECT mahgold_private.customer_cart_set($1,$2,3) AS data', [tokenA, product]);
-    if (r.rows[0].data[0].quantity !== 3) throw new Error('mahgold_api cannot execute scoped cart mutation');
+    if (r.rows[0].data[0].quantity !== 3) throw new Error('mahgoldi_mahgold_api cannot execute scoped cart mutation');
     r = await db.query('SELECT mahgold_private.customer_orders_snapshot($1) AS data', [tokenA]);
     if (r.rows[0].data.length !== 1 || r.rows[0].data[0].id !== orderA) {
-      throw new Error('mahgold_api cannot execute scoped order history function');
+      throw new Error('mahgoldi_mahgold_api cannot execute scoped order history function');
     }
     r = await db.query('SELECT mahgold_private.customer_cart_remove($1,$2) AS data', [tokenA, product]);
-    if (r.rows[0].data.length !== 0) throw new Error('mahgold_api cannot execute scoped cart removal');
+    if (r.rows[0].data.length !== 0) throw new Error('mahgoldi_mahgold_api cannot execute scoped cart removal');
     let directDenied = false;
     try { await db.query('SELECT * FROM public.customer_cart_items'); }
     catch (error) { directDenied = error.code === '42501'; }
-    if (!directDenied) throw new Error('mahgold_api unexpectedly has direct cart table SELECT');
+    if (!directDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct cart table SELECT');
     await db.query('RESET ROLE');
 
     // Revoked/expired identity must not resolve even with a correct old digest.
