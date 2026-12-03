@@ -73,3 +73,14 @@ This is an append-only operational record. Record only actions supported by repo
 - All audit-era CI runs #420–#423 are green; #422 is the relevant code/test result for the CORS change, while #423 covers documentation-only changes.
 - Updated `PROJECT_STATE.md` to record #423 and clarify the next open code task; update commit: `c2538fc4207e946dfbf363b5079500ab29e6724f`.
 - Branch HEAD observed immediately before this work-log update: `c2538fc4207e946dfbf363b5079500ab29e6724f`. Fetch the live HEAD at the start of the next task.
+
+
+## 2026-12-03 — Stage 47 administrator order queue implementation
+- Scope/files: `migration/020_admin_order_list_pg13_DRAFT.sql`, `migration/api-v2/admin-business.js`, `migration/api-v2/admin-business.order-list.test.js`, `migration/tests/pg13-admin-order-list.test.js`, and `.github/workflows/mahgold-pg13-staging-tests.yml`.
+- Change: added authenticated, CSRF-protected `GET /api/admin/orders`; DB revalidates admin session and membership in a SECURITY DEFINER read projection; output is least-privilege and includes fulfillment details plus item snapshots; archived/deleted rows excluded; status filter allow-listed; cursor pagination on (created_at,id), limit 1–100.
+- Tests: PostgreSQL 13 migration application and re-application succeeded in CI run #428 before Node tests. Initial HTTP test run found the escaped digit class in limit validation; corrected in commit `23980de790ea67ad77ac94309f0092f551d1a376`. CI #429 is the corrective full run and must be checked before marking pass.
+- Commits: migration `3c8d97e66adff8892ac0006521b7ed606a8c92dd`; PG test `a00e12dec10fdb1d1748562698d7bf516b91d8ea`; API test `5999e9b18ea903adbc36e113ce44dd41af3c97a5`; route `fa07a8eacbea2057c32f82f7645bab3991cedd83`; workflow `c228ad57def936444878cd7e96e57c75a356d2fa`; regex correction `23980de790ea67ad77ac94309f0092f551d1a376`.
+- CI: #424–#428 were triggered during sequential commits; #428 failed at Node HTTP validation before the correction. #429 corrective run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47073285622 (pending at log update).
+- Host/deployment evidence: none. Bia2Host and production remain untouched.
+- Remaining work: verify CI #429; connect the admin order UI to this endpoint; deployment remains gated.
+- Retest trigger: any change to route validation, SQL projection, order schema, or migration/workflow.
