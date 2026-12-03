@@ -59,6 +59,20 @@ SELECT
   CASE WHEN EXISTS (SELECT 1 FROM hosting_owner_role)
     THEN pg_has_role(current_user, (SELECT oid FROM hosting_owner_role), 'MEMBER')
     ELSE false END AS connected_user_is_member_of_actual_owner,
+  (
+    SELECT m.admin_option
+    FROM pg_auth_members m
+    JOIN hosting_owner_role owner ON owner.oid = m.roleid
+    WHERE m.member = (SELECT oid FROM connected_role)
+    LIMIT 1
+  ) AS connected_user_owner_membership_admin_option,
+  (
+    SELECT pg_get_userbyid(m.grantor)
+    FROM pg_auth_members m
+    JOIN hosting_owner_role owner ON owner.oid = m.roleid
+    WHERE m.member = (SELECT oid FROM connected_role)
+    LIMIT 1
+  ) AS connected_user_owner_membership_grantor,
   EXISTS (SELECT 1 FROM hosting_api_role) AS actual_api_role_exists,
   (SELECT rolcanlogin FROM hosting_api_role) AS actual_api_can_login,
   (SELECT rolsuper FROM hosting_api_role) AS actual_api_is_superuser,
