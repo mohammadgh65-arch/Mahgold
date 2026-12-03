@@ -56,4 +56,4 @@ After a separately approved Stage-only installation:
 
 ## Current decision
 
-**Do not restart or deploy yet.** The source package path issue is fixed on the migration branch, but the CI runtime alignment must pass, the dependency lockfile must be produced, and the cPanel host package/environment must be verified before an installation is safe.
+**Do not restart or deploy yet.** The source package path issue is fixed, Node 22.23 CI passed, and the lockfile is committed and validated with `npm ci`. However, Sharp/native libvips compatibility and image normalization remain unverified on the actual cPanel host; the exact Stage application root and environment have not been inspected live. The independent backup/restore limitation also remains open. These host and recovery gates must be resolved before installation is safe.
