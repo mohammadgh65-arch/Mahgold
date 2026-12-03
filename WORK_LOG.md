@@ -138,3 +138,14 @@ This is an append-only operational record. Record only actions supported by repo
 - Documented startup-required variables, optional feature gates, one-time bootstrap inputs, exact cPanel role mapping, and the requirement that Pages Preview `MAHGOLD_API_ORIGIN` must not point at the potentially production-connected API origin.
 - No environment variable values or secrets were added. No cPanel setting, database, app process, Cloudflare setting, production resource, or storefront was changed.
 - Commit: `d25b7c79c36bae1c58ab7538fae3f9bc6bbab223`.
+
+
+## 2026-12-04 — Stage API packaging and runtime alignment
+- Reviewed API package root `migration/api-v2`, cPanel handoff facts (Node 22.23, root `/home/mahgoldi/mahgold-api-stage`, startup `app.js`), entrypoint imports and host environment contract.
+- Found that `app.js` served `site-content-bridge.js` from two directories above the API package, which would break if the package directory contents were copied into the cPanel application root. Added a packaged copy at `migration/api-v2/site-content-bridge.js` and changed the route to serve the local copy. Added a CI byte-for-byte comparison against the canonical root bridge.
+- Tightened `package.json` Node engine requirement to `>=22.23.0`.
+- Found CI was testing Node 20 despite the cPanel app using Node 22.23. Updated workflow to Node 22.23.0. CI run #575 (ID `47224603772`, commit `216d15a`) is in progress at handoff; previous package/bridge commits #571-#574 all passed.
+- Added `docs/STAGE_API_DEPLOYMENT_READINESS.md` describing the exact flat package layout for `/home/mahgoldi/mahgold-api-stage`, host facts, no-deploy gates and verification steps.
+- Confirmed no `package-lock.json` exists in `migration/api-v2`. This is a release blocker: dependency resolution is currently not reproducible and deployment must not proceed until a lockfile is generated/reviewed and install is switched to `npm ci`.
+- Sharp native dependency has not been verified on cPanel. No host files, cPanel settings, processes, database, Cloudflare routes, Production, main branch or published storefront were changed.
+- Commits: bridge copy `2c38782`; app path `54a2240`; Node engine `96b860c`; CI package test `bc129e6`; Node 22 CI `216d15a`; deployment readiness doc `9cb560e`.
