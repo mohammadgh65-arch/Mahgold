@@ -30,8 +30,8 @@ BEGIN
 END;
 $$;
 
-ALTER FUNCTION mahgold_private.get_public_media_metadata(text) OWNER TO mahgold_owner;
+ALTER FUNCTION mahgold_private.get_public_media_metadata(text) OWNER TO mahgoldi_mahgold_stage;
 REVOKE ALL ON FUNCTION mahgold_private.get_public_media_metadata(text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION mahgold_private.get_public_media_metadata(text) TO mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.get_public_media_metadata(text) TO mahgoldi_mahgold_api;
 
 COMMIT;
