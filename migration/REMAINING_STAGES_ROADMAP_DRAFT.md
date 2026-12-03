@@ -234,3 +234,40 @@ endpoint فقط‌خواندنی در شاخه توسعه اضافه شد؛ هی
 شواهد: Commit e9c42bbb5cde693a8cfe6b0ec60f73adbafd8db9 و Commit تست c7f0e5ae51f2b4df723eff9925484eed4fa30f28؛ CI run 299: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47048578745
 
 Stage 45B فقط هسته ذخیره‌سازی جریانی را پوشش می‌دهد و به‌معنای تکمیل آپلود فرانت‌اند، multipart یا فشرده‌سازی نیست. Stage 44 همچنان بدون ارسال واقعی و Stage 46B فقط در سطح projection عمومی تنظیمات باقی می‌ماند.
+
+
+## وضعیت بسته کاری — Stage 45C و Stage 46C (۳ دسامبر ۲۰۲۶)
+
+### Stage 45C — آپلود امن Multipart (تست کامل در CI)
+- [x] route POST /api/admin/media با یک فیلد فایل مجاز به نام file
+- [x] نشست مدیر، CSRF و MFA یک‌بارمصرف با scope مستقل media.upload
+- [x] دریافت جریانی با backpressure و سقف ۸ MiB؛ عدم تجمیع کل فایل در حافظه
+- [x] اعتبارسنجی امضای باینری و ابعاد از فایل موقت؛ MIME و نام فایل ارسالی غیرقابل اعتمادند
+- [x] فقط JPEG، PNG و WebP؛ رد SVG، HTML، GIF و ورودی خراب
+- [x] دایرکتوری خارج از webroot با مجوز 0700 و فایل نهایی با 0600؛ کلید تصادفی UUID و انتشار اتمیک بدون overwrite
+- [x] audit خصوصی PostgreSQL با revalidation نشست مدیر و محدودیت metadata؛ حذف فایل در صورت شکست ثبت audit
+- [x] تست‌های HTTP/API و PostgreSQL 13.23 موفق در CI شماره 317، 326 و 327
+- [ ] تنظیم مسیر ذخیره‌سازی در هاست staging؛ نیازمند مسیر مطلق قابل‌نوشتن خارج از webroot
+- [ ] decode/re-encode و فشرده‌سازی واقعی، سرویس‌دهی امن فایل، cache/MIME، حذف و retry
+- [ ] انتقال رسانه‌های مجاز از Supabase Storage و تطبیق manifest/checksum
+
+شواهد CI:
+- https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47050079021
+- https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47050679295
+- https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47050703721
+
+### Stage 46C — امنیت URL محتوای سایت و تنظیمات عمومی (تست کامل در CI)
+- [x] اعتبارسنجی URLهای href, url, src, image, image_url و link
+- [x] رد schemeهای خطرناک، HTTP ناامن، URLهای protocol-relative، credentials در URL و traversal مسیر
+- [x] اجازه مسیرهای داخلی امن و لینک خارجی HTTPS معتبر
+- [x] افزودن PATCH /api/admin/store-settings فقط برای نام عمومی فروشگاه؛ بدون اجازه تغییر markup، currency یا وضعیت provider
+- [x] MFA scope مستقل store_settings.public، CSRF، allow-list دقیق فیلدها و محدودیت طول/کاراکتر
+- [x] تابع PostgreSQL اتمیک با اعتبارسنجی نشست و MFA یک‌بارمصرف و audit خصوصی before/after
+- [x] تست HTTP و PostgreSQL 13.23 برای scope اشتباه، replay، ورودی نامعتبر و منع DML مستقیم موفق
+
+محدودیت‌های باقی‌مانده Stage 46:
+- schema دقیق فیلدهای اسلاید، گالری، پیشنهادهای ویژه و ویژگی‌ها هنوز به قرارداد واقعی فرانت‌اند نیاز دارد؛ تا آن زمان ساختار آزاد JSON فقط با محدودیت‌های امنیتی نگهداری می‌شود.
+- اتصال پنل ادمین و فروشگاه به endpointها و آزمون رگرسیون UI هنوز انجام نشده است.
+- تنظیمات مالی و فرمول قیمت‌گذاری عمداً خارج از این مرحله باقی مانده‌اند.
+
+هیچ Production، main، Supabase، دامنه، فروشگاه منتشرشده یا داده واقعی تغییر نکرده است. مسیر ذخیره‌سازی رسانه هنوز روی هاست واقعی تنظیم نشده و هیچ فشرده‌سازی یا انتقال واقعی فایل اجرا نشده است.
