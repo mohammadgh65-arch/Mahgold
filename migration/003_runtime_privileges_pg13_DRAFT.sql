@@ -1,6 +1,6 @@
 -- Mahgold least-privilege runtime grants for PostgreSQL 13.
--- REVIEW ONLY. NOT EXECUTED. Requires separately provisioned NOLOGIN mahgoldi_mahgold_stage
--- and LOGIN mahgoldi_mahgold_api roles. Run only on an empty isolated staging DB after review.
+-- REVIEW ONLY. NOT EXECUTED. Uses the verified cPanel NOLOGIN owner role mahgoldi_mahgold_stage
+-- and LOGIN runtime role mahgoldi_mahgold_api. Run only on an approved isolated Stage DB after review.
 -- Do not put role passwords in this file or repository.
 -- The API business routes are not implemented yet; this grants only current auth
 -- route access plus safe public catalog reads. Extend only alongside reviewed routes.
