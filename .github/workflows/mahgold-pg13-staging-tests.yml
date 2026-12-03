@@ -74,8 +74,6 @@ jobs:
       - name: Run database regression tests
         run: |
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
-          psql -v ON_ERROR_STOP=1 -c "SELECT n.nspname, pg_get_userbyid(n.nspowner) AS schema_owner, n.nspacl, has_schema_privilege('mahgoldi_mahgold_api', n.oid, 'USAGE') AS api_usage, has_schema_privilege('mahgoldi_mahgold_api', n.oid, 'CREATE') AS api_create FROM pg_namespace n WHERE n.nspname IN ('public','mahgold_private') ORDER BY n.nspname"
-          psql -v ON_ERROR_STOP=1 -c "SELECT granted.rolname AS granted_role, member.rolname AS member_role, m.admin_option FROM pg_auth_members m JOIN pg_roles granted ON granted.oid=m.roleid JOIN pg_roles member ON member.oid=m.member WHERE member.rolname='mahgoldi_mahgold_api'"
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-checkout-privileges.sql
@@ -284,6 +282,8 @@ jobs:
           PGUSER: mahgold_migrator
           PGPASSWORD: mahgold_migrator_ci_only
         run: |
+          psql -v ON_ERROR_STOP=1 -c "SELECT n.nspname, pg_get_userbyid(n.nspowner) AS schema_owner, n.nspacl, has_schema_privilege('mahgoldi_mahgold_api', n.oid, 'USAGE') AS api_usage, has_schema_privilege('mahgoldi_mahgold_api', n.oid, 'CREATE') AS api_create FROM pg_namespace n WHERE n.nspname IN ('public','mahgold_private') ORDER BY n.nspname"
+          psql -v ON_ERROR_STOP=1 -c "SELECT granted.rolname AS granted_role, member.rolname AS member_role, m.admin_option FROM pg_auth_members m JOIN pg_roles granted ON granted.oid=m.roleid JOIN pg_roles member ON member.oid=m.member WHERE member.rolname='mahgoldi_mahgold_api'"
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
           psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT rolsuper FROM pg_roles WHERE rolname='mahgold_migrator') THEN RAISE EXCEPTION 'migration login unexpectedly superuser'; END IF; IF pg_get_userbyid((SELECT relowner FROM pg_class WHERE oid='public.products'::regclass)) <> 'mahgoldi_mahgold_stage' THEN RAISE EXCEPTION 'product table ownership was not transferred'; END IF; IF has_schema_privilege('mahgoldi_mahgold_api','public','CREATE') OR has_schema_privilege('mahgoldi_mahgold_api','mahgold_private','CREATE') THEN RAISE EXCEPTION 'API role has schema CREATE'; END IF; END \$\$"
       - name: Prove runtime API cannot perform DDL or assume owner role
