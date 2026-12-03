@@ -1,11 +1,6 @@
-# Mahgold — Project State (authoritative handoff)
-
-Last reconciled: 2026-12-03
-Repository: https://github.com/mohammadgh65-arch/Mahgold
-Active development branch: `mahgold-independent-backend-migration`
-Last application-code HEAD at reconciliation: `136929c50d9aeb3577d41756e834be70b1debd19`\nTracking-doc commits added afterward: `05f2cd1`, `6f8e324`, `e11a397`, `355ebf0` (documentation only; no application code changed).\nBranch HEAD recorded at the last state-file checkpoint: `e2bf3831d423ee92ae6b99a38e917cc3daeffa2e`. The work log was updated afterward; always fetch the live branch HEAD before continuing.
-Last verified application fix: `de34092e5c9e950cafcf9e5bd69c096ce01acd1f` — exact-origin CORS now permits PUT for authenticated cart mutations.
-Latest CI: run #423 passed on documentation reconciliation commit `d69a9e0ec4fe8789bc93ccc7b581cecb382d4720`; code fix CI #422 also passed on `de34092e5c9e950cafcf9e5bd69c096ce01acd1f`. CI success is not a host deployment.
+Last reconciled development HEAD: `23980de790ea67ad77ac94309f0092f551d1a376` (Stage 47 implementation; CI #429 pending at documentation checkpoint). Prior tracking commits are recorded in WORK_LOG.md.
+Last verified application fix before Stage 47: `de34092e5c9e950cafcf9e5bd69c096ce01acd1f` — exact-origin CORS permits PUT for authenticated cart mutations; CI #422 passed.
+Latest known CI: #423 passed for documentation; Stage 47 CI #429 is pending. CI success is not a host deployment.
 Production/main branch: must remain untouched. The published storefront, Supabase production project/data, Bia2Host account, DNS and customer/order data are protected.
 
 ## One-line truth
@@ -36,7 +31,7 @@ The independent backend is a substantial CI-tested staging implementation, **not
 - Stages 45A–45G, 46A, 46B and 46D are documented as CI/staging implementation. In particular media upload requires configured private storage paths and Sharp support; public media reads remain gated. Legacy storefront still does not render the new content contract (`slides`, `tiles`, `special_offers`).
 
 ## Known open work — do not re-run completed tests blindly
-1. Add a least-privilege administrator order-list/read endpoint; status updates exist but no admin queue/read route is mounted. This is the next code task.
+1. Stage 47 administrator order-list/read endpoint is implemented on the development branch: GET /api/admin/orders, DB SECURITY DEFINER projection, stable cursor pagination and tests. Await CI #429 result; then continue frontend/admin UI integration. This is the next code task.
 2. Finish legacy storefront integration for independent catalog, cart, customer auth, checkout-disabled behavior and content contract while preserving the approved visual design; no production edit.
 3. Reconcile existing deployed v1.5.0 app and its host configuration with v2. The deployed v1 source may not exist in GitHub.
 4. Confirm Node runtime and Sharp/libvips compatibility on Bia2Host; configure private media paths only after safe staging isolation.
