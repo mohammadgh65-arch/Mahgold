@@ -135,6 +135,11 @@ jobs:
       - name: Install API dependencies
         working-directory: migration/api-v2
         run: npm install --no-audit --no-fund
+      - name: Verify packaged site-content bridge matches canonical source
+        working-directory: migration/api-v2
+        run: |
+          cmp site-content-bridge.js ../../site-content-bridge.js
+          node --check site-content-bridge.js
       - name: Run Node.js pricing, money and numeric typmod unit tests
         working-directory: migration/api-v2
         run: npm test
