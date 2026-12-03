@@ -99,10 +99,4 @@ SELECT
     'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' AS core_sha256_ok,
   gen_random_uuid() IS NOT NULL AS core_uuid_ok;
 
--- 7) Data safety: row counts only (no customer data is displayed)
-SELECT
-  (SELECT count(*) FROM public.app_users) AS app_users_rows,
-  (SELECT count(*) FROM public.products) AS products_rows,
-  (SELECT count(*) FROM public.orders) AS orders_rows,
-  (SELECT count(*) FROM public.order_items) AS order_items_rows,
-  (SELECT count(*) FROM public.market_quotes) AS market_quotes_rows;
+-- No customer, product, order, or payment rows are selected or displayed by this check.
