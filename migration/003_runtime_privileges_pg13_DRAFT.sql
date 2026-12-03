@@ -71,6 +71,27 @@ GRANT USAGE ON SCHEMA public, mahgold_private TO mahgoldi_mahgold_api;
 REVOKE CREATE ON SCHEMA public, mahgold_private FROM mahgoldi_mahgold_api;
 REVOKE CREATE ON SCHEMA mahgold_private FROM PUBLIC;
 
+-- Fail closed if the migration principal cannot enforce the host's public-schema ACL.
+DO $
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_namespace n
+    CROSS JOIN LATERAL aclexplode(COALESCE(n.nspacl, acldefault('n', n.nspowner))) a
+    WHERE n.nspname = 'public'
+      AND a.grantee = 0
+      AND a.privilege_type = 'CREATE'
+  ) THEN
+    RAISE EXCEPTION 'PUBLIC must not have CREATE on schema public; ask the host to revoke it before migration';
+  END IF;
+
+  IF has_schema_privilege('mahgoldi_mahgold_api', 'public', 'CREATE')
+     OR has_schema_privilege('mahgoldi_mahgold_api', 'mahgold_private', 'CREATE') THEN
+    RAISE EXCEPTION 'Runtime API role must not have CREATE on application schemas';
+  END IF;
+END
+$;
+
 -- All application objects remain owned by the non-login migration owner.
 ALTER TABLE public.app_users OWNER TO mahgoldi_mahgold_stage;
 ALTER TABLE public.store_admins OWNER TO mahgoldi_mahgold_stage;
