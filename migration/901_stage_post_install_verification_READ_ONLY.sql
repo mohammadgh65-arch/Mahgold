@@ -85,7 +85,11 @@ SELECT
   has_schema_privilege('mahgoldi_mahgold_api','public','CREATE') AS api_public_create,
   has_schema_privilege('mahgoldi_mahgold_api','mahgold_private','USAGE') AS api_private_usage,
   has_schema_privilege('mahgoldi_mahgold_api','mahgold_private','CREATE') AS api_private_create,
-  has_schema_privilege('PUBLIC','public','CREATE') AS public_role_public_create,
+  EXISTS (
+    SELECT 1 FROM pg_namespace n,
+         LATERAL aclexplode(COALESCE(n.nspacl, acldefault('n', n.nspowner))) a
+    WHERE n.nspname='public' AND a.grantee=0 AND a.privilege_type='CREATE'
+  ) AS public_role_public_create,
   has_database_privilege('mahgoldi_mahgold_api',current_database(),'CONNECT') AS api_database_connect;
 
 -- 6) Extension and core crypto status
