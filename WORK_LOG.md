@@ -101,3 +101,10 @@ This is an append-only operational record. Record only actions supported by repo
 - Added staging-only `/admin/orders` page with independent admin email OTP + TOTP login, protected `GET /api/admin/orders` integration, status filtering, keyset pagination, order line-item/customer/shipping details, and MFA-gated status transitions using the existing `orders.status` scope. No paid status mutation is exposed.
 - Mounted page assets in `migration/api-v2/app.js`; added UI contract tests and CI syntax checks. No changes to `main`, production Supabase, live storefront, production data, or Bia2Host were made.
 - New UI implementation awaits CI verification. This is source-level staging work only; not deployed and not production-ready.
+
+## 2026-12-03 — Stage 47 order queue UI CI verified
+
+- GitHub Actions run #440 (`47074772513`) completed with `success` on `mahgold-independent-backend-migration`, exact tested commit `856fbe1f71302145b652a40152811e7f4fc3a826`.
+- The workflow's `pg13-and-node-tests` job passed, including Node test suite, API/UI syntax checks, Stage 47 PostgreSQL migration/regression, and all prior migration/integration steps.
+- The new UI contract test is included in `npm test`; the added order-page JavaScript and test file both passed `node --check`.
+- The active branch subsequently advanced through documentation-only commits; latest HEAD must be fetched live. The new UI remains a staging implementation and has not undergone browser-based end-to-end testing or Bia2Host deployment.
