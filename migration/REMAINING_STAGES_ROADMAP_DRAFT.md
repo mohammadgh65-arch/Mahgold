@@ -324,3 +324,14 @@ CI شماره 353: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/470
 - [ ] Add a navigation entry inside the existing monolithic admin panel and wire slider/category/special-offer content fields. The published storefront bundle remains intentionally untouched pending a focused source review.
 - [ ] Verify Sharp/libvips and private filesystem permissions on the actual staging host; no production path is configured.
 - [ ] Perform a read-only media manifest and migration rehearsal before any legacy media transfer.
+
+
+## وضعیت بسته کاری Stage 46D — ویرایشگر محتوای مستقل (۳ دسامبر ۲۰۲۶)
+
+- [x] صفحه مستقل فارسی `/admin/site-content-editor` با ورود ایمیل OTP و TOTP بک‌اند مستقل
+- [x] خواندن محتوای عمومی از `GET /api/site-content`
+- [x] ذخیره محتوای JSON از طریق `PATCH /api/admin/site-content` با CSRF و MFA یک‌بارمصرف `store_content.write`
+- [x] بارگذاری تصویر در همان صفحه از مسیر امن رسانه و ساخت URL مطلق API
+- [x] لینک متقابل بین ویرایشگر محتوا و گالری مستقل
+- [ ] اتصال renderer فروشگاه به API مستقل؛ فایل فعلی `index.html` هنوز یک bundle قدیمی متصل به Supabase است و عمداً دست‌نخورده باقی مانده
+- [ ] پیاده‌سازی نمایش واقعی پیشنهادهای ویژه در storefront و آزمون رگرسیون دسکتاپ/موبایل
