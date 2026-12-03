@@ -124,8 +124,11 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         typeof body.description !== 'string' ||
         !(body.icon === null || typeof body.icon === 'string') ||
         !Number.isSafeInteger(body.sort_order) ||
-        typeof body.is_active !== 'boolean' || !STEP_UP_TOKEN.test(proof)) {
+        typeof body.is_active !== 'boolean') {
       return res.status(400).json({ ok: false, error: 'invalid_category_request' });
+    }
+    if (!STEP_UP_TOKEN.test(proof)) {
+      return res.status(403).json({ ok: false, error: 'step_up_required' });
     }
     try {
       const result = await pool.query(
