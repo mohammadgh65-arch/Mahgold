@@ -133,6 +133,11 @@ app.get('/admin/site-content-editor', (_req, res) => res.sendFile(path.join(__di
 app.get('/admin/site-content-editor.css', (_req, res) => res.sendFile(path.join(__dirname, 'admin-site-content.css')));
 app.get('/admin/site-content-editor.js', (_req, res) => res.sendFile(path.join(__dirname, 'admin-site-content.js')));
 
+// Independent administrator order queue; shares the isolated admin session and MFA flow.
+app.get('/admin/orders', (_req, res) => res.sendFile(path.join(__dirname, 'admin-orders.html')));
+app.get('/admin/orders.css', (_req, res) => res.sendFile(path.join(__dirname, 'admin-orders.css')));
+app.get('/admin/orders.js', (_req, res) => res.sendFile(path.join(__dirname, 'admin-orders.js')));
+
 // Admin gallery inventory and deletion are enabled only with a configured private media directory.
 if (process.env.MAHGOLD_MEDIA_STORAGE_DIR) {
   app.use('/api', createMediaAdminRouter({
