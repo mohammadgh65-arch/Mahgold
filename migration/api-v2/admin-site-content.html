@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>مه‌گلد | مدیریت محتوای مستقل</title>
+  <link rel="stylesheet" href="/admin/site-content-editor.css">
+  <script src="/admin/site-content-editor.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div><p class="eyebrow">MAHGOLD · INDEPENDENT ADMIN</p><h1>مدیریت محتوای فروشگاه</h1>
+        <p class="muted">اسلایدر، تصاویر دسته‌بندی و پیشنهادهای ویژه در بک‌اند مستقل</p></div>
+      <a href="/admin/media-gallery">رفتن به گالری تصاویر ←</a>
+    </header>
+
+    <section class="panel" id="authPanel">
+      <h2>ورود مدیر</h2>
+      <p class="muted">این صفحه نشست مستقل دارد و از ورود قدیمی فروشگاه استفاده نمی‌کند.</p>
+      <form id="requestForm" class="stack">
+        <label for="email">ایمیل مدیر</label>
+        <div class="inline"><input id="email" type="email" required maxlength="254" autocomplete="username">
+          <button type="submit">ارسال کد ورود</button></div>
+      </form>
+      <form id="verifyForm" class="stack">
+        <label for="otp">کد ایمیل</label><input id="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+        <label for="loginTotp">کد Google Authenticator</label><input id="loginTotp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+        <button type="submit">ورود امن</button>
+      </form>
+    </section>
+
+    <section id="workspace" hidden>
+      <div class="toolbar"><div><h2>محتوای فعلی</h2><p class="muted">فقط JSON معتبر و داده متنی مجاز است؛ HTML و اسکریپت پذیرفته نمی‌شود.</p></div>
+        <button id="logoutButton" class="quiet" type="button">خروج</button></div>
+      <section class="panel stack">
+        <label for="contentJson">ساختار محتوای سایت (JSON)</label>
+        <textarea id="contentJson" spellcheck="false" rows="22"></textarea>
+        <div class="actions">
+          <button id="reloadButton" class="quiet" type="button">بارگذاری مجدد</button>
+          <button id="saveButton" type="button">ذخیره با تأیید MFA</button>
+        </div>
+      </section>
+      <section class="panel stack">
+        <h3>بارگذاری تصویر برای اسلایدر، دسته‌بندی یا پیشنهاد ویژه</h3>
+        <p class="muted">تصویر پس از پاک‌سازی با Sharp به WebP تبدیل می‌شود. نشانی تولیدشده را در فیلد image یا image_url محتوای JSON قرار دهید.</p>
+        <label for="imageFile">انتخاب تصویر</label><input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
+        <div class="actions"><button id="uploadButton" type="button">بارگذاری و ساخت نشانی</button><button id="copyUrlButton" class="quiet" type="button" disabled>کپی نشانی</button></div>
+        <code id="uploadedUrl" dir="ltr"></code>
+      </section>
+      <section class="panel guidance">
+        <h3>قرارداد محتوای قابل ویرایش</h3>
+        <ul>
+          <li><code>slides</code>: آرایه اسلایدها؛ هر مورد می‌تواند title، eyebrow، image و alt داشته باشد.</li>
+          <li><code>tiles</code>: آرایه دسته‌بندی‌ها؛ هر مورد می‌تواند name، desc و image داشته باشد.</li>
+          <li><code>special_offers</code>: آرایه پیشنهادهای ویژه؛ هر مورد می‌تواند title، description، image، href و active داشته باشد.</li>
+        </ul>
+        <p class="warning">ذخیره این داده‌ها در بک‌اند مستقل انجام می‌شود. نمایش آن‌ها در نسخه فعلی فروشگاه تا تکمیل اتصال فرانت‌اند، فعال نشده است.</p>
+      </section>
+    </section>
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+    <footer>مه‌گلد · مدیریت محتوای مستقل · بدون تغییر نسخه منتشرشده</footer>
+  </main>
+</body>
+</html>
