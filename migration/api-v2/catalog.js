@@ -26,6 +26,26 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
     } catch (error) { return next(error); }
   });
 
+  router.get('/store-settings', async (_req, res, next) => {
+    try {
+      // Deliberately exclude financial markup and internal provider diagnostics.
+      const result = await pool.query(
+        'SELECT store_name, currency, price_provider_status, updated_at ' +
+        'FROM public.store_settings WHERE id=1'
+      );
+      const row = result.rowCount === 1 ? result.rows[0] : null;
+      return res.json({
+        ok: true,
+        settings: row ? {
+          store_name: row.store_name,
+          currency: row.currency,
+          price_provider_status: row.price_provider_status,
+          updated_at: row.updated_at
+        } : null
+      });
+    } catch (error) { return next(error); }
+  });
+
   router.get('/categories', async (_req, res, next) => {
     try {
       const result = await pool.query(
