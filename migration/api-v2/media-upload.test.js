@@ -115,38 +115,50 @@ test('requires a configured storage directory before any disk write', () => {
 test('streams a validated image to a private random file outside the web root', async t => {
   const fs = require('node:fs/promises'), os = require('node:os'), path = require('node:path');
   const { Readable } = require('node:stream');
+  const sharp = require('sharp');
+  const validPng = await sharp({ create: { width: 320, height: 240, channels: 4, background: { r: 220, g: 40, b: 80, alpha: 1 } } }).png().toBuffer();
   const { persistImageStream } = require('./media-upload');
   const base = await fs.mkdtemp(path.join(os.tmpdir(), 'mahgold-media-'));
   const webRoot = path.join(base, 'public'), storageDir = path.join(base, 'private-media');
   await fs.mkdir(webRoot);
   t.after(() => fs.rm(base, { recursive: true, force: true }));
-  const result = await persistImageStream(Readable.from([png()]), { storageDir, webRoot });
-  assert.match(result.key, /^[0-9a-f-]{36}\.png$/);
-  assert.equal(result.metadata.mimeType, 'image/png');
+  const result = await persistImageStream(Readable.from([validPng]), { storageDir, webRoot });
+  assert.match(result.key, /^[0-9a-f-]{36}\.webp$/);
+  assert.equal(result.metadata.mimeType, 'image/webp');
+  assert.equal(result.metadata.width, 320);
+  assert.equal(result.metadata.height, 240);
   assert.equal((await fs.stat(result.path)).mode & 0o777, 0o600);
-  assert.deepEqual(await fs.readFile(result.path), png());
+  const output = await sharp(result.path).metadata();
+  assert.equal(output.format, 'webp');
+  assert.equal(output.width, 320);
+  assert.equal(output.height, 240);
+  assert.deepEqual((await fs.readdir(storageDir)).filter(name => name !== result.key), []);
 });
 test('rejects oversize streams and removes incomplete temporary objects', async t => {
   const fs = require('node:fs/promises'), os = require('node:os'), path = require('node:path');
   const { Readable } = require('node:stream');
+  const sharp = require('sharp');
+  const validPng = await sharp({ create: { width: 32, height: 32, channels: 3, background: 'red' } }).png().toBuffer();
   const { persistImageStream } = require('./media-upload');
   const base = await fs.mkdtemp(path.join(os.tmpdir(), 'mahgold-media-limit-'));
   const webRoot = path.join(base, 'public'), storageDir = path.join(base, 'private-media');
   await fs.mkdir(webRoot);
   t.after(() => fs.rm(base, { recursive: true, force: true }));
-  await assert.rejects(persistImageStream(Readable.from([png()]), { storageDir, webRoot, limits: { maxBytes: 10 } }), error => error.code === 'image_too_large');
+  await assert.rejects(persistImageStream(Readable.from([validPng]), { storageDir, webRoot, limits: { maxBytes: 10 } }), error => error.code === 'image_too_large');
   assert.deepEqual(await fs.readdir(storageDir), []);
 });
 test('refuses media storage inside the web root or without an absolute web root', async t => {
   const fs = require('node:fs/promises'), os = require('node:os'), path = require('node:path');
   const { Readable } = require('node:stream');
+  const sharp = require('sharp');
+  const validPng = await sharp({ create: { width: 8, height: 8, channels: 3, background: 'blue' } }).png().toBuffer();
   const { persistImageStream } = require('./media-upload');
   const base = await fs.mkdtemp(path.join(os.tmpdir(), 'mahgold-media-paths-'));
   const webRoot = path.join(base, 'public');
   await fs.mkdir(webRoot);
   t.after(() => fs.rm(base, { recursive: true, force: true }));
-  await assert.rejects(persistImageStream(Readable.from([png()]), { storageDir: path.join(webRoot, 'uploads'), webRoot }), error => error.code === 'media_storage_must_be_outside_web_root');
-  await assert.rejects(persistImageStream(Readable.from([png()]), { storageDir: path.join(base, 'private-media') }), error => error.code === 'media_web_root_required');
+  await assert.rejects(persistImageStream(Readable.from([validPng]), { storageDir: path.join(webRoot, 'uploads'), webRoot }), error => error.code === 'media_storage_must_be_outside_web_root');
+  await assert.rejects(persistImageStream(Readable.from([validPng]), { storageDir: path.join(base, 'private-media') }), error => error.code === 'media_web_root_required');
 });
 
 test('validates staged image files without reading the whole upload into memory', async t => {
@@ -165,13 +177,15 @@ test('validates staged image files without reading the whole upload into memory'
 
 test('rejects filesystem root and a parent directory containing the web root', async () => {
   const { Readable } = require('node:stream');
+  const sharp = require('sharp');
+  const validPng = await sharp({ create: { width: 8, height: 8, channels: 3, background: 'green' } }).png().toBuffer();
   const { persistImageStream } = require('./media-upload');
   await assert.rejects(
-    persistImageStream(Readable.from([png()]), { storageDir: '/', webRoot: '/tmp/mahgold-public' }),
+    persistImageStream(Readable.from([validPng]), { storageDir: '/', webRoot: '/tmp/mahgold-public' }),
     error => error.code === 'media_storage_directory_invalid'
   );
   await assert.rejects(
-    persistImageStream(Readable.from([png()]), { storageDir: '/tmp/mahgold-parent', webRoot: '/tmp/mahgold-parent/public' }),
+    persistImageStream(Readable.from([validPng]), { storageDir: '/tmp/mahgold-parent', webRoot: '/tmp/mahgold-parent/public' }),
     error => error.code === 'media_storage_directory_invalid'
   );
 });
