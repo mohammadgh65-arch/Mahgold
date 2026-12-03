@@ -1,6 +1,7 @@
 'use strict';
 
-const fs = require('node:fs/promises');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
 const path = require('node:path');
 const express = require('express');
 
@@ -29,12 +30,12 @@ function createMediaReadRouter({ pool, storageDir }) {
           !Number.isSafeInteger(metadata.bytes) || metadata.bytes < 1 ||
           metadata.bytes > 8 * 1024 * 1024) return res.status(404).end();
 
-      const root = await fs.realpath(storageDir);
+      const root = await fsp.realpath(storageDir);
       const filePath = path.join(root, key);
       if (path.dirname(filePath) !== root) return res.status(404).end();
 
       const noFollow = fs.constants.O_NOFOLLOW || 0;
-      handle = await fs.open(filePath, fs.constants.O_RDONLY | noFollow);
+      handle = await fsp.open(filePath, fs.constants.O_RDONLY | noFollow);
       const stat = await handle.stat();
       if (!stat.isFile() || stat.size !== metadata.bytes) {
         await handle.close();
