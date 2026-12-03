@@ -271,8 +271,9 @@ jobs:
         env:
           PGUSER: mahgold_migrator
           PGPASSWORD: mahgold_migrator_ci_only
+          PGOPTIONS: "-c role=mahgoldi_mahgold_stage"
         run: |
-          psql -v ON_ERROR_STOP=1 -c "SELECT current_user, rolsuper FROM pg_roles WHERE rolname=current_user"
+          psql -v ON_ERROR_STOP=1 -c "SELECT session_user, current_user, rolsuper FROM pg_roles WHERE rolname=current_user"
           psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT rolsuper FROM pg_roles WHERE rolname=current_user) OR NOT pg_has_role(current_user, 'mahgoldi_mahgold_stage', 'MEMBER') THEN RAISE EXCEPTION 'migration login must be non-superuser and member of owner role'; END IF; END \$\$"
           psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/002_security_triggers_pg13_DRAFT.sql
@@ -303,7 +304,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c "SELECT n.nspname, pg_get_userbyid(n.nspowner) AS schema_owner, n.nspacl, has_schema_privilege('mahgoldi_mahgold_api', n.oid, 'USAGE') AS api_usage, has_schema_privilege('mahgoldi_mahgold_api', n.oid, 'CREATE') AS api_create FROM pg_namespace n WHERE n.nspname IN ('public','mahgold_private') ORDER BY n.nspname"
           psql -v ON_ERROR_STOP=1 -c "SELECT granted.rolname AS granted_role, member.rolname AS member_role, m.admin_option FROM pg_auth_members m JOIN pg_roles granted ON granted.oid=m.roleid JOIN pg_roles member ON member.oid=m.member WHERE member.rolname='mahgoldi_mahgold_api'"
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
-          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT rolsuper FROM pg_roles WHERE rolname='mahgold_migrator') THEN RAISE EXCEPTION 'migration login unexpectedly superuser'; END IF; IF pg_get_userbyid((SELECT relowner FROM pg_class WHERE oid='public.products'::regclass)) <> 'mahgoldi_mahgold_stage' THEN RAISE EXCEPTION 'product table ownership was not transferred'; END IF; IF has_schema_privilege('mahgoldi_mahgold_api','public','CREATE') OR has_schema_privilege('mahgoldi_mahgold_api','mahgold_private','CREATE') THEN RAISE EXCEPTION 'API role has schema CREATE'; END IF; END \$\$"
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ DECLARE bad_count integer; BEGIN IF (SELECT rolsuper FROM pg_roles WHERE rolname='mahgold_migrator') THEN RAISE EXCEPTION 'migration login unexpectedly superuser'; END IF; IF current_user <> 'mahgoldi_mahgold_stage' THEN RAISE EXCEPTION 'migration session did not SET ROLE to owner'; END IF; SELECT count(*) INTO bad_count FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','mahgold_private') AND c.relkind IN ('r','p','v','m','S','f') AND pg_get_userbyid(c.relowner) <> 'mahgoldi_mahgold_stage'; IF bad_count <> 0 THEN RAISE EXCEPTION 'found % application relations not owned by stage owner', bad_count; END IF; SELECT count(*) INTO bad_count FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='mahgold_private' AND pg_get_userbyid(p.proowner) <> 'mahgoldi_mahgold_stage'; IF bad_count <> 0 THEN RAISE EXCEPTION 'found % private functions not owned by stage owner', bad_count; END IF; IF has_schema_privilege('mahgoldi_mahgold_api','public','CREATE') OR has_schema_privilege('mahgoldi_mahgold_api','mahgold_private','CREATE') THEN RAISE EXCEPTION 'API role has schema CREATE'; END IF; END \$\$"
       - name: Prove runtime API cannot perform DDL or assume owner role
         env:
           PGUSER: mahgoldi_mahgold_api
