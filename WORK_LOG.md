@@ -53,3 +53,18 @@ This is an append-only operational record. Record only actions supported by repo
 - Latest branch HEAD observed before this log update: `e2bf3831d423ee92ae6b99a38e917cc3daeffa2e`.
 - Latest known CI remains #419 (success) on application commit `136929c50d9aeb3577d41756e834be70b1debd19`. No new CI result is claimed for the documentation-only tracking commits.
 - No application code, host, production data, main branch or live storefront changed.
+
+## 2026-12-03 — API route audit, CORS correction and documentation reconciliation
+
+- Re-fetched the live branch state and reviewed `app.js`, customer/guest/admin routers, auth routers, catalog, media routers, Talasanj sync and PostgreSQL schema.
+- Corrected a real browser integration defect: the exact-origin CORS policy omitted `PUT`, although authenticated cart updates use `PUT /api/cart/:productId`. Browsers would reject the cross-origin preflight before the cart mutation reached the API.
+- Extracted the CORS policy to `migration/api-v2/cors-policy.js`; added `cors-policy.test.js` covering allowed PUT preflight, credentials/CSRF headers, exact-origin rejection, and same-origin requests.
+- Wired the shared policy into `app.js`. No wildcard origin was added; the configured exact-origin allow-list remains mandatory.
+- CI runs #420, #421 and #422 all completed successfully. Run #422 validates the app wiring commit `de34092e5c9e950cafcf9e5bd69c096ce01acd1f`; URL: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47071411892.
+- Audited route inventory and found the old README "Remaining work" paragraph was stale: customer cart, customer order history, checkout, admin product/category mutations, site content, inventory reconciliation, guest checkout and media routes are present in source. Updated `migration/api-v2/README.md` with the actual route inventory and remaining gaps.
+- Identified a genuine admin UI/API gap: there is no administrator order-list/read endpoint, even though the status-update endpoint exists. Added it to `TEST_REGISTRY.md` and `PROJECT_STATE.md` as the next implementation item.
+- Updated `PROJECT_STATE.md` and `TEST_REGISTRY.md`; no host, production database, Supabase, DNS, main branch or published storefront was changed.
+- README documentation reconciliation commit: `d69a9e0ec4fe8789bc93ccc7b581cecb382d4720`; its CI run #423 was in progress at the time of this log entry.
+- Tracking update commits: project state `1ac10add7f5f6365c74303a4dc6f9e633641fda3`; test registry `f13f40d31b00af0763df7aa66314a0eceb1d4619`.
+- Next action: implement a paginated, least-privilege admin order-list projection with independent PostgreSQL 13 tests; do not repeat CORS tests unless its policy changes.
+- Deployment remains unverified; this work is source/CI only.
