@@ -126,7 +126,7 @@ app.use('/api', createMediaUploadRouter({
 
 // Route the legacy admin entry to the independent admin session; never mount the Supabase admin UI.
 app.get(['/admin', '/admin/'], (_req, res) => res.redirect(302, '/admin/site-content-editor'));
-app.get('/site-content-bridge.js', (_req, res) => res.sendFile(path.join(__dirname, '..', '..', 'site-content-bridge.js')));
+app.get('/site-content-bridge.js', (_req, res) => res.sendFile(path.join(__dirname, 'site-content-bridge.js')));
 
 // Independent content editor is available even when media storage is not configured.
 app.get('/admin/site-content-editor', (_req, res) => res.sendFile(path.join(__dirname, 'admin-site-content.html')));
