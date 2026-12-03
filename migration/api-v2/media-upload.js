@@ -226,7 +226,8 @@ async function persistImageStream(source, options = {}) {
     const rel = path.relative(root, candidate);
     return rel === '' || (rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel));
   };
-  if (isInside(resolvedRoot, resolvedStorage)) fail('media_storage_must_be_outside_web_root');
+  if (isInside(resolvedRoot, resolvedStorage) || isInside(resolvedStorage, resolvedRoot) ||
+      resolvedStorage === path.parse(resolvedStorage).root) fail('media_storage_directory_invalid');
   await fsp.mkdir(resolvedStorage, { recursive: true, mode: 0o700 });
   const stat = await fsp.lstat(resolvedStorage);
   if (!stat.isDirectory() || stat.isSymbolicLink()) fail('media_storage_directory_invalid');
@@ -237,6 +238,7 @@ async function persistImageStream(source, options = {}) {
     throw error;
   });
   if (isInside(realRoot, realStorage)) fail('media_storage_must_be_outside_web_root');
+  if (isInside(realStorage, realRoot) || realStorage === path.parse(realStorage).root) fail('media_storage_directory_invalid');
   if (!source || typeof source.pipe !== 'function') fail('invalid_image_stream');
   const policy = { ...DEFAULT_LIMITS, ...(options.limits || {}) };
   const tempPath = path.join(realStorage, '.' + crypto.randomUUID() + '.uploading');
