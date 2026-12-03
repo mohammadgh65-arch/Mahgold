@@ -28,6 +28,7 @@ Set these through cPanel's Node.js App environment-variable interface. Never com
 - `RESEND_API_KEY`: optional server-only Resend API key for customer/admin email OTP delivery; never commit it
 - `MAHGOLD_EMAIL_FROM`: optional verified sender address, e.g. `Mahgold <noreply@mah-gold.ir>`; email delivery is wired only when both Resend variables are present
 - `TALASANJ_KEY`: optional server-only Talasanj API key; never expose it to browser code or commit it
+- `TALASANJ_SYNC_SECRET`: independent random secret of at least 32 bytes for trusted cron/scheduler calls to the quote sync endpoint; never reuse TALASANJ_KEY or commit it
 
 Generate the HMAC secrets locally with a cryptographically secure generator (for example `openssl rand -hex 32`). Generate the MFA key as Base64 of 32 random bytes (for example `openssl rand -base64 32`). Enter values only in staging environment settings. Never send secrets in chat or store them in GitHub.
 
@@ -80,6 +81,15 @@ It verifies the admin allow-list membership, refuses an existing active factor, 
 - Authentication failures, malformed responses, stale quotes, timeout and network failures are normalized without returning credentials or provider response bodies.
 - Configure `TALASANJ_KEY` only in the staging/host environment. The provider adapter is not yet wired to quote persistence or bulk repricing: Stage 42 numeric/rounding certification must pass first.
 - The provider's free tier requires a visible, same-page attribution link reading `قیمت‌ها از طلاسنج` to `https://talasanj.info`. Keep that attribution visible wherever its live price is displayed.
+
+## Stage 43A — Talasanj quote persistence (repricing remains disabled)
+
+- `POST /internal/market-quotes/gold-18k/sync` fetches the validated provider quote server-side and persists it through `mahgold_private.ingest_talasanj_gold18_quote`.
+- Requires `TALASANJ_KEY` and an independent `TALASANJ_SYNC_SECRET` (at least 32 bytes). The sync secret is supplied only as a Bearer token to a trusted scheduler; it is never sent to browser code.
+- The database function atomically upserts the current `gold_18k` quote, appends a private history row, and marks provider status connected. It rejects stale/future, out-of-order and over-precision values.
+- The API role receives function execution only; it has no direct quote DML or quote-history access.
+- This step deliberately does **not** reprice products. Quote-triggered price updates and cron scheduling remain gated by Stage 42 exact source NUMERIC/rounding parity and separate concurrency/rollback tests.
+- CI tests cover authentication, fail-closed configuration, provider validation, atomic persistence, history, monotonic timestamp and privilege boundaries. No real Talasanj request is made by CI.
 
 ## Stage 42A — administrator jewelry categories
 
