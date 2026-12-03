@@ -122,6 +122,7 @@ jobs:
           node --check app.js
           node --check media-admin-gallery.js
           node --check admin-site-content.js
+          node --check admin-site-content.test.js
       - name: Run two-session PostgreSQL inventory concurrency regression
         run: node migration/tests/pg13-inventory-concurrency.test.js
       - name: Run two-session PostgreSQL idempotency contract regression
