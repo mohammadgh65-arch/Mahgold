@@ -317,7 +317,7 @@ CI شماره 353: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/470
 - [x] Add an administrator-only, cursor-paginated media inventory API and individual metadata endpoint.
 - [x] Add a dedicated `media.delete` MFA scope; deletion also requires CSRF and the authenticated administrator session.
 - [x] Refuse deletion when an object key is referenced by product data or site-content JSON.
-- [x] Tombstone deleted audit entries so public media lookup stops immediately; preserve audit history.
+- [x] Tombstone deleted audit entries so public media lookup stops immediately; preserve audit history and append a separate deletion-actor audit record.
 - [x] Unlink only the server-generated WebP object key inside the configured private media directory; report cleanup-pending state if unlink fails.
 - [x] Add PostgreSQL 13 migration 019, API router tests, app mounting and CI application/re-run steps.
 - [ ] Connect the actual admin gallery UI and storefront slider/category/special-offer components. The current single-file UI bundle is intentionally untouched pending a focused source review.
