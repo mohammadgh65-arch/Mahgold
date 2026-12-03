@@ -277,3 +277,16 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - \`GET /api/store-settings\` returns only \`store_name\`, \`currency\`, \`price_provider_status\` and \`updated_at\`.
 - Financial markup, provider secrets and internal diagnostics are not selected or serialized.
 - No settings mutation is enabled. Financial settings remain gated by Stage 42 formula parity and MFA/audit requirements.
+
+
+## Stage 45C — administrator multipart media upload (CI-tested; staging only)
+
+- POST /api/admin/media accepts exactly one multipart file field named file; arbitrary form fields and extra file parts are rejected.
+- Requires the active administrator session, CSRF token and one-use MFA proof scoped to media.upload.
+- The request stream is piped to a private temporary file with backpressure and an 8 MiB hard limit. The complete upload is not accumulated in process memory.
+- The server ignores the submitted filename and MIME type, validates the staged binary signature and image dimensions from the temporary file, and accepts only JPEG, PNG and WebP.
+- Storage must be configured with absolute MAHGOLD_MEDIA_STORAGE_DIR and MAHGOLD_WEB_ROOT paths; the media directory is required to resolve outside the web root. The directory is set to mode 0700 and stored files to 0600.
+- Object keys are random UUIDs. The file is atomically published without replacing an existing object. A private PostgreSQL audit function validates metadata and re-resolves the admin session. If the audit write fails, the new file is removed.
+- MAHGOLD_MEDIA_STORAGE_DIR and MAHGOLD_WEB_ROOT are optional until a separate staging host is provisioned; without both, upload fails closed with 503. Do not set these to the live store's public directory.
+- CI runs #317, #326 and #327 passed against Node.js tests and disposable PostgreSQL 13.23, including multipart authorization, file cleanup, metadata audit and runtime DML denial.
+- This is not image re-encoding/compression, a public media-serving route, frontend gallery wiring or Supabase Storage migration. Those remain separate tasks; no real media or production data was accessed.
