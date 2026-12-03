@@ -35,7 +35,7 @@ AS $$
 DECLARE v_admin uuid; v_id bigint;
 BEGIN
   IF p_session_digest IS NULL OR p_session_digest !~ '^[a-f0-9]{64}$'
-     OR p_object_key IS NULL OR p_mime_type NOT IN ('image/jpeg','image/png','image/webp')
+     OR p_object_key IS NULL OR p_mime_type IS NULL OR p_mime_type NOT IN ('image/jpeg','image/png','image/webp')
      OR p_width IS NULL OR p_width < 1 OR p_width > 6000
      OR p_height IS NULL OR p_height < 1 OR p_height > 6000
      OR p_width::bigint * p_height::bigint > 24000000
