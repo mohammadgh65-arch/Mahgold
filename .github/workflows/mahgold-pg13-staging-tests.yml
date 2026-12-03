@@ -102,6 +102,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/016_media_upload_audit_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/017_admin_public_store_settings_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/018_public_media_read_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
@@ -177,5 +178,7 @@ jobs:
         run: node migration/tests/pg13-admin-order-status.test.js
       - name: Run Stage 45C media upload audit integration regression
         run: node migration/tests/pg13-media-upload-audit.test.js
+      - name: Run Stage 45D public media read integration regression
+        run: node migration/tests/pg13-public-media-read.test.js
       - name: Run Stage 46C public store settings integration regression
         run: node migration/tests/pg13-public-store-settings.test.js
