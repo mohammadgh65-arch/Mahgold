@@ -111,7 +111,7 @@ BEGIN
 
   PERFORM pg_advisory_xact_lock(hashtextextended('mahgold-checkout:' || p_idempotency_key::text, 0));
 
-  v_fingerprint := encode(digest(convert_to(jsonb_build_object(
+  v_fingerprint := encode(sha256(convert_to(jsonb_build_object(
     'customer_name', v_name,
     'customer_phone', v_phone,
     'shipping_address', v_address,
@@ -119,7 +119,7 @@ BEGIN
     'shipping_toman', 0,
     'items', v_canonical_items,
     'contract_version', 1
-  )::text, 'UTF8'), 'sha256'), 'hex');
+  )::text, 'UTF8')), 'hex');
 
   SELECT * INTO v_existing
   FROM public.orders
