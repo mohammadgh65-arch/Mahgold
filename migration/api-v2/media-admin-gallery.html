@@ -21,19 +21,14 @@
 
     <section class="panel" id="authPanel">
       <h2>ورود مدیر</h2>
-      <p class="muted">ابتدا کد یک‌بارمصرف ایمیل و کد برنامه احراز هویت را وارد کنید.</p>
-      <form id="requestForm" class="stack">
-        <label for="email">ایمیل مدیر</label>
-        <div class="inline">
-          <input id="email" name="email" type="email" autocomplete="username" required maxlength="254" placeholder="admin@example.com">
-          <button type="submit">ارسال کد ورود</button>
-        </div>
-      </form>
-      <form id="verifyForm" class="stack verify-form">
-        <label for="otp">کد ایمیل</label>
-        <input id="otp" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="کد شش‌رقمی">
+      <p class="muted">ورود با نام کاربری، رمز عبور و کد Google Authenticator</p>
+      <form id="passwordLoginForm" class="stack">
+        <label for="username">نام کاربری</label>
+        <input id="username" name="username" type="text" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]+">
+        <label for="password">رمز عبور</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="256">
         <label for="loginTotp">کد Google Authenticator</label>
-        <input id="loginTotp" name="totp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="کد شش‌رقمی">
+        <input id="loginTotp" name="totp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
         <button type="submit">ورود امن</button>
       </form>
     </section>
