@@ -60,14 +60,14 @@ async function main() {
       [adminId, proofCreate, proofUpdate, proofRename, proofDeactivate, proofReplay]
     );
 
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const created = await save(c, sessionDigest, proofCreate, null, payload);
     categoryId = created.rows[0].data.category_id;
     if (created.rows[0].data.action !== 'created') throw new Error('category create action mismatch');
     await c.query('RESET ROLE');
 
     const updatedPayload = { ...payload, description: 'Updated description', sort_order: 20 };
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const updated = await save(c, sessionDigest, proofUpdate, categoryId, updatedPayload);
     await c.query('RESET ROLE');
     if (updated.rows[0].data.action !== 'updated') throw new Error('category update action mismatch');
@@ -82,7 +82,7 @@ async function main() {
       'category rename while products reference old category');
 
     const deactivatedPayload = { ...updatedPayload, is_active: false };
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const deactivated = await save(c, sessionDigest, proofDeactivate, categoryId, deactivatedPayload);
     await c.query('RESET ROLE');
     if (deactivated.rows[0].data.is_active !== false) throw new Error('category soft deactivation failed');
@@ -96,11 +96,11 @@ async function main() {
     );
     if (audit.rows[0].count !== 3) throw new Error('category audit did not record create/update/deactivate');
 
-    await c.query('SET ROLE mahgold_api');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     let directDenied = false;
     try { await c.query('UPDATE public.categories SET is_active=true WHERE id=$1', [categoryId]); }
     catch (error) { directDenied = error.code === '42501'; }
-    if (!directDenied) throw new Error('mahgold_api unexpectedly has direct category UPDATE');
+    if (!directDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct category UPDATE');
     await c.query('RESET ROLE');
 
     console.log('PASS: Stage 42A category create/update/soft-deactivate, jewelry allow-list, product reference rename guard, MFA scope/replay, audit trail and direct DML denial');
