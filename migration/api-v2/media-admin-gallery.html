@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>مه‌گلد | مدیریت گالری رسانه</title>
+  <link rel="stylesheet" href="/admin/media-gallery.css">
+  <script src="/admin/media-gallery.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">MAHGOLD · ADMIN</p>
+        <h1>مدیریت گالری رسانه</h1>
+        <p class="subhead">بارگذاری، بررسی و مدیریت امن تصاویر فروشگاه</p>
+      </div>
+      <span class="secure-mark">اتصال امن · MFA</span>
+    </header>
+
+    <section class="panel" id="authPanel">
+      <h2>ورود مدیر</h2>
+      <p class="muted">ابتدا کد یک‌بارمصرف ایمیل و کد برنامه احراز هویت را وارد کنید.</p>
+      <form id="requestForm" class="stack">
+        <label for="email">ایمیل مدیر</label>
+        <div class="inline">
+          <input id="email" name="email" type="email" autocomplete="username" required maxlength="254" placeholder="admin@example.com">
+          <button type="submit">ارسال کد ورود</button>
+        </div>
+      </form>
+      <form id="verifyForm" class="stack verify-form">
+        <label for="otp">کد ایمیل</label>
+        <input id="otp" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="کد شش‌رقمی">
+        <label for="loginTotp">کد Google Authenticator</label>
+        <input id="loginTotp" name="totp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required placeholder="کد شش‌رقمی">
+        <button type="submit">ورود امن</button>
+      </form>
+    </section>
+
+    <section class="workspace" id="workspace" hidden>
+      <div class="toolbar">
+        <div>
+          <h2>گالری تصاویر</h2>
+          <p class="muted">فرمت نهایی همه تصاویر WebP است؛ سقف فایل ورودی ۸ مگابایت.</p>
+        </div>
+        <button class="button-quiet" id="logoutButton" type="button">خروج</button>
+      </div>
+
+      <section class="panel upload-panel">
+        <h3>افزودن تصویر</h3>
+        <form id="uploadForm" class="upload-row">
+          <label class="file-picker" for="imageFile">
+            <span>انتخاب تصویر</span>
+            <input id="imageFile" name="file" type="file" accept="image/jpeg,image/png,image/webp" required>
+          </label>
+          <span class="file-name" id="fileName">فایلی انتخاب نشده است</span>
+          <button type="submit">بارگذاری امن</button>
+        </form>
+        <p class="hint">بارگذاری نیازمند تأیید مجدد MFA است. فایل اصلی نگهداری نمی‌شود؛ خروجی پاک‌سازی‌شده WebP ذخیره می‌شود.</p>
+      </section>
+
+      <div class="gallery-heading">
+        <div>
+          <h3>تصاویر ثبت‌شده</h3>
+          <p class="muted" id="galleryCount">در حال دریافت فهرست…</p>
+        </div>
+        <button class="button-quiet" id="refreshButton" type="button">بروزرسانی</button>
+      </div>
+      <div class="gallery" id="gallery" aria-live="polite"></div>
+      <p class="hint">تصویرهای دارای برچسب «در حال استفاده» حذف‌پذیر نیستند. پیش‌نمایش عمومی فقط وقتی فعال است که مدیر سامانه قابلیت public media را در محیط staging فعال کرده باشد.</p>
+    </section>
+
+    <div class="notice" id="notice" role="status" aria-live="polite"></div>
+    <footer>مه‌گلد · مدیریت رسانه در محیط توسعه · بدون تغییر فروشگاه منتشرشده</footer>
+  </main>
+</body>
+</html>
