@@ -1,6 +1,6 @@
 # Mahgold Stage — Backup and Restore Runbook
 
-Status: prepared; no backup has been taken and no restore has been performed.
+Status: Stage SQL export taken (152.07 KB; schema and data selected); restore not yet tested.
 Target: `mahgoldi_mahgold_stage` only.
 Production: explicitly out of scope.
 
@@ -45,6 +45,16 @@ Record these items without sharing secrets or database contents:
 Do not paste dump contents into chat. A filename, size, and export-settings screenshot are sufficient for an initial review.
 
 ## 4. Restore rehearsal — isolated database only
+
+### Current progress (2026-12-04)
+
+- User confirmed the export format is SQL.
+- User confirmed both Structure and Data were selected.
+- Reported export size: 152.07 KB.
+- A separate database was created through cPanel: `mahgoldi_restore_test`.
+- The export is recorded as **taken**, not **restore-tested**. No import/restore has been run yet.
+- Before importing, verify that `mahgoldi_restore_test` is visible in phpPgAdmin and that the import screen is explicitly scoped to that exact database. Do not select `mahgoldi_mahgold_stage`.
+
 
 A backup is not proven until it can be restored. The rehearsal must not target the existing Stage database or Production.
 
