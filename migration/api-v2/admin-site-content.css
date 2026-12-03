@@ -1,0 +1,20 @@
+@import url("https://cdn.jsdelivr.net/npm/shabnam-font@5.0.0/dist/font-face.min.css");
+:root{font-family:Shabnam,Tahoma,sans-serif;color:#173127;background:#edf3ef}
+*{box-sizing:border-box}body{margin:0;min-height:100vh}.shell{width:min(980px,calc(100% - 28px));margin:28px auto 50px}
+.topbar,.toolbar{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:20px}
+.topbar h1{margin:4px 0;font-size:clamp(22px,4vw,32px)}.eyebrow{font:11px Georgia,serif;letter-spacing:2px;color:#98783f}
+.muted{color:#718079;font-size:13px;line-height:1.9}.topbar a{color:#27553e;text-decoration:none;font-size:13px;font-weight:700}
+.panel{background:#fff;border:1px solid #dce7df;border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 12px 34px rgba(17,57,42,.06)}
+h2,h3{margin:0 0 12px}h2{font-size:20px}h3{font-size:16px}
+.stack{display:grid;gap:10px}.inline,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+label{font-size:13px;font-weight:700}input,textarea{width:100%;border:1px solid #d5e0d8;border-radius:10px;padding:12px;background:#fbfdfb;color:#173127;font:inherit}
+input[type=file]{padding:9px}textarea{font:12px/1.9 ui-monospace,SFMono-Regular,Consolas,monospace;direction:ltr;text-align:left;resize:vertical;min-height:340px}
+button{border:1px solid #1a4a37;background:linear-gradient(135deg,#1b503b,#143a2c);color:#f7e9c8;padding:11px 17px;border-radius:10px;font:inherit;font-size:13px;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}.quiet{background:#f5faf6;color:#24513a;border-color:#d8e4dc}
+.toolbar h2{margin-bottom:4px}.actions{justify-content:flex-start}
+#uploadedUrl{display:block;min-height:28px;overflow-wrap:anywhere;color:#24513a}
+.guidance ul{padding-right:22px;line-height:2.1;font-size:13px}.guidance code{direction:ltr}
+.warning{padding:10px 12px;border-radius:10px;background:#fff8e9;color:#875d19;font-size:12px;line-height:1.9}
+.notice{min-height:28px;margin:14px 0;font-size:13px}.notice.success{color:#23734b}.notice.error{color:#a63d37}
+footer{text-align:center;color:#8a968e;font-size:11px;padding:20px}
+@media(max-width:620px){.topbar,.toolbar{align-items:flex-start;flex-direction:column}.panel{padding:15px}.inline>*{width:100%}}
