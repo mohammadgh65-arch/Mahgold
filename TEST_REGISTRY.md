@@ -1,0 +1,41 @@
+# Mahgold Test Registry
+
+Purpose: prevent unnecessary repeated tests. A result is valid only for the code, database version, configuration and environment recorded with it.
+
+## Rules
+- Before executing a test, inspect this registry and the last relevant commit.
+- Reuse a passing result when its code/dependency/migration and environment fingerprints are unchanged.
+- Re-run only when a dependency changed, relevant source/migration changed, environment differs, prior result is inconclusive, or a regression is suspected.
+- A CI test is not a host smoke test. A staging test is not a production test.
+- Never record "passed" without a run URL/ID, exact commit and test scope.
+- Unknown means unknown; do not turn an old conversational report into fresh verification.
+
+## Existing evidence reconstructed on 2026-12-03
+
+| Test ID | Area | Last known evidence | Status | Retest trigger / note |
+|---|---|---|---|---|
+| CI-PG13 | PostgreSQL 13 migration/integration suite | CI #419 success on pre-tracking HEAD `136929c50d9aeb3577d41756e834be70b1debd19`; earlier runs #317/#326/#327 and #404 also documented in migration README | Pass in CI, staging only | Re-run only after relevant SQL/API/test/dependency changes; do not infer host DB applied |
+| SEC-PROXY | Cloudflare/backend proxy fail-closed behavior | Commit `136929c50d9aeb3577d41756e834be70b1debd19`; CI #419 successful | Pass in CI | Re-run if proxy code/config/test changes |
+| DB-HOST-V1 | Bia2Host Node v1.5.0 PostgreSQL connectivity | Reported successful in prior session on 2026-11-29 | Historical report; not freshly verified | Reuse as history; verify only if host config/runtime changes or new evidence needed |
+| DB-HOST-TABLES | Bia2Host destination table population | Reported 7 public tables present and empty on 2026-12-02 | Historical report | Do not repeat basic audit unless schema/data import occurs |
+| API-HOST-V1 | v1.5.0 route coverage | Historical report: health/db-check/db-tables/db-summary/products available; auth/me, auth/login, orders and cart returned 404 | Known limitation in old host version | Do not spend time rechecking v1 if replacing it with v2; compare deployed source/runtime only when access is available |
+| MEDIA-45E | image decode/re-encode and WebP sanitization | Documented tests in `migration/api-v2/README.md`; CI/staging | Pass in CI per stage documentation | Host-specific Sharp/libvips compatibility remains untested |
+| MEDIA-GALLERY | authenticated gallery lifecycle | Stage 45F/45G and HTTP tests documented; CI/staging | Pass in CI per stage documentation | Re-run after gallery route/schema changes; host storage config remains untested |
+| CONTENT-API | site-content read/write protection | Stage 46A and PostgreSQL integration tests documented | Pass in CI per stage documentation | Re-run after API/SQL contract changes |
+| CONTENT-EDITOR | independent editor UI and route syntax | Stage 46D; CI #404 passed | Pass in CI | Legacy storefront wiring is not covered and remains open |
+| TALASANJ-LIVE | live Talasanj provider authentication/sync | Historical prior attempts returned HTTP 401 `bad_key` with old key | Failed historically / current state unknown | Recheck only with valid current secret on isolated staging; never expose key |
+| STORE-E2E | live storefront + independent API integration | No evidence of completed end-to-end run | Not run / unverified | Must run after frontend integration on isolated staging |
+| ADMIN-E2E | independent admin login/MFA/editor/gallery on Bia2Host | No host evidence | Not run / unverified | Run after host deployment and secure env/storage setup |
+| DEPLOY-BIA2 | v2 deployment to Bia2Host | README explicitly says not deployed | Not deployed | Requires authorized host deployment and smoke-test evidence |
+| BACKUP-RESTORE | destination backup and restore drill | No verified result in current record | Not run / unverified | Required before cutover |
+
+## Required evidence fields for each new test
+- Test ID and exact scope
+- Commit SHA
+- Environment and PostgreSQL/Node versions
+- Command or workflow/run ID
+- Pass/fail and concise output
+- Date
+- Whether it ran in CI, isolated staging, Bia2Host, or production
+- Next retest trigger
+
