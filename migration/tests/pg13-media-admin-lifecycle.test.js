@@ -66,17 +66,17 @@ async function main() {
     console.log('PASS: Stage 45F/45G media listing, reference guard, MFA consumption, tombstone and public-read revocation');
   } finally {
     await c.query('RESET ROLE').catch(() => {});
+    if (previous.rowCount) {
+      await c.query('UPDATE public.site_content SET content=$1,updated_at=$2,updated_by=$3 WHERE id=1',
+        [previous.rows[0].content, previous.rows[0].updated_at, previous.rows[0].updated_by]).catch(() => {});
+    } else {
+      await c.query('DELETE FROM public.site_content WHERE id=1 AND updated_by=$1', [adminId]).catch(() => {});
+    }
     await c.query('DELETE FROM mahgold_private.media_upload_audit WHERE admin_user_id=$1', [adminId]).catch(() => {});
     await c.query('DELETE FROM mahgold_private.admin_step_up WHERE user_id=$1', [adminId]).catch(() => {});
     await c.query('DELETE FROM mahgold_private.auth_sessions WHERE token_digest=$1', [sessionDigest]).catch(() => {});
     await c.query('DELETE FROM public.store_admins WHERE user_id=$1', [adminId]).catch(() => {});
     await c.query('DELETE FROM public.app_users WHERE id=$1', [adminId]).catch(() => {});
-    if (previous.rowCount) {
-      await c.query('UPDATE public.site_content SET content=$1,updated_at=$2,updated_by=$3 WHERE id=1',
-        [previous.rows[0].content, previous.rows[0].updated_at, previous.rows[0].updated_by]);
-    } else {
-      await c.query('DELETE FROM public.site_content WHERE id=1 AND updated_by=$1', [adminId]).catch(() => {});
-    }
     await c.end();
   }
 }
