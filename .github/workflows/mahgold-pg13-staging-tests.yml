@@ -48,7 +48,7 @@ jobs:
       - name: Install Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22.23.0
       - name: Confirm PostgreSQL server version
         run: |
           psql -v ON_ERROR_STOP=1 -c "SELECT version();"
