@@ -130,11 +130,13 @@
     if (!confirm('تصویر ' + key + ' حذف شود؟ این عملیات قابل بازگشت نیست.')) return;
     try {
       const proof = await stepUp('media.delete');
-      await api('/api/admin/media/' + encodeURIComponent(key), {
+      const result = await api('/api/admin/media/' + encodeURIComponent(key), {
         method: 'DELETE',
         headers: { 'X-CSRF-Token': csrfToken, 'X-Admin-Step-Up': proof }
       });
-      message('تصویر حذف و از دسترس عمومی خارج شد.', 'success');
+      message(result.cleanup_pending
+        ? 'تصویر از دسترس عمومی خارج شد؛ پاک‌سازی فایل خصوصی نیازمند پیگیری هاست است.'
+        : 'تصویر حذف و از دسترس عمومی خارج شد.', 'success');
       await loadGallery();
     } catch (error) {
       message(error.message === 'media_in_use'
@@ -225,6 +227,9 @@
   input.maxLength = 6;
   input.placeholder = 'کد شش‌رقمی جدید';
   input.autocomplete = 'one-time-code';
-  totp.append(label, input);
+  const totpHint = document.createElement('p');
+  totpHint.className = 'hint';
+  totpHint.textContent = 'برای هر عملیات حساس، کد جدید MFA را پس از تغییر بازه ۳۰ ثانیه‌ای وارد کنید.';
+  totp.append(label, input, totpHint);
   workspace.insertBefore(totp, workspace.querySelector('.upload-panel'));
 })();
