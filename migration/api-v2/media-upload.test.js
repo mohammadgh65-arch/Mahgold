@@ -143,3 +143,17 @@ test('refuses media storage inside the web root or without an absolute web root'
   await assert.rejects(persistImageStream(Readable.from([png()]), { storageDir: '/tmp/public/uploads', webRoot: '/tmp/public' }), error => error.code === 'media_storage_must_be_outside_web_root');
   await assert.rejects(persistImageStream(Readable.from([png()]), { storageDir: '/tmp/private-media' }), error => error.code === 'media_web_root_required');
 });
+
+test('validates staged image files without reading the whole upload into memory', async t => {
+  const fs = require('node:fs/promises'), os = require('node:os'), path = require('node:path');
+  const { validateImageFile } = require('./media-upload');
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'mahgold-media-file-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const file = path.join(dir, 'image.tmp');
+  await fs.writeFile(file, png(320, 240));
+  const result = await validateImageFile(file);
+  assert.equal(result.mimeType, 'image/png');
+  assert.equal(result.width, 320);
+  assert.equal(result.height, 240);
+  await assert.rejects(validateImageFile(file, { maxBytes: 10 }), error => error.code === 'image_too_large');
+});
