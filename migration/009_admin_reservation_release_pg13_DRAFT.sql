@@ -158,9 +158,9 @@ BEGIN
 END;
 $$;
 
-ALTER FUNCTION mahgold_private.admin_update_order_status(text,text,uuid,text,text) OWNER TO mahgold_owner;
-REVOKE ALL ON FUNCTION mahgold_private.admin_update_order_status(text,text,uuid,text,text) FROM PUBLIC, mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.admin_update_order_status(text,text,uuid,text,text) TO mahgold_api;
+ALTER FUNCTION mahgold_private.admin_update_order_status(text,text,uuid,text,text) OWNER TO mahgoldi_mahgold_stage;
+REVOKE ALL ON FUNCTION mahgold_private.admin_update_order_status(text,text,uuid,text,text) FROM PUBLIC, mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_update_order_status(text,text,uuid,text,text) TO mahgoldi_mahgold_api;
 
 -- Reconcile terminal orders created before this migration. The worker remains
 -- idempotent and uses the same order -> product -> reservation lock sequence.
@@ -249,8 +249,8 @@ BEGIN
 END;
 $$;
 
-ALTER FUNCTION mahgold_private.release_expired_reservations(integer) OWNER TO mahgold_owner;
-REVOKE ALL ON FUNCTION mahgold_private.release_expired_reservations(integer) FROM PUBLIC, mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.release_expired_reservations(integer) TO mahgold_api;
+ALTER FUNCTION mahgold_private.release_expired_reservations(integer) OWNER TO mahgoldi_mahgold_stage;
+REVOKE ALL ON FUNCTION mahgold_private.release_expired_reservations(integer) FROM PUBLIC, mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.release_expired_reservations(integer) TO mahgoldi_mahgold_api;
 
 COMMIT;
