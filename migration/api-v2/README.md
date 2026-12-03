@@ -252,3 +252,12 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - Existing admin integration tests now require the explicit `released` state after administrator terminal transitions. The worker/admin race test accepts either `expired` or `released` according to which serialized path wins, while still asserting exactly-once stock restoration.
 - CI applies migration 010 after migration 009, reapplies it in the rerunnable-migration pass, and runs the new lifecycle matrix against disposable PostgreSQL 13.23.
 - This remains a draft migration on `mahgold-independent-backend-migration`. Cron scheduling/monitoring, staging credential provisioning, backup/restore drills, and release review remain outstanding. No production database, Supabase, cPanel, `main`, payment configuration, domain, or published storefront was changed.
+
+
+## Stage 45A — secure media intake core (staging-only)
+
+- \`media-upload.js\` validates the actual binary signature and dimensions; only JPEG, PNG and WebP are accepted. Client MIME type and filename are not trusted.
+- Default limits are 8 MiB, 6000 pixels per side and 24 megapixels. SVG/GIF and malformed or unsupported image payloads are rejected.
+- Server-generated UUID object keys prevent path/name reuse from client-supplied filenames.
+- A missing storage directory fails closed. This module is validation-only: it does not write files, expose an upload endpoint, or claim to compress/re-encode images.
+- Host-specific storage, image decoding/optimization, cache policy, cleanup and transfer from Supabase Storage remain gated on confirmation of a writable non-executable media directory and a compatible image-processing option. No production or source media was accessed.
