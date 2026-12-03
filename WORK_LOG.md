@@ -149,3 +149,5 @@ This is an append-only operational record. Record only actions supported by repo
 - Confirmed no `package-lock.json` exists in `migration/api-v2`. This is a release blocker: dependency resolution is currently not reproducible and deployment must not proceed until a lockfile is generated/reviewed and install is switched to `npm ci`.
 - Sharp native dependency has not been verified on cPanel. No host files, cPanel settings, processes, database, Cloudflare routes, Production, main branch or published storefront were changed.
 - Commits: bridge copy `2c38782`; app path `54a2240`; Node engine `96b860c`; CI package test `bc129e6`; Node 22 CI `216d15a`; deployment readiness doc `9cb560e`.
+
+- CI run #575 completed successfully: ID `47224603772`, commit `216d15afe4c872217444a89ceee164fdd4d41d38`. Both PostgreSQL 13 and Node test jobs passed on the updated Node 22.23.0 workflow; packaged bridge parity check, npm dependency installation, and Node unit tests all passed. Run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47224603772.
