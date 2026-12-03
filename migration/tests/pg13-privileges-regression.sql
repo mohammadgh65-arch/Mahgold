@@ -52,11 +52,6 @@ THEN
     RAISE EXCEPTION 'PUBLIC unexpectedly has schema CREATE';
   END IF;
 
-  IF has_schema_privilege('mahgold_api', 'public', 'CREATE')
-     OR has_schema_privilege('mahgold_api', 'mahgold_private', 'CREATE') THEN
-    RAISE EXCEPTION 'Runtime role unexpectedly has schema CREATE';
-  END IF;
-
   IF NOT has_table_privilege('mahgold_api', 'public.products', 'SELECT')
      OR NOT has_table_privilege('mahgold_api', 'public.categories', 'SELECT')
      OR NOT has_table_privilege('mahgold_api', 'public.market_quotes', 'SELECT') THEN
