@@ -270,3 +270,10 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - PostgreSQL function performs the mutation atomically, enforces object JSON and a 256 KiB serialized limit, rejects HTML tags and common script/event-handler vectors, and appends before/after snapshots to a private audit table.
 - Runtime role receives function execution only for writes; direct UPDATE/INSERT/DELETE on \`site_content\` remains denied.
 - This is a safe generic content envelope, not yet a field-by-field storefront schema. No assumption is made about slider/gallery keys; exact source content shape and media URL rules must be reviewed before frontend wiring.
+
+
+### Stage 46B — public store settings read surface
+
+- \`GET /api/store-settings\` returns only \`store_name\`, \`currency\`, \`price_provider_status\` and \`updated_at\`.
+- Financial markup, provider secrets and internal diagnostics are not selected or serialized.
+- No settings mutation is enabled. Financial settings remain gated by Stage 42 formula parity and MFA/audit requirements.
