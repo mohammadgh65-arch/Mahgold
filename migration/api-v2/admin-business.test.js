@@ -110,6 +110,60 @@ test('admin order status maps expired/consumed proof and invalid DB transitions 
 });
 
 
+
+const CATEGORY_ID = '00000000-0000-4000-8000-000000000321';
+const CATEGORY_PAYLOAD = {
+  name: 'انگشتر', slug: 'rings', description: 'Decorative rings',
+  icon: 'ring', sort_order: 10, is_active: true
+};
+
+test('admin category creation requires admin session, CSRF and scoped MFA', async t => {
+  let sql, args;
+  const base = await serve({ async query(statement, values) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    sql = statement; args = values;
+    return { rows: [{ data: { category_id: CATEGORY_ID, action: 'created' } }] };
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
+  };
+  const noProof = await fetch(base + '/api/admin/categories', {
+    method: 'POST', headers: { ...headers, 'X-Admin-Step-Up': '' },
+    body: JSON.stringify(CATEGORY_PAYLOAD)
+  });
+  assert.equal(noProof.status, 403);
+  const response = await fetch(base + '/api/admin/categories', {
+    method: 'POST', headers, body: JSON.stringify(CATEGORY_PAYLOAD)
+  });
+  assert.equal(response.status, 201);
+  assert.match(sql, /admin_save_category/);
+  assert.deepEqual(args, [digest(RAW_SESSION), digest(PROOF), null, JSON.stringify(CATEGORY_PAYLOAD)]);
+});
+
+test('admin category update validates UUID and rejects unknown fields before database mutation', async t => {
+  let calls = 0;
+  const base = await serve({ async query(statement) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    calls++;
+    return { rows: [{ data: { category_id: CATEGORY_ID, action: 'updated' } }] };
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
+  };
+  const invalidId = await fetch(base + '/api/admin/categories/not-a-uuid', {
+    method: 'PATCH', headers, body: JSON.stringify(CATEGORY_PAYLOAD)
+  });
+  assert.equal(invalidId.status, 400);
+  const unknown = await fetch(base + '/api/admin/categories/' + CATEGORY_ID, {
+    method: 'PATCH', headers,
+    body: JSON.stringify({ ...CATEGORY_PAYLOAD, is_admin: true })
+  });
+  assert.equal(unknown.status, 400);
+  assert.equal(calls, 0);
+});
+
 test('inventory reconciliation dry-run is admin/CSRF protected and never applies changes', async t => {
   let sql, args;
   const base = await serve({ async query(statement, values) {
