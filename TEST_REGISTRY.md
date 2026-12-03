@@ -42,4 +42,4 @@ Purpose: prevent unnecessary repeated tests. A result is valid only for the code
 - Next retest trigger
 
 
-| ADMIN-ORDER-UI | Independent `/admin/orders` UI contract + syntax | Newly added on development branch after CI #433; new CI pending | Pending | Covers route mount, required controls, protected list request, cursor pagination and MFA-scoped status updates; never treats static contract test as browser E2E |
+| ADMIN-ORDER-UI | Independent `/admin/orders` UI contract + syntax | CI #440 success, run `47074772513`, commit `856fbe1f71302145b652a40152811e7f4fc3a826` | Pass in CI | Covers route mount, required controls, protected list request, cursor pagination and MFA-scoped status updates; static contract test, not browser E2E. Staging only. |
