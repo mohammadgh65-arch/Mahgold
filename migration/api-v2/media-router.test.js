@@ -81,8 +81,9 @@ test('admin multipart upload requires session, CSRF and media.upload MFA scope',
 test('admin multipart upload stores validated image and records only server metadata',async t=>{
   const dirs=await fixture(t), pool=poolStub(), base=await serve(pool,dirs,t);
   const response=await fetch(base+'/api/admin/media',{method:'POST',headers:headers(),body:form()});
-  assert.equal(response.status,201);
-  const body=await response.json();
+  const responseBody=await response.json();
+  assert.equal(response.status,201,JSON.stringify(responseBody));
+  const body=responseBody;
   assert.equal(body.ok,true);
   assert.equal(body.media.mime_type,'image/png');
   assert.equal(body.media.width,16);
@@ -111,6 +112,7 @@ test('deletes stored file if the audit database write fails',async t=>{
   const dirs=await fixture(t), pool=poolStub({auditError:new Error('database unavailable')});
   const base=await serve(pool,dirs,t);
   const response=await fetch(base+'/api/admin/media',{method:'POST',headers:headers(),body:form()});
-  assert.equal(response.status,500);
+  const responseBody=await response.json();
+  assert.equal(response.status,500,JSON.stringify(responseBody));
   assert.deepEqual(await fs.readdir(dirs.storageDir),[]);
 });
