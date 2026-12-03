@@ -255,7 +255,7 @@ jobs:
           PGPASSWORD: mahgold_migrator_ci_only
         run: |
           psql -v ON_ERROR_STOP=1 -c "SELECT current_user, rolsuper FROM pg_roles WHERE rolname=current_user"
-          psql -v ON_ERROR_STOP=1 -c "SELECT CASE WHEN NOT (SELECT rolsuper FROM pg_roles WHERE rolname=current_user) AND pg_has_role(current_user, 'mahgoldi_mahgold_stage', 'MEMBER') THEN 'non-superuser owner membership verified' ELSE (SELECT 1/0)::text END"
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT rolsuper FROM pg_roles WHERE rolname=current_user) OR NOT pg_has_role(current_user, 'mahgoldi_mahgold_stage', 'MEMBER') THEN RAISE EXCEPTION 'migration login must be non-superuser and member of owner role'; END IF; END \$\$"
           psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/002_security_triggers_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/003_runtime_privileges_pg13_DRAFT.sql
