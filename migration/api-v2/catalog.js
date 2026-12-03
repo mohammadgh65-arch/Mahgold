@@ -15,6 +15,17 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
   if (typeof now !== 'function') throw new Error('now must be a function');
   const router = express.Router();
 
+  router.get('/site-content', async (_req, res, next) => {
+    try {
+      const result = await pool.query('SELECT content, updated_at FROM public.site_content WHERE id=1');
+      return res.json({
+        ok: true,
+        content: result.rowCount === 1 ? result.rows[0].content : {},
+        updated_at: result.rowCount === 1 ? result.rows[0].updated_at : null
+      });
+    } catch (error) { return next(error); }
+  });
+
   router.get('/categories', async (_req, res, next) => {
     try {
       const result = await pool.query(
