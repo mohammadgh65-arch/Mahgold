@@ -8,7 +8,6 @@ const { createAuthRouter } = require('./auth');
 const { createMediaUploadRouter } = require('./media-router');
 const { createAdminAuthRouter } = require('./admin-auth');
 const { createAdminBusinessRouter } = require('./admin-business');
-const { createMediaUploadRouter } = require('./media-router');
 const { createCatalogRouter } = require('./catalog');
 const { createCustomerBusinessRouter } = require('./customer-business');
 const { createGuestScopeRouter } = require('./guest-scope');
