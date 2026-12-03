@@ -14,8 +14,8 @@ export async function onRequest({ request, next }) {
   return new HTMLRewriter()
     .on('head', {
       element(element) {
-        element.append(
-          '<script type="module" src="/site-content-bridge.js"></script>',
+        element.prepend(
+          '<script src="/site-content-bridge.js"></script>',
           { html: true }
         );
       }
