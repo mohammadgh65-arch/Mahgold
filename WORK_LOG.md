@@ -131,3 +131,10 @@ This is an append-only operational record. Record only actions supported by repo
 - Next: verify CI for the updated branch; then continue read-only API/host configuration reconciliation. Do not deploy until the restore limitation and isolated host runtime are resolved.
 
 - CI verification completed: GitHub Actions run #570, ID `47223699237`, commit `25a73a6d655b6d274c0e699e2a9df1a3cf61673e`, conclusion **success**. Both `pg13-and-node-tests` and `pg13-non-superuser-migration` jobs passed, including syntax checks for the two changed bootstrap scripts and the full Node/PostgreSQL 13 suite. Run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47223699237. This is CI evidence only; no real bootstrap or host deployment was performed.
+
+
+## 2026-12-04 — Stage API host environment contract
+- Added `docs/STAGE_API_HOST_ENVIRONMENT_CONTRACT.md` from source inspection of `migration/api-v2/app.js`, auth/MFA bootstrap, CORS, Talasanj, guest-scope and media modules.
+- Documented startup-required variables, optional feature gates, one-time bootstrap inputs, exact cPanel role mapping, and the requirement that Pages Preview `MAHGOLD_API_ORIGIN` must not point at the potentially production-connected API origin.
+- No environment variable values or secrets were added. No cPanel setting, database, app process, Cloudflare setting, production resource, or storefront was changed.
+- Commit: `d25b7c79c36bae1c58ab7538fae3f9bc6bbab223`.
