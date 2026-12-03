@@ -161,3 +161,12 @@ This is an append-only operational record. Record only actions supported by repo
 - The lockfile includes linux x64 and linuxmusl variants for Sharp, but actual cPanel OS/libc/architecture and Sharp image processing remain unverified. Do not deploy until the host-specific smoke test passes.
 - No host, cPanel, database, Cloudflare route, Production, main branch or published storefront was changed.
 - Run #576: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47226016516
+
+
+## 2026-12-04 — Lockfile validation and media stream ownership fix
+- API dependency lockfile is present at `migration/api-v2/package-lock.json`, npm lockfileVersion 3, 117 package entries. Generated under Node 22.23.0; CI now uses `npm ci --no-audit --no-fund`.
+- First lockfile CI run #576 confirmed npm ci worked but exposed an existing Node test cleanup failure: FileHandle passed as a raw fd to `fs.createReadStream({autoClose:true})` was then closed again by FileHandle finalization, causing `EBADF`.
+- Corrected `media-read-router.js` to use `handle.createReadStream({autoClose:true})`, transferring file-handle ownership to the stream. Also made rejected-response tests cancel their bodies explicitly.
+- Latest CI run #579: ID `47226493960`, commit `1356b32aa7c2579f2f0302d2fabacce010087b69`, result **success**. Both jobs passed: `pg13-and-node-tests` and `pg13-non-superuser-migration`. The `npm ci`, packaged bridge parity check, Node unit tests, syntax checks, and full PostgreSQL regression suite passed.
+- CI: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47226493960
+- Remaining deployment gate: actual cPanel Stage host compatibility for Sharp/native libvips and image normalization is not yet verified. No host files, cPanel settings, database, Cloudflare routes, Production, main branch or published storefront were changed. Do not deploy/restart until a Stage-only backup/restore strategy and host package verification are in place.
