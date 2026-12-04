@@ -164,7 +164,7 @@ test('order queue renders a controlled state transition with scoped MFA and CSRF
   await page.goto(BASE_URL + '/admin/orders');
   await page.getByLabel('نام کاربری').fill('stage-admin');
   await page.getByLabel('رمز عبور').fill('e2e-valid-password-123');
-  await page.getByLabel('کد Google Authenticator').fill('123456');
+  await page.getByLabel('کد Google Authenticator').first().fill('123456');
   await page.getByRole('button', { name: 'ورود امن' }).click();
   await page.getByText('E2E-001').waitFor();
   assert.equal(await page.locator('#orders').getByText('مشتری آزمایشی').count(), 1);
@@ -172,7 +172,7 @@ test('order queue renders a controlled state transition with scoped MFA and CSRF
   assert.equal(await transition.locator('option').count(), 1);
   assert.equal(await transition.inputValue(), 'processing');
   await transition.selectOption('processing');
-  await page.getByLabel('کد Google Authenticator').last().fill('654321');
+  await page.locator('#actionTotp').fill('654321');
   await page.getByRole('button', { name: 'ثبت وضعیت' }).click();
   await page.getByRole('status').getByText(/به‌روزرسانی شد/).waitFor();
   assert.equal(statusPatch.method(), 'PATCH');
