@@ -100,7 +100,11 @@ jobs:
               psql -X -v ON_ERROR_STOP=1 --host 127.0.0.1 --username postgres --dbname mahgold_restore_check -c "CREATE ROLE $role NOLOGIN"
             fi
           done
-          pg_restore --use-list=backup/restore-filtered.list --host 127.0.0.1 --port 5432 --username postgres --dbname mahgold_restore_check --no-owner --no-acl --exit-on-error backup/restore.dump
+          # PostgreSQL 17 pg_dump emits this session GUC, which PostgreSQL 13 does not support.
+          # Generate SQL, remove only that exact SET statement, then execute against the disposable PG13 instance.
+          pg_restore --use-list=backup/restore-filtered.list --no-owner --no-acl --file=backup/restore.sql backup/restore.dump
+          sed '/^SET transaction_timeout = 0;$/d' backup/restore.sql > backup/restore-pg13.sql
+          PGPASSWORD=isolated-temporary-password psql -X -q -v ON_ERROR_STOP=1 --host 127.0.0.1 --port 5432 --username postgres --dbname mahgold_restore_check --file=backup/restore-pg13.sql
 
       - name: Verify restored catalog without exposing records
         env:
@@ -126,6 +130,6 @@ jobs:
       - name: Remove plaintext dump
         if: always()
         run: |
-          if [ -f backup/restore.dump ]; then
-            shred -u backup/restore.dump || rm -f backup/restore.dump
-          fi
+          for file in backup/restore.dump backup/restore.sql backup/restore-pg13.sql; do
+            if [ -f "$file" ]; then shred -u "$file" || rm -f "$file"; fi
+          done
