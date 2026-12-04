@@ -156,3 +156,31 @@ A Library search for the original `products` and `market_quotes` column definiti
 Therefore this file must not be used to claim source-schema parity. The active branch's `001_initial_schema_pg13_DRAFT.sql` is likewise the new target design, not historical source DDL. The exact source typmods remain unavailable in the accessible offline artifacts.
 
 The next safe evidence target is a pre-existing, owner-approved non-production schema-only export from the historical Supabase source (no customer/order rows). If such an artifact is not already available, pause here rather than querying Production or assuming target typmods equal source typmods.
+
+
+## 8. Isolated PostgreSQL 13 arithmetic parity run — 2026-12-04
+
+A separate, narrowly scoped workflow was added so the pricing arithmetic check does not invoke the full migration test suite:
+
+- Test: `.github/pricing-source-parity/pricing-source-parity.test.js`
+- Workflow: `.github/workflows/pricing-source-parity.yml`
+- PostgreSQL service: `postgres:13.23`
+- Node: `22.23.0`
+- Run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47325593860
+- Result: **success — 4 tests passed, 0 failed.**
+
+The harness compares the active `calculateAutoPrice()` result with PostgreSQL 13.23 evaluating the historical source SQL arithmetic expressions, including the exact numeric constants (`18.0`, `100.0`, `10.0`, and `0.10`). It compares unrounded gold, labor, seller-profit, commission and VAT components, and the final rounded price. It also checks that the two historical trigger paths' VAT expressions produce numerically equivalent results.
+
+Vectors passed:
+1. Fractional karat + percentage labor.
+2. Minimum weight + per-gram labor.
+3. Fixed labor + high karat.
+4. Positive half-Toman boundary.
+
+**Interpretation:** this is positive evidence that the current JavaScript arithmetic agrees with the recovered PostgreSQL 13 expressions for these four test vectors when the operands are unconstrained `NUMERIC` values. It is not complete source parity: the exact source table typmods remain unknown, trigger behavior/eligibility was not executed in this harness, and four vectors do not exhaust the input space.
+
+The first run exposed a test-harness fixture defect: the JS quote value was not using each vector's rate. The fixture was corrected to pass the same rate to both sides, then the targeted workflow passed. No pricing implementation was changed.
+
+## 9. Next gate
+
+Do not change `pricing.js` yet. The next step is to obtain source numeric precision/scale for the actual historical `products` and `market_quotes` columns from an already-existing offline schema export or separately approved isolated non-production export. Then extend the parity harness with those exact typmods and trigger-event/eligibility cases. If that source metadata cannot be obtained without querying Production, stop and retain the current fail-closed gate.
