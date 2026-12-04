@@ -25,7 +25,7 @@ test('OpenAPI 3.1 draft covers every mounted router operation', () => {
     ['admin-business.js', '/api'],
     ['media-router.js', '/api'],
     ['media-admin-router.js', '/api'],
-    ['media-read-router.js', '/media'],
+    ['media-read-router.js', ''],
     ['talasanj-sync.js', '']
   ];
   for (const [file, prefix] of sources) {
