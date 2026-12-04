@@ -237,6 +237,29 @@ jobs:
           ORDER BY table_name, ordinal_position;
           SQL
 
+      - name: Execute recovered pricing triggers in a clean disposable fixture database
+        env:
+          PGPASSWORD: isolated-temporary-password
+        run: |
+          set -euo pipefail
+          source_args=(--host 127.0.0.1 --username postgres --dbname mahgold_restore_check)
+          test_args=(--host 127.0.0.1 --username postgres --dbname mahgold_pricing_trigger_test)
+          createdb --host 127.0.0.1 --username postgres mahgold_pricing_trigger_test
+          psql -X -At -v ON_ERROR_STOP=1 "${source_args[@]}" -c "
+            SELECT string_agg(pg_get_functiondef(p.oid), E'\\n\\n' ORDER BY p.proname)
+            FROM pg_proc p
+            JOIN pg_namespace n ON n.oid = p.pronamespace
+            WHERE n.nspname = 'public'
+              AND p.proname IN (
+                'mahgold_set_calculated_product_price',
+                'mahgold_refresh_auto_product_prices'
+              )
+          " > backup/pricing-functions.sql
+          test -s backup/pricing-functions.sql || { echo "Recovered pricing function definitions are missing"; exit 1; }
+          psql -X -v ON_ERROR_STOP=1 "${test_args[@]}" --file=backup/pricing-functions.sql
+          psql -X -v ON_ERROR_STOP=1 "${test_args[@]}" --file=.github/pricing-source-parity/backup-trigger-behavior.test.sql
+          echo "Recovered pricing trigger behavior checks passed in a clean database with no copied application rows."
+
       - name: Remove plaintext dump
         if: always()
         run: |
