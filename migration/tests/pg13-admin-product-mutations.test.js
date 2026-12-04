@@ -133,6 +133,23 @@ async function main() {
     );
     await c.query('RESET ROLE');
 
+    // Database function independently enforces the same plain-decimal scales
+    // and the stricter application weight ceiling as the HTTP API.
+    await c.query('SET ROLE mahgoldi_mahgold_api');
+    await expectCode(
+      save(c, sessionDigest, proofWrongScopeDigest, productId, { ...payload, weight_grams: 1.2345 }),
+      '22023', 'weight with excess fractional scale'
+    );
+    await expectCode(
+      save(c, sessionDigest, proofWrongScopeDigest, productId, { ...payload, weight_grams: 999999999.001 }),
+      '22023', 'weight above the application ceiling'
+    );
+    await expectCode(
+      save(c, sessionDigest, proofWrongScopeDigest, productId, { ...payload, karat: 18.001 }),
+      '22023', 'karat with excess fractional scale'
+    );
+    await c.query('RESET ROLE');
+
     const autoPayload = { ...payload, pricing_mode: 'auto' };
     await expectCode(
       save(c, sessionDigest, proofWrongScopeDigest, productId, autoPayload),
