@@ -63,6 +63,7 @@ DECLARE
   v_commission numeric;
   v_vat numeric;
   v_total numeric;
+  v_rounded_price numeric;
   v_new_price bigint;
 BEGIN
   IF p_price_toman IS NULL OR p_price_toman <= 0
@@ -199,12 +200,15 @@ BEGIN
       * v_product.commission_percent / 100.0;
     v_vat := (v_labor + v_profit + v_commission) * 10.0 / 100.0;
     v_total := v_base + v_labor + v_profit + v_commission + v_vat;
-    v_new_price := round(v_total)::bigint;
+    v_rounded_price := round(v_total);
 
-    IF v_new_price < 0 THEN
+    -- The API calculator intentionally returns a JavaScript safe integer.
+    -- Reject before bigint casting so SQL and API cannot diverge or overflow.
+    IF v_rounded_price < 0 OR v_rounded_price > 9007199254740991 THEN
       RAISE EXCEPTION 'calculated_price_out_of_range:%', v_product.id
         USING ERRCODE='22003';
     END IF;
+    v_new_price := v_rounded_price::bigint;
 
     IF v_product.price_toman IS DISTINCT FROM v_new_price THEN
       UPDATE public.products
