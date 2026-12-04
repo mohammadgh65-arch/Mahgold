@@ -412,4 +412,5 @@ See `docs/STAGE_60_CPANEL_PASSENGER_OPERATIONAL_READINESS.md` for the isolated S
 - `npm run stage:package -- . /tmp/mahgold-stage-deploy.tar` builds a verified allowlist-only USTAR archive (requires a GNU-compatible `tar` utility).
 - The package includes the Stage 59 runtime manifest and excludes environment files, dependencies, tests, media, backups, logs, and customer data.
 - CI creates the archive and uploads the artifact `mahgold-stage-deployment`; no cPanel upload, extraction, process restart, or database operation is performed.
+- PostgreSQL/Node CI run `47387242804` passed: 230 Node tests, 3 archive tests, and the non-superuser migration job; the archive artifact was uploaded for seven days. Browser E2E run `47387240553` was still pending.
 - See `docs/STAGE_61_REPRODUCIBLE_STAGE_DEPLOYMENT_ARCHIVE.md`.
