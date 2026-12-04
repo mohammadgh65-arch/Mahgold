@@ -154,7 +154,7 @@ CI evidence:
 - Re-runnable migration block: passed.
 - Stage 43B integration test: passed.
 - Non-superuser migration/ownership and least-privilege job: passed.
-- At the time this note was written, the overall workflow job was still finishing; do not treat the whole workflow as passed until its final conclusion is success.
+- The workflow completed with overall conclusion **success** on the implementation/test commit `6fda25df58f15e7abde359e44dbd8865de2c0ba0`.
 
 ### Remaining limitations after Stage 43B
 
