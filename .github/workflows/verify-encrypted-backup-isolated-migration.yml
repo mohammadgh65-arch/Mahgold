@@ -180,6 +180,23 @@ jobs:
             AND NOT t.tgisinternal
           ORDER BY c.relname, t.tgname;
           SQL
+          echo "Pricing function definitions from isolated backup (schema code only):"
+          psql -X -v ON_ERROR_STOP=1 -P pager=off "${db_args[@]}" <<'SQL'
+          SELECT
+            n.nspname AS schema_name,
+            p.proname AS function_name,
+            pg_get_function_identity_arguments(p.oid) AS identity_arguments,
+            pg_get_functiondef(p.oid) AS function_definition
+          FROM pg_proc p
+          JOIN pg_namespace n ON n.oid = p.pronamespace
+          WHERE n.nspname = 'public'
+            AND p.proname IN (
+              'mahgold_set_calculated_product_price',
+              'mahgold_refresh_auto_product_prices',
+              'enforce_product_pricing_mfa'
+            )
+          ORDER BY p.proname;
+          SQL
 
       - name: Remove plaintext dump
         if: always()
