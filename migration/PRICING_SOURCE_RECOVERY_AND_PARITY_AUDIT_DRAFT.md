@@ -184,3 +184,39 @@ The first run exposed a test-harness fixture defect: the JS quote value was not 
 ## 9. Next gate
 
 Do not change `pricing.js` yet. The next step is to obtain source numeric precision/scale for the actual historical `products` and `market_quotes` columns from an already-existing offline schema export or separately approved isolated non-production export. Then extend the parity harness with those exact typmods and trigger-event/eligibility cases. If that source metadata cannot be obtained without querying Production, stop and retain the current fail-closed gate.
+
+
+## 10. Source schema metadata extracted from an existing encrypted backup — 2026-12-04
+
+A schema-only query was added to the existing isolated-backup restore workflow. It selected the latest successful encrypted backup artifact, decrypted it only inside the disposable PostgreSQL 13.23 CI job, restored it, queried catalog metadata only, and removed the plaintext dump. No source database connection was made during this inspection; no application table rows were selected or printed.
+
+Workflow run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47326140060
+
+The restored backup reports these exact column types:
+
+| Table.column | Restored source type | Precision | Scale |
+|---|---:|---:|---:|
+| products.weight_grams | NUMERIC(12,3) | 12 | 3 |
+| products.karat | NUMERIC(5,2) | 5 | 2 |
+| products.price_toman | BIGINT | 64 | 0 |
+| products.markup_percent | NUMERIC(7,3) | 7 | 3 |
+| products.labor_value | NUMERIC(14,4) | 14 | 4 |
+| products.seller_profit_percent | NUMERIC(8,4) | 8 | 4 |
+| products.commission_percent | NUMERIC(8,4) | 8 | 4 |
+| products.vat_percent | NUMERIC(8,4) | 8 | 4 |
+| market_quotes.price_toman | NUMERIC(18,2) | 18 | 2 |
+
+This confirms that the numeric typmods in target draft 001 match the restored backup for the listed columns. It does **not** by itself prove parity of intermediate PL/pgSQL variable types, assignment coercions, or current live database state at the time of this report.
+
+### Trigger definitions in the restored backup
+
+The restored backup's catalog reports:
+
+- `trg_mahgold_refresh_auto_product_prices`: AFTER INSERT OR UPDATE OF `price_toman, observed_at, is_live` on `market_quotes`.
+- `trg_mahgold_product_price`: BEFORE INSERT OR UPDATE (all updates) on `products`.
+- `products_set_updated_at`: BEFORE UPDATE on `products`.
+- `trg_product_pricing_mfa`: BEFORE INSERT OR UPDATE on `products`.
+
+This differs from the event-column list in the recovered 2026-11-22 historical migration, which connected the product pricing trigger only to INSERT or UPDATE OF selected pricing configuration columns and included `source` among quote trigger update columns. This is a material snapshot difference and must not be normalized away or guessed. The restored backup represents the database state captured by the selected backup, not a live query performed today.
+
+The existing encrypted-backup workflow's restore/catalog verification completed successfully, and the added metadata extraction step completed successfully. No application rows were queried, displayed, or changed.
