@@ -4,7 +4,6 @@ const express = require('express');
 const path = require('node:path');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
-const { ipKeyGenerator } = require('express-rate-limit');
 const { Pool } = require('pg');
 const { createAuthRouter } = require('./auth');
 const { createMediaUploadRouter } = require('./media-router');
@@ -21,7 +20,7 @@ const { createResendMailer } = require('./resend-email');
 const { createTalasanjClient } = require('./talasanj');
 const { createTalasanjSyncRouter } = require('./talasanj-sync');
 const { createCorsMiddleware } = require('./cors-policy');
-const { getClientIp } = require('./client-ip');
+const { getRateLimitKey } = require('./client-ip');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -68,10 +67,10 @@ app.use(express.json({ limit: '48kb', strict: true }));
 app.use(createCorsMiddleware({ allowedOrigins: ALLOWED_ORIGINS }));
 
 const generalLimiter = rateLimit({
-  // X-Forwarded-For is deliberately ignored; client IP resolution uses the
-  // socket peer unless the verified Passenger header is explicitly enabled.
+  // Resolve only the socket peer or explicitly enabled Passenger header;
+  // IPv6 addresses are grouped by /56 to prevent address-rotation bypass.
   validate: { xForwardedForHeader: false },
-  keyGenerator: (req) => ipKeyGenerator(getClientIp(req)),
+  keyGenerator: getRateLimitKey,
   windowMs: 60 * 1000,
   limit: 120,
   standardHeaders: 'draft-7',
@@ -160,7 +159,7 @@ if (process.env.MAHGOLD_MEDIA_STORAGE_DIR) {
 if (process.env.MAHGOLD_MEDIA_STORAGE_DIR && process.env.MAHGOLD_MEDIA_PUBLIC_READ_ENABLED === '1') {
   app.use('/media', rateLimit({
     validate: { xForwardedForHeader: false },
-    keyGenerator: (req) => ipKeyGenerator(getClientIp(req)),
+    keyGenerator: getRateLimitKey,
     windowMs: 60 * 1000,
     limit: 120,
     standardHeaders: 'draft-7',
