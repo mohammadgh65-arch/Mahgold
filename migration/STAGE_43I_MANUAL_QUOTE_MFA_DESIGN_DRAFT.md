@@ -1,6 +1,6 @@
 # Stage 43I — Manual quote and MFA implementation review (DRAFT)
 
-**Status: implemented on the isolated development branch; CI run #669 passed. Expanded no-op/audit-rollback regression is in CI run #670 and must pass before this stage is marked complete. Not release-approved.**
+**Status: implemented on the isolated development branch; CI run #669 passed. Expanded no-op/audit-rollback and two-session provider/manual concurrency regressions passed in CI run #675. Not release-approved.**
 
 ## Implemented
 
@@ -34,12 +34,13 @@ The HTTP test covers strict input types, positive whole-Toman string validation,
 
 - Run #669: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47350980007
 - Both `pg13-and-node-tests` and `pg13-non-superuser-migration`: **success**.
-- Run #670 adds same-price/no-op and audit-insert rollback regression coverage: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47354399095
-- Run #670 status must be checked before declaring the expanded suite green.
+- Run #675: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47355165875
+- Both jobs passed: `pg13-and-node-tests` and `pg13-non-superuser-migration`.
+- Same-price/no-op, audit-insert rollback, and two-session provider/manual race tests all passed.
 
 ## Remaining boundaries
 
-- Provider/manual concurrency is serialized by a shared advisory transaction lock in code, but a dedicated two-session race regression between the manual write and provider ingestion remains to be added.
+- Provider/manual concurrency is serialized by the shared advisory transaction lock; a dedicated two-session race regression passed. The manual write remained authoritative regardless of lock winner.
 - A manual-to-provider source handoff is deliberately not implemented. Provider ingestion remains blocked while source is manual. Any future handoff must be a separate explicit administrator action with a fresh `market_quotes.write` proof and an audit record.
 - No live Talasanj credential, Cloudflare Worker scheduler, actual Stage/Production database, production data, Cloudflare configuration, DNS, secrets, `main`, or published storefront was accessed or changed.
 - Migration 022/023/024 remain drafts and have only been applied to disposable PostgreSQL 13 CI.
