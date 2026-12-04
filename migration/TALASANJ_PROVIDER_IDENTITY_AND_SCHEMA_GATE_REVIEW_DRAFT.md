@@ -163,3 +163,48 @@ CI evidence:
 - Product repricing, product-level provenance, complete quote+product+audit all-or-nothing transaction, failure injection, and manual MFA quote management remain unimplemented and fail-closed.
 - The current ingestion SQL remains a draft and is not wired to the Talasanj HTTP client or a worker.
 - No live or staging database was accessed or changed.
+
+## 10. Stage 43C atomic quote and product repricing draft
+
+Added draft migration: `migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql`.
+
+The migration replaces the Stage 43B ingestion function with a single transaction path covering:
+- quote validation, provider/symbol advisory serialization, current quote mutation and append-only observation history;
+- deterministic UUID-ordered row locking of every auto-priced product in the recovered jewelry category allow-list, including inactive products;
+- source-formula recalculation using PostgreSQL native `NUMERIC` intermediates and one final `round(... )::bigint`;
+- per-product provenance for actual price changes only, including prior/new Toman price and a structured calculation breakdown;
+- one accepted-evaluation batch audit with eligible and changed product counts;
+- provider connection status update.
+
+Fail-closed behavior:
+- auto-priced jewelry products with invalid inputs, nonzero `markup_percent`, or VAT other than 10 are rejected; the entire quote/history/product/audit transaction rolls back;
+- unsupported categories and manually priced products are not repriced;
+- inactive products in the eligible category list are repriced;
+- products whose computed integer price is unchanged are not updated, so their `updated_at` is not touched and no product-change provenance row is written;
+- exact observation replay returns the original history identity and does not repeat pricing or audit effects;
+- source handoff from a non-Talasanj quote remains rejected.
+
+Added synthetic PostgreSQL 13 integration test: `migration/tests/pg13-atomic-talasanj-repricing.test.js`.
+It verifies eligible active and inactive products are recalculated, manual and unsupported-category products are untouched, per-product provenance is written, unchanged prices do not update product rows, exact replay is idempotent, invalid product configuration rolls back, injected batch-audit failure rolls back, and an injected failure on a later UUID-ordered product rolls back earlier product changes plus quote/history.
+
+Workflow coverage:
+- migration 023 is applied and tested in the disposable PostgreSQL 13 job;
+- migrations 001–023 apply successfully under the non-superuser migration login with the Stage owner role assumed;
+- the guarded Stage installer remains intentionally limited to migrations 001–021. Migration 022/023 are not added to that installer and are not deployed.
+
+CI evidence:
+- Run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47334623271
+- Run number: 619
+- `pg13-and-node-tests`: **success**
+- `pg13-non-superuser-migration`: **success**
+- Stage 43C migration application and atomic repricing/rollback regression: **success**
+
+### Remaining Stage 43C gates
+
+- This proves the SQL draft in isolated PostgreSQL 13 only; it does not prove behavior on the current Stage or Production database.
+- Migration 023 is not in the guarded installer, is not deployed, and the Talasanj HTTP client/worker is not wired to this function.
+- No manual quote operation or MFA bypass was added; manual/provider handoff remains excluded.
+- The fingerprint remains observation-level deduplication, not provider-issued event identity.
+- Dedicated concurrent *different-observation* ingestion and simultaneous multi-product repricing/deadlock tests remain outstanding; the existing Stage 43B concurrent identical-delivery test still covers duplicate serialization.
+- The API JavaScript Decimal implementation and the new SQL calculator have not yet completed a broader boundary-vector parity matrix. Keep `auto_pricing_parity_unverified` fail-closed until that additional parity gate passes.
+- No live/staging database, production data, hosting, DNS, Cloudflare, secrets, `main`, or published storefront was accessed or changed.
