@@ -40,6 +40,51 @@ CREATE INDEX IF NOT EXISTS product_price_provenance_product_created_idx
 CREATE INDEX IF NOT EXISTS product_price_provenance_quote_idx
   ON mahgold_private.product_price_provenance(quote_history_id);
 
+CREATE OR REPLACE FUNCTION mahgold_private.reprice_products_for_quote(
+  p_quote_id bigint,
+  p_history_id bigint
+) RETURNS jsonb
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER
+SET search_path = pg_catalog, public, mahgold_private
+AS $$
+DECLARE
+  v_quote public.market_quotes%ROWTYPE;
+  v_product public.products%ROWTYPE;
+  v_eligible_count integer := 0;
+  v_changed_count integer := 0;
+  v_base numeric;
+  v_labor numeric;
+  v_profit numeric;
+  v_commission numeric;
+  v_vat numeric;
+  v_total numeric;
+  v_rounded_price numeric;
+  v_new_price bigint;
+BEGIN
+  IF p_quote_id IS NULL OR p_history_id IS NULL THEN
+    RAISE EXCEPTION 'quote_repricing_context_required' USING ERRCODE='22023';
+  END IF;
+
+  SELECT * INTO v_quote
+  FROM public.market_quotes
+  WHERE id=p_quote_id
+  FOR SHARE;
+  IF NOT FOUND OR v_quote.symbol <> 'gold_18k' OR v_quote.price_toman <= 0 THEN
+    RAISE EXCEPTION 'quote_repricing_context_invalid' USING ERRCODE='22023';
+  END IF;
+
+  v_repricing := mahgold_private.reprice_products_for_quote(v_quote.id,v_history_id);
+  v_eligible_count := (v_repricing->>'eligible_products')::integer;
+  v_changed_count := (v_repricing->>'repriced_products')::integer;
+
+
+  RETURN jsonb_build_object(
+    'eligible_products',v_eligible_count,
+    'repriced_products',v_changed_count
+  );
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION mahgold_private.ingest_talasanj_gold18_quote(
   p_price_toman numeric,
   p_observed_at timestamptz,
@@ -54,17 +99,9 @@ DECLARE
   v_history_id bigint;
   v_fingerprint text;
   v_now timestamptz := transaction_timestamp();
-  v_product public.products%ROWTYPE;
   v_eligible_count integer := 0;
   v_changed_count integer := 0;
-  v_base numeric;
-  v_labor numeric;
-  v_profit numeric;
-  v_commission numeric;
-  v_vat numeric;
-  v_total numeric;
-  v_rounded_price numeric;
-  v_new_price bigint;
+  v_repricing jsonb;
 BEGIN
   IF p_price_toman IS NULL OR p_price_toman <= 0
      OR p_price_toman <> trunc(p_price_toman)
@@ -271,11 +308,15 @@ $$;
 
 ALTER TABLE mahgold_private.quote_pricing_batch_audit OWNER TO mahgoldi_mahgold_stage;
 ALTER TABLE mahgold_private.product_price_provenance OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.reprice_products_for_quote(bigint,bigint)
+  OWNER TO mahgoldi_mahgold_stage;
 ALTER FUNCTION mahgold_private.ingest_talasanj_gold18_quote(numeric,timestamptz,timestamptz)
   OWNER TO mahgoldi_mahgold_stage;
 
 REVOKE ALL ON TABLE mahgold_private.quote_pricing_batch_audit FROM PUBLIC,mahgoldi_mahgold_api;
 REVOKE ALL ON TABLE mahgold_private.product_price_provenance FROM PUBLIC,mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.reprice_products_for_quote(bigint,bigint)
+  FROM PUBLIC,mahgoldi_mahgold_api;
 REVOKE ALL ON FUNCTION mahgold_private.ingest_talasanj_gold18_quote(numeric,timestamptz,timestamptz)
   FROM PUBLIC,mahgoldi_mahgold_api;
 GRANT EXECUTE ON FUNCTION mahgold_private.ingest_talasanj_gold18_quote(numeric,timestamptz,timestamptz)
