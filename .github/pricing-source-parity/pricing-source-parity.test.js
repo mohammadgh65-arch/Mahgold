@@ -41,6 +41,42 @@ const vectors = [
     weight: '1.005', rate: '100', karat: '18',
     laborMode: 'fixed', laborValue: '0',
     profit: '0', commission: '0'
+  },
+  {
+    name: 'repeating karat ratio with maximum source decimal scales',
+    weight: '12.345', rate: '8765432.19', karat: '19.37',
+    laborMode: 'percent', laborValue: '13.1234',
+    profit: '8.7654', commission: '2.3456'
+  },
+  {
+    name: 'exact positive half-toman final rounding',
+    weight: '1.000', rate: '100.50', karat: '18.00',
+    laborMode: 'fixed', laborValue: '0.0000',
+    profit: '0.0000', commission: '0.0000'
+  },
+  {
+    name: 'just below positive half-toman final rounding',
+    weight: '1.000', rate: '100.49', karat: '18.00',
+    laborMode: 'fixed', laborValue: '0.0000',
+    profit: '0.0000', commission: '0.0000'
+  },
+  {
+    name: 'minimum weight and tiny rate with zero whole-toman result',
+    weight: '0.001', rate: '0.01', karat: '24.00',
+    laborMode: 'per_gram', laborValue: '0.0001',
+    profit: '0.0000', commission: '0.0000'
+  },
+  {
+    name: 'large but safe high-karat product value',
+    weight: '999999.999', rate: '999999999999.99', karat: '24.00',
+    laborMode: 'percent', laborValue: '0.0100',
+    profit: '0.0100', commission: '0.0100'
+  },
+  {
+    name: 'minimum karat with fixed fractional labor',
+    weight: '0.001', rate: '1.01', karat: '0.01',
+    laborMode: 'fixed', laborValue: '0.0001',
+    profit: '0.0000', commission: '0.0000'
   }
 ];
 
