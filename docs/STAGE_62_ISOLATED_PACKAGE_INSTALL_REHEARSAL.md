@@ -1,0 +1,39 @@
+# Stage 62 — Isolated Package Install and Runtime Rehearsal
+
+Date: 4 December 2026  
+Branch: `mahgold-independent-backend-migration`  
+Status: **IMPLEMENTED; CI VALIDATION PENDING**
+
+## Goal
+
+Exercise the Stage 61 archive as an independently installable package in a fresh temporary directory. The rehearsal builds and extracts the package, checks its manifest and all file digests, installs dependencies from the included lockfile, loads Sharp/libvips, starts the extracted API against disposable CI PostgreSQL, and verifies health/readiness and independent admin static routes.
+
+## Rehearsal flow
+
+1. Build the archive using the Stage 59 manifest allowlist and Stage 61 packager.
+2. Enumerate archive members; reject duplicates, unsafe paths, missing entries, or unexpected entries.
+3. Recheck the archive SHA-256 before extraction.
+4. Extract to a newly created temporary directory with ownership and permission restoration disabled.
+5. Compare the embedded manifest exactly and verify every extracted file's regular-file status, size, and SHA-256.
+6. Run `npm ci --no-audit --no-fund` inside the extracted directory. No existing project `node_modules` is reused.
+7. Load Sharp, confirm its libvips version, and execute the existing Stage 58 host-compatibility/image smoke gate from the extracted package.
+8. Start the extracted `app.js` on loopback with synthetic Stage-only secrets and the disposable PostgreSQL 13 CI service.
+9. Verify `/api/health`, `/api/ready`, the `/admin` redirect, admin HTML and JavaScript asset responses.
+10. Stop the child process and delete the temporary extraction, dependencies, and archive.
+
+## Safety boundary
+
+- Runs only in the GitHub Actions isolated PostgreSQL 13 service and ephemeral runner filesystem.
+- Uses deterministic dummy secrets; does not load GitHub repository secrets, Talasanj credentials, email credentials, production DB URLs, or user data.
+- Does not set media storage paths, enable public media reads, enable payment, or run database migrations.
+- Does not access cPanel, Passenger, Cloudflare, DNS, Supabase, the published storefront, or Production.
+- The readiness check proves only that the extracted process can execute `SELECT 1` against the disposable CI database. It does not prove a real Stage database identity or host network configuration.
+- This is not a cPanel installation rehearsal and does not authorize deployment.
+
+## Known scope
+
+The smoke run validates process startup, basic database connectivity, Sharp/libvips loading, and selected admin static routes. It does not create schema objects, authenticate an administrator, send OTP/email, call Talasanj, upload media, exercise customer data, or enable payment. The CI database has only the disposable test schema created by the workflow.
+
+## Exit criteria
+
+CI must show successful clean `npm ci`, archive extraction/integrity checks, Sharp smoke, HTTP liveness/readiness, admin redirect/static asset checks, and clean process shutdown. Any failure blocks the package from being considered install-verified.
