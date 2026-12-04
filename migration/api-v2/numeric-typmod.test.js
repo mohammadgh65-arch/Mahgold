@@ -37,6 +37,19 @@ test('rejects malformed values and unsupported typmod definitions', () => {
   assert.throws(() => normalizeNumericTypmod('1.2', 5, 21), /invalid_numeric_typmod/);
 });
 
+test('validates exact product API decimal scales without assignment rounding', () => {
+  const { isExactNumericTypmodInput } = require('./numeric-typmod');
+  assert.equal(isExactNumericTypmodInput('1.234', 12, 3), true);
+  assert.equal(isExactNumericTypmodInput('1.2345', 12, 3), false);
+  assert.equal(isExactNumericTypmodInput('1.2340', 12, 3), false);
+  assert.equal(isExactNumericTypmodInput('999999999', 12, 3), true);
+  assert.equal(isExactNumericTypmodInput('1000000000', 12, 3), false);
+  assert.equal(isExactNumericTypmodInput('24.00', 5, 2), true);
+  assert.equal(isExactNumericTypmodInput('24.001', 5, 2), false);
+  assert.equal(isExactNumericTypmodInput('1e-3', 12, 3), false);
+  assert.equal(isExactNumericTypmodInput('-1.000', 12, 3), false);
+});
+
 test('does not silently accept negative values as a business rule', () => {
   // NUMERIC itself permits negatives; the table CHECK constraints reject them.
   assert.equal(normalizeNumericTypmod('-1.250', 12, 3), '-1.25');
