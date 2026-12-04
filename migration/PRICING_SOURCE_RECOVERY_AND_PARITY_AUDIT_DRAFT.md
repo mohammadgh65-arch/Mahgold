@@ -291,3 +291,33 @@ The API's prior `trim().toLowerCase()` source normalization therefore differed f
 The zero quote distinction remains intentional and unresolved as a parity-vs-safety decision: the source product BEFORE trigger rejects a non-positive selected quote, while the quote AFTER trigger does not check the new price before its set-based recalculation. The market quote table allows zero. The independent API's shared quote validator rejects zero for both paths, which is stricter than the quote-trigger path. Do not relax this guard until the independent backend's quote ingestion and repricing failure/rollback contract is designed.
 
 No production or staging database was queried; the metadata came from an existing encrypted backup restored into disposable PostgreSQL 13.23 CI. No application rows were selected or printed.
+
+
+## 14. Runtime behavior of the restored-backup pricing triggers — 2026-12-04
+
+The two pricing trigger function bodies were extracted from the encrypted backup restore and executed in a **separate, newly created, empty PostgreSQL 13.23 database**. The fixture recreated the backup snapshot's trigger event declarations:
+
+- Product: BEFORE INSERT OR UPDATE (all updates).
+- Market quote: AFTER INSERT OR UPDATE OF `price_toman, observed_at, is_live` (not `source`).
+
+No application rows were copied from the restored backup into the fixture database. The test inserted only one synthetic quote and one synthetic product.
+
+Workflow run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47328632560
+
+Result: **success** — the runtime trigger behavior checks passed.
+
+Verified behaviors:
+
+1. Updating `market_quotes.price_toman` invokes quote-driven repricing and increases the synthetic product's calculated price.
+2. Updating only `market_quotes.source` from one provider name to another does not invoke quote repricing in the backup snapshot, because `source` is absent from that trigger's UPDATE OF list. An audit trigger in the disposable fixture proved no product UPDATE occurred.
+3. Updating a non-pricing `products.description` column invokes the backup snapshot's broad product BEFORE UPDATE trigger and recalculates a deliberately stale synthetic price.
+4. Inserting a zero-valued quote passes the market quote table's nonnegative CHECK constraint, but quote-driven repricing attempts to set the product price to zero. The product BEFORE trigger then rejects the latest non-positive quote. The quote INSERT and its downstream product update roll back atomically; the existing quote count and product price remain unchanged.
+
+Interpretation and limits:
+
+- This confirms the behavior of the **restored backup snapshot's function bodies and reproduced trigger event declarations**, not the current live database and not the earlier 2026-11-22 migration's narrower event declarations.
+- The source-only UPDATE omission is a concrete stale-repricing risk if the quote source classification changes without also changing `is_live` or another listed column. The API's current exact source validation remains stricter for direct calculation and does not silently repair this database trigger event coverage.
+- The zero quote result is important: although the quote table permits zero, the presence of an auto-priced product causes the quote INSERT to fail through the downstream product trigger. This is a transactional side effect, not evidence that the quote table itself forbids zero.
+- No production/staging database was queried or changed; no live application rows were selected, printed, or copied. The test ran solely against a clean synthetic database.
+
+Do not change trigger wiring or relax quote validation until the intended source-change semantics and quote-ingestion transaction contract are explicitly decided.
