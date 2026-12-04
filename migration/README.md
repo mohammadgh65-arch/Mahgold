@@ -18,7 +18,7 @@ Status: staged backend migration in progress. Production deployment, live databa
 ### Stage 48E — browser E2E harness (implemented; preview gate still open)
 - Added an isolated Chromium browser suite at `migration/api-v2/e2e/browser-admin.cjs`, invoked only by `npm run test:e2e:browser`; the normal Node unit-test discovery remains separate.
 - Added a dedicated GitHub Actions workflow restricted to pushes on `mahgold-independent-backend-migration` and manual dispatch. It uses Ubuntu 24.04, Node 22.23.0, an ephemeral Playwright 1.56.1 install, and Chromium. Playwright is not added to production runtime dependencies or the committed lockfile.
-- Browser CI run 18 passed: 4/4 tests cover the independent admin redirect/RTL page, failed and successful admin login UI, content save with scoped MFA + CSRF, order status UI transition with MFA + CSRF, and the disabled payment endpoint.
+- Browser CI run 20 passed: 4/4 tests cover the independent admin redirect/RTL page, failed and successful admin login UI, content save with scoped MFA + CSRF, order status UI transition with MFA + CSRF, and the disabled payment endpoint.
 - The browser suite launches the actual independent API process on loopback with test-only environment values and a deliberately unreachable disposable DB URL; API responses used for authenticated UI journeys are mocked in-browser. It does not connect to a real database, host, Preview deployment, published storefront, or production service.
 - The paired PostgreSQL/Node CI run 748 passed: both `pg13-and-node-tests` and `pg13-non-superuser-migration` succeeded. The added regression test confirms the Talasanj sync limiter no longer throttles unrelated root-mounted API routes.
 - Runtime issues found by browser testing were corrected: the rate-limit key generator now uses a declared `ipaddr.js` dependency and preserves IPv6 /56 grouping plus the explicitly enabled Passenger-header policy; Talasanj throttling is scoped to its sync endpoint rather than the entire root-mounted router.
@@ -31,8 +31,9 @@ Status: staged backend migration in progress. Production deployment, live databa
 - No cPanel, Cloudflare, DNS, Secrets, live database, or production setting was changed. The host/Preview checks require authorized staging-host access and must not be inferred from CI.
 
 ### Next
-- Stage 48E Preview gate: provision/verify a separate staging Preview host and run the same browser suite against it, without routing to the published storefront.
-- Stage 49B: after the isolated host is available, verify Node/Passenger runtime, app root/URL mapping, private storage permissions and health/readiness against a new empty staging database only.
+- Stage 48E Preview gate: provision/verify a separate staging Preview host and run the same browser suite against it, without routing to the published storefront. CI run 20 is green but is not a deployed Preview test.
+- Stage 49B: after the isolated host is available, verify Node/Passenger runtime, app root/URL mapping, private storage permissions, Sharp/libvips and health/readiness against a new empty staging database only. The repository contains a no-network/no-database `npm run diagnose:sharp-host` smoke test for the host's native image stack; it has not been run on the host.
+
 - Stages 50–56: storage hardening, backup/restore, security verification, data migration/reconciliation, rehearsal and cutover gates remain pending. Production cutover still requires separate explicit owner approval.
 
 ## Objective
