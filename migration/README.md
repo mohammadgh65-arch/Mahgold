@@ -145,21 +145,26 @@ Stage 59: added a deterministic Stage deployment allowlist and SHA-256 manifest 
 
 
 ### Stage 61 — Reproducible Stage deployment archive
-- Added `migration/api-v2/stage-package.js` and tests to convert the Stage 59 allowlist into a deterministic USTAR archive, embed the integrity manifest, and verify exact archive entries and extracted SHA-256/size values before publishing the archive file.
-- The CI workflow now builds `/tmp/mahgold-stage-deploy.tar` and uploads a seven-day `mahgold-stage-deployment` artifact. This is a GitHub Actions artifact only; it is not uploaded to cPanel.
-- CI investigation found a second Stage 59 test defect: traversal `require('../escape')` was rejected as `unsupported_relative_dependency` before the intended path-safety assertion. The scanner now normalizes both `./` and `../` requests and rejects traversal through `unsafe_dependency_path`.
-- Stage 61 PostgreSQL/Node CI run `47387242804` passed: 230 Node tests and 3 archive tests passed, the non-superuser migration job succeeded, and the archive was built and integrity-verified (34 members; SHA-256 `876dc96f62fd1c86d8d26fc42d4c1b3479e810e2b364d4c93d6ce147c7fc5e67`). The `mahgold-stage-deployment` artifact was uploaded with seven-day retention. Browser E2E run `47387240553` remained pending; no browser result is claimed. Stage 60 host facts remain unverified. No cPanel, Cloudflare, DNS, Supabase, production, or live database changes were made.
+- Built a deterministic allowlist-only USTAR archive from the Stage 59 SHA-256 manifest. It excludes environment files, node_modules, tests, media, backups, logs, customer/order/auth data and the storefront bundle.
+- PostgreSQL/Node CI run 47387242804 passed and uploaded `mahgold-stage-deployment`. This was archive generation and integrity verification, not host deployment.
+- See `docs/STAGE_61_REPRODUCIBLE_STAGE_DEPLOYMENT_ARCHIVE.md`.
 
+### Stage 62 — Extracted package install and runtime rehearsal
+- CI run 47388730028 passed both PostgreSQL/Node jobs.
+- Clean install from the extracted archive installed 94 packages. Sharp/libvips 8.17.3 performed a synthetic WebP encode.
+- Extracted API liveness/readiness returned HTTP 200 against disposable CI PostgreSQL 13; `/admin` redirected with 302 and admin HTML/JS returned 200.
+- Archive had 34 members and 286,720 bytes; artifact `mahgold-stage-deployment` uploaded with seven-day retention. No host or Production access occurred.
+- See `docs/STAGE_62_ISOLATED_PACKAGE_INSTALL_REHEARSAL.md`.
 
-### Stage 62 — isolated package install and runtime rehearsal
-- Added `migration/api-v2/stage-install-rehearsal.js` and `docs/STAGE_62_ISOLATED_PACKAGE_INSTALL_REHEARSAL.md`. CI builds the Stage 61 archive, extracts it into a fresh temp directory, verifies exact entries and all SHA-256/size values, runs a clean `npm ci`, loads Sharp/libvips, runs a synthetic WebP encode through extracted Sharp/libvips, starts the extracted API with synthetic secrets and the disposable PostgreSQL 13 service, and checks liveness/readiness plus admin redirect/static assets.
-- The rehearsal uses no repository secrets, production endpoints, media storage, email/Talasanj providers, payment, cPanel, Cloudflare, DNS, Supabase, or customer data. It removes its temporary files and process after the run. CI validation is pending.
-- Stage 62 CI initially exposed three rehearsal-harness issues (literal package JSON newline, repository-only Sharp diagnostic incorrectly expected in the archive, and case-sensitive HTML doctype check). The package file and Sharp check were corrected; the doctype check is now case-insensitive. Final validation remains pending.
+### Stage 63 — Archive and package security hardening
+- USTAR headers are preflighted before extraction. Only regular files with safe unique relative paths, valid checksums and complete payloads are accepted. Symlink, hardlink, device, FIFO, directory, extension records, traversal, duplicate entries, corrupt checksums and truncated streams are rejected.
+- Runtime manifest rejects undeclared external CommonJS dependencies and selected high-confidence embedded credential patterns. It includes directly served nested admin assets in the manifest closure.
+- CI run 47390211935 passed both PostgreSQL/Node jobs on commit `e70ce2ea74f390f900b9752c3fa85238d2c3f30a`: 236 Node tests passed, including archive-security and manifest regressions; non-superuser migration job passed.
+- Browser E2E run 47390211793 passed 4/4 Chromium tests, including admin entry redirect, content-editor MFA/CSRF flow and payment-disabled check.
+- The credential scanner is heuristic, not a guarantee that every possible secret is absent. The manifest parser recognizes literal CommonJS `require()` and literal `path.join(__dirname,...)` asset references; computed/dynamic loading needs explicit review and allowlist coverage.
+- The USTAR validator intentionally supports the narrow format emitted by the project package builder; it is not a general-purpose TAR parser.
 
-- CI run 47388516836 reached Stage 62 success output (clean install, Sharp WebP, health/readiness 200, admin redirect 302, HTML/JS 200) but artifact upload then failed because the script removed the archive in its cleanup. Fixed cleanup to preserve the verified archive while still deleting temporary extraction/dependencies. Final CI rerun pending.
-
-
-- Stage 62 PostgreSQL/Node CI run `47388730028` completed successfully: both jobs green; clean `npm ci` from the extracted archive installed 94 packages; extracted Sharp/libvips 8.17.3 encoded synthetic WebP; API health/readiness returned 200; `/admin` redirect returned 302; admin HTML and JS returned 200. The archive had 34 members, 286,720 bytes, SHA-256 `e056036f8e83cd15d794c0b212f5d05f170c11155255a3f8d0689b97664ede32`; the `mahgold-stage-deployment` artifact uploaded successfully (66,791 bytes, seven-day retention). This validates only the GitHub-hosted CI environment, not cPanel. No host or Production access occurred.
-
-
-- Stage 63 archive hardening: the package builder and install rehearsal preflight USTAR headers before extraction; only regular files with safe unique relative paths, valid checksums and complete payloads are accepted. Symlink/hardlink/device/FIFO/directory/extension/traversal/duplicate/corrupt/truncated entries are rejected. Added negative archive tests. CI validation pending.
+### Stage 64 — Final migration readiness
+- Consolidated verified CI evidence and outstanding cutover prerequisites in `docs/STAGE_64_FINAL_MIGRATION_READINESS.md`.
+- **Final disposition: NOT READY FOR PRODUCTION CUTOVER.** Repository and disposable CI validation passed; separate Preview host, actual cPanel/Passenger validation, private media filesystem, authorized sanitized export, real Stage data/media restore, off-host backup/RPO/RTO evidence, deployed Preview E2E and explicit owner approval remain outstanding.
+- Keep `main`, the published storefront, Supabase, Cloudflare Production configuration, DNS, secrets and payment activation unchanged.
