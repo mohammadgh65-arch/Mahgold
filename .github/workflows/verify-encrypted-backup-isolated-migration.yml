@@ -91,8 +91,12 @@ jobs:
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --decrypt "${files[0]}" > backup/restore.dump
           unset BACKUP_PASSPHRASE
           pg_restore --list backup/restore.dump > backup/restore.list
-          # Exclude Supabase-managed extensions unavailable in stock PostgreSQL; restore remains isolated.
-          grep -viE 'pg_cron|pg_net|supabase_vault|(^|[[:space:]])(cron|vault)([[:space:].]|$)' backup/restore.list > backup/restore-filtered.list
+          # Exclude Supabase-managed extensions unavailable in stock PostgreSQL.
+          grep -viE 'pg_cron|pg_net|supabase_vault|(^|[[:space:]])(cron|vault)([[:space:].]|$)' backup/restore.list > backup/restore-filtered-extensions.list
+          # Supabase Storage's objects_bucket_id_name_version_key uses NULLS NOT DISTINCT (PG15+).
+          # Exclude the entire storage schema for this PG13 application-schema compatibility test;
+          # this is explicitly NOT a full-database or Storage restore validation.
+          grep -vE '[[:space:]]storage[[:space:]]' backup/restore-filtered-extensions.list > backup/restore-filtered.list
           # Create standard Supabase roles in the disposable PostgreSQL instance only.
           for role in anon authenticated service_role supabase_admin authenticator; do
             exists=$(psql -X -At -v ON_ERROR_STOP=1 --host 127.0.0.1 --username postgres --dbname mahgold_restore_check -c "SELECT 1 FROM pg_roles WHERE rolname = '$role'")
