@@ -6,7 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const net = require('node:net');
 const { spawn, spawnSync } = require('node:child_process');
-const { buildStagePackage, MANIFEST_NAME } = require('./stage-package');
+const { buildStagePackage, validateUstarArchive, MANIFEST_NAME } = require('./stage-package');
 const { safeRelative } = require('./stage-deploy-manifest');
 
 function run(command, args, options = {}) {
@@ -64,8 +64,8 @@ async function main() {
 
   try {
     const built = buildStagePackage(sourceRoot, archive);
-    const entries = run('tar', ['-tf', archive], { capture: true, failureCode: 'stage_archive_list_failed' })
-      .split(/\r?\n/).filter(Boolean);
+    const inspectedEntries = validateUstarArchive(archive);
+    const entries = inspectedEntries.map(entry => entry.path);
     const expected = [...built.manifest.files.map(file => file.path), MANIFEST_NAME].sort();
     if (entries.length !== expected.length ||
         new Set(entries).size !== entries.length ||
