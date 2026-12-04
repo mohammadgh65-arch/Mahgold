@@ -17,7 +17,36 @@ function routePaths(source, prefix = '') {
 }
 
 test('OpenAPI YAML parses as a single valid document', () => {
-  const result = spawnSync('ruby', ['-e', 'require "yaml"; YAML.load_file(ARGV.fetch(0))', path.join(root, 'openapi.yaml')], { encoding: 'utf8' });
+  const ruby = [
+    'require "yaml"',
+    'doc = YAML.load_file(ARGV.fetch(0))',
+    'raise "OpenAPI version must be 3.1.0" unless doc["openapi"] == "3.1.0"',
+    'raise "paths must be an object" unless doc["paths"].is_a?(Hash)',
+    'operation_ids = []',
+    'doc["paths"].each do |path, item|',
+    '  item.each do |method, operation|',
+    '    next unless %w[get post put patch delete options head trace].include?(method)',
+    '    raise "missing operationId for #{method.upcase} #{path}" unless operation["operationId"].is_a?(String)',
+    '    raise "missing responses for #{method.upcase} #{path}" unless operation["responses"].is_a?(Hash)',
+    '    operation_ids << operation["operationId"]',
+    '  end',
+    'end',
+    'raise "duplicate operationId" unless operation_ids.uniq.length == operation_ids.length',
+    'walk = lambda do |node|',
+    '  if node.is_a?(Hash)',
+    '    ref = node["$ref"]',
+    '    if ref && ref.start_with?("#/")',
+    '      target = ref.delete_prefix("#/").split("/").reduce(doc) { |memo, key| memo.is_a?(Hash) ? memo[key] : nil }',
+    '      raise "unresolved reference #{ref}" if target.nil?',
+    '    end',
+    '    node.each_value { |value| walk.call(value) }',
+    '  elsif node.is_a?(Array)',
+    '    node.each { |value| walk.call(value) }',
+    '  end',
+    'end',
+    'walk.call(doc)'
+  ].join("\\n");
+  const result = spawnSync('ruby', ['-e', ruby, path.join(root, 'openapi.yaml')], { encoding: 'utf8' });
   assert.equal(result.error, undefined, result.error && result.error.message);
   assert.equal(result.status, 0, result.stderr || 'Ruby YAML parser rejected openapi.yaml');
 });
@@ -61,6 +90,17 @@ test('OpenAPI request schemas and sensitive headers are defined and referenced',
     'CustomerOtpRequest', 'CustomerOtpVerifyRequest', 'AdminOrderStatusRequest',
     'ManualGoldQuoteRequest', 'ProviderHandoffRequest', 'StoreNameUpdateRequest'
   ]) assert.ok(spec.includes('#/components/schemas/' + name), 'Schema is not referenced: ' + name);
+  for (const name of [
+    'AdminPasswordLoginRequest', 'AdminOtpRequest', 'AdminOtpVerifyRequest',
+    'AdminMfaEnrollConfirmRequest', 'AdminMfaStepUpRequest',
+    'AdminSiteContentUpdateRequest', 'AdminProductSaveRequest',
+    'AdminCategorySaveRequest', 'AdminInventoryReconcileRequest'
+  ]) {
+    assert.ok(spec.includes('    ' + name + ':'), 'Missing schema: ' + name);
+    assert.ok(spec.includes('#/components/schemas/' + name), 'Schema is not referenced: ' + name);
+  }
+  assert.ok(spec.includes('#/components/responses/AdminOrders'));
+  assert.ok(spec.includes('#/components/responses/AdminSession'));
   assert.ok(spec.includes('name: X-Admin-Step-Up'));
   assert.ok(spec.includes('payment_failed'));
   assert.ok(!spec.includes('enum: [pending, awaiting_payment, paid,'));
