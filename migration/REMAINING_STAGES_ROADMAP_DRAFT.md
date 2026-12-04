@@ -340,3 +340,27 @@ CI شماره 353: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/470
 ### شواهد Stage 46D
 - CI شماره 404 موفق: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47061313886
 - تست syntax و قرارداد UI و مجموعه رگرسیون PostgreSQL 13 موفق.
+
+
+## وضعیت اجرایی به‌روزشده — ۴ دسامبر ۲۰۲۶
+
+### Stage 43F تا 43J
+- [x] Stage 43F–43J پیاده‌سازی و شواهد آزمون ثبت شد؛ Stage 43J با CI شماره 688 سبز شد.
+- [x] اجرای کامل workflow پس از ثبت گزارش نیز در CI شماره 689 سبز شد.
+- [x] Stage 43J شامل handoff یک‌بارمصرف با MFA از نرخ دستی به مشاهده بعدی Talasanj، audit، repricing اتمیک و rollback است.
+- [ ] هیچ migration از 022 تا 025 روی دیتابیس واقعی اجرا نشده است؛ همه همچنان Draft هستند.
+
+### Stage 42 — بازیابی فرمول قیمت‌گذاری
+- [x] یک snapshot تاریخی storefront در Library بررسی شد و ترتیب فرمول پیش‌نمایش مرورگر ثبت شد: پایه طلا، اجرت، سود فروشنده، حق‌العمل، مالیات و گردکردن نهایی با `Math.round`.
+- [ ] این کد فقط پیش‌نمایش سمت مرورگر است و منبع قطعی trigger/function دیتابیس نیست.
+- [ ] بدنه تابع/trigger واقعی PostgreSQL، typmod و castهای میانی و golden vectorهای خروجی DB هنوز در دسترس نیستند.
+- [ ] تا بازیابی مدرک authoritative، automatic pricing و repricing عمومی fail-closed باقی می‌مانند.
+
+### مرزهای بعدی قابل اجرا و موانع خارجی
+- Stage 44: adapter ایمیل آماده است؛ تأیید دامنه فرستنده و secret محیط staging و انتخاب SMS provider نیازمند دسترسی/تصمیم بیرونی است.
+- Stage 45: هسته upload، Sharp و gallery backend در CI وجود دارد؛ تست runtime واقعی، مسیر filesystem هاست و انتقال فایل‌های Supabase نیازمند دسترسی هاست/storage است.
+- Stage 46: editor و gallery مستقل وجود دارند؛ schema نهایی باید با محتوای واقعی منبع تطبیق داده شود و renderer فروشگاه فقط در محیط preview مستقل آزمایش شود؛ storefront منتشرشده دست‌نخورده می‌ماند.
+- Stage 47–48: نیازمند ممیزی قرارداد سرتاسری سفارش و اتصال فرانت‌اند مستقل در محیط جدا هستند؛ پرداخت همچنان غیرفعال است.
+- Stage 49–56: به تأیید نقش‌ها/نسخه واقعی PostgreSQL هاست، storage، secrets، backup/restore، snapshot داده و مجوز صریح cutover نیاز دارند؛ از طریق CI به‌تنهایی قابل تکمیل نیستند.
+
+**محدودیت ثابت:** هیچ تغییری در `main`، فروشگاه منتشرشده، Supabase واقعی، Production، هاست، Cloudflare، DNS یا Secrets انجام نشده است. پرداخت غیرفعال و TinyFish استفاده‌نشده باقی می‌ماند.
