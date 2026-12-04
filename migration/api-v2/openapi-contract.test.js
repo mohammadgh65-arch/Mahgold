@@ -56,7 +56,20 @@ test('OpenAPI request contracts include source-enforced fields and headers', () 
   assert.ok(spec.includes("#/components/schemas/ManualGoldQuoteRequest"));
   assert.ok(spec.includes("#/components/schemas/ProviderHandoffRequest"));
   assert.ok(spec.includes('payment_failed'));
-  assert.ok(!spec.includes('enum: [pending, awaiting_payment, paid,'));
+  const statusSchema = spec.split('    AdminOrderStatusRequest:')[1].split('    ManualGoldQuoteRequest:')[0];
+  assert.ok(statusSchema.includes('enum: [pending, awaiting_payment, processing, shipped, completed, cancelled, payment_failed]'));
+  assert.ok(!statusSchema.includes('paid'));
+  for (const name of [
+    'AdminPasswordLoginRequest', 'AdminOtpRequest', 'AdminOtpVerifyRequest',
+    'AdminMfaEnrollConfirmRequest', 'AdminMfaStepUpRequest',
+    'AdminSiteContentUpdateRequest', 'AdminProductSaveRequest',
+    'AdminCategorySaveRequest', 'AdminInventoryReconcileRequest'
+  ]) {
+    assert.ok(spec.includes('    ' + name + ':'), 'Missing schema: ' + name);
+    assert.ok(spec.includes('#/components/schemas/' + name), 'Schema is not referenced: ' + name);
+  }
+  assert.match(spec, /multipart\/form-data/);
+  assert.match(spec, /AdminMfaEnrollmentConfirm/);
 });
 
 test('OpenAPI draft records conditional mounts and security boundaries', () => {
