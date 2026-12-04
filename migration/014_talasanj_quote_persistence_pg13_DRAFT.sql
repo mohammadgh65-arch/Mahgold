@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS mahgold_private.market_quote_history (
   quote_id bigint NOT NULL REFERENCES public.market_quotes(id) ON DELETE RESTRICT,
   symbol text NOT NULL,
   price_toman numeric(18,2) NOT NULL CHECK (price_toman > 0),
-  source text NOT NULL CHECK (source = 'talasanj'),
+  source text NOT NULL CHECK (source IN ('talasanj','manual')),
   observed_at timestamptz NOT NULL,
   provider_updated_at timestamptz,
   received_at timestamptz NOT NULL DEFAULT now()
