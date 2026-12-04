@@ -246,7 +246,7 @@ jobs:
           test_args=(--host 127.0.0.1 --username postgres --dbname mahgold_pricing_trigger_test)
           createdb --host 127.0.0.1 --username postgres mahgold_pricing_trigger_test
           psql -X -At -v ON_ERROR_STOP=1 "${source_args[@]}" -c "
-            SELECT string_agg(pg_get_functiondef(p.oid), E'\\n\\n' ORDER BY p.proname)
+            SELECT string_agg(pg_get_functiondef(p.oid), chr(10) || chr(10) ORDER BY p.proname)
             FROM pg_proc p
             JOIN pg_namespace n ON n.oid = p.pronamespace
             WHERE n.nspname = 'public'
