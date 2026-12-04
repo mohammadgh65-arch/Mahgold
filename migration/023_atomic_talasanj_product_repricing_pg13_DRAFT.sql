@@ -67,7 +67,7 @@ DECLARE
   v_new_price bigint;
 BEGIN
   IF p_price_toman IS NULL OR p_price_toman <= 0
-     OR p_price_toman <> round(p_price_toman,2)
+     OR p_price_toman <> trunc(p_price_toman)
      OR p_price_toman > 9007199254740991
      OR p_observed_at IS NULL
      OR p_observed_at < v_now - interval '5 minutes'
