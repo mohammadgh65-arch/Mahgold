@@ -3,6 +3,7 @@
 const crypto = require('node:crypto');
 const express = require('express');
 const { createRequireAdmin } = require('./admin-auth');
+const { isExactNumericTypmodInput } = require('./numeric-typmod');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const STEP_UP_TOKEN = /^[A-Za-z0-9_-]{43}$/;
@@ -181,7 +182,9 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         !Number.isSafeInteger(body.price_toman) || body.price_toman < 0 ||
         !Number.isSafeInteger(body.stock) || body.stock < 0 ||
         typeof body.weight_grams !== 'number' || !Number.isFinite(body.weight_grams) || body.weight_grams < 0 ||
+        !isExactNumericTypmodInput(String(body.weight_grams), 12, 3) || body.weight_grams > 999999999 ||
         typeof body.karat !== 'number' || !Number.isFinite(body.karat) || body.karat <= 0 || body.karat > 24 ||
+        !isExactNumericTypmodInput(String(body.karat), 5, 2) ||
         !STEP_UP_TOKEN.test(proof)) {
       return res.status(400).json({ ok: false, error: 'invalid_product_request_or_missing_step_up' });
     }
