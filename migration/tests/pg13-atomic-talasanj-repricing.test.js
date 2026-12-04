@@ -1,6 +1,6 @@
 'use strict';
 
-const { Client } = require('pg');
+const { Client } = require('../api-v2/node_modules/pg');
 
 function db() {
   return new Client({
