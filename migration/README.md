@@ -1,6 +1,23 @@
 # Mahgold Independent Backend Migration
 
-Status: planning and source inventory only. No production deployment or database changes have been made.
+Status: staged backend migration in progress. Production deployment, live database changes, Supabase changes and DNS changes remain explicitly out of scope.
+
+## Execution progress — 4 December 2026
+
+### Completed
+- Stages 43F–43J: pricing precision/parity, atomic quote persistence, concurrency, MFA-gated financial actions, audit and rollback coverage.
+- Stages 47A–47B: customer and guest checkout failure-path coverage.
+- Stages 48A–48C: API contract inventory, router mount reconciliation and order-state-machine alignment.
+- Stage 48D: OpenAPI 3.1 contract completed on the development branch.
+  - `migration/api-v2/openapi.yaml` now documents the mounted API routes, request schemas, security/CSRF/step-up headers, admin media multipart upload, and typed admin-session/MFA/order-list responses.
+  - Request validation constraints were extracted from the actual customer, guest, admin-auth, admin-business and media routers.
+  - Automated checks parse YAML, verify OpenAPI 3.1 metadata, resolve internal component references, require unique operation IDs and response objects, and compare mounted router paths/methods with the specification.
+  - CI run 729 passed: PostgreSQL 13 / Node tests and non-superuser migration job both succeeded. The OpenAPI checks ran as part of the Node test suite.
+  - The CI run was isolated; no production database, Supabase, Cloudflare configuration, DNS, secrets or published storefront was modified.
+
+### Next
+- Stage 48E: browser E2E in a separate preview environment. Initial repository inspection found no Playwright/Puppeteer dependency or browser-test script in `migration/api-v2/package.json`; the current test command is Node's built-in test runner. Select/add an open-source browser runner on the development branch, then exercise the independent preview only. Do not point tests at the published storefront.
+- Stages 49–56: remain pending. Work is limited to the approved sequence for infrastructure/host verification, storage, backup and restore, security hardening, data transfer/reconciliation, rehearsal and eventual cutover gates. Production cutover still requires separate explicit owner approval.
 
 ## Objective
 
