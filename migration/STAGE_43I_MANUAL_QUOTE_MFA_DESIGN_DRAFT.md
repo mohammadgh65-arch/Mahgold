@@ -1,88 +1,50 @@
-# Stage 43I — Manual quote and MFA design review (DRAFT)
+# Stage 43I — Manual quote and MFA implementation review (DRAFT)
 
-**Status: design review; implementation intentionally not started. No live changes.**
+**Status: implemented on the isolated development branch; CI run #669 passed. Expanded no-op/audit-rollback regression is in CI run #670 and must pass before this stage is marked complete. Not release-approved.**
 
-## 1. Verified existing capabilities
+## Implemented
 
-- `admin-auth.js` already allow-lists the MFA step-up scope `market_quotes.write`.
-- `POST /mfa/step-up` verifies TOTP, rate-limits attempts, consumes the TOTP time step, and issues a random proof with a 120-second expiry.
-- The admin step-up record stores a digest, actor, action scope, expiry, and one-use consumption state.
-- The existing administrator product mutation function demonstrates the required database-side pattern: validate the admin session, consume a scoped proof inside the same transaction, perform the write, and append an audit record.
-- `mfa.js` provides TOTP verification and AES-256-GCM encryption primitives.
+- Added `migration/024_admin_manual_quote_pg13_DRAFT.sql`.
+- Added `POST /api/admin/market-quotes/gold-18k/manual`.
+- Requires an active admin session, CSRF, and a one-use `market_quotes.write` step-up proof.
+- Accepts only a positive whole-Toman decimal string; rejects Number input, fractions, malformed values, and values above 9007199254740991.
+- Requires a non-empty operator reason and records actor, reason, previous/new quote values, action type, and repricing counts.
+- Serializes manual writes with provider ingestion using the same transaction advisory lock.
+- Writes `source='manual'`, `is_live=false`, and clears provider timestamp.
+- Appends a manual history row with a distinct manual fingerprint namespace. It does not claim that the fingerprint is a provider-issued event ID.
+- Calls the shared Stage 43C repricing primitive, preserving formula, product lock ordering, provenance, safe-integer guard, and all-or-nothing transaction semantics.
+- Provider ingestion continues to reject takeover of a manual quote. No implicit handoff is allowed.
+- Migration 014's history source constraint now admits `manual` as well as `talasanj`, so manual events can be represented without mislabeling them.
 
-## 2. Missing capabilities
+## PostgreSQL integration coverage
 
-- No HTTP route exists for manually setting the `gold_18k` quote.
-- No SECURITY DEFINER SQL function exists for an authorized manual quote write.
-- No manual quote audit table exists.
-- No manual quote pricing-batch audit exists.
-- The target migrations contain no generic market-quote trigger that reprices products for manual quote changes.
-- Stage 43C's atomic quote/repricing function is provider-specific. It writes provider history, Talasanj batch audit, and product provenance in one transaction.
-- Provider ingestion deliberately rejects a current quote whose source is `manual`. This is a correct fail-closed behavior; it must not be bypassed.
+The isolated PostgreSQL 13 test covers:
+- manual quote create and update;
+- active admin session and correct one-use MFA scope;
+- wrong-scope, replayed, expired, fractional, and over-safe-integer proof/input rejection;
+- manual history, actor/reason audit, and product provenance;
+- provider overwrite rejection while the current source is manual;
+- same-price manual action preserves history/audit but performs no product repricing/provenance write;
+- injected product-update failure rolls back quote, history, product, provenance, audit, and MFA consumption;
+- injected manual-audit failure rolls back the transaction and leaves the MFA proof unconsumed.
 
-## 3. Critical design constraint
+The HTTP test covers strict input types, positive whole-Toman string validation, safe-integer ceiling, CSRF/admin middleware, and digest-only SQL arguments.
 
-A manual quote update must not update only `public.market_quotes`. That would leave auto-priced product rows stale while the current quote changed. It must not call the provider-only ingestion function, because that function correctly rejects manual-to-provider source handoff.
+## CI evidence
 
-The safe implementation requires a shared database-side product repricing primitive that can be called by both:
-1. the Talasanj ingestion transaction; and
-2. the MFA-authorized manual quote transaction.
+- Run #669: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47350980007
+- Both `pg13-and-node-tests` and `pg13-non-superuser-migration`: **success**.
+- Run #670 adds same-price/no-op and audit-insert rollback regression coverage: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47354399095
+- Run #670 status must be checked before declaring the expanded suite green.
 
-The shared primitive must preserve:
-- exact PostgreSQL NUMERIC formula and final whole-Toman rounding;
-- the safe-integer ceiling;
-- the same jewelry-category allow-list and inactive-product inclusion;
-- deterministic UUID lock order;
-- no-op behavior when the final integer price is unchanged;
-- per-product provenance only for actual price changes;
-- all-or-nothing rollback on any product, provenance, or audit failure.
+## Remaining boundaries
 
-## 4. Proposed manual write contract
+- Provider/manual concurrency is serialized by a shared advisory transaction lock in code, but a dedicated two-session race regression between the manual write and provider ingestion remains to be added.
+- A manual-to-provider source handoff is deliberately not implemented. Provider ingestion remains blocked while source is manual. Any future handoff must be a separate explicit administrator action with a fresh `market_quotes.write` proof and an audit record.
+- No live Talasanj credential, Cloudflare Worker scheduler, actual Stage/Production database, production data, Cloudflare configuration, DNS, secrets, `main`, or published storefront was accessed or changed.
+- Migration 022/023/024 remain drafts and have only been applied to disposable PostgreSQL 13 CI.
+- `auto_pricing_parity_unverified` remains fail-closed. Payment remains disabled.
 
-HTTP:
-- `POST /api/admin/market-quotes/gold-18k/manual`
-- Admin session + CSRF required.
-- `X-Admin-Step-Up` proof required, scoped to `market_quotes.write`, one-use, maximum 120 seconds.
-- Accept only a plain positive integer Toman string and a non-empty operator reason.
-- Reject JavaScript Number input for manual money values; keep the exact integer string through JSON and SQL binding.
-- No client-supplied actor ID, timestamp, source, live flag, or product prices.
+## Disposition
 
-Database transaction:
-1. Validate the session digest and active admin membership.
-2. Acquire the same provider/symbol advisory lock used by Talasanj.
-3. Lock the current `gold_18k` quote row.
-4. Consume the one-use `market_quotes.write` step-up proof.
-5. Upsert the quote with `source='manual'`, `is_live=false`, current transaction timestamp, and null provider timestamp.
-6. Append a manual quote event/history record.
-7. Invoke the shared atomic product repricing primitive.
-8. Append manual actor/reason/previous-value/new-value/batch-count audit records.
-9. Commit only after every write succeeds.
-
-The audit design must not misrepresent a manual action as a Talasanj provider event. Provider observation fingerprint semantics must remain distinct from manual actor/action audit semantics.
-
-## 5. Manual-to-provider handoff
-
-The existing provider function rejects manual-source takeover. Keep that behavior.
-
-A later handoff must be a separate explicit administrator action, protected by a fresh `market_quotes.write` step-up proof and an audit record. It must not silently relabel a manual price as a live provider quote. The handoff should authorize the next valid provider observation to take ownership, and pricing must remain fail-closed until that observation is accepted.
-
-## 6. Required tests before implementation can be accepted
-
-- Missing, expired, wrong-scope, consumed, and replayed MFA proofs.
-- Non-admin session and revoked/expired session.
-- Invalid price syntax, zero, negative, decimal, over-safe-integer, and malformed reason.
-- Manual quote create and update.
-- Manual quote write while a provider quote is current.
-- Exact same-price manual update behavior and audit semantics.
-- Repricing of active and inactive eligible products.
-- Exclusion of manual-priced and unsupported-category products.
-- Concurrent provider/manual attempts serialize on the same lock.
-- Injected failure at product update, provenance, manual audit, and batch audit rolls back quote, history, and all product changes.
-- Provider sync remains blocked while manual source is current.
-- Explicit handoff requires a fresh scoped proof and is consumed exactly once.
-
-## 7. Disposition
-
-Do not add a manual quote route until the shared repricing primitive and audit schema are reviewed. A quote-only update would create stale product prices and is not acceptable.
-
-No changes to production, actual Stage, Supabase, Cloudflare, DNS, provider secrets, or the published storefront were made. Automatic pricing remains fail-closed.
+Do not deploy this migration or enable automatic pricing based only on isolated CI. Complete the provider/manual concurrency regression and the separately reviewed provider handoff decision, then run the independent schema/security/release gate. No production authorization is implied by this draft.
