@@ -93,22 +93,25 @@ components:
         shippingAddress: { type: string }
         customerNote: { type: string }
     GuestCheckoutRequest:
-      allOf:
-        - $ref: '#/components/schemas/CheckoutContact'
-        - type: object
-          required: [items]
-          properties:
-            items:
-              type: array
-              minItems: 1
-              maxItems: 50
-              items:
-                type: object
-                additionalProperties: false
-                required: [productId, quantity]
-                properties:
-                  productId: { type: string, format: uuid }
-                  quantity: { type: integer, minimum: 1, maximum: 99 }
+      type: object
+      additionalProperties: false
+      required: [customerName, customerPhone, shippingAddress, items]
+      properties:
+        customerName: { type: string }
+        customerPhone: { type: string }
+        shippingAddress: { type: string }
+        customerNote: { type: string }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [productId, quantity]
+            properties:
+              productId: { type: string, format: uuid }
+              quantity: { type: integer, minimum: 1, maximum: 99 }
     CartItemRequest:
       type: object
       additionalProperties: false
@@ -158,6 +161,95 @@ components:
       required: [store_name]
       properties:
         store_name: { type: string, minLength: 2, maxLength: 120 }
+    AdminPasswordLoginRequest:
+      type: object
+      additionalProperties: false
+      required: [username, password, totp]
+      properties:
+        username: { type: string, pattern: '^[a-z0-9][a-z0-9._-]{2,31}$' }
+        password: { type: string, minLength: 12, maxLength: 256 }
+        totp: { type: string, pattern: '^[0-9]{6}$' }
+    AdminOtpRequest:
+      type: object
+      additionalProperties: false
+      required: [email]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+    AdminOtpVerifyRequest:
+      type: object
+      additionalProperties: false
+      required: [email, code]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        code: { type: string, pattern: '^[0-9]{6}$' }
+        totp: { type: string, pattern: '^[0-9]{6}$' }
+        recoveryCode: { type: string, minLength: 16, maxLength: 40 }
+    AdminMfaEnrollConfirmRequest:
+      type: object
+      additionalProperties: false
+      required: [totp]
+      properties:
+        totp: { type: string, pattern: '^[0-9]{6}$' }
+    AdminMfaStepUpRequest:
+      type: object
+      additionalProperties: false
+      required: [scope, totp]
+      properties:
+        scope:
+          type: string
+          enum: [product.pricing, market_quotes.write, store_settings.financial, orders.status, admin.membership, orders.archive, inventory.reconcile, product.catalog, category.catalog, store_content.write, media.upload, media.delete, store_settings.public]
+        totp: { type: string, pattern: '^[0-9]{6}$' }
+    AdminSiteContentUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [content]
+      properties:
+        content: { type: object, description: 'JSON content object; bounded by server validation to 256 KiB, depth 8, 5000 nodes and safe URL rules.' }
+    AdminProductSaveRequest:
+      type: object
+      additionalProperties: false
+      required: [price_toman, stock, weight_grams, karat]
+      properties:
+        name: { type: string }
+        category: { type: string }
+        description: { type: string }
+        image_url: { type: string, maxLength: 2048 }
+        weight_grams: { type: number, minimum: 0, maximum: 999999999 }
+        karat: { type: number, exclusiveMinimum: 0, maximum: 24 }
+        price_toman: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        stock: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        is_active: { type: boolean }
+        pricing_mode: { type: string }
+        tag: { type: string }
+        attributes: { type: object }
+    AdminCategorySaveRequest:
+      type: object
+      additionalProperties: false
+      required: [name, slug, description, icon, sort_order, is_active]
+      properties:
+        name: { type: string }
+        slug: { type: string }
+        description: { type: string }
+        icon: { type: [string, 'null'] }
+        sort_order: { type: integer }
+        is_active: { type: boolean }
+    AdminInventoryReconcileRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        apply: { type: boolean, default: false }
+        batchSize: { type: integer, minimum: 1, maximum: 500, default: 100 }
+    AdminOrderListResponse:
+      type: object
+      required: [ok, data]
+      properties:
+        ok: { const: true }
+        data:
+          type: object
+          required: [items, next_cursor]
+          properties:
+            items: { type: array, items: { type: object, additionalProperties: true } }
+            next_cursor: { type: [string, 'null'] }
   responses:
     Error:
       description: Stable non-sensitive error envelope; exact codes vary by operation.
@@ -383,6 +475,11 @@ paths:
       tags: [Administrator]
       operationId: adminPasswordLogin
       summary: Password and TOTP administrator login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminPasswordLoginRequest' }
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/Error' }
@@ -391,6 +488,11 @@ paths:
     post:
       tags: [Administrator]
       operationId: requestAdminOtp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminOtpRequest' }
       responses:
         '202': { description: Generic accepted response; provider-dependent. }
         '400': { $ref: '#/components/responses/Error' }
@@ -399,6 +501,11 @@ paths:
     post:
       tags: [Administrator]
       operationId: verifyAdminOtp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminOtpVerifyRequest' }
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/Error' }
@@ -444,6 +551,11 @@ paths:
       operationId: confirmAdminMfaEnrollment
       security: [{ administratorSession: [] }]
       parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminMfaEnrollConfirmRequest' }
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/Error' }
@@ -453,6 +565,11 @@ paths:
       operationId: createAdminMfaStepUp
       security: [{ administratorSession: [] }]
       parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminMfaStepUpRequest' }
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '403': { $ref: '#/components/responses/Error' }
@@ -489,6 +606,11 @@ paths:
       operationId: createAdminProduct
       security: [{ administratorSession: [] }]
       parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminProductSaveRequest' }
       responses:
         '201': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/Error' }
@@ -500,6 +622,11 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/ProductId' }
         - { $ref: '#/components/parameters/CsrfToken' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminProductSaveRequest' }
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/Error' }
@@ -509,6 +636,11 @@ paths:
       operationId: createAdminCategory
       security: [{ administratorSession: [] }]
       parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCategorySaveRequest' }
       responses:
         '201': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/Error' }
@@ -520,6 +652,11 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/CategoryId' }
         - { $ref: '#/components/parameters/CsrfToken' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCategorySaveRequest' }
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/Error' }
@@ -529,6 +666,11 @@ paths:
       operationId: reconcileAdminInventory
       security: [{ administratorSession: [] }]
       parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminInventoryReconcileRequest' }
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '403': { $ref: '#/components/responses/Error' }
@@ -571,6 +713,11 @@ paths:
       operationId: updateAdminSiteContent
       security: [{ administratorSession: [] }]
       parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminSiteContentUpdateRequest' }
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '403': { $ref: '#/components/responses/Error' }
