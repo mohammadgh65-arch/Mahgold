@@ -126,3 +126,5 @@ Do not change the live storefront, admin panel, DNS, production API environment,
 ## Current execution boundary
 
 The connected tools can inspect the Supabase source and repository, but do not provide direct cPanel/File Manager access. Therefore no claim is made that a database, role, API process, or file has been created on the host. Host deployment will require an authorized cPanel action or a supported hosting connection.
+
+Stage 57: isolated Cloudflare Pages Preview → cPanel Stage API integration contract recorded in `docs/STAGE_57_ISOLATED_PREVIEW_INTEGRATION_CONTRACT.md`. This is documentation only. It defines Preview-only `MAHGOLD_API_ORIGIN`, Stage DB/runtime-role identity checks, fail-closed behavior, smoke-test order, rollback, and explicit authorization boundaries. No Cloudflare, cPanel, DNS, secrets, database, or production settings were changed. Preview remains unconfigured and unverified.
