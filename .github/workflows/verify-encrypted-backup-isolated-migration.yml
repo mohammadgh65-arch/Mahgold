@@ -198,6 +198,45 @@ jobs:
           ORDER BY p.proname;
           SQL
 
+      - name: Extract pricing CHECK constraints and column defaults
+        env:
+          PGPASSWORD: isolated-temporary-password
+        run: |
+          set -euo pipefail
+          db_args=(--host 127.0.0.1 --username postgres --dbname mahgold_restore_check)
+          echo "Pricing-related CHECK constraints (definitions only):"
+          psql -X -v ON_ERROR_STOP=1 -P pager=off "${db_args[@]}" <<'SQL'
+          SELECT
+            n.nspname AS schema_name,
+            c.relname AS table_name,
+            con.conname AS constraint_name,
+            pg_get_constraintdef(con.oid, true) AS constraint_definition
+          FROM pg_constraint con
+          JOIN pg_class c ON c.oid = con.conrelid
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public'
+            AND c.relname IN ('products','market_quotes')
+            AND con.contype IN ('c','f','u','p')
+          ORDER BY c.relname, con.contype, con.conname;
+          SQL
+          echo "Pricing-related column defaults:"
+          psql -X -v ON_ERROR_STOP=1 -P pager=off "${db_args[@]}" <<'SQL'
+          SELECT table_name, column_name, column_default, is_nullable
+          FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND (
+              (table_name = 'products' AND column_name IN (
+                'category','pricing_mode','labor_mode','markup_percent','vat_percent',
+                'seller_profit_percent','commission_percent'
+              ))
+              OR
+              (table_name = 'market_quotes' AND column_name IN (
+                'symbol','source','is_live','price_toman','observed_at'
+              ))
+            )
+          ORDER BY table_name, ordinal_position;
+          SQL
+
       - name: Remove plaintext dump
         if: always()
         run: |
