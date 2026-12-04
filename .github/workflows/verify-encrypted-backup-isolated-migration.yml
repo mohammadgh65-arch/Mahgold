@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:17
+        image: postgres:13.23
         env:
           POSTGRES_PASSWORD: isolated-temporary-password
           POSTGRES_DB: mahgold_restore_check
