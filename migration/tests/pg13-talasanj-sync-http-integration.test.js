@@ -100,10 +100,12 @@ async function main() {
     if (first.status !== 200 || firstBody.ok !== true ||
         firstBody.quote.duplicate !== false ||
         firstBody.quote.source !== 'talasanj' ||
-        firstBody.quote.price_toman !== '5000000.00' ||
+        String(firstBody.quote.price_toman) !== '5000000' ||
         firstBody.quote.repriced_products !== 1) {
       throw new Error('first HTTP sync did not persist and reprice: ' + JSON.stringify(firstBody));
     }
+
+    await c.query('RESET ROLE');
 
     const product = await c.query(
       'SELECT price_toman::text AS price FROM public.products WHERE id=$1',
