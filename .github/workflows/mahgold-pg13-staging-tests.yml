@@ -216,6 +216,8 @@ jobs:
         run: node migration/tests/pg13-atomic-talasanj-repricing.test.js
       - name: Run Stage 43D concurrent distinct Talasanj observation regression
         run: node migration/tests/pg13-talasanj-concurrent-observations.test.js
+      - name: Run Stage 43H HTTP-to-PostgreSQL Talasanj sync integration regression
+        run: node migration/tests/pg13-talasanj-sync-http-integration.test.js
       - name: Apply Stage 46A site content administration
         run: psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
       - name: Apply Stage 45C media upload audit
