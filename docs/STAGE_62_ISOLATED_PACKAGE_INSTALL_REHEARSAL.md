@@ -2,7 +2,7 @@
 
 Date: 4 December 2026  
 Branch: `mahgold-independent-backend-migration`  
-Status: **IMPLEMENTED; CI REHEARSAL ITERATING ON FIXES**
+Status: **IMPLEMENTED; ISOLATED CI REHEARSAL PASSED**
 
 ## Goal
 
@@ -47,3 +47,18 @@ CI must show successful clean `npm ci`, archive extraction/integrity checks, Sha
 
 
 A CI run confirmed the install rehearsal itself completed (clean `npm ci`, Sharp/libvips WebP encode, API health/readiness, admin redirect and static assets), but the upload step failed because the rehearsal cleanup also deleted its archive output. The cleanup was corrected to retain only the verified archive for the following artifact-upload step; the temporary extraction and installed dependencies are still removed.
+
+
+## Verified CI result
+
+PostgreSQL/Node workflow run `47388730028` completed successfully on commit `0fa2a613238c2be4f35f2d76e22a3c6e6381756f`.
+
+- Both workflow jobs succeeded, including the PostgreSQL 13 non-superuser migration job.
+- Clean install from the extracted archive: `npm ci` succeeded (94 packages installed).
+- Extracted Sharp/libvips: Sharp loaded with libvips `8.17.3`; synthetic WebP encode succeeded.
+- Extracted API: liveness 200, database readiness 200 against disposable CI PostgreSQL 13, admin redirect 302, admin HTML 200, admin JS 200.
+- Archive: 34 members, 286,720 bytes, SHA-256 `e056036f8e83cd15d794c0b212f5d05f170c11155255a3f8d0689b97664ede32`.
+- Artifact `mahgold-stage-deployment` uploaded successfully (66,791 bytes, seven-day retention).
+- The rehearsal removed its temporary extracted installation and process. No production or host resource was accessed.
+
+The run proves the packaged app can be clean-installed and started on the GitHub-hosted Linux runner against disposable CI PostgreSQL. It does not prove compatibility with the actual cPanel Passenger runtime or its filesystem, secrets, TLS, proxy, or database configuration.
