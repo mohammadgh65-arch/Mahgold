@@ -55,12 +55,12 @@ async function main() {
       [adminId, sessionDigest, 'b'.repeat(64)]
     );
     await c.query(
-      "INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,expires_at) VALUES " +
-      "($1,$2,'market_quotes.write',now()+interval '2 minutes')," +
-      "($1,$3,'market_quotes.write',now()+interval '2 minutes')," +
-      "($1,$4,'orders.status',now()+interval '2 minutes')," +
-      "($1,$5,'market_quotes.write',now()-interval '1 minute')," +
-      "($1,$6,'market_quotes.write',now()+interval '2 minutes')",
+      "INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,verified_at,expires_at) VALUES " +
+      "($1,$2,'market_quotes.write',now(),now()+interval '2 minutes')," +
+      "($1,$3,'market_quotes.write',now(),now()+interval '2 minutes')," +
+      "($1,$4,'orders.status',now(),now()+interval '2 minutes')," +
+      "($1,$5,'market_quotes.write',now()-interval '2 minutes',now()-interval '1 minute')," +
+      "($1,$6,'market_quotes.write',now(),now()+interval '2 minutes')",
       [adminId, proofs.create, proofs.update, proofs.wrong, proofs.expired, proofs.rollback]
     );
     await c.query(`
