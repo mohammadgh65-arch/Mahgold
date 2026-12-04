@@ -1,0 +1,127 @@
+name: Verify encrypted Supabase backup in isolated PostgreSQL (migration branch)
+
+on:
+  push:
+    branches:
+      - mahgold-independent-backend-migration
+    paths:
+      - .github/workflows/verify-encrypted-backup-isolated-migration.yml
+  workflow_dispatch:
+    inputs:
+      backup_run_id:
+        description: Optional backup run ID; leave blank to select the latest successful daily backup
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  isolated-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: isolated-temporary-password
+          POSTGRES_DB: mahgold_restore_check
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d mahgold_restore_check"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Select latest successful daily backup
+        id: select-backup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED_RUN_ID: ${{ github.event.inputs.backup_run_id }}
+        run: |
+          set -euo pipefail
+          if [ -n "${REQUESTED_RUN_ID:-}" ]; then
+            run_id="$REQUESTED_RUN_ID"
+          else
+            cutoff="$(date -u -d '26 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
+            runs="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/431743007/runs?branch=main&status=success&per_page=20")"
+            run_id="$(jq -r --arg cutoff "$cutoff" '[.workflow_runs[] | select(.event == "schedule" and .head_branch == "main" and .conclusion == "success" and .created_at >= $cutoff)] | sort_by(.created_at) | last | .id // empty' <<< "$runs")"
+            test -n "$run_id" || { echo "No successful scheduled backup from the last 26 hours; refusing to validate an older backup."; exit 1; }
+          fi
+          artifacts="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts")"
+          expected_name="mahgold-encrypted-db-backup-$run_id"
+          jq -e --arg name "$expected_name" '.artifacts[] | select(.name == $name and .expired == false)' <<< "$artifacts" >/dev/null || { echo "Expected non-expired backup artifact not found: $expected_name"; exit 1; }
+          echo "Selected backup run: $run_id"
+          echo "backup_run_id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Install PostgreSQL client and GnuPG
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ca-certificates curl gnupg
+          sudo install -d /usr/share/postgresql-common/pgdg
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --batch --yes --dearmor -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg
+          . /etc/os-release
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.gpg] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client-17
+
+      - name: Download encrypted backup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mahgold-encrypted-db-backup-${{ steps.select-backup.outputs.backup_run_id }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.select-backup.outputs.backup_run_id }}
+          github-token: ${{ github.token }}
+          path: backup
+
+      - name: Decrypt backup and restore to temporary PostgreSQL
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_ENCRYPTION_PASSPHRASE }}
+          PGPASSWORD: isolated-temporary-password
+        run: |
+          set -euo pipefail
+          test -n "$BACKUP_PASSPHRASE" || { echo "Backup passphrase secret is not configured"; exit 1; }
+          shopt -s nullglob
+          files=(backup/*.dump.gpg)
+          test "${#files[@]}" -eq 1 || { echo "Expected exactly one encrypted dump"; exit 1; }
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" --decrypt "${files[0]}" > backup/restore.dump
+          unset BACKUP_PASSPHRASE
+          pg_restore --list backup/restore.dump > backup/restore.list
+          # Exclude Supabase-managed extensions unavailable in stock PostgreSQL; restore remains isolated.
+          grep -viE 'pg_cron|pg_net|supabase_vault|(^|[[:space:]])(cron|vault)([[:space:].]|$)' backup/restore.list > backup/restore-filtered.list
+          # Create standard Supabase roles in the disposable PostgreSQL instance only.
+          for role in anon authenticated service_role supabase_admin authenticator; do
+            exists=$(psql -X -At -v ON_ERROR_STOP=1 --host 127.0.0.1 --username postgres --dbname mahgold_restore_check -c "SELECT 1 FROM pg_roles WHERE rolname = '$role'")
+            if [ "$exists" != "1" ]; then
+              psql -X -v ON_ERROR_STOP=1 --host 127.0.0.1 --username postgres --dbname mahgold_restore_check -c "CREATE ROLE $role NOLOGIN"
+            fi
+          done
+          pg_restore --use-list=backup/restore-filtered.list --host 127.0.0.1 --port 5432 --username postgres --dbname mahgold_restore_check --no-owner --no-acl --exit-on-error backup/restore.dump
+
+      - name: Verify restored catalog without exposing records
+        env:
+          PGPASSWORD: isolated-temporary-password
+        run: |
+          set -euo pipefail
+          psql -X -v ON_ERROR_STOP=1 --host 127.0.0.1 --username postgres --dbname mahgold_restore_check <<'SQL'
+          SELECT current_database() AS isolated_database,
+                 current_setting('server_version') AS postgres_version;
+          SELECT count(*) AS public_tables_with_rls
+          FROM pg_class c
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public'
+            AND c.relkind = 'r'
+            AND c.relrowsecurity;
+          SQL
+          echo "Isolated restore and catalog verification completed. No row contents were printed."
+
+      - name: Remove plaintext dump
+        if: always()
+        run: |
+          if [ -f backup/restore.dump ]; then
+            shred -u backup/restore.dump || rm -f backup/restore.dump
+          fi
