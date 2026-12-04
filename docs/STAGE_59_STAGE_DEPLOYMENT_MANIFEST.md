@@ -38,3 +38,8 @@ The manifest generator has five Node built-in tests for safe paths, sorted file 
 ## Safety boundary
 
 No main branch, published storefront, Production API, Supabase database, Cloudflare configuration, DNS, cPanel, secrets, customer records, or payment settings were changed or accessed.
+
+
+## Stage 61 follow-up — archive builder
+
+Stage 61 adds `migration/api-v2/stage-package.js`, which packages exactly the Stage 59 manifest allowlist plus `mahgold-deployment-manifest.json`, rejects symlinks/special files and unsafe paths, verifies every extracted file hash, and emits a deterministic `.tar` archive. The CI workflow now uploads a seven-day `mahgold-stage-deployment` artifact. This does not install or deploy anything to cPanel. See `docs/STAGE_61_REPRODUCIBLE_STAGE_DEPLOYMENT_ARCHIVE.md`.
