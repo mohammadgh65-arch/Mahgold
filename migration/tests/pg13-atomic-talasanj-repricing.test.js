@@ -126,6 +126,18 @@ async function main() {
     }
     await c.query('UPDATE public.products SET markup_percent=0 WHERE id=$1', [ids.autoA]);
 
+    const quoteBeforeInvalidRange = await scalar(
+      c, "SELECT price_toman::text AS value FROM public.market_quotes WHERE symbol='gold_18k'"
+    );
+    const historyBeforeInvalidRange = await scalar(
+      c, 'SELECT count(*)::int AS value FROM mahgold_private.market_quote_history'
+    );
+    await expectFailure(ingest(c, '9007199254740992.00', at(14)), 'invalid_or_stale_talasanj_quote');
+    if (await scalar(c, "SELECT price_toman::text AS value FROM public.market_quotes WHERE symbol='gold_18k'") !== quoteBeforeInvalidRange ||
+        await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.market_quote_history') !== historyBeforeInvalidRange) {
+      throw new Error('provider quote above JavaScript safe integer changed quote or history');
+    }
+
     // The SQL path must enforce the same safe-integer ceiling as the JavaScript API.
     await c.query(`
       INSERT INTO public.products(
@@ -139,7 +151,7 @@ async function main() {
     const quoteBeforeRange = await scalar(c, "SELECT price_toman::text AS value FROM public.market_quotes WHERE symbol='gold_18k'");
     const historyBeforeRange = await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.market_quote_history');
     const productBeforeRange = await scalar(c, 'SELECT price_toman::text AS value FROM public.products WHERE id=$1', [ids.autoA]);
-    await expectFailure(ingest(c, '9999999999999999.99', at(14)), 'calculated_price_out_of_range');
+    await expectFailure(ingest(c, '9007199254740991.00', at(14)), 'calculated_price_out_of_range');
     if (await scalar(c, "SELECT price_toman::text AS value FROM public.market_quotes WHERE symbol='gold_18k'") !== quoteBeforeRange ||
         await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.market_quote_history') !== historyBeforeRange ||
         await scalar(c, 'SELECT price_toman::text AS value FROM public.products WHERE id=$1', [ids.autoA]) !== productBeforeRange) {
