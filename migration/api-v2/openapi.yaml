@@ -518,7 +518,6 @@ paths:
         '413': { $ref: '#/components/responses/Error' }
         '415': { $ref: '#/components/responses/Error' }
         '503': { $ref: '#/components/responses/Error' }
-  /api/admin/media:
     get:
       tags: [Media]
       operationId: listAdminMedia
