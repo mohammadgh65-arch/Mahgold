@@ -24,6 +24,23 @@ Its only product trigger is `products_set_updated_at`, which invokes `zarin_set_
 
 These numeric declarations therefore must not be transplanted as the current source function's intermediate precision/scale contract. The more recent `source-schema-inventory.md` does not specify the exact NUMERIC typmods or casts used by the source pricing routine.
 
+## Additional historical storefront evidence recovered (2026-12-04)
+
+A read-only inspection of the Library snapshot `index(20261119-081021).html` found a client-side product-price preview function. It expresses this calculation order:
+
+1. gold base = weight × 18k quote × (karat / 18);
+2. labor = base × labor percentage / 100, or weight × per-gram labor, or fixed labor;
+3. seller profit = (base + labor) × seller-profit percentage / 100;
+4. commission = (base + labor + seller profit) × commission percentage / 100;
+5. VAT = (labor + seller profit + commission) × 10 / 100;
+6. displayed total = JavaScript `Math.round` of the component sum.
+
+The same preview uses a default seller-profit value of 7%, commission default 0%, and a hardcoded VAT rate of 10%. The UI describes VAT as applying only to labor, seller profit and commission, not the gold base.
+
+**Evidence classification:** this is historical browser-preview logic, not the authoritative database function or trigger. It uses JavaScript `Number` and `Math.round`, may be stale, and cannot establish PostgreSQL NUMERIC intermediate casts, database rounding behavior, or whether the persisted production price used exactly the same routine. The `markup_percent` field is present in the product payload but is not consumed by this preview function. Do not silently reinterpret it as an additional markup factor.
+
+This evidence strengthens the documented formula order but does not close Stage 42 or authorize automatic repricing.
+
 ## Reconciled facts versus unresolved facts
 
 The inventory supports the observed formula order, percentage bases, eligibility checks, quote freshness/source contract, and the existence of quote-driven repricing. It does not disclose:
