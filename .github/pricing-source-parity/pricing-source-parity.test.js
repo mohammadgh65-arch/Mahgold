@@ -78,7 +78,7 @@ const vectors = [
     laborMode: 'fixed', laborValue: '0.0001',
     profit: '0.0000', commission: '0.0000'
   }
-];
+
 
   {
     name: 'rounding neighbor below half Toman',
@@ -151,17 +151,8 @@ const vectors = [
     weight: '0.001', rate: '0.01', karat: '0.01',
     laborMode: 'fixed', laborValue: '9999999999.9999',
     profit: '0.0000', commission: '9999.9999'
-  },
-// Deterministic generated matrix over the recovered source typmods.
- // Integer-only generation keeps every input exact and reproducible across CI runs.
-function makeGeneratedVectors(count = 256) {
-  let state = 0x6d6168676f6c64n;
-  const modulus = 0x10000000000000000n;
-  function next(maxInclusive) {
-    state = (state * 6364136223846793005n + 1442695040888963407n) % modulus;
-    return Number(state % BigInt(maxInclusive)) + 1;
   }
-  const modes = ['percent', 'per_gram', 'fixed'];
+];
   const fixed = (integer, scale) => {
     const whole = Math.floor(integer / scale);
     const fraction = String(integer % scale).padStart(String(scale).length - 1, '0');
