@@ -142,3 +142,10 @@ Stage 59: added a deterministic Stage deployment allowlist and SHA-256 manifest 
 - CI run 780 failed in three Stage 59 manifest unit tests because their synthetic lockfile fixture omitted the root package's empty dependencies map and Node engine metadata. Corrected the fixture in `migration/api-v2/stage-deploy-manifest.test.js`; CI revalidation is required.
 - Browser E2E run 63 passed on commit `4103cd1c726833cb88bc2cf34a47b1227b916fc8`. PostgreSQL non-superuser migration job in run 780 passed; the main Node job failed at the manifest tests, so later workflow steps were skipped.
 - Stage 60 is a documentation/source-review milestone only, not host readiness or deployment authorization. Production remains untouched.
+
+
+### Stage 61 — Reproducible Stage deployment archive
+- Added `migration/api-v2/stage-package.js` and tests to convert the Stage 59 allowlist into a deterministic USTAR archive, embed the integrity manifest, and verify exact archive entries and extracted SHA-256/size values before publishing the archive file.
+- The CI workflow now builds `/tmp/mahgold-stage-deploy.tar` and uploads a seven-day `mahgold-stage-deployment` artifact. This is a GitHub Actions artifact only; it is not uploaded to cPanel.
+- CI investigation found a second Stage 59 test defect: traversal `require('../escape')` was rejected as `unsupported_relative_dependency` before the intended path-safety assertion. The scanner now normalizes both `./` and `../` requests and rejects traversal through `unsafe_dependency_path`.
+- Stage 61 CI validation is pending. Stage 60 host facts remain unverified. No cPanel, Cloudflare, DNS, Supabase, production, or live database changes were made.
