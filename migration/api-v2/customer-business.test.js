@@ -200,3 +200,38 @@ test('POST checkout returns HTTP 200 for a durable idempotency replay', async t 
   assert.equal(response.status, 200);
   assert.equal((await response.json()).data.replayed, true);
 });
+
+
+test('POST checkout maps business conflicts and safety gates to stable non-sensitive HTTP errors', async t => {
+  const cases = [
+    { code: 'P0003', status: 409, error: 'insufficient_stock' },
+    { code: '0A000', status: 503, error: 'auto_pricing_parity_unverified' },
+    { code: '22003', status: 409, error: 'checkout_amount_overflow' },
+    { code: 'P0002', status: 409, error: 'product_unavailable' },
+    { code: 'P0001', message: 'idempotency_conflict', status: 409, error: 'idempotency_conflict' }
+  ];
+  for (const [index, item] of cases.entries()) {
+    const base = await serve({ async query(q) {
+      if (q.includes('FROM mahgold_private.auth_sessions')) return sessionResult();
+      const failure = new Error(item.message || 'internal database detail must not leak');
+      failure.code = item.code;
+      throw failure;
+    } }, t);
+    const response = await fetch(base + '/api/checkout', {
+      method: 'POST',
+      headers: {
+        Cookie: 'mahgold_session=' + RAW_SESSION,
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': CSRF,
+        'Idempotency-Key': '00000000-0000-4000-8000-0000000000' + String(index + 20).padStart(2, '0')
+      },
+      body: JSON.stringify({
+        customerName: 'Customer Name',
+        customerPhone: '+989121234567',
+        shippingAddress: 'Tehran, Example Street, No 10'
+      })
+    });
+    assert.equal(response.status, item.status);
+    assert.deepEqual(await response.json(), { ok: false, error: item.error });
+  }
+});
