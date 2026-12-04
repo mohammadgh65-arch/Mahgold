@@ -26,7 +26,7 @@ async function ingest(c, price, observedAt, providerUpdatedAt = observedAt) {
   );
 }
 async function historyCount(observer) {
-  const r = await c.query("SELECT count(*)::int AS count FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'");
+  const r = await observer.query("SELECT count(*)::int AS count FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'");
   return r.rows[0].count;
 }
 
