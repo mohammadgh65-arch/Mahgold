@@ -163,7 +163,7 @@ async function main() {
        audit.rows[0].previous_manual_price_toman!=='5050000.00'||
        audit.rows[0].accepted_provider_price_toman!=='5400000.00'||
        audit.rows[0].reason!=='restore Talasanj as quote source') {
-      throw new Error('provider handoff audit record is incomplete');
+      throw new Error('provider handoff audit record is incomplete: '+JSON.stringify({adminId,rows:audit.rows}));
     }
     if(await scalar(c,'SELECT consumed_at IS NOT NULL AS value FROM mahgold_private.provider_handoff_authorizations WHERE id=$1',[successId])!==true) {
       throw new Error('successful handoff authorization was not consumed');
