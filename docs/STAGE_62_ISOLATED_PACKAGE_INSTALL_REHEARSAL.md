@@ -16,7 +16,7 @@ Exercise the Stage 61 archive as an independently installable package in a fresh
 4. Extract to a newly created temporary directory with ownership and permission restoration disabled.
 5. Compare the embedded manifest exactly and verify every extracted file's regular-file status, size, and SHA-256.
 6. Run `npm ci --no-audit --no-fund` inside the extracted directory. No existing project `node_modules` is reused.
-7. Load Sharp, confirm its libvips version, and execute the existing Stage 58 host-compatibility/image smoke gate from the extracted package.
+7. Load Sharp, confirm its libvips version, and run a synthetic WebP encode through the extracted Sharp/libvips pipeline. The separate Stage 58 host compatibility diagnostic remains a repository-side check because it is not part of the production runtime allowlist.
 8. Start the extracted `app.js` on loopback with synthetic Stage-only secrets and the disposable PostgreSQL 13 CI service.
 9. Verify `/api/health`, `/api/ready`, the `/admin` redirect, admin HTML and JavaScript asset responses.
 10. Stop the child process and delete the temporary extraction, dependencies, and archive.
