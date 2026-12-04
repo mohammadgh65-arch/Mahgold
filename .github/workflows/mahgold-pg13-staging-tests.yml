@@ -168,6 +168,9 @@ jobs:
       - name: Run Node.js pricing, money and numeric typmod unit tests
         working-directory: migration/api-v2
         run: npm test
+      - name: Generate and validate Stage deployment manifest
+        working-directory: migration/api-v2
+        run: npm run stage:manifest > /tmp/mahgold-stage-deploy-manifest.json
       - name: Run Stage 55 synthetic paired database and private-media restore rehearsal
         working-directory: migration/api-v2
         run: node restore-rehearsal-stage55.js
