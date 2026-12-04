@@ -1,6 +1,6 @@
 'use strict';
 
-// Stage 43A PostgreSQL 13 integration: Talasanj quote upsert/history atomicity.
+// Stage 43B PostgreSQL 13 integration: observation fingerprint, replay, conflict and concurrency.
 const { Client } = require('../api-v2/node_modules/pg');
 const cs = process.env.PG_TEST_URL || process.env.DATABASE_URL;
 const cfg = cs ? { connectionString: cs } : {
@@ -10,11 +10,14 @@ const cfg = cs ? { connectionString: cs } : {
 if (!cfg.host && !cfg.connectionString) throw new Error('PostgreSQL connection variables required');
 const db = () => new Client({ ...cfg, ssl: false });
 
-async function expectCode(promise, code, label) {
+async function expectCode(promise, code, label, message) {
   let caught = false;
   try { await promise; }
-  catch (error) { caught = error.code === code; if (!caught) throw error; }
-  if (!caught) throw new Error(label + ' did not fail with ' + code);
+  catch (error) {
+    caught = error.code === code && (!message || error.message.includes(message));
+    if (!caught) throw error;
+  }
+  if (!caught) throw new Error(label + ' did not fail with ' + code + (message ? ' / ' + message : ''));
 }
 async function ingest(c, price, observedAt, providerUpdatedAt = observedAt) {
   return c.query(
@@ -22,41 +25,90 @@ async function ingest(c, price, observedAt, providerUpdatedAt = observedAt) {
     [price, observedAt, providerUpdatedAt]
   );
 }
+async function historyCount(c) {
+  const r = await c.query("SELECT count(*)::int AS count FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'");
+  return r.rows[0].count;
+}
 
 async function main() {
   const c = db();
+  const concurrent = db();
   await c.connect();
+  await concurrent.connect();
   const now = await c.query('SELECT now() AS t');
-  const firstAt = new Date(new Date(now.rows[0].t).getTime() - 30000).toISOString();
-  const secondAt = new Date(new Date(now.rows[0].t).getTime() - 10000).toISOString();
+  const base = new Date(now.rows[0].t).getTime();
+  const firstAt = new Date(base - 30000).toISOString();
+  const secondAt = new Date(base - 20000).toISOString();
+  const thirdAt = new Date(base - 10000).toISOString();
   try {
     await c.query('SET ROLE mahgoldi_mahgold_api');
     const first = await ingest(c, '26217739', firstAt);
     const quoteId = first.rows[0].data.quote_id;
+    if (first.rows[0].data.duplicate !== false) throw new Error('first observation incorrectly marked duplicate');
     const second = await ingest(c, '26218888', secondAt);
-    await c.query('RESET ROLE');
+    if (second.rows[0].data.quote_id !== quoteId || second.rows[0].data.duplicate !== false) {
+      throw new Error('newer observation did not update the existing current quote');
+    }
 
-    if (second.rows[0].data.quote_id !== quoteId) throw new Error('quote upsert created a second current quote row');
+    // Exact replay is idempotent and does not append another history row.
+    const beforeReplay = await historyCount(c);
+    const replay = await ingest(c, '26218888', secondAt);
+    if (replay.rows[0].data.duplicate !== true || replay.rows[0].data.history_id !== second.rows[0].data.history_id) {
+      throw new Error('exact replay did not return the original observation result');
+    }
+    if (await historyCount(c) !== beforeReplay) throw new Error('exact replay appended duplicate history');
+
+    // Equal timestamp + same price is a no-op, even when provider_updated_at differs.
+    const sameTimestamp = await ingest(c, '26218888', secondAt, new Date(base - 19000).toISOString());
+    if (sameTimestamp.rows[0].data.duplicate !== true || await historyCount(c) !== beforeReplay) {
+      throw new Error('equal timestamp/equal price was not a no-op');
+    }
+
+    // Equal timestamp + different price is a conflict, not a last-write-wins update.
+    await expectCode(
+      ingest(c, '26219999', secondAt),
+      '22023',
+      'equal timestamp conflicting price',
+      'conflicting_talasanj_observation_at_same_timestamp'
+    );
+    if (await historyCount(c) !== beforeReplay) throw new Error('conflicting observation changed history');
+
+    await expectCode(ingest(c, '26210000', firstAt), '22023', 'out-of-order quote', 'out_of_order_talasanj_quote');
+    await expectCode(
+      ingest(c, '26210000', new Date(base - 6 * 60 * 1000).toISOString()),
+      '22023', 'stale quote'
+    );
+    await expectCode(ingest(c, '26210000.001', secondAt), '22023', 'unsupported quote precision');
+
+    // Two concurrent deliveries of the same new observation must create one history row.
+    await concurrent.query('SET ROLE mahgoldi_mahgold_api');
+    const beforeConcurrent = await historyCount(c);
+    const results = await Promise.all([
+      ingest(c, '26219900', thirdAt),
+      ingest(concurrent, '26219900', thirdAt)
+    ]);
+    const duplicateFlags = results.map(r => r.rows[0].data.duplicate).sort();
+    if (duplicateFlags[0] !== false || duplicateFlags[1] !== true) {
+      throw new Error('concurrent duplicate deliveries did not converge to one accepted observation');
+    }
+    if (await historyCount(c) !== beforeConcurrent + 1) {
+      throw new Error('concurrent duplicate deliveries appended more than one history row');
+    }
+
+    await c.query('RESET ROLE');
+    await concurrent.query('RESET ROLE');
     const current = await c.query(
       "SELECT symbol,price_toman,source,is_live,observed_at FROM public.market_quotes WHERE symbol='gold_18k'"
     );
-    if (current.rowCount !== 1 || current.rows[0].price_toman !== '26218888.00' ||
+    if (current.rowCount !== 1 || current.rows[0].price_toman !== '26219900.00' ||
         current.rows[0].source !== 'talasanj' || current.rows[0].is_live !== true) {
-      throw new Error('current quote state mismatch after atomic upsert');
+      throw new Error('current quote state mismatch after concurrent idempotent upsert');
     }
-    const history = await c.query(
-      "SELECT count(*)::int AS count FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'"
-    );
-    if (history.rows[0].count !== 2) throw new Error('quote history did not append both successful observations');
+    if (await historyCount(c) !== 3) throw new Error('history should contain exactly three distinct accepted observations');
     const settings = await c.query('SELECT price_provider_status FROM public.store_settings WHERE id=1');
     if (settings.rowCount !== 1 || settings.rows[0].price_provider_status !== 'connected') {
       throw new Error('provider status was not updated');
     }
-
-    await expectCode(ingest(c, '26210000', firstAt), '22023', 'out-of-order quote');
-    await expectCode(ingest(c, '26210000', new Date(Date.now() - 6 * 60 * 1000).toISOString()),
-      '22023', 'stale quote');
-    await expectCode(ingest(c, '26210000.001', secondAt), '22023', 'unsupported quote precision');
 
     await c.query('SET ROLE mahgoldi_mahgold_api');
     let directWriteDenied = false;
@@ -69,12 +121,14 @@ async function main() {
     if (!historyDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct quote history SELECT');
     await c.query('RESET ROLE');
 
-    console.log('PASS: Stage 43A Talasanj quote upsert/history atomicity, monotonic timestamp, freshness/precision validation, provider status and least-privilege API function');
+    console.log('PASS: Stage 43B Talasanj fingerprint deduplication, exact replay, equal-time conflict, stale/order checks, concurrent duplicate serialization and least-privilege API function');
   } finally {
     await c.query('RESET ROLE').catch(() => {});
+    await concurrent.query('RESET ROLE').catch(() => {});
     await c.query("DELETE FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'").catch(() => {});
     await c.query("DELETE FROM public.market_quotes WHERE symbol='gold_18k'").catch(() => {});
     await c.query("DELETE FROM public.store_settings WHERE id=1").catch(() => {});
+    await concurrent.end();
     await c.end();
   }
 }
