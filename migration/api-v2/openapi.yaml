@@ -1,0 +1,571 @@
+openapi: 3.1.0
+info:
+  title: Mahgold Independent API
+  version: 0.1.0-draft
+  description: |
+    Draft contract derived from the isolated Node.js router and mount source.
+    Staging/development only. Payment is disabled. Conditional routes are
+    documented with their activation requirements. This document does not
+    authorize production routing, migration execution, or a storefront cutover.
+servers:
+  - url: /
+    description: Same-origin deployment; no production endpoint is implied.
+tags:
+  - name: Health
+  - name: Catalog
+  - name: Customer
+  - name: Guest
+  - name: Administrator
+  - name: Media
+  - name: Internal
+components:
+  securitySchemes:
+    customerSession:
+      type: apiKey
+      in: cookie
+      name: mahgold_session
+      description: Customer session cookie; HttpOnly, Secure and SameSite=Lax.
+    administratorSession:
+      type: apiKey
+      in: cookie
+      name: mahgold_session
+      description: Administrator session cookie; HttpOnly, Secure and SameSite=Lax. Authorization is enforced server-side.
+    guestScope:
+      type: apiKey
+      in: cookie
+      name: __Host-mahgold_guest_scope
+      description: Conditional guest scope cookie; route exists only when GUEST_SCOPE_HMAC_SECRET is configured.
+  parameters:
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema: { type: string, minLength: 1 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CategoryId:
+      name: categoryId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    MediaKey:
+      name: key
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[0-9a-fA-F-]{36}\.webp$' }
+  schemas:
+    Error:
+      type: object
+      required: [ok, error]
+      properties:
+        ok: { const: false }
+        error: { type: string }
+    Success:
+      type: object
+      required: [ok]
+      properties:
+        ok: { const: true }
+    CheckoutContact:
+      type: object
+      additionalProperties: false
+      required: [customerName, customerPhone, shippingAddress]
+      properties:
+        customerName: { type: string }
+        customerPhone: { type: string }
+        shippingAddress: { type: string }
+        customerNote: { type: string }
+    GuestCheckoutRequest:
+      allOf:
+        - $ref: '#/components/schemas/CheckoutContact'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              minItems: 1
+              maxItems: 50
+              items:
+                type: object
+                additionalProperties: false
+                required: [productId, quantity]
+                properties:
+                  productId: { type: string, format: uuid }
+                  quantity: { type: integer, minimum: 1, maximum: 99 }
+    CartItemRequest:
+      type: object
+      additionalProperties: false
+      required: [quantity]
+      properties:
+        quantity: { type: integer, minimum: 1, maximum: 99 }
+  responses:
+    Error:
+      description: Stable non-sensitive error envelope; exact codes vary by operation.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Success:
+      description: Successful JSON response; operation-specific data is not fully modelled yet.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Success' }
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Liveness probe
+      responses:
+        '200': { description: Node process is running. }
+  /api/ready:
+    get:
+      tags: [Health]
+      operationId: getReadiness
+      summary: Database readiness probe
+      responses:
+        '200': { description: Database available. }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/site-content:
+    get:
+      tags: [Catalog]
+      operationId: getSiteContent
+      summary: Read public site content
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+  /api/store-settings:
+    get:
+      tags: [Catalog]
+      operationId: getStoreSettings
+      summary: Read public store settings projection
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+  /api/categories:
+    get:
+      tags: [Catalog]
+      operationId: listCategories
+      summary: List active categories
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+  /api/products:
+    get:
+      tags: [Catalog]
+      operationId: listProducts
+      summary: List active products
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { name: category, in: query, schema: { type: string, minLength: 1, maxLength: 64 } }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/market-quotes/gold-18k:
+    get:
+      tags: [Catalog]
+      operationId: getGold18kQuote
+      summary: Read validated live 18k quote
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/auth/otp/request:
+    post:
+      tags: [Customer]
+      operationId: requestCustomerOtp
+      summary: Request customer email OTP
+      responses:
+        '202': { description: Generic accepted response; delivery is provider-dependent. }
+        '400': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/auth/otp/verify:
+    post:
+      tags: [Customer]
+      operationId: verifyCustomerOtp
+      summary: Verify customer OTP and issue session
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/auth/me:
+    get:
+      tags: [Customer]
+      operationId: getCustomerProfile
+      security: [{ customerSession: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/auth/logout:
+    post:
+      tags: [Customer]
+      operationId: logoutCustomer
+      security: [{ customerSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/cart:
+    get:
+      tags: [Customer]
+      operationId: getCustomerCart
+      security: [{ customerSession: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/cart/{productId}:
+    put:
+      tags: [Customer]
+      operationId: setCustomerCartItem
+      security: [{ customerSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/ProductId' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CartItemRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Customer]
+      operationId: removeCustomerCartItem
+      security: [{ customerSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/ProductId' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/orders:
+    get:
+      tags: [Customer]
+      operationId: listCustomerOrders
+      security: [{ customerSession: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/checkout:
+    post:
+      tags: [Customer]
+      operationId: checkoutCustomerCart
+      security: [{ customerSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CheckoutContact' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '200': { description: Idempotent replay of the original order. }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/guest-scope:
+    post:
+      tags: [Guest]
+      operationId: createGuestScope
+      summary: Conditional route; requires GUEST_SCOPE_HMAC_SECRET.
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '200': { description: Existing valid guest scope reused. }
+  /api/guest-scope/revoke:
+    post:
+      tags: [Guest]
+      operationId: revokeGuestScope
+      security: [{ guestScope: [] }]
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/guest-checkout:
+    post:
+      tags: [Guest]
+      operationId: checkoutGuest
+      summary: Conditional route; requires GUEST_SCOPE_HMAC_SECRET.
+      security: [{ guestScope: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GuestCheckoutRequest' }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '200': { description: Idempotent replay of the original order. }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/admin-auth/login/password:
+    post:
+      tags: [Administrator]
+      operationId: adminPasswordLogin
+      summary: Password and TOTP administrator login
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/admin-auth/login/request:
+    post:
+      tags: [Administrator]
+      operationId: requestAdminOtp
+      responses:
+        '202': { description: Generic accepted response; provider-dependent. }
+        '400': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/admin-auth/login/verify:
+    post:
+      tags: [Administrator]
+      operationId: verifyAdminOtp
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin-auth/client-ip-diagnostic:
+    get:
+      tags: [Administrator]
+      operationId: getAdminClientIpDiagnostic
+      security: [{ administratorSession: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/admin-auth/me:
+    get:
+      tags: [Administrator]
+      operationId: getAdminProfile
+      security: [{ administratorSession: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/admin-auth/logout:
+    post:
+      tags: [Administrator]
+      operationId: logoutAdmin
+      security: [{ administratorSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin-auth/mfa/enroll/start:
+    post:
+      tags: [Administrator]
+      operationId: startAdminMfaEnrollment
+      security: [{ administratorSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/admin-auth/mfa/enroll/confirm:
+    post:
+      tags: [Administrator]
+      operationId: confirmAdminMfaEnrollment
+      security: [{ administratorSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/admin-auth/mfa/step-up:
+    post:
+      tags: [Administrator]
+      operationId: createAdminMfaStepUp
+      security: [{ administratorSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin/orders:
+    get:
+      tags: [Administrator]
+      operationId: listAdminOrders
+      security: [{ administratorSession: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/admin/orders/{orderId}/status:
+    patch:
+      tags: [Administrator]
+      operationId: updateAdminOrderStatus
+      security: [{ administratorSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/OrderId' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/admin/products:
+    post:
+      tags: [Administrator]
+      operationId: createAdminProduct
+      security: [{ administratorSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/admin/products/{productId}:
+    patch:
+      tags: [Administrator]
+      operationId: updateAdminProduct
+      security: [{ administratorSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/ProductId' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/admin/categories:
+    post:
+      tags: [Administrator]
+      operationId: createAdminCategory
+      security: [{ administratorSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/admin/categories/{categoryId}:
+    patch:
+      tags: [Administrator]
+      operationId: updateAdminCategory
+      security: [{ administratorSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/CategoryId' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/admin/inventory/reconcile:
+    post:
+      tags: [Administrator]
+      operationId: reconcileAdminInventory
+      security: [{ administratorSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin/market-quotes/gold-18k/manual:
+    post:
+      tags: [Administrator]
+      operationId: setManualGold18kQuote
+      security: [{ administratorSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin/market-quotes/gold-18k/provider-handoff:
+    post:
+      tags: [Administrator]
+      operationId: handoffGold18kQuoteToProvider
+      security: [{ administratorSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin/site-content:
+    patch:
+      tags: [Administrator]
+      operationId: updateAdminSiteContent
+      security: [{ administratorSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin/store-settings:
+    patch:
+      tags: [Administrator]
+      operationId: updateAdminStoreSettings
+      security: [{ administratorSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '403': { $ref: '#/components/responses/Error' }
+  /api/admin/media:
+    post:
+      tags: [Media]
+      operationId: uploadAdminMedia
+      summary: Conditional on MAHGOLD_MEDIA_STORAGE_DIR; multipart image upload, max 8 MiB.
+      security: [{ administratorSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '413': { $ref: '#/components/responses/Error' }
+        '415': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
+  /api/admin/media:
+    get:
+      tags: [Media]
+      operationId: listAdminMedia
+      summary: Conditional on MAHGOLD_MEDIA_STORAGE_DIR.
+      security: [{ administratorSession: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/admin/media/{key}:
+    get:
+      tags: [Media]
+      operationId: getAdminMediaMetadata
+      summary: Conditional on MAHGOLD_MEDIA_STORAGE_DIR.
+      security: [{ administratorSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/MediaKey' }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Media]
+      operationId: deleteAdminMedia
+      summary: Conditional on MAHGOLD_MEDIA_STORAGE_DIR; requires CSRF and action-scoped MFA.
+      security: [{ administratorSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/MediaKey' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '202': { description: Tombstone committed; filesystem cleanup remains pending. }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /media/{key}:
+    get:
+      tags: [Media]
+      operationId: readPublicMedia
+      summary: Conditional on MAHGOLD_MEDIA_STORAGE_DIR and MAHGOLD_MEDIA_PUBLIC_READ_ENABLED=1.
+      parameters: [{ $ref: '#/components/parameters/MediaKey' }]
+      responses:
+        '200': { description: WebP image bytes. }
+        '404': { description: Media object not found or not publicly available. }
+  /internal/market-quotes/gold-18k/sync:
+    post:
+      tags: [Internal]
+      operationId: syncTalasanjGold18kQuote
+      summary: Internal-only endpoint; requires TALASANJ_SYNC_SECRET and configured provider client.
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
