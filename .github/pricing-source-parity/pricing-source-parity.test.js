@@ -48,14 +48,14 @@ const vectors = [
 const SOURCE_EXPRESSION_SQL = `
 WITH base_values AS (
   SELECT
-    $1::numeric * $2::numeric * ($3::numeric / 18.0) AS gold_value,
+    $1::numeric(12,3) * $2::numeric(18,2) * ($3::numeric(5,2) / 18.0) AS gold_value,
     CASE
-      WHEN $4::text = 'per_gram' THEN $1::numeric * $5::numeric
-      WHEN $4::text = 'fixed' THEN $5::numeric
-      ELSE ($1::numeric * $2::numeric * ($3::numeric / 18.0)) * $5::numeric / 100.0
+      WHEN $4::text = 'per_gram' THEN $1::numeric(12,3) * $5::numeric(14,4)
+      WHEN $4::text = 'fixed' THEN $5::numeric(14,4)
+      ELSE ($1::numeric(12,3) * $2::numeric(18,2) * ($3::numeric(5,2) / 18.0)) * $5::numeric(14,4) / 100.0
     END AS labor_value,
-    $6::numeric AS seller_profit_percent,
-    $7::numeric AS commission_percent
+    $6::numeric(8,4) AS seller_profit_percent,
+    $7::numeric(8,4) AS commission_percent
 ),
 profit_values AS (
   SELECT
