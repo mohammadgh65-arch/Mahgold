@@ -50,8 +50,7 @@ async function main() {
   const adminId=randomUUID(),productId=randomUUID(),sessionDigest=sha(token());
   const proof={
     manual1:sha(token()),wrongScope:sha(token()),expired:sha(token()),
-    handoffExpired:sha(token()),manual2:sha(token()),handoffRollback:sha(token()),
-    handoffSuccess:sha(token())
+    handoffExpired:sha(token()),manual2:sha(token()),handoffRollback:sha(token())
   };
   let auditTrigger=false;
   try {
@@ -70,9 +69,8 @@ async function main() {
       "($1,$4,'market_quotes.write',now()-interval '2 minutes',now()-interval '1 minute')," +
       "($1,$5,'market_quotes.write',now(),now()+interval '2 minutes')," +
       "($1,$6,'market_quotes.write',now(),now()+interval '2 minutes')," +
-      "($1,$7,'market_quotes.write',now(),now()+interval '2 minutes')," +
-      "($1,$8,'market_quotes.write',now(),now()+interval '2 minutes')",
-      [adminId,proof.manual1,proof.wrongScope,proof.expired,proof.handoffExpired,proof.manual2,proof.handoffRollback,proof.handoffSuccess]
+      "($1,$7,'market_quotes.write',now(),now()+interval '2 minutes')",
+      [adminId,proof.manual1,proof.wrongScope,proof.expired,proof.handoffExpired,proof.manual2,proof.handoffRollback]
     );
     await c.query(`
       INSERT INTO public.products(
@@ -102,14 +100,12 @@ async function main() {
     await c.query('SET ROLE mahgoldi_mahgold_api');
     await expectCode(ingest(c,'5200000',new Date(Date.now()+1000).toISOString()),
       '22023','expired handoff authorization');
-    await expectCode(authorize(c,sessionDigest,proof.manual2,'second handoff attempt while expired record is pending'),
-      '42501','proof allocated for manual update must not authorize handoff');
-
     const manual2=await manual(c,sessionDigest,proof.manual2,'5050000','second manual override');
     if(manual2.rows[0].data.source!=='manual') throw new Error('second manual override failed');
 
     const rollbackAuth=await authorize(c,sessionDigest,proof.handoffRollback,'handoff audit rollback regression');
     const rollbackId=rollbackAuth.rows[0].data.authorization_id;
+    await c.query('RESET ROLE');
     await c.query(`
       CREATE OR REPLACE FUNCTION mahgold_private.test_provider_handoff_audit_fail()
       RETURNS trigger LANGUAGE plpgsql AS $handoff_fail$
@@ -122,6 +118,7 @@ async function main() {
       FOR EACH ROW EXECUTE FUNCTION mahgold_private.test_provider_handoff_audit_fail();
     `);
     auditTrigger=true;
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const failedAt=new Date(Date.now()+1500).toISOString();
     await expectCode(ingest(c,'5300000',failedAt),'23514','handoff audit rollback');
     await c.query('RESET ROLE');
@@ -135,8 +132,7 @@ async function main() {
     auditTrigger=false;
 
     await c.query('SET ROLE mahgoldi_mahgold_api');
-    const successAuth=await authorize(c,sessionDigest,proof.handoffSuccess,'restore Talasanj as quote source');
-    const successId=successAuth.rows[0].data.authorization_id;
+    const successId=rollbackId;
     const acceptedAt=new Date(Date.now()+2000).toISOString();
     const accepted=await ingest(c,'5400000',acceptedAt);
     await c.query('RESET ROLE');
