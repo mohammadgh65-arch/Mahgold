@@ -306,3 +306,71 @@ for (const vector of vectors) {
     );
   });
 }
+
+
+test('Stage 43F exact JavaScript safe-integer boundary', async () => {
+  const cases = [
+    { rate: '9007199254740991.00', expected: '9007199254740991', accepted: true },
+    { rate: '9007199254740992.00', expected: '9007199254740992', accepted: false }
+  ];
+
+  for (const item of cases) {
+    const sql = await pool.query(SOURCE_EXPRESSION_SQL, [
+      '1.000', item.rate, '18.00', 'fixed',
+      '0.0000', '0.0000', '0.0000'
+    ]);
+    const row = sql.rows[0];
+    assert.equal(row.product_trigger_price, item.expected);
+
+    const result = calculateAutoPrice({
+      category: 'انگشتر',
+      pricing_mode: 'auto',
+      markup_percent: '0',
+      vat_percent: '10',
+      weight_grams: '1.000',
+      karat: '18.00',
+      labor_mode: 'fixed',
+      labor_value: '0.0000',
+      seller_profit_percent: '0.0000',
+      commission_percent: '0.0000'
+    }, { ...quote, price_toman: item.rate }, { now: NOW });
+
+    if (item.accepted) {
+      assert.equal(result.ok, true, JSON.stringify(result));
+      assert.equal(String(result.price_toman), item.expected);
+    } else {
+      assert.deepEqual(result, { ok: false, reason: 'calculated_price_out_of_range' });
+    }
+  }
+});
+
+test('Stage 43F final Toman rounding agrees below, at, and above one-half', async () => {
+  const cases = [
+    { rate: '100.49', expected: '100' },
+    { rate: '100.50', expected: '101' },
+    { rate: '100.51', expected: '101' }
+  ];
+
+  for (const item of cases) {
+    const sql = await pool.query(SOURCE_EXPRESSION_SQL, [
+      '1.000', item.rate, '18.00', 'fixed',
+      '0.0000', '0.0000', '0.0000'
+    ]);
+    assert.equal(sql.rows[0].product_trigger_price, item.expected);
+
+    const result = calculateAutoPrice({
+      category: 'انگشتر',
+      pricing_mode: 'auto',
+      markup_percent: '0',
+      vat_percent: '10',
+      weight_grams: '1.000',
+      karat: '18.00',
+      labor_mode: 'fixed',
+      labor_value: '0.0000',
+      seller_profit_percent: '0.0000',
+      commission_percent: '0.0000'
+    }, { ...quote, price_toman: item.rate }, { now: NOW });
+    assert.equal(result.ok, true, JSON.stringify(result));
+    assert.equal(String(result.price_toman), item.expected);
+  }
+});
