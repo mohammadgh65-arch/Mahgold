@@ -223,6 +223,8 @@ jobs:
         run: node migration/tests/pg13-talasanj-sync-http-integration.test.js
       - name: Run Stage 43I MFA-gated manual quote integration regression
         run: node migration/tests/pg13-manual-quote-admin.test.js
+      - name: Run Stage 43I concurrent provider/manual quote regression
+        run: node migration/tests/pg13-manual-provider-concurrency.test.js
       - name: Apply Stage 46A site content administration
         run: psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
       - name: Apply Stage 45C media upload audit
