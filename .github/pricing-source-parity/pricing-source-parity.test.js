@@ -1,0 +1,165 @@
+'use strict';
+
+// Arithmetic-only comparison against the exact historical PostgreSQL expressions.
+// Operands are unconstrained NUMERIC values: historical source column typmods remain
+// unknown and are deliberately NOT inferred by this fixture.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { Pool } = require('pg');
+const { calculateAutoPrice } = require('../../migration/api-v2/pricing');
+const { Decimal } = require('../../migration/api-v2/decimal');
+
+const NOW = Date.parse('2026-12-02T12:00:00.000Z');
+const quote = {
+  symbol: 'gold_18k',
+  price_toman: '5000000.00',
+  source: 'talasanj',
+  is_live: true,
+  observed_at: new Date(NOW - 30_000).toISOString()
+};
+
+const vectors = [
+  {
+    name: 'fractional karat + percentage labor',
+    weight: '2.375', rate: '5123456.78', karat: '21.60',
+    laborMode: 'percent', laborValue: '8.1250',
+    profit: '7.2500', commission: '1.7500'
+  },
+  {
+    name: 'minimum weight + per-gram labor',
+    weight: '0.001', rate: '9999999.99', karat: '14.50',
+    laborMode: 'per_gram', laborValue: '12345.6789',
+    profit: '3.3333', commission: '0.1250'
+  },
+  {
+    name: 'fixed labor + high karat',
+    weight: '3.125', rate: '4567890.12', karat: '22.50',
+    laborMode: 'fixed', laborValue: '98765.4321',
+    profit: '6.7890', commission: '2.3456'
+  },
+  {
+    name: 'positive half-toman boundary',
+    weight: '1.005', rate: '100', karat: '18',
+    laborMode: 'fixed', laborValue: '0',
+    profit: '0', commission: '0'
+  }
+];
+
+const SOURCE_EXPRESSION_SQL = `
+WITH base_values AS (
+  SELECT
+    $1::numeric * $2::numeric * ($3::numeric / 18.0) AS gold_value,
+    CASE
+      WHEN $4::text = 'per_gram' THEN $1::numeric * $5::numeric
+      WHEN $4::text = 'fixed' THEN $5::numeric
+      ELSE ($1::numeric * $2::numeric * ($3::numeric / 18.0)) * $5::numeric / 100.0
+    END AS labor_value,
+    $6::numeric AS seller_profit_percent,
+    $7::numeric AS commission_percent
+),
+profit_values AS (
+  SELECT
+    gold_value,
+    labor_value,
+    (gold_value + labor_value) * seller_profit_percent / 100.0 AS profit_value,
+    commission_percent
+  FROM base_values
+),
+final_values AS (
+  SELECT
+    gold_value,
+    labor_value,
+    profit_value,
+    (gold_value + labor_value + profit_value) * commission_percent / 100.0 AS commission_value
+  FROM profit_values
+)
+SELECT
+  gold_value::text,
+  labor_value::text,
+  profit_value::text,
+  commission_value::text,
+  ((labor_value + profit_value + commission_value) * 10.0 / 100.0)::text AS product_trigger_vat,
+  ((labor_value + profit_value + commission_value) * 0.10)::text AS quote_refresh_vat,
+  round(
+    gold_value + labor_value + profit_value + commission_value
+    + ((labor_value + profit_value + commission_value) * 10.0 / 100.0)
+  )::text AS product_trigger_price,
+  round(
+    gold_value + labor_value + profit_value + commission_value
+    + ((labor_value + profit_value + commission_value) * 0.10)
+  )::text AS quote_refresh_price
+FROM final_values
+`;
+
+let pool;
+
+test.before(() => {
+  pool = new Pool({
+    host: process.env.PGHOST || '127.0.0.1',
+    port: Number(process.env.PGPORT || 5432),
+    database: process.env.PGDATABASE || 'mahgold_ci',
+    user: process.env.PGUSER || 'mahgold_ci',
+    password: process.env.PGPASSWORD || 'mahgold_ci_ephemeral_only',
+    max: 2
+  });
+});
+
+test.after(async () => {
+  if (pool) await pool.end();
+});
+
+for (const vector of vectors) {
+  test(`historical SQL arithmetic parity: ${vector.name}`, async () => {
+    const sql = await pool.query(SOURCE_EXPRESSION_SQL, [
+      vector.weight, vector.rate, vector.karat, vector.laborMode,
+      vector.laborValue, vector.profit, vector.commission
+    ]);
+    const row = sql.rows[0];
+
+    const product = {
+      category: 'انگشتر',
+      pricing_mode: 'auto',
+      markup_percent: '0',
+      vat_percent: '10',
+      weight_grams: vector.weight,
+      karat: vector.karat,
+      labor_mode: vector.laborMode,
+      labor_value: vector.laborValue,
+      seller_profit_percent: vector.profit,
+      commission_percent: vector.commission
+    };
+    const result = calculateAutoPrice(product, quote, { now: NOW });
+    assert.equal(result.ok, true, JSON.stringify(result));
+
+    // Compare every unrounded financial component, not only the final integer.
+    for (const [jsValue, sqlValue, field] of [
+      [result.breakdown.gold_value_toman, row.gold_value, 'gold'],
+      [result.breakdown.labor_toman, row.labor_value, 'labor'],
+      [result.breakdown.seller_profit_toman, row.profit_value, 'profit'],
+      [result.breakdown.commission_toman, row.commission_value, 'commission'],
+      [result.breakdown.vat_toman, row.product_trigger_vat, 'VAT']
+    ]) {
+      assert.equal(
+        Decimal.from(jsValue).compare(sqlValue),
+        0,
+        `${field} differs: JS=${jsValue}; PostgreSQL=${sqlValue}`
+      );
+    }
+
+    assert.equal(
+      Decimal.from(row.product_trigger_vat).compare(row.quote_refresh_vat),
+      0,
+      'the two historical SQL trigger VAT expressions must be numerically equivalent'
+    );
+    assert.equal(
+      BigInt(row.product_trigger_price),
+      BigInt(row.quote_refresh_price),
+      'the two historical SQL trigger paths must round to the same whole-Toman price'
+    );
+    assert.equal(
+      BigInt(result.price_toman),
+      BigInt(row.product_trigger_price),
+      `final price differs: JS=${result.price_toman}; PostgreSQL=${row.product_trigger_price}`
+    );
+  });
+}
