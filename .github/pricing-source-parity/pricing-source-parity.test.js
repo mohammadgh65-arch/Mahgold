@@ -80,6 +80,40 @@ const vectors = [
   }
 ];
 
+// Deterministic generated matrix over the recovered source typmods.
+ // Integer-only generation keeps every input exact and reproducible across CI runs.
+function makeGeneratedVectors(count = 256) {
+  let state = 0x6d6168676f6c64n;
+  const modulus = 0x10000000000000000n;
+  function next(maxInclusive) {
+    state = (state * 6364136223846793005n + 1442695040888963407n) % modulus;
+    return Number(state % BigInt(maxInclusive)) + 1;
+  }
+  const modes = ['percent', 'per_gram', 'fixed'];
+  const generated = [];
+  for (let i = 0; i < count; i += 1) {
+    const weightMilli = next(500000);       // numeric(12,3), 0.001..500.000
+    const rateCents = next(10000000000);   // numeric(18,2), 0.01..100,000,000.00
+    const karatHundredths = next(2400);    // numeric(5,2), 0.01..24.00
+    const laborTenThousandths = next(5000000);
+    const profitTenThousandths = next(2500000);
+    const commissionTenThousandths = next(1000000);
+    generated.push({
+      name: `generated-${String(i + 1).padStart(3, '0')}-${modes[i % modes.length]}`,
+      weight: (weightMilli / 1000).toFixed(3),
+      rate: (rateCents / 100).toFixed(2),
+      karat: (karatHundredths / 100).toFixed(2),
+      laborMode: modes[i % modes.length],
+      laborValue: (laborTenThousandths / 10000).toFixed(4),
+      profit: (profitTenThousandths / 10000).toFixed(4),
+      commission: (commissionTenThousandths / 10000).toFixed(4)
+    });
+  }
+  return generated;
+}
+
+vectors.push(...makeGeneratedVectors());
+
 const SOURCE_EXPRESSION_SQL = `
 WITH base_values AS (
   SELECT
