@@ -1,6 +1,6 @@
 # Stage 43H — Provider-to-database integration (DRAFT)
 
-**Status: implementation in development; CI run #652 pending. Not release-approved.**
+**Status: development integration and CI verification complete; not release-approved.**
 
 ## Objective
 
@@ -36,6 +36,12 @@ This is an end-to-end test of the existing Node API adapter. It does not configu
   - verifies quote, history, product price, batch audit and provenance;
   - replays the same observation and verifies no duplicate side effects.
 - Added the integration test to the full PostgreSQL CI workflow.
+
+## CI evidence
+
+- Full PostgreSQL 13.23 workflow run #652: successful.
+- Both jobs passed: `pg13-and-node-tests` and `pg13-non-superuser-migration`.
+- The new Stage 43H HTTP-to-PostgreSQL integration step passed under the restricted API role. It verified provider parsing, bearer rejection, real SQL ingestion, product repricing, audit/provenance, and idempotent replay.
 
 ## Explicit non-goals
 
