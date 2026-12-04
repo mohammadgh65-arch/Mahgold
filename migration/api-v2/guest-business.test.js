@@ -132,3 +132,34 @@ test('guest checkout rejects malformed and duplicate item identifiers before SQL
   }
   assert.equal(checkoutCalls, 0);
 });
+
+
+test('guest checkout maps database business failures to stable non-sensitive HTTP errors', async t => {
+  const cases = [
+    { code: 'P0003', status: 409, error: 'insufficient_stock' },
+    { code: '0A000', status: 503, error: 'auto_pricing_parity_unverified' },
+    { code: '22003', status: 409, error: 'checkout_amount_overflow' },
+    { code: 'P0002', status: 409, error: 'product_unavailable' },
+    { code: 'P0001', message: 'idempotency_conflict', status: 409, error: 'idempotency_conflict' }
+  ];
+  for (const [index, item] of cases.entries()) {
+    const base = await serve({ async query(sql) {
+      if (sql.includes('SET last_seen_at')) return scopeRow(sql);
+      const failure = new Error(item.message || 'private database diagnostic must not leak');
+      failure.code = item.code;
+      throw failure;
+    } }, t);
+    const response = await fetch(base + '/api/guest-checkout', {
+      method: 'POST',
+      headers: {
+        Cookie: COOKIE + '=' + raw,
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrf,
+        'Idempotency-Key': '00000000-0000-4000-8000-0000000000' + String(index + 30).padStart(2, '0')
+      },
+      body: JSON.stringify(payload)
+    });
+    assert.equal(response.status, item.status);
+    assert.deepEqual(await response.json(), { ok: false, error: item.error });
+  }
+});
