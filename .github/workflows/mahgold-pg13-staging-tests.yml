@@ -129,7 +129,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
-          psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
@@ -313,7 +312,7 @@ jobs:
           psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "ALTER ROLE mahgoldi_mahgold_api PASSWORD 'mahgold_api_ci_only'"
           psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "GRANT mahgoldi_mahgold_stage TO mahgold_migrator"
           psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "GRANT CONNECT ON DATABASE mahgold_ci TO mahgold_migrator"
-      - name: Apply migrations 001-023 as non-superuser owner member
+      - name: Apply migrations 001-024 as non-superuser owner member
         env:
           PGUSER: mahgold_migrator
           PGPASSWORD: mahgold_migrator_ci_only
@@ -344,6 +343,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
       - name: Assert least privilege and owner transfer after non-superuser migrations
         env:
           PGUSER: mahgold_migrator
