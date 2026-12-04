@@ -74,7 +74,7 @@ Startup file remains `app.js`. Install dependencies from the package root using 
 
 ## Passenger client-IP handling
 
-The API intentionally keeps Express `trust proxy` disabled. Its rate-limit middleware disables only express-rate-limit's diagnostic for the presence of `X-Forwarded-For`; it does not consume that header. Customer/admin OTP and MFA audit metadata use `client-ip.js`: by default the direct socket peer, or (only when `MAHGOLD_TRUST_PASSENGER_IP_HEADER=1`) the validated `!~Passenger-Client-Address` header supplied by Passenger. Invalid/multiple header values fall back to the socket peer. The header opt-in must remain off until a Stage-only request confirms Passenger overwrites/supplies it and direct access to the Node listener is not exposed. Never enable `TRUST_PROXY=1` as a workaround.
+The API intentionally keeps Express `trust proxy` disabled. Its rate-limit middleware disables only express-rate-limit's diagnostic for the presence of `X-Forwarded-For`; it does not consume that header. Customer/admin OTP and MFA audit metadata and both general/API-media rate-limit keys use `client-ip.js`: by default the direct socket peer, or (only when `MAHGOLD_TRUST_PASSENGER_IP_HEADER=1`) the validated `!~Passenger-Client-Address` header supplied by Passenger. The rate-limit key passes the resolved address through express-rate-limit's `ipKeyGenerator` to preserve IPv6 subnet aggregation. Invalid/multiple header values fall back to the socket peer. The header opt-in must remain off until a Stage-only request confirms Passenger overwrites/supplies it and direct access to the Node listener is not exposed. Never enable `TRUST_PROXY=1` as a workaround.
 
 ## Required checks after a separately approved Stage-only installation
 

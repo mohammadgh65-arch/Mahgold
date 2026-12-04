@@ -4,6 +4,7 @@ const express = require('express');
 const path = require('node:path');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const { ipKeyGenerator } = require('express-rate-limit');
 const { Pool } = require('pg');
 const { createAuthRouter } = require('./auth');
 const { createMediaUploadRouter } = require('./media-router');
@@ -70,6 +71,7 @@ const generalLimiter = rateLimit({
   // X-Forwarded-For is deliberately ignored; client IP resolution uses the
   // socket peer unless the verified Passenger header is explicitly enabled.
   validate: { xForwardedForHeader: false },
+  keyGenerator: (req) => ipKeyGenerator(getClientIp(req)),
   windowMs: 60 * 1000,
   limit: 120,
   standardHeaders: 'draft-7',
@@ -158,6 +160,7 @@ if (process.env.MAHGOLD_MEDIA_STORAGE_DIR) {
 if (process.env.MAHGOLD_MEDIA_STORAGE_DIR && process.env.MAHGOLD_MEDIA_PUBLIC_READ_ENABLED === '1') {
   app.use('/media', rateLimit({
     validate: { xForwardedForHeader: false },
+    keyGenerator: (req) => ipKeyGenerator(getClientIp(req)),
     windowMs: 60 * 1000,
     limit: 120,
     standardHeaders: 'draft-7',
