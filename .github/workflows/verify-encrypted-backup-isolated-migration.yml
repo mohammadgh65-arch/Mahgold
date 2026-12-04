@@ -135,6 +135,52 @@ jobs:
           echo "Restored public application triggers: $public_triggers"
           echo "Catalog verification passed. No row contents were queried or printed."
 
+      - name: Extract pricing column type metadata from isolated restored backup
+        env:
+          PGPASSWORD: isolated-temporary-password
+        run: |
+          set -euo pipefail
+          db_args=(--host 127.0.0.1 --username postgres --dbname mahgold_restore_check)
+          echo "Pricing column metadata (schema only; no table rows):"
+          psql -X -v ON_ERROR_STOP=1 -P pager=off "${db_args[@]}" <<'SQL'
+          SELECT
+            table_name,
+            column_name,
+            format_type(a.atttypid, a.atttypmod) AS postgres_type,
+            CASE WHEN t.typname IN ('numeric','decimal') THEN information_schema._pg_numeric_precision(a.atttypid, a.atttypmod) END AS numeric_precision,
+            CASE WHEN t.typname IN ('numeric','decimal') THEN information_schema._pg_numeric_scale(a.atttypid, a.atttypmod) END AS numeric_scale
+          FROM information_schema.columns c
+          JOIN pg_namespace n ON n.nspname = c.table_schema
+          JOIN pg_class cl ON cl.relnamespace = n.oid AND cl.relname = c.table_name
+          JOIN pg_attribute a ON a.attrelid = cl.oid AND a.attname = c.column_name AND a.attnum > 0 AND NOT a.attisdropped
+          JOIN pg_type t ON t.oid = a.atttypid
+          WHERE c.table_schema = 'public'
+            AND (
+              (c.table_name = 'products' AND c.column_name IN (
+                'weight_grams','karat','price_toman','markup_percent','labor_value',
+                'seller_profit_percent','commission_percent','vat_percent'
+              ))
+              OR
+              (c.table_name = 'market_quotes' AND c.column_name = 'price_toman')
+            )
+          ORDER BY c.table_name, c.ordinal_position;
+          SQL
+          echo "Pricing trigger definitions (metadata only):"
+          psql -X -v ON_ERROR_STOP=1 -P pager=off "${db_args[@]}" <<'SQL'
+          SELECT
+            n.nspname AS schema_name,
+            c.relname AS table_name,
+            t.tgname AS trigger_name,
+            pg_get_triggerdef(t.oid, true) AS trigger_definition
+          FROM pg_trigger t
+          JOIN pg_class c ON c.oid = t.tgrelid
+          JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public'
+            AND c.relname IN ('products','market_quotes')
+            AND NOT t.tgisinternal
+          ORDER BY c.relname, t.tgname;
+          SQL
+
       - name: Remove plaintext dump
         if: always()
         run: |
