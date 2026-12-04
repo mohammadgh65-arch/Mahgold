@@ -36,6 +36,67 @@ function listFiles(root) {
   return result.sort();
 }
 
+
+function readTarString(buffer, start, length) {
+  const field = buffer.subarray(start, start + length);
+  const end = field.indexOf(0);
+  return field.subarray(0, end === -1 ? field.length : end).toString('utf8');
+}
+
+function readTarOctal(buffer, start, length) {
+  const value = buffer.subarray(start, start + length).toString('ascii').replace(/\0.*$/, '').trim();
+  if (!/^[0-7]+$/.test(value)) throw new Error('archive_invalid_octal_field');
+  return Number.parseInt(value, 8);
+}
+
+// Preflight the complete USTAR stream before extraction. Only regular files
+// produced by this builder are accepted; links, devices, PAX/GNU extensions,
+// duplicate names, traversal and malformed/truncated headers fail closed.
+function validateUstarArchive(archivePath) {
+  const data = fs.readFileSync(archivePath);
+  const block = 512;
+  const entries = [];
+  const seen = new Set();
+  let offset = 0;
+  let zeroBlocks = 0;
+
+  while (offset + block <= data.length) {
+    const header = data.subarray(offset, offset + block);
+    if (header.every(byte => byte === 0)) {
+      zeroBlocks++;
+      offset += block;
+      if (zeroBlocks === 2) break;
+      continue;
+    }
+    if (zeroBlocks !== 0) throw new Error('archive_nonzero_after_terminator');
+    if (readTarString(header, 257, 6) !== 'ustar') throw new Error('archive_not_ustar');
+    const storedChecksum = readTarOctal(header, 148, 8);
+    let checksum = 0;
+    for (let i = 0; i < block; i++) checksum += (i >= 148 && i < 156) ? 32 : header[i];
+    if (checksum !== storedChecksum) throw new Error('archive_header_checksum_mismatch');
+
+    const name = readTarString(header, 0, 100);
+    const prefix = readTarString(header, 345, 155);
+    const relative = prefix ? prefix + '/' + name : name;
+    if (!safeRelative(relative)) throw new Error('archive_unsafe_path');
+    const type = header[156];
+    if (type !== 0 && type !== 48) throw new Error('archive_non_regular_entry');
+    if (readTarString(header, 157, 100) !== '') throw new Error('archive_link_target_rejected');
+    if (seen.has(relative)) throw new Error('archive_duplicate_entry');
+    seen.add(relative);
+    const size = readTarOctal(header, 124, 12);
+    const bodyStart = offset + block;
+    const paddedSize = Math.ceil(size / block) * block;
+    if (bodyStart + paddedSize > data.length) throw new Error('archive_truncated_entry');
+    entries.push({ path: relative, sizeBytes: size });
+    offset = bodyStart + paddedSize;
+  }
+
+  if (zeroBlocks < 2) throw new Error('archive_missing_terminator');
+  if (data.subarray(offset).some(byte => byte !== 0)) throw new Error('archive_nonzero_trailing_data');
+  return entries;
+}
+
 function buildStagePackage(rootDirectory, outputFile) {
   const root = fs.realpathSync(rootDirectory);
   const output = path.resolve(outputFile);
@@ -79,9 +140,10 @@ function buildStagePackage(rootDirectory, outputFile) {
       '--numeric-owner', '-cf', temporaryArchive, '-C', stageRoot, '--', ...expected
     ]);
 
-    const archiveEntries = runTar(['-tf', temporaryArchive]).split(/\r?\n/).filter(Boolean).sort();
+    const inspectedEntries = validateUstarArchive(temporaryArchive);
+    const archiveEntries = inspectedEntries.map(entry => entry.path).sort();
     if (JSON.stringify(archiveEntries) !== JSON.stringify(expected) ||
-        archiveEntries.some(entry => !safeRelative(entry))) {
+        inspectedEntries.some((entry, index) => entry.sizeBytes !== fs.statSync(path.join(stageRoot, entry.path)).size)) {
       throw new Error('archive_entry_validation_failed');
     }
 
@@ -128,4 +190,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { buildStagePackage, listFiles, MANIFEST_NAME };
+module.exports = { buildStagePackage, listFiles, validateUstarArchive, MANIFEST_NAME };
