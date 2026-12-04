@@ -37,7 +37,8 @@ Status: staged backend migration in progress. Production deployment, live databa
 - Stage 50: media-storage source hardening review recorded in `docs/STAGE_50_STORAGE_HARDENING_REVIEW.md`. Source controls were reviewed; host-side filesystem/Sharp validation remains open.
 - Stage 51: existing encrypted database backup and isolated PostgreSQL 13 restore workflows audited in `docs/STAGE_51_BACKUP_RESTORE_READINESS_REVIEW.md`. The current restore is intentionally partial: it excludes Supabase-managed extensions and the Storage schema, and does not back up the independent API's private media directory. Coordinated DB + media backup/restore remains incomplete.
 - Stage 52: independent API security source review recorded in `docs/STAGE_52_SECURITY_VERIFICATION_REVIEW.md`. Customer/admin sessions, OTP, MFA, CSRF, CORS, proxy/IP handling, media gates and runtime DB privilege draft were inventoried. Fresh CI and all Stage/host/secret/TLS checks remain required; no live security assessment or SQL execution is claimed.
-- Stages 53–56: data migration/reconciliation, full restore rehearsal and cutover gates remain pending. Production cutover still requires separate explicit owner approval.
+- Stage 53: offline data migration/reconciliation engine and synthetic tests recorded in `docs/STAGE_53_DATA_MIGRATION_RECONCILIATION.md`. It compares the five allow-listed business datasets and private media SHA-256/size manifests, rejects excluded order/auth datasets, and reports missing/extra/mismatched records. Actual import remains blocked pending an authorized isolated source export and temporary media workspace; no real data was accessed or copied.
+- Stages 54–56: full restore rehearsal and cutover gates remain pending. Production cutover still requires separate explicit owner approval.
 
 ## Objective
 
