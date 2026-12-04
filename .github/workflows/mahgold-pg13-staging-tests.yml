@@ -128,6 +128,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
@@ -212,12 +214,16 @@ jobs:
         run: node migration/tests/pg13-talasanj-quote-persistence.test.js
       - name: Apply Stage 43C atomic Talasanj product repricing draft
         run: psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
+      - name: Apply Stage 43I MFA-gated manual quote function
+        run: psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
       - name: Run Stage 43C atomic repricing and rollback regression
         run: node migration/tests/pg13-atomic-talasanj-repricing.test.js
       - name: Run Stage 43D concurrent distinct Talasanj observation regression
         run: node migration/tests/pg13-talasanj-concurrent-observations.test.js
       - name: Run Stage 43H HTTP-to-PostgreSQL Talasanj sync integration regression
         run: node migration/tests/pg13-talasanj-sync-http-integration.test.js
+      - name: Run Stage 43I MFA-gated manual quote integration regression
+        run: node migration/tests/pg13-manual-quote-admin.test.js
       - name: Apply Stage 46A site content administration
         run: psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
       - name: Apply Stage 45C media upload audit
