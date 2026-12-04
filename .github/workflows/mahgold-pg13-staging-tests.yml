@@ -129,6 +129,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
@@ -215,6 +216,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
       - name: Apply Stage 43I MFA-gated manual quote function
         run: psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
+        run: psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
       - name: Run Stage 43C atomic repricing and rollback regression
         run: node migration/tests/pg13-atomic-talasanj-repricing.test.js
       - name: Run Stage 43D concurrent distinct Talasanj observation regression
@@ -225,6 +227,8 @@ jobs:
         run: node migration/tests/pg13-manual-quote-admin.test.js
       - name: Run Stage 43I concurrent provider/manual quote regression
         run: node migration/tests/pg13-manual-provider-concurrency.test.js
+      - name: Run Stage 43J explicit MFA-gated provider handoff regression
+        run: node migration/tests/pg13-provider-handoff.test.js
       - name: Apply Stage 46A site content administration
         run: psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
       - name: Apply Stage 45C media upload audit
@@ -314,7 +318,7 @@ jobs:
           psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "ALTER ROLE mahgoldi_mahgold_api PASSWORD 'mahgold_api_ci_only'"
           psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "GRANT mahgoldi_mahgold_stage TO mahgold_migrator"
           psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "GRANT CONNECT ON DATABASE mahgold_ci TO mahgold_migrator"
-      - name: Apply migrations 001-024 as non-superuser owner member
+      - name: Apply migrations 001-025 as non-superuser owner member
         env:
           PGUSER: mahgold_migrator
           PGPASSWORD: mahgold_migrator_ci_only
@@ -346,6 +350,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
       - name: Assert least privilege and owner transfer after non-superuser migrations
         env:
           PGUSER: mahgold_migrator
