@@ -15,7 +15,7 @@ All conclusions below are limited to the checked-in draft schema and source expr
 
 | Field | Draft column | SQL typmod representational maximum | Additional effective rule |
 |---|---|---:|---|
-| Product weight | `products.weight_grams NUMERIC(12,3)` | 999999999.999 | Nonnegative in DDL; auto pricing requires > 0 |
+| Product weight | `products.weight_grams NUMERIC(12,3)` | 999999999.999 | Nonnegative in DDL; admin product-write function imposes the stricter ceiling 999999999; auto pricing requires > 0 |
 | Gold quote | `market_quotes.price_toman NUMERIC(18,2)` | 9999999999999999.99 | Ingestion requires > 0 and caps at 9999999999999999.99 |
 | Product karat | `products.karat NUMERIC(5,2)` | 999.99 by typmod | DDL domain is > 0 and <= 24; effective scale values range 0.01..24.00 |
 | Labor value | `products.labor_value NUMERIC(14,4)` | 9999999999.9999 | Nonnegative |
@@ -23,7 +23,7 @@ All conclusions below are limited to the checked-in draft schema and source expr
 | Commission percent | `products.commission_percent NUMERIC(8,4)` | 9999.9999 | Nonnegative |
 | Markup percent | `products.markup_percent NUMERIC(7,3)` | 9999.999 | Nonnegative; auto-pricing contract requires exactly zero |
 | VAT percent | `products.vat_percent NUMERIC(8,4)` | 9999.9999 | Nonnegative; auto-pricing contract requires exactly 10 |
-| Stored product price | `products.price_toman BIGINT` | 9223372036854775807 | Pricing function/API restrict calculated result to JS safe integer |
+| Stored product price | `products.price_toman BIGINT` | 9223372036854775807 | Admin product-write function and automatic repricing gate restrict application values to JS safe integer |
 | Final API integer | JavaScript safe integer | 9007199254740991 | Values above this are rejected |
 
 The rate and product-price columns have different storage domains: the quote is NUMERIC(18,2), while the final product price is BIGINT. The calculation gate is narrower than either SQL storage maximum because the JavaScript API returns a safe integer Number.
