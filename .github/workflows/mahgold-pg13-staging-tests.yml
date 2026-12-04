@@ -171,9 +171,11 @@ jobs:
       - name: Generate and validate Stage deployment manifest
         working-directory: migration/api-v2
         run: npm run stage:manifest > /tmp/mahgold-stage-deploy-manifest.json
-      - name: Build and verify isolated Stage deployment archive
+      - name: Rehearse clean install and runtime from isolated Stage archive
         working-directory: migration/api-v2
-        run: node stage-package.js . /tmp/mahgold-stage-deploy.tar
+        env:
+          DATABASE_URL: postgresql://mahgold_ci:mahgold_ci_ephemeral_only@127.0.0.1:5432/mahgold_ci
+        run: node stage-install-rehearsal.js . /tmp/mahgold-stage-deploy.tar
       - name: Upload Stage deployment archive artifact
         uses: actions/upload-artifact@v4
         with:
