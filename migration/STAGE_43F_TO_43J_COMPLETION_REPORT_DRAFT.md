@@ -22,6 +22,7 @@
 - Stage 43I manual quote + MFA + rollback + provider/manual race: CI #675.
 - Stage 43J explicit handoff + expiry + rollback + replay: CI #688.
 - Full Stage 43J run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47356701655
+- Documentation/roadmap follow-up run #692: both PostgreSQL 13.23 jobs passed: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47364498667
 
 ## Current database draft sequence
 
@@ -31,6 +32,10 @@
 - `migration/025_admin_talasanj_handoff_pg13_DRAFT.sql`
 
 These migrations are applied only in disposable CI PostgreSQL 13.23. They have not been applied to the real Stage or Production database.
+
+## Stage 42 evidence update — 2026-12-04
+
+A historical Library storefront snapshot was inspected. Its browser-side price preview confirms the visible calculation order (gold base, labor, seller profit, commission, VAT on non-gold components, final `Math.round`). This is supplemental evidence only: it is not the source PostgreSQL function/trigger and does not prove NUMERIC casts or intermediate rounding. The exact source routine and database-generated golden outputs remain unresolved. Automatic pricing remains fail-closed.
 
 ## What remains before any live release
 
