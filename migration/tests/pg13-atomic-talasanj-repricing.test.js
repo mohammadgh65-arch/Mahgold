@@ -17,6 +17,7 @@ const ids = {
   autoB: '00000000-0000-4000-8000-000000000102',
   unsupported: '00000000-0000-4000-8000-000000000103',
   manual: '00000000-0000-4000-8000-000000000104',
+  highRange: '00000000-0000-4000-8000-000000000105',
   failA: '00000000-0000-4000-8000-000000000201',
   failB: '00000000-0000-4000-8000-000000000202'
 };
@@ -32,7 +33,7 @@ async function expectFailure(promise, message) {
   let failed = false;
   try { await promise; } catch (error) {
     failed = true;
-    if (error.code !== '22023' && error.message !== message && !error.message.includes(message)) {
+    if (!['22023','22003'].includes(error.code) && error.message !== message && !error.message.includes(message)) {
       throw error;
     }
   }
@@ -124,6 +125,26 @@ async function main() {
       throw new Error('invalid product configuration did not roll back quote and history');
     }
     await c.query('UPDATE public.products SET markup_percent=0 WHERE id=$1', [ids.autoA]);
+
+    // The SQL path must enforce the same safe-integer ceiling as the JavaScript API.
+    await c.query(`
+      INSERT INTO public.products(
+        id,name,category,weight_grams,karat,price_toman,pricing_mode,
+        markup_percent,is_active,labor_mode,labor_value,
+        seller_profit_percent,commission_percent,vat_percent
+      ) VALUES
+      ($1,'synthetic-safe-integer-ceiling','انگشتر',1000.000,24.00,100000,
+       'auto',0,true,'fixed',0,0,0,10)
+    `, [ids.highRange]);
+    const quoteBeforeRange = await scalar(c, "SELECT price_toman::text AS value FROM public.market_quotes WHERE symbol='gold_18k'");
+    const historyBeforeRange = await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.market_quote_history');
+    const productBeforeRange = await scalar(c, 'SELECT price_toman::text AS value FROM public.products WHERE id=$1', [ids.autoA]);
+    await expectFailure(ingest(c, '9999999999999999.99', at(14)), 'calculated_price_out_of_range');
+    if (await scalar(c, "SELECT price_toman::text AS value FROM public.market_quotes WHERE symbol='gold_18k'") !== quoteBeforeRange ||
+        await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.market_quote_history') !== historyBeforeRange ||
+        await scalar(c, 'SELECT price_toman::text AS value FROM public.products WHERE id=$1', [ids.autoA]) !== productBeforeRange) {
+      throw new Error('safe-integer overflow did not roll back quote, history, and earlier product writes');
+    }
 
     // Injected audit failure must roll back quote, history, and prior product updates.
     await c.query(`
