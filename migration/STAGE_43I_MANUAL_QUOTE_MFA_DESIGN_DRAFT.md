@@ -41,7 +41,7 @@ The HTTP test covers strict input types, positive whole-Toman string validation,
 ## Remaining boundaries
 
 - Provider/manual concurrency is serialized by the shared advisory transaction lock; a dedicated two-session race regression passed. The manual write remained authoritative regardless of lock winner.
-- A manual-to-provider source handoff is deliberately not implemented. Provider ingestion remains blocked while source is manual. Any future handoff must be a separate explicit administrator action with a fresh `market_quotes.write` proof and an audit record.
+- Manual-to-provider source handoff is implemented separately in Stage 43J. It requires a fresh `market_quotes.write` proof, a reason, a five-minute one-use authorization, and an append-only handoff audit. See `migration/STAGE_43J_PROVIDER_HANDOFF_REVIEW_DRAFT.md`.
 - No live Talasanj credential, Cloudflare Worker scheduler, actual Stage/Production database, production data, Cloudflare configuration, DNS, secrets, `main`, or published storefront was accessed or changed.
 - Migration 022/023/024 remain drafts and have only been applied to disposable PostgreSQL 13 CI.
 - `auto_pricing_parity_unverified` remains fail-closed. Payment remains disabled.
