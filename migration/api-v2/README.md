@@ -141,11 +141,11 @@ The older "Remaining work" note below previously overstated the missing API surf
 - `GET /api/health`, `GET /api/ready`
 - Reservation expiry worker is a separate one-shot process and still requires an externally configured, monitored cron schedule.
 
-The final catch-all `501 route_not_implemented` is a deliberate response for routes that are not mounted; it does not mean that all business routes are absent. A specific remaining gap is that an administrator order-list/read endpoint is not currently mounted: status mutation exists, but an admin UI cannot yet retrieve a paginated order queue from this API.
+The final catch-all `501 route_not_implemented` is a deliberate response for routes that are not mounted; it does not mean that all business routes are absent. The administrator order-list/read projection is mounted at `GET /api/admin/orders` and covered by `admin-business.order-list.test.js`; the independent `/admin/orders` UI uses that paginated queue. These routes are source/CI evidence only and have not been deployed to the hosting account.
 
 ## Remaining work (reconciled against current source)
 
-1. Add a least-privilege, audited administrator order-list/read projection and tests; do not expose private audit data or customer records beyond fields needed for fulfillment.
+1. Deploy and verify the independent Preview host before any cPanel-specific checks; then run the Chromium browser suite against that isolated Preview and confirm the order-list/read projection and MFA-protected status UI against the actual Stage API.
 2. Finish legacy storefront integration for independent catalog, cart, customer auth, checkout-disabled behavior and content contract while preserving the approved design. The legacy 6 MB `index.html` still consumes Supabase and has not been rewritten.
 3. Reconcile the deployed Bia2Host v1.5.0 app and its environment with this v2 source. The deployed v1 source may not exist in GitHub.
 4. Verify Node runtime, dependency installation and Sharp/libvips compatibility on Bia2Host; configure isolated private media paths only after staging isolation.
