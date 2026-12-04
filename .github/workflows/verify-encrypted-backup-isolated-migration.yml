@@ -107,17 +107,21 @@ jobs:
           PGPASSWORD: isolated-temporary-password
         run: |
           set -euo pipefail
-          psql -X -v ON_ERROR_STOP=1 --host 127.0.0.1 --username postgres --dbname mahgold_restore_check <<'SQL'
-          SELECT current_database() AS isolated_database,
-                 current_setting('server_version') AS postgres_version;
-          SELECT count(*) AS public_tables_with_rls
-          FROM pg_class c
-          JOIN pg_namespace n ON n.oid = c.relnamespace
-          WHERE n.nspname = 'public'
-            AND c.relkind = 'r'
-            AND c.relrowsecurity;
-          SQL
-          echo "Isolated restore and catalog verification completed. No row contents were printed."
+          db_args=(--host 127.0.0.1 --username postgres --dbname mahgold_restore_check)
+          pg_version="$(psql -X -At -v ON_ERROR_STOP=1 "${db_args[@]}" -c "SHOW server_version")"
+          public_tables="$(psql -X -At -v ON_ERROR_STOP=1 "${db_args[@]}" -c "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p')")"
+          rls_tables="$(psql -X -At -v ON_ERROR_STOP=1 "${db_args[@]}" -c "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('r','p') AND c.relrowsecurity")"
+          public_functions="$(psql -X -At -v ON_ERROR_STOP=1 "${db_args[@]}" -c "SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public'")"
+          public_views="$(psql -X -At -v ON_ERROR_STOP=1 "${db_args[@]}" -c "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND c.relkind IN ('v','m')")"
+          public_triggers="$(psql -X -At -v ON_ERROR_STOP=1 "${db_args[@]}" -c "SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='public' AND NOT t.tgisinternal")"
+          test "$public_tables" -gt 0 || { echo "Restore check failed: no public tables found."; exit 1; }
+          echo "Isolated PostgreSQL version: $pg_version"
+          echo "Restored public tables: $public_tables"
+          echo "Restored public tables with RLS enabled: $rls_tables"
+          echo "Restored public functions: $public_functions"
+          echo "Restored public views/materialized views: $public_views"
+          echo "Restored public application triggers: $public_triggers"
+          echo "Catalog verification passed. No row contents were queried or printed."
 
       - name: Remove plaintext dump
         if: always()
