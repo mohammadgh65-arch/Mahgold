@@ -144,7 +144,7 @@ BEGIN
         product_id,quote_history_id,formula_version,
         previous_price_toman,new_price_toman,calculation_breakdown
       ) VALUES (
-        v_product.id,v_history_id,1,
+        v_product.id,p_history_id,1,
         v_product.price_toman,v_new_price,
         jsonb_build_object(
           'gold_rate_toman',v_quote.price_toman,
