@@ -400,3 +400,8 @@ Implementation verification: GitHub Actions run #404 passed for the independent 
 - Migration `020_admin_order_list_pg13_DRAFT.sql` is PostgreSQL 13 compatible. API HTTP tests and a disposable PostgreSQL 13 integration test cover session/CSRF, request validation, scoped projection, line items, archive exclusion, status filter, direct table access denial and pagination.
 - Workflow applies and re-applies migration 020 and runs the new integration test. First CI attempt exposed a JavaScript digit-regex escaping defect in the limit validator; it was corrected in commit `23980de790ea67ad77ac94309f0092f551d1a376`. The corrective full PostgreSQL 13 + Node CI run #433 passed, including the new Stage 47 integration test and all 167 Node tests. Run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47073805145.
 - This is source/CI staging work only. No Bia2Host deployment, production DB, Supabase, DNS, main branch or published storefront was changed.
+
+
+## Stage 60 — cPanel Passenger operational readiness
+
+See `docs/STAGE_60_CPANEL_PASSENGER_OPERATIONAL_READINESS.md` for the isolated Stage-only contract covering Passenger ownership, Node runtime, application root/startup, filesystem permissions, private media, restart and rollback. This is a source contract only: no cPanel or host facts have been verified. Do not create `tmp/restart.txt`, copy guessed Passenger directives, or install/restart an app until the actual Stage host details are verified and separately authorized.
