@@ -103,11 +103,20 @@ async function main() {
     const sharpMetadata = sharp.versions;
     if (!sharpMetadata || !sharpMetadata.vips) throw new Error('stage_sharp_libvips_not_loaded');
 
-    // Runtime host compatibility gate is executed from the extracted package.
-    run(process.execPath, ['sharp-host-smoke.js'], {
-      cwd: extractedRoot,
-      failureCode: 'stage_extracted_sharp_smoke_failed'
-    });
+    // Exercise the actual extracted Sharp/libvips pipeline without relying on
+    // the repository-only diagnostic script (which is intentionally not packaged).
+    const sharpResult = await sharp({
+      create: {
+        width: 96,
+        height: 64,
+        channels: 3,
+        background: { r: 10, g: 20, b: 30 }
+      }
+    }).webp().toBuffer({ resolveWithObject: true });
+    if (sharpResult.info.format !== 'webp' || sharpResult.info.width !== 96 ||
+        sharpResult.info.height !== 64 || sharpResult.data.length === 0) {
+      throw new Error('stage_extracted_sharp_pipeline_failed');
+    }
 
     const port = await listenPort();
     const testSecret = Buffer.alloc(32, 0x5a).toString('base64');
