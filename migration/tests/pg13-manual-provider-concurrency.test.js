@@ -67,7 +67,7 @@ async function main() {
       ['5200000', providerAt]
     ).then(result => ({ accepted: true, result }))
      .catch(error => {
-       if (error.code === '22023' && /handoff|manual/i.test(error.message)) return { accepted: false, code: error.code };
+       if (error.code === '22023' && /handoff|manual|out_of_order/i.test(error.message)) return { accepted: false, code: error.code };
        throw error;
      });
     const [manualResult, providerResult] = await Promise.all([manualWrite, providerWrite]);
