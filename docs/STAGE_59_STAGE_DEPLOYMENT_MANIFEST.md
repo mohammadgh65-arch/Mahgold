@@ -2,7 +2,7 @@
 
 Date: 4 December 2026  
 Branch: `mahgold-independent-backend-migration`  
-Status: **IMPLEMENTED IN REPOSITORY; CI VALIDATION PENDING**
+Status: **IMPLEMENTED; INITIAL CI FOUND A TEST-FIXTURE DEFECT, CORRECTED IN STAGE 60; REVALIDATION PENDING**
 
 ## Scope
 
@@ -33,7 +33,7 @@ This is a deterministic file inventory and integrity manifest, not a deployable 
 
 ## Validation
 
-The manifest generator has five Node built-in tests for safe paths, sorted file inventory and SHA-256, engine/lock mismatch, symlink rejection, and traversal rejection. The PostgreSQL 13 workflow now runs both `npm test` and `npm run stage:manifest`. Final workflow conclusions must be checked before declaring CI green.
+The manifest generator has five Node built-in tests for safe paths, sorted file inventory and SHA-256, engine/lock mismatch, symlink rejection, and traversal rejection. Initial CI run 780 exposed an incomplete synthetic lockfile fixture: its root package entry omitted the required empty dependency map and Node engine metadata, causing three manifest tests to fail before reaching their intended assertions. The fixture was corrected in Stage 60; the next branch CI run must pass before Stage 59 validation can be called green.
 
 ## Safety boundary
 
