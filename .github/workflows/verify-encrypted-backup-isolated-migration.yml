@@ -147,8 +147,8 @@ jobs:
             table_name,
             column_name,
             format_type(a.atttypid, a.atttypmod) AS postgres_type,
-            CASE WHEN t.typname IN ('numeric','decimal') THEN information_schema._pg_numeric_precision(a.atttypid, a.atttypmod) END AS numeric_precision,
-            CASE WHEN t.typname IN ('numeric','decimal') THEN information_schema._pg_numeric_scale(a.atttypid, a.atttypmod) END AS numeric_scale
+            c.numeric_precision,
+            c.numeric_scale
           FROM information_schema.columns c
           JOIN pg_namespace n ON n.nspname = c.table_schema
           JOIN pg_class cl ON cl.relnamespace = n.oid AND cl.relname = c.table_name
