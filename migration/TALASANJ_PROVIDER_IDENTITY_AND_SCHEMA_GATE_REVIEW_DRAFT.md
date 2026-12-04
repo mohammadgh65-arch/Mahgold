@@ -208,3 +208,50 @@ CI evidence:
 - Dedicated concurrent *different-observation* ingestion and simultaneous multi-product repricing/deadlock tests remain outstanding; the existing Stage 43B concurrent identical-delivery test still covers duplicate serialization.
 - The API JavaScript Decimal implementation and the new SQL calculator have not yet completed a broader boundary-vector parity matrix. Keep `auto_pricing_parity_unverified` fail-closed until that additional parity gate passes.
 - No live/staging database, production data, hosting, DNS, Cloudflare, secrets, `main`, or published storefront was accessed or changed.
+
+## 11. Stage 43D concurrency and expanded numeric parity
+
+Added two-session concurrent distinct-observation regression:
+`migration/tests/pg13-talasanj-concurrent-observations.test.js`.
+
+The test seeds one synthetic current Talasanj quote and one synthetic auto-priced product, then races two independent PostgreSQL sessions with distinct quote observations and timestamps. Both legal serialization outcomes are accepted:
+- older observation commits first, then the newer observation commits; or
+- newer observation commits first, and the older observation is rejected as out-of-order.
+
+In either case, the final current quote must be the newer observation, product price must match the final quote's JavaScript reference calculation, and accepted quote-history rows must have corresponding batch-audit rows. This test does not use real store rows or a live database.
+
+### Safe integer boundary correction
+
+Expanded testing showed the SQL calculator could previously cast a calculated value to PostgreSQL BIGINT even when it exceeded JavaScript's safe integer range. The Stage 43C draft now checks the rounded NUMERIC result against `9007199254740991` before BIGINT casting and fails closed with `calculated_price_out_of_range`. The atomic rollback regression now injects an oversized synthetic calculation and verifies the quote, history, and earlier product writes all roll back.
+
+### Expanded arithmetic comparison
+
+Expanded `.github/pricing-source-parity/pricing-source-parity.test.js` from 4 to 10 vectors, including:
+- repeating karat ratios at source column scales;
+- exact positive half-Toman and just-below-half rounding;
+- minimum weight/tiny rate producing zero whole Toman;
+- a large but JavaScript-safe result;
+- minimum karat with fractional fixed labor.
+
+The expanded test exposed a real sub-Toman intermediate difference: PostgreSQL NUMERIC division expression scale and the API's fixed 20-fractional-digit Decimal implementation do not always produce identical unrounded component strings. The test therefore does **not** claim exact component equality. It now requires each intermediate component's difference to remain below half a Toman and requires the final rounded whole-Toman price to match exactly for all 10 vectors.
+
+Parity workflow:
+- Run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47341564508
+- Run number: 9
+- 10 arithmetic vectors: **success**
+
+Full isolated PostgreSQL 13 workflow:
+- Run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47341664205
+- Run number: 625
+- `pg13-and-node-tests`: **success**
+- `pg13-non-superuser-migration`: **success**
+- Stage 43C atomic repricing/rollback and Stage 43D concurrent distinct-observation tests: **success**
+
+### Remaining gates after Stage 43D
+
+- Ten deterministic vectors are not a proof of complete numeric equivalence across the full allowed input domain. Keep `auto_pricing_parity_unverified` fail-closed pending a broader generated/property-based boundary matrix and independent verification of PostgreSQL expression-scale semantics.
+- The concurrent test proves the tested two-session distinct-observation ordering case; it is not a high-volume stress test or a production concurrency benchmark.
+- Provider event identity remains observation-fingerprint based, not a provider-issued immutable event ID.
+- Migration 023 remains a draft, not in the guarded Stage installer, and not deployed. The Talasanj HTTP client/worker is still not wired to the function.
+- Manual quote operations and authorized MFA source handoff remain outside this provider-ingestion path.
+- No live/staging database, production data, hosting, DNS, Cloudflare, secrets, `main`, or published storefront was accessed or changed.
