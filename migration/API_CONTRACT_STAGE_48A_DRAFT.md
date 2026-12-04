@@ -24,14 +24,18 @@
 | DELETE | `/api/cart/:productId` | Customer session + CSRF; owner-scoped mutation |
 | GET | `/api/orders` | Verified customer session; owner-scoped order history |
 | POST | `/api/checkout` | Customer session + CSRF + UUID `Idempotency-Key`; server-owned cart/prices/stock; pending order only |
-| POST | `/api/guest-scope` | Issues a short-lived guest scope cookie; exact route is mounted by guest-scope router |
-| POST | `/api/guest-checkout` | Guest cookie scope + CSRF + UUID idempotency key; strict item allow-list; server calculates all totals |
+| POST | `/api/guest-scope` | Issues a short-lived guest scope cookie; only mounted when `GUEST_SCOPE_HMAC_SECRET` is configured |
+| POST | `/api/guest-scope/revoke` | Revokes the guest scope; guest cookie + CSRF; same conditional mount |
+| POST | `/api/guest-checkout` | Guest cookie scope + CSRF + UUID idempotency key; strict item allow-list; server calculates all totals; same conditional mount |
 
 ## Administrator API
 
 | Method | Path | Contract / gate |
 |---|---|---|
-| POST | `/api/admin-auth/login/password` | Password + fresh TOTP; creates admin session |
+| POST | `/api/admin-auth/login/password` | Username/password + TOTP; creates admin session |
+| POST | `/api/admin-auth/login/request` | Email OTP request; delivery requires configured email provider |
+| POST | `/api/admin-auth/login/verify` | Verifies admin email OTP and completes the configured login flow |
+| GET | `/api/admin-auth/client-ip-diagnostic` | Admin-only diagnostic; returns resolved client IP metadata, not credentials |
 | GET | `/api/admin-auth/me` | Admin session profile |
 | POST | `/api/admin-auth/logout` | Admin session + CSRF |
 | POST | `/api/admin-auth/mfa/enroll/start` | Authenticated admin MFA enrollment |
@@ -53,6 +57,8 @@
 | GET | `/api/admin/media/:key` | Admin session; metadata for generated WebP key |
 | DELETE | `/api/admin/media/:key` | Admin session + CSRF + `media.delete` proof; tombstone first, private unlink second |
 
+**Conditional media routes:** upload requires a configured private storage directory; media inventory, metadata and deletion are mounted only when `MAHGOLD_MEDIA_STORAGE_DIR` is configured. Public `/media/:key` reads additionally require `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED=1`. The admin gallery HTML routes are conditional on the same storage directory.
+
 ## Internal / operational API
 
 | Method | Path | Contract / gate |
@@ -60,6 +66,7 @@
 | GET | `/api/health` | Liveness only; does not imply database readiness |
 | GET | `/api/ready` | Readiness; confirms database connectivity without exposing connection details |
 | POST | `/internal/market-quotes/gold-18k/sync` | Server-side Talasanj adapter; separate `TALASANJ_SYNC_SECRET`; persistence path remains governed by Stage 42 parity gate |
+| POST | `/internal/market-quotes/gold-18k/sync` | Server-side Talasanj adapter; separate `TALASANJ_SYNC_SECRET`; mounted by the app but fails closed unless provider client and secret are configured |
 | Worker | `npm run worker:reservations` | Bounded reservation-expiry batches; invoked by an externally configured scheduler, not a public HTTP route |
 
 ## Cross-cutting request rules
@@ -70,7 +77,7 @@
 - Checkout uses a UUID idempotency key. A durable replay returns HTTP 200; a newly created order returns HTTP 201; a conflicting payload returns HTTP 409.
 - Expected checkout business failures map to stable non-sensitive responses: empty cart / unavailable product / insufficient stock / amount overflow / idempotency conflict are conflict responses; unverified auto-pricing parity returns HTTP 503.
 - Payment remains disabled. No route or administrator action in this contract authorizes a client or admin to mark an order as paid.
-- Unknown API routes return a stable 501 response; unexpected server failures return a generic 500 response. Internal exception text is not returned to clients.
+- Unknown API routes return `501 route_not_implemented` from the final `/api` fallback; unexpected server failures return a generic 500 response. Internal exception text is not returned to clients.
 
 ## Verification status and limitations
 
@@ -78,5 +85,5 @@
 - Customer checkout and guest checkout have HTTP tests for strict input allow-lists, CSRF, idempotency replay, ownership scope and fail-closed price parity.
 - PostgreSQL 13 CI covers atomic checkout, inventory reservation, idempotency, ownership isolation, reservation lifecycle, order-state privileges and payment-state restrictions.
 - Stage 47's additional checkout error-contract regression is in `migration/api-v2/customer-business.test.js`.
-- This inventory is not yet a generated OpenAPI 3.1 schema and does not establish frontend compatibility, browser rendering, staging deployment, provider delivery or host filesystem compatibility.
+- This inventory is not yet a generated OpenAPI 3.1 schema and does not establish frontend compatibility, browser rendering, staging deployment, provider delivery or host filesystem compatibility. Guest-scope routes are absent unless `GUEST_SCOPE_HMAC_SECRET` is set; media administration and gallery routes are absent unless `MAHGOLD_MEDIA_STORAGE_DIR` is set. The Talasanj sync route is mounted at the application root under `/internal/...`, not under `/api`.
 - Do not use this draft to switch the published storefront or route production traffic.
