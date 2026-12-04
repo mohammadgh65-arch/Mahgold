@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { builtinModules } = require('node:module');
 
 const FORBIDDEN = /(^|\/)(?:\.git|node_modules|coverage|\.cache|test|tests|e2e|fixtures|backups?|uploads?)(?:\/|$)|(^|\/)\.env(?:\.|$)|(^|\/)(?:.*\.(?:test|spec)\.[cm]?js|.*\.(?:pem|key|p12|pfx|log|sql\.dump))$/i;
 
@@ -16,6 +17,23 @@ function sameMap(left, right) {
   const a = left || {}, b = right || {};
   const ak = Object.keys(a).sort(), bk = Object.keys(b).sort();
   return ak.length === bk.length && ak.every((key, index) => key === bk[index] && a[key] === b[key]);
+}
+
+const EMBEDDED_SECRET_PATTERNS = [
+  /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
+  /\\bAKIA[0-9A-Z]{16}\\b/,
+  /\\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\\b/,
+  /\\bxox[baprs]-[A-Za-z0-9-]{10,}\\b/,
+  /\\bre_[A-Za-z0-9]{20,}\\b/,
+  /\\bsk_(?:live|test)_[A-Za-z0-9]{16,}\\b/,
+  /\\bpostgres(?:ql)?:\\/\\/[^\\s:@/]+:[^\\s@/]+@/
+];
+
+function assertNoEmbeddedSecrets(bytes, relative) {
+  const source = bytes.toString('utf8');
+  if (EMBEDDED_SECRET_PATTERNS.some(pattern => pattern.test(source))) {
+    throw new Error('embedded_secret_pattern_detected:' + relative);
+  }
 }
 
 function buildManifest(rootDirectory) {
@@ -43,13 +61,21 @@ function buildManifest(rootDirectory) {
     if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('runtime_file_not_regular');
     selected.add(relative);
     const source = fs.readFileSync(absolute, 'utf8');
-    for (const match of source.matchAll(/require\(['"]((?:\.\.?\/)[^'"]+)['"]\)/g)) {
+    for (const match of source.matchAll(/require\\(['"]([^'"]+)['"]\\)/g)) {
       const request = match[1];
-      if (!request.startsWith('./') && !request.startsWith('../')) throw new Error('unsupported_relative_dependency');
-      const normalizedTarget = path.posix.normalize(path.posix.join(path.posix.dirname(relative), request));
-      const target = normalizedTarget.endsWith('.js') ? normalizedTarget : normalizedTarget + '.js';
-      if (!safeRelative(target) || FORBIDDEN.test(target)) throw new Error('unsafe_dependency_path');
-      queue.push(target);
+      if (request.startsWith('./') || request.startsWith('../')) {
+        const normalizedTarget = path.posix.normalize(path.posix.join(path.posix.dirname(relative), request));
+        const target = normalizedTarget.endsWith('.js') ? normalizedTarget : normalizedTarget + '.js';
+        if (!safeRelative(target) || FORBIDDEN.test(target)) throw new Error('unsafe_dependency_path');
+        queue.push(target);
+      } else if (!request.startsWith('node:') && !builtinModules.includes(request)) {
+        const dependencyName = request.startsWith('@')
+          ? request.split('/').slice(0, 2).join('/')
+          : request.split('/')[0];
+        if (!Object.hasOwn(pkg.dependencies || {}, dependencyName)) {
+          throw new Error('undeclared_runtime_dependency:' + dependencyName);
+        }
+      }
     }
     for (const match of source.matchAll(/path\.join\(__dirname,\s*['"]([^'"]+)['"]\)/g)) {
       const asset = match[1];
@@ -67,6 +93,7 @@ function buildManifest(rootDirectory) {
     const stat = fs.lstatSync(absolute);
     if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('manifest_file_not_regular');
     const bytes = fs.readFileSync(absolute);
+    assertNoEmbeddedSecrets(bytes, relative);
     return {
       path: relative,
       sizeBytes: bytes.length,
