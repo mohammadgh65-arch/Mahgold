@@ -25,7 +25,7 @@ async function ingest(c, price, observedAt, providerUpdatedAt = observedAt) {
     [price, observedAt, providerUpdatedAt]
   );
 }
-async function historyCount(c) {
+async function historyCount(observer) {
   const r = await c.query("SELECT count(*)::int AS count FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'");
   return r.rows[0].count;
 }
@@ -33,8 +33,10 @@ async function historyCount(c) {
 async function main() {
   const c = db();
   const concurrent = db();
+  const observer = db();
   await c.connect();
   await concurrent.connect();
+  await observer.connect();
   const now = await c.query('SELECT now() AS t');
   const base = new Date(now.rows[0].t).getTime();
   const firstAt = new Date(base - 30000).toISOString();
@@ -51,16 +53,16 @@ async function main() {
     }
 
     // Exact replay is idempotent and does not append another history row.
-    const beforeReplay = await historyCount(c);
+    const beforeReplay = await historyCount(observer);
     const replay = await ingest(c, '26218888', secondAt);
     if (replay.rows[0].data.duplicate !== true || replay.rows[0].data.history_id !== second.rows[0].data.history_id) {
       throw new Error('exact replay did not return the original observation result');
     }
-    if (await historyCount(c) !== beforeReplay) throw new Error('exact replay appended duplicate history');
+    if (await historyCount(observer) !== beforeReplay) throw new Error('exact replay appended duplicate history');
 
     // Equal timestamp + same price is a no-op, even when provider_updated_at differs.
     const sameTimestamp = await ingest(c, '26218888', secondAt, new Date(base - 19000).toISOString());
-    if (sameTimestamp.rows[0].data.duplicate !== true || await historyCount(c) !== beforeReplay) {
+    if (sameTimestamp.rows[0].data.duplicate !== true || await historyCount(observer) !== beforeReplay) {
       throw new Error('equal timestamp/equal price was not a no-op');
     }
 
@@ -71,7 +73,7 @@ async function main() {
       'equal timestamp conflicting price',
       'conflicting_talasanj_observation_at_same_timestamp'
     );
-    if (await historyCount(c) !== beforeReplay) throw new Error('conflicting observation changed history');
+    if (await historyCount(observer) !== beforeReplay) throw new Error('conflicting observation changed history');
 
     await expectCode(ingest(c, '26210000', firstAt), '22023', 'out-of-order quote', 'out_of_order_talasanj_quote');
     await expectCode(
@@ -82,7 +84,7 @@ async function main() {
 
     // Two concurrent deliveries of the same new observation must create one history row.
     await concurrent.query('SET ROLE mahgoldi_mahgold_api');
-    const beforeConcurrent = await historyCount(c);
+    const beforeConcurrent = await historyCount(observer);
     const results = await Promise.all([
       ingest(c, '26219900', thirdAt),
       ingest(concurrent, '26219900', thirdAt)
@@ -91,21 +93,21 @@ async function main() {
     if (duplicateFlags[0] !== false || duplicateFlags[1] !== true) {
       throw new Error('concurrent duplicate deliveries did not converge to one accepted observation');
     }
-    if (await historyCount(c) !== beforeConcurrent + 1) {
+    if (await historyCount(observer) !== beforeConcurrent + 1) {
       throw new Error('concurrent duplicate deliveries appended more than one history row');
     }
 
     await c.query('RESET ROLE');
     await concurrent.query('RESET ROLE');
-    const current = await c.query(
+    const current = await observer.query(
       "SELECT symbol,price_toman,source,is_live,observed_at FROM public.market_quotes WHERE symbol='gold_18k'"
     );
     if (current.rowCount !== 1 || current.rows[0].price_toman !== '26219900.00' ||
         current.rows[0].source !== 'talasanj' || current.rows[0].is_live !== true) {
       throw new Error('current quote state mismatch after concurrent idempotent upsert');
     }
-    if (await historyCount(c) !== 3) throw new Error('history should contain exactly three distinct accepted observations');
-    const settings = await c.query('SELECT price_provider_status FROM public.store_settings WHERE id=1');
+    if (await historyCount(observer) !== 3) throw new Error('history should contain exactly three distinct accepted observations');
+    const settings = await observer.query('SELECT price_provider_status FROM public.store_settings WHERE id=1');
     if (settings.rowCount !== 1 || settings.rows[0].price_provider_status !== 'connected') {
       throw new Error('provider status was not updated');
     }
@@ -129,6 +131,7 @@ async function main() {
     await c.query("DELETE FROM public.market_quotes WHERE symbol='gold_18k'").catch(() => {});
     await c.query("DELETE FROM public.store_settings WHERE id=1").catch(() => {});
     await concurrent.end();
+    await observer.end();
     await c.end();
   }
 }
