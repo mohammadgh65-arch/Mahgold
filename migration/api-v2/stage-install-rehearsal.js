@@ -151,7 +151,7 @@ async function main() {
       throw new Error('stage_admin_redirect_check_failed');
     }
     const adminPage = await fetch(base + '/admin/site-content-editor');
-    if (adminPage.status !== 200 || !(await adminPage.text()).includes('<!DOCTYPE html')) {
+    if (adminPage.status !== 200 || !/^<!doctype html/i.test(await adminPage.text())) {
       throw new Error('stage_admin_static_page_check_failed');
     }
     const adminScript = await fetch(base + '/admin/site-content-editor.js');
