@@ -62,3 +62,10 @@ PostgreSQL/Node workflow run `47388730028` completed successfully on commit `0fa
 - The rehearsal removed its temporary extracted installation and process. No production or host resource was accessed.
 
 The run proves the packaged app can be clean-installed and started on the GitHub-hosted Linux runner against disposable CI PostgreSQL. It does not prove compatibility with the actual cPanel Passenger runtime or its filesystem, secrets, TLS, proxy, or database configuration.
+
+
+## Stage 63 — Archive security hardening
+
+The archive builder now parses the USTAR stream before extraction and accepts only regular-file entries. It validates header checksums, USTAR magic, octal sizes, safe relative names, unique paths, empty link targets, complete file payloads and the two-block tar terminator. It rejects symlink, hardlink, device, FIFO, directory, PAX/GNU extension, traversal, duplicate, corrupt and truncated entries. The Stage 62 install rehearsal runs the same preflight immediately before extraction. Unit tests cover representative malicious and malformed archives.
+
+This preflight protects the extraction boundary; it is not a general-purpose parser for arbitrary TAR formats. The deployment builder intentionally emits only its narrow USTAR subset.
