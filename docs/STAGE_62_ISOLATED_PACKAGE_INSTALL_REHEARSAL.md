@@ -19,7 +19,7 @@ Exercise the Stage 61 archive as an independently installable package in a fresh
 7. Load Sharp, confirm its libvips version, and run a synthetic WebP encode through the extracted Sharp/libvips pipeline. The separate Stage 58 host compatibility diagnostic remains a repository-side check because it is not part of the production runtime allowlist.
 8. Start the extracted `app.js` on loopback with synthetic Stage-only secrets and the disposable PostgreSQL 13 CI service.
 9. Verify `/api/health`, `/api/ready`, the `/admin` redirect, admin HTML and JavaScript asset responses.
-10. Stop the child process and delete the temporary extraction, dependencies, and archive.
+10. Stop the child process and delete the temporary extraction and installed dependencies. Preserve the verified archive at the requested output path so the CI artifact-upload step can publish it.
 
 ## Safety boundary
 
@@ -44,3 +44,6 @@ CI must show successful clean `npm ci`, archive extraction/integrity checks, Sha
 - A first run caught a package.json trailing literal escape introduced while adding the npm script; corrected and JSON parsing now succeeds.
 - The first extracted runtime attempt incorrectly called the repository-only `sharp-host-smoke.js`, which is intentionally excluded from the runtime manifest. Replaced that assumption with a direct synthetic WebP encode through Sharp/libvips loaded from the extracted `node_modules`.
 - The next run reached the admin HTML check and exposed a case-sensitive doctype assertion; the actual page correctly begins with lowercase `<!doctype html>`. The rehearsal assertion is being made case-insensitive. These were harness defects, not evidence of a Production or host failure.
+
+
+A CI run confirmed the install rehearsal itself completed (clean `npm ci`, Sharp/libvips WebP encode, API health/readiness, admin redirect and static assets), but the upload step failed because the rehearsal cleanup also deleted its archive output. The cleanup was corrected to retain only the verified archive for the following artifact-upload step; the temporary extraction and installed dependencies are still removed.
