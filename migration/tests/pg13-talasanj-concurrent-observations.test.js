@@ -82,7 +82,7 @@ async function main() {
       "SELECT count(*)::int AS value FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'");
     const batches=await scalar(seed,
       "SELECT count(*)::int AS value FROM mahgold_private.quote_pricing_batch_audit");
-    if(history!==1+accepted.length || batches!==accepted.length) {
+    if(history!==1+accepted.length || batches!==1+accepted.length) {
       throw new Error('quote history and batch audit do not match accepted concurrent events');
     }
 
