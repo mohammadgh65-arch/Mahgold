@@ -302,7 +302,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         BigInt(body.price_toman) > BigInt(Number.MAX_SAFE_INTEGER) ||
         typeof body.reason !== 'string' ||
         body.reason.trim().length < 1 || body.reason.trim().length > 500 ||
-        /[\\u0000-\\u001f\\u007f]/.test(body.reason) ||
+        /[\u0000-\u001f\u007f]/.test(body.reason) ||
         !STEP_UP_TOKEN.test(proof)) {
       return res.status(400).json({ ok: false, error: 'invalid_manual_quote_request' });
     }
