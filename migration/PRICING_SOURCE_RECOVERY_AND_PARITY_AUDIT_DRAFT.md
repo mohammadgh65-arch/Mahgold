@@ -1,0 +1,144 @@
+# Pricing source recovery and parity audit — 2026-12-04
+
+**Status: HISTORICAL SQL RECOVERED / PARITY NOT CERTIFIED / REVIEW ONLY.**
+
+No pricing implementation, tests, SQL migrations, API routes, databases, secrets, hosting, DNS, Cloudflare, deployment, `main`, or published storefront were changed in this audit.
+
+## 1. Recovered historical SQL source
+
+The historical source was found in the repository branch `mahgold-independent-react`:
+
+- `supabase/migrations/20261120140000_support_manual_quote_auto_price_refresh.sql`
+  - `public.mahgold_set_calculated_product_price()`
+  - `public.mahgold_refresh_auto_product_prices()`
+- `supabase/migrations/20261122090000_connect_automatic_product_pricing_triggers.sql`
+  - `mahgold_calculate_product_price` BEFORE trigger on `public.products`
+  - `mahgold_refresh_product_prices_after_quote` AFTER trigger on `public.market_quotes`
+
+Source links:
+- https://github.com/mohammadgh65-arch/Mahgold/blob/mahgold-independent-react/supabase/migrations/20261120140000_support_manual_gold_quote_auto_price_refresh.sql
+- https://github.com/mohammadgh65-arch/Mahgold/blob/mahgold-independent-react/supabase/migrations/20261122090000_connect_automatic_product_pricing_triggers.sql
+- https://github.com/mohammadgh65-arch/Mahgold/commit/c426d3a6ac3d60a324b03e92c720cbe5bde7f788
+
+Provenance:
+- The pricing function migration was introduced in signed commit `c426d3a6` on 2026-11-20, merged as PR #4, titled "Complete manual gold quote pricing refresh path".
+- PR #4's description states that the database migration was applied to the connected Supabase project and `mahgold-sync-market-quote` Edge Function version 12 was deployed.
+- The trigger-connection migration was subsequently committed as `228b3287` on 2026-11-22.
+- This is strong historical repository evidence of the SQL used in the previous application. It is not a fresh `pg_get_functiondef` export from the current live database and does not prove that no later database-only edits occurred.
+
+## 2. Exact historical calculation behavior
+
+For a product whose `pricing_mode = 'auto'`, the product BEFORE trigger:
+
+1. Returns unchanged when pricing mode is not auto.
+2. Allows only these exact category strings:
+   - `طلای زینتی`, `انگشتر`, `گردنبند`, `دستبند`, `النگو`, `گوشواره`,
+   - `آویز و پلاک`, `زنجیر`, `پابند`, `سرویس طلا`, `سایر زیورآلات`.
+3. Requires positive weight, karat greater than zero and at most 24, and nonnegative labor, seller-profit and commission inputs.
+4. Reads the latest `gold_18k` quote ordered by `observed_at DESC, id DESC`.
+5. Requires a positive quote, `observed_at` no older than five minutes and no more than one minute in the future, and:
+   - manual source + `is_live = false`, or
+   - non-manual source + `is_live = true`.
+6. Calculates:
+   - base = weight × quote × (karat / 18.0)
+   - labor = weight × labor_value for `per_gram`; labor_value for `fixed`; otherwise base × labor_value / 100.0
+   - profit = (base + labor) × seller_profit_percent / 100.0
+   - commission = (base + labor + profit) × commission_percent / 100.0
+   - tax = (labor + profit + commission) × 10.0 / 100.0
+   - price = PostgreSQL `round(base + labor + profit + commission + tax)::bigint`
+7. Sets `new.vat_percent = 10` and `new.updated_at = now()`.
+
+The quote AFTER trigger returns without repricing unless the new row is for `gold_18k`, has a fresh observation, and has consistent source/live flags. It then recalculates all matching auto-priced products in the same statement/transaction and updates `price_toman` and `updated_at` only when the calculated price differs.
+
+## 3. Exact trigger event mapping
+
+Product trigger:
+- BEFORE INSERT, or UPDATE OF:
+  `pricing_mode, category, weight_grams, karat, labor_mode, labor_value, seller_profit_percent, commission_percent`.
+- Executes `mahgold_set_calculated_product_price()`.
+
+Market quote trigger:
+- AFTER INSERT, or UPDATE OF:
+  `symbol, price_toman, source, is_live, observed_at`.
+- Executes `mahgold_refresh_auto_product_prices()`.
+
+Notably, the historical product trigger event list does not include `price_toman`, `markup_percent`, `vat_percent`, or `is_active`. The quote trigger does not include `provider_updated_at`.
+
+## 4. Comparison with active migration calculator
+
+Current file: `migration/api-v2/pricing.js`.
+
+### Formula agreement
+
+The active calculator matches the recovered SQL's core formula order and percentage bases:
+- base value and karat conversion;
+- percent/per-gram/fixed labor;
+- profit on base + labor;
+- commission on base + labor + profit;
+- 10% VAT on labor + profit + commission, excluding base gold;
+- final whole-Toman rounding.
+
+### Concrete differences to resolve before parity
+
+1. **Category mismatch — confirmed.**
+   - Historical SQL does NOT include `نیم ست`.
+   - Active `JEWELRY_CATEGORIES` DOES include `نیم ست`.
+   - Do not enable automatic pricing for this category until the source category policy is explicitly reconciled.
+
+2. **Markup and VAT guard mismatch — confirmed.**
+   - Historical SQL does not use `products.markup_percent` in the formula.
+   - Historical product trigger sets `new.vat_percent := 10` during auto calculation.
+   - Active JavaScript rejects nonzero `markup_percent` and any `vat_percent` other than 10 with `unreconciled_pricing_configuration`.
+   - The historical Admin UI uses `store_settings.default_markup_percent` as a default value for `seller_profit_percent` when a product-level value is absent. This is a UI payload default, not a separate markup term in the SQL formula.
+   - Preserve the active fail-closed behavior until a deliberate parity decision is documented; do not silently remove these guards.
+
+3. **Quote validation differs slightly.**
+   - Product BEFORE trigger requires quote price > 0.
+   - Quote AFTER trigger itself does not test `new.price_toman > 0`; it checks symbol, observation freshness and source/live flags. The historical table constraint permits a nonnegative quote.
+   - Active JavaScript requires positive price in its shared `validateGoldQuote()`, making the quote-refresh path stricter than the historical AFTER trigger for a zero quote. This is safer, but not exact parity.
+
+4. **Source string normalization differs.**
+   - Historical SQL compares source values exactly (`source = 'manual'` or `source <> 'manual'`).
+   - Active JavaScript trims and lowercases the source before comparison.
+   - Determine whether source values are constrained/normalized in the actual source schema before deciding whether this is harmless or a real accepted-input difference.
+
+5. **NUMERIC evaluation/rounding remains unresolved.**
+   - Historical SQL uses PostgreSQL native `numeric` variables and expressions with constants `18.0`, `100.0`, and `10.0`, then calls PostgreSQL `round(numeric)` once for the final product price.
+   - Active `Decimal` uses a fixed 20-decimal scale and quantizes each multiplication/division operation to that scale.
+   - Target schema typmods in `001_initial_schema_pg13_DRAFT.sql` are not proof of the historical source column typmods.
+   - Existing PG13/Node vectors are authored from the formula summary, not generated from the historical source function. They do not prove all intermediate scale semantics.
+
+6. **Trigger side-effect/coverage differences.**
+   - Historical SQL recalculates inactive products too; neither function filters on `is_active`.
+   - The quote trigger updates all products matching its exact category allow-list and `pricing_mode='auto'`.
+   - Product trigger does not fire for a direct update of `price_toman` alone, nor for an update of `markup_percent` or `vat_percent` alone.
+   - The new migration branch intentionally has no product-price write path or quote repricing trigger yet. Do not copy the historical triggers into the independent backend without designing its transaction, authorization, lock ordering and rollback behavior.
+
+7. **Labor-mode handling.**
+   - SQL uses explicit branches for `per_gram` and `fixed`, and treats every other value as percentage mode.
+   - The source table's check constraint allows only `percent`, `per_gram`, and `fixed`; active JavaScript explicitly validates this allow-list. The JavaScript validation is stricter if invalid data somehow bypasses the database constraint.
+
+## 5. What is now proven and what is not
+
+Proven from historical committed SQL:
+- Both function bodies are recovered.
+- Trigger names, timing, event columns and function mappings are recovered.
+- Formula order, percentage bases, source freshness conditions, exact historical category allow-list and price update side effects are recoverable from the SQL text.
+
+Still not proven:
+- That the current live database has exactly these definitions today (no live query was made).
+- Exact historical source column typmods and constraints for every numeric operand.
+- Source-generated golden outputs for fractional/intermediate and positive/negative half-unit boundaries.
+- Whether any database-only hotfix occurred after the historical migration.
+- Full independent-backend parity and transaction semantics.
+
+## 6. Required next actions (review-only)
+
+1. Preserve the recovered SQL text as read-only source evidence; do not execute it.
+2. Obtain historical source column definitions from an existing offline schema export or approved isolated source export. Do not query Production.
+3. Build a side-by-side expression/cast audit for PostgreSQL 13.23 and the active BigInt decimal helper.
+4. Generate regression vectors from the exact recovered SQL in a disposable CI PostgreSQL 13.23 database only; include category eligibility, manual/provider quote freshness, markup/VAT behavior, and half-unit boundaries.
+5. Update `pricing.js` only after the parity decision is explicit and tests demonstrate source-equivalent results.
+6. Only then design a separately authorized quote synchronization/repricing transaction. Keep `auto_pricing_parity_unverified` in place until that gate passes.
+
+No SQL was executed. No customer/order rows were queried, printed, changed, or imported. No production or staging database was accessed. No host, DNS, Cloudflare, secrets, deployment, `main`, or published storefront was changed.
