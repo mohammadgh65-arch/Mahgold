@@ -12,7 +12,8 @@
     "bootstrap:admin-password": "node bootstrap-admin-password.js",
     "bootstrap:admin-identity": "node bootstrap-admin-identity.js",
     "diagnose:sharp-host": "node sharp-host-smoke.js",
-    "test:e2e:browser": "node --test e2e/browser-admin.cjs"
+    "test:e2e:browser": "node --test e2e/browser-admin.cjs",
+    "stage:manifest": "node stage-deploy-manifest.js"
   },
   "engines": {
     "node": ">=22.23.0"
