@@ -94,8 +94,17 @@ async function main() {
     const expiredId=expiredAuth.rows[0].data.authorization_id;
     await c.query('RESET ROLE');
     await c.query(
-      "UPDATE mahgold_private.provider_handoff_authorizations SET created_at=now()-interval '5 minutes 1 second', expires_at=now()-interval '1 second' WHERE id=$1",
+      'UPDATE mahgold_private.provider_handoff_authorizations SET revoked_at=now() WHERE id=$1',
       [expiredId]
+    );
+    await c.query(
+      "INSERT INTO mahgold_private.provider_handoff_authorizations(" +
+      "symbol,quote_id,actor_user_id,step_up_id,reason,created_at,expires_at) " +
+      "SELECT 'gold_18k',q.id,$1,s.id,'expired authorization fixture'," +
+      "now()-interval '4 minutes',now()-interval '1 second' " +
+      "FROM public.market_quotes q CROSS JOIN mahgold_private.admin_step_up s " +
+      "WHERE q.symbol='gold_18k' AND s.proof_digest=$2",
+      [adminId,proof.expired]
     );
     await c.query('SET ROLE mahgoldi_mahgold_api');
     await expectCode(ingest(c,'5200000',new Date(Date.now()+1000).toISOString()),
