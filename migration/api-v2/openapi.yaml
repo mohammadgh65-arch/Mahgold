@@ -71,6 +71,12 @@ components:
       in: path
       required: true
       schema: { type: string, pattern: '^[0-9a-fA-F-]{36}\.webp$' }
+    AdminStepUpOptional:
+      name: X-Admin-Step-Up
+      in: header
+      required: false
+      description: Required when apply=true; otherwise omitted for read-only reconciliation.
+      schema: { type: string, minLength: 43, maxLength: 43 }
   schemas:
     Error:
       type: object
@@ -250,7 +256,70 @@ components:
           properties:
             items: { type: array, items: { type: object, additionalProperties: true } }
             next_cursor: { type: [string, 'null'] }
+    AdminSessionResponse:
+      type: object
+      required: [ok, csrfToken, user]
+      properties:
+        ok: { const: true }
+        csrfToken: { type: string }
+        user:
+          type: object
+          required: [id, email, fullName, role]
+          properties:
+            id: { type: string, format: uuid }
+            email: { type: string, format: email }
+            fullName: { type: [string, 'null'] }
+            role: { const: admin }
+    AdminMfaEnrollmentStartResponse:
+      type: object
+      required: [ok, secret, otpauthUri, expiresInSeconds, note]
+      properties:
+        ok: { const: true }
+        secret: { type: string }
+        otpauthUri: { type: string }
+        expiresInSeconds: { const: 600 }
+        note: { type: string }
+    AdminMfaEnrollmentConfirmResponse:
+      type: object
+      required: [ok, recoveryCodes, warning]
+      properties:
+        ok: { const: true }
+        recoveryCodes: { type: array, minItems: 10, maxItems: 10, items: { type: string } }
+        warning: { type: string }
+    AdminStepUpResponse:
+      type: object
+      required: [ok, proof, scope, expiresInSeconds]
+      properties:
+        ok: { const: true }
+        proof: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' }
+        scope: { type: string }
+        expiresInSeconds: { const: 120 }
   responses:
+    AdminSession:
+      description: Administrator session established after required factors pass.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AdminSessionResponse' }
+    AdminMfaEnrollmentStart:
+      description: One-time TOTP seed and provisioning URI.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AdminMfaEnrollmentStartResponse' }
+    AdminMfaEnrollmentConfirm:
+      description: Recovery codes are shown once only.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AdminMfaEnrollmentConfirmResponse' }
+    AdminStepUp:
+      description: Short-lived action-scoped MFA proof.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AdminStepUpResponse' }
+    AdminOrders:
+      description: Cursor-paginated administrator order queue.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/AdminOrderListResponse' }
     Error:
       description: Stable non-sensitive error envelope; exact codes vary by operation.
       content:
@@ -481,7 +550,7 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/AdminPasswordLoginRequest' }
       responses:
-        '200': { $ref: '#/components/responses/Success' }
+        '200': { $ref: '#/components/responses/AdminSession' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
   /api/admin-auth/login/request:
@@ -507,7 +576,7 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/AdminOtpVerifyRequest' }
       responses:
-        '200': { $ref: '#/components/responses/Success' }
+        '200': { $ref: '#/components/responses/AdminSession' }
         '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
   /api/admin-auth/client-ip-diagnostic:
@@ -543,7 +612,7 @@ paths:
       security: [{ administratorSession: [] }]
       parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
       responses:
-        '200': { $ref: '#/components/responses/Success' }
+        '200': { $ref: '#/components/responses/AdminMfaEnrollmentStart' }
         '409': { $ref: '#/components/responses/Error' }
   /api/admin-auth/mfa/enroll/confirm:
     post:
@@ -557,7 +626,7 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/AdminMfaEnrollConfirmRequest' }
       responses:
-        '200': { $ref: '#/components/responses/Success' }
+        '200': { $ref: '#/components/responses/AdminMfaEnrollmentConfirm' }
         '400': { $ref: '#/components/responses/Error' }
   /api/admin-auth/mfa/step-up:
     post:
@@ -571,15 +640,20 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/AdminMfaStepUpRequest' }
       responses:
-        '200': { $ref: '#/components/responses/Success' }
+        '200': { $ref: '#/components/responses/AdminStepUp' }
         '403': { $ref: '#/components/responses/Error' }
   /api/admin/orders:
     get:
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: status, in: query, schema: { type: string, enum: [pending, awaiting_payment, paid, processing, shipped, completed, cancelled, payment_failed] } }
+        - { name: cursor, in: query, schema: { type: string, maxLength: 512 } }
       tags: [Administrator]
       operationId: listAdminOrders
       security: [{ administratorSession: [] }]
       responses:
-        '200': { $ref: '#/components/responses/Success' }
+        '200': { $ref: '#/components/responses/AdminOrders' }
         '401': { $ref: '#/components/responses/Error' }
   /api/admin/orders/{orderId}/status:
     patch:
@@ -605,7 +679,9 @@ paths:
       tags: [Administrator]
       operationId: createAdminProduct
       security: [{ administratorSession: [] }]
-      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/AdminStepUp' }
       requestBody:
         required: true
         content:
@@ -620,6 +696,7 @@ paths:
       operationId: updateAdminProduct
       security: [{ administratorSession: [] }]
       parameters:
+        - { $ref: '#/components/parameters/AdminStepUp' }
         - { $ref: '#/components/parameters/ProductId' }
         - { $ref: '#/components/parameters/CsrfToken' }
       requestBody:
@@ -635,7 +712,9 @@ paths:
       tags: [Administrator]
       operationId: createAdminCategory
       security: [{ administratorSession: [] }]
-      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/AdminStepUp' }
       requestBody:
         required: true
         content:
@@ -650,6 +729,7 @@ paths:
       operationId: updateAdminCategory
       security: [{ administratorSession: [] }]
       parameters:
+        - { $ref: '#/components/parameters/AdminStepUp' }
         - { $ref: '#/components/parameters/CategoryId' }
         - { $ref: '#/components/parameters/CsrfToken' }
       requestBody:
@@ -665,7 +745,9 @@ paths:
       tags: [Administrator]
       operationId: reconcileAdminInventory
       security: [{ administratorSession: [] }]
-      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/AdminStepUpOptional' }
       requestBody:
         required: true
         content:
@@ -712,7 +794,9 @@ paths:
       tags: [Administrator]
       operationId: updateAdminSiteContent
       security: [{ administratorSession: [] }]
-      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/AdminStepUp' }
       requestBody:
         required: true
         content:
@@ -743,7 +827,9 @@ paths:
       operationId: uploadAdminMedia
       summary: Conditional on MAHGOLD_MEDIA_STORAGE_DIR; multipart image upload, max 8 MiB.
       security: [{ administratorSession: [] }]
-      parameters: [{ $ref: '#/components/parameters/CsrfToken' }]
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/AdminStepUp' }
       responses:
         '201': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/Error' }
@@ -751,6 +837,9 @@ paths:
         '415': { $ref: '#/components/responses/Error' }
         '503': { $ref: '#/components/responses/Error' }
     get:
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { name: before_id, in: query, schema: { type: integer, minimum: 1 } }
       tags: [Media]
       operationId: listAdminMedia
       summary: Conditional on MAHGOLD_MEDIA_STORAGE_DIR.
@@ -774,6 +863,7 @@ paths:
       summary: Conditional on MAHGOLD_MEDIA_STORAGE_DIR; requires CSRF and action-scoped MFA.
       security: [{ administratorSession: [] }]
       parameters:
+        - { $ref: '#/components/parameters/AdminStepUp' }
         - { $ref: '#/components/parameters/MediaKey' }
         - { $ref: '#/components/parameters/CsrfToken' }
       responses:
