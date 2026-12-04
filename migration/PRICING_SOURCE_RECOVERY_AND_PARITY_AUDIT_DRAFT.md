@@ -268,3 +268,26 @@ The targeted parity harness was updated to cast each operand to the exact numeri
 This closes the earlier gap around the listed source column typmods for the four covered vectors. The intermediate variables in the extracted PL/pgSQL product trigger are unconstrained `numeric`, and the harness retains unconstrained expression/intermediate results after the operand casts.
 
 This still does not establish full source parity. Remaining untested differences include the exact full trigger invocation/event behavior, all category/quote eligibility branches, invalid-data behavior, and broader rounding/input boundaries. In particular, the backup snapshot's trigger event declarations differ from the historical migration event declarations. Do not copy trigger wiring or remove the independent API's fail-closed gate based only on the arithmetic result.
+
+
+## 13. Source constraints/defaults and exact quote-source semantics — 2026-12-04
+
+The encrypted-backup restore workflow was extended to extract CHECK/PK/FK/UNIQUE constraints and relevant column defaults. The extraction completed successfully in:
+
+https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47326994544
+
+Relevant source constraints:
+
+- `market_quotes.price_toman >= 0` (zero is schema-valid).
+- `products.category` permits `نیم ست` at the table level, but both recovered pricing functions' auto-pricing allow-lists exclude it. The API calculator's allow-list has now been aligned with the function allow-list; a regression test covers rejection of `نیم ست`.
+- `products.labor_mode` is constrained to `percent`, `per_gram`, or `fixed`.
+- `products.pricing_mode` is constrained to `manual` or `auto`.
+- `products.karat` is constrained to greater than zero and at most 24.
+- `products.weight_grams` and `products.markup_percent` are constrained nonnegative.
+- No CHECK constraint was found for `market_quotes.source`; the column is NOT NULL. The SQL functions compare source values exactly, without trimming or lowercasing.
+
+The API's prior `trim().toLowerCase()` source normalization therefore differed from the recovered SQL for values such as `' MANUAL '` and `'MANUAL'`. The JavaScript validation now uses the same exact equality test (`source === 'manual'`) as the source functions. Regression tests cover padded and uppercase values.
+
+The zero quote distinction remains intentional and unresolved as a parity-vs-safety decision: the source product BEFORE trigger rejects a non-positive selected quote, while the quote AFTER trigger does not check the new price before its set-based recalculation. The market quote table allows zero. The independent API's shared quote validator rejects zero for both paths, which is stricter than the quote-trigger path. Do not relax this guard until the independent backend's quote ingestion and repricing failure/rollback contract is designed.
+
+No production or staging database was queried; the metadata came from an existing encrypted backup restored into disposable PostgreSQL 13.23 CI. No application rows were selected or printed.
