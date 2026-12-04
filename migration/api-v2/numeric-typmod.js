@@ -44,11 +44,11 @@ function isExactNumericTypmodInput(value, precision, scale) {
   if (typeof value !== 'string' ||
       !Number.isInteger(precision) || precision < 1 ||
       !Number.isInteger(scale) || scale < 0 || scale > precision) return false;
-  const pattern = scale === 0
-    ? /^(0|[1-9][0-9]*)$/
-    : new RegExp('^(0|[1-9][0-9]*)(?:\\\\.([0-9]{1,' + scale + '}))?
-);
-  if (!pattern.test(value)) return false;
+
+  // Match the database write function's plain-decimal JSON-number contract.
+  const match = /^(0|[1-9][0-9]*)(?:\.([0-9]+))?$/.exec(value);
+  if (!match || (match[2] && match[2].length > scale)) return false;
+
   try {
     normalizeNumericTypmod(value, precision, scale);
     return true;
