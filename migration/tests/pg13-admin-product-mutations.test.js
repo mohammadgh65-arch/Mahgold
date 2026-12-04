@@ -118,10 +118,12 @@ async function main() {
     if (String(maxSafeSaved.rows[0].data.price_toman) !== '9007199254740991') {
       throw new Error('maximum safe integer manual price was not preserved');
     }
-    const storedMaxSafe = await scalar(
-      c, 'SELECT price_toman::text AS value FROM public.products WHERE id=$1', [productId]
+    const storedMaxSafe = await c.query(
+      'SELECT price_toman::text AS value FROM public.products WHERE id=$1', [productId]
     );
-    if (storedMaxSafe !== '9007199254740991') throw new Error('maximum safe integer price differs in PostgreSQL');
+    if (storedMaxSafe.rows[0].value !== '9007199254740991') {
+      throw new Error('maximum safe integer price differs in PostgreSQL');
+    }
 
     // One above the JavaScript safe-integer ceiling is rejected in SQL, even
     // when the SECURITY DEFINER function is invoked directly under the API role.
