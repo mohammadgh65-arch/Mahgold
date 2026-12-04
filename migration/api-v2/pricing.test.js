@@ -57,6 +57,13 @@ test('rejects stale and too-far-future quotes', () => {
   assert.equal(validateGoldQuote({ ...quote, observed_at: new Date(NOW + 60_001).toISOString() }, NOW).reason, 'gold_quote_stale');
 });
 
+test('matches PostgreSQL exact source comparison without trim or lowercase normalization', () => {
+  const paddedManual = { ...quote, source: ' MANUAL ', is_live: true };
+  const uppercaseManual = { ...quote, source: 'MANUAL', is_live: false };
+  assert.equal(validateGoldQuote(paddedManual, NOW).ok, true);
+  assert.equal(validateGoldQuote(uppercaseManual, NOW).reason, 'gold_quote_source_live_mismatch');
+});
+
 test('accepts a manual quote only when it is explicitly non-live', () => {
   const manual = { ...quote, source: 'manual', is_live: false };
   assert.equal(validateGoldQuote(manual, NOW).ok, true);
