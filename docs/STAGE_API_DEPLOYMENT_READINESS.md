@@ -78,8 +78,8 @@ The API intentionally keeps Express `trust proxy` disabled. Its rate-limit middl
 
 ## Browser E2E evidence (development branch)
 
-- Isolated Chromium workflow run 18 passed 4/4 browser tests for the actual API process and independent admin UI. The test runner uses mocked browser API responses and a deliberately unreachable test DB URL; it is not a cPanel Preview test and does not verify host-specific runtime, real MFA, or real database behavior.
-- The same commit's PostgreSQL 13 / Node workflow run 748 passed both jobs. These results validate source/CI behavior only and do not clear any host deployment gate.
+- Isolated Chromium workflow run 22 passed 4/4 browser tests for the actual API process and independent admin UI. The test runner uses mocked browser API responses and a deliberately unreachable test DB URL; it is not a cPanel Preview test and does not verify host-specific runtime, real MFA, or real database behavior.
+- The same commit's PostgreSQL 13 / Node workflow run 751 passed both jobs. These results validate source/CI behavior only and do not clear any host deployment gate.
 
 ## Required checks after a separately approved Stage-only installation
 
