@@ -16,7 +16,7 @@ All conclusions below are limited to the checked-in draft schema and source expr
 | Field | Draft column | SQL typmod representational maximum | Additional effective rule |
 |---|---|---:|---|
 | Product weight | `products.weight_grams NUMERIC(12,3)` | 999999999.999 | Nonnegative in DDL; admin product-write function imposes the stricter ceiling 999999999; auto pricing requires > 0 |
-| Gold quote | `market_quotes.price_toman NUMERIC(18,2)` | 9999999999999999.99 | Ingestion requires > 0 and caps at 9999999999999999.99 |
+| Gold quote | `market_quotes.price_toman NUMERIC(18,2)` | 9999999999999999.99 | Talasanj parser and atomic-ingestion function impose the stricter application ceiling 9007199254740991 |
 | Product karat | `products.karat NUMERIC(5,2)` | 999.99 by typmod | DDL domain is > 0 and <= 24; effective scale values range 0.01..24.00 |
 | Labor value | `products.labor_value NUMERIC(14,4)` | 9999999999.9999 | Nonnegative |
 | Seller profit percent | `products.seller_profit_percent NUMERIC(8,4)` | 9999.9999 | Nonnegative |
