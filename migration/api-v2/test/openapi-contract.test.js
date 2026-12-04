@@ -103,6 +103,8 @@ test('OpenAPI request schemas and sensitive headers are defined and referenced',
   assert.ok(spec.includes('#/components/responses/AdminSession'));
   assert.ok(spec.includes('name: X-Admin-Step-Up'));
   assert.ok(spec.includes('payment_failed'));
-  assert.ok(!spec.includes('enum: [pending, awaiting_payment, paid,'));
+  const statusSchema = spec.split('    AdminOrderStatusRequest:')[1].split('    ManualGoldQuoteRequest:')[0];
+  assert.ok(statusSchema.includes('enum: [pending, awaiting_payment, processing, shipped, completed, cancelled, payment_failed]'));
+  assert.ok(!statusSchema.includes('paid'));
   assert.doesNotMatch(spec, /\/api\/(?:payments?|capture)\b/i);
 });
