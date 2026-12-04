@@ -45,7 +45,7 @@ test('OpenAPI YAML parses as a single valid document', () => {
     '  end',
     'end',
     'walk.call(doc)'
-  ].join("\\n");
+  ].join("\n");
   const result = spawnSync('ruby', ['-e', ruby, path.join(root, 'openapi.yaml')], { encoding: 'utf8' });
   assert.equal(result.error, undefined, result.error && result.error.message);
   assert.equal(result.status, 0, result.stderr || 'Ruby YAML parser rejected openapi.yaml');
