@@ -12,6 +12,12 @@ function safeRelative(value) {
     value.split('/').every(part => part && part !== '.' && part !== '..');
 }
 
+function sameMap(left, right) {
+  const a = left || {}, b = right || {};
+  const ak = Object.keys(a).sort(), bk = Object.keys(b).sort();
+  return ak.length === bk.length && ak.every((key, index) => key === bk[index] && a[key] === b[key]);
+}
+
 function buildManifest(rootDirectory) {
   const root = fs.realpathSync(rootDirectory);
   const packageJsonPath = path.join(root, 'package.json');
@@ -21,7 +27,7 @@ function buildManifest(rootDirectory) {
 
   if (pkg.engines?.node !== '>=22.23.0') throw new Error('unexpected_node_engine');
   if (lock.lockfileVersion !== 3 || lock.packages?.['']?.name !== pkg.name ||
-      JSON.stringify(lock.packages[''].dependencies || {}) !== JSON.stringify(pkg.dependencies || {}) ||
+      !sameMap(lock.packages[''].dependencies, pkg.dependencies) ||
       lock.packages[''].engines?.node !== pkg.engines.node) {
     throw new Error('package_lock_mismatch');
   }
