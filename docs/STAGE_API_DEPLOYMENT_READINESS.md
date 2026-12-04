@@ -74,7 +74,12 @@ Startup file remains `app.js`. Install dependencies from the package root using 
 
 ## Passenger client-IP handling
 
-The API intentionally keeps Express `trust proxy` disabled. Its rate-limit middleware disables only express-rate-limit's diagnostic for the presence of `X-Forwarded-For`; it does not consume that header. Customer/admin OTP and MFA audit metadata and both general/API-media rate-limit keys use `client-ip.js`: by default the direct socket peer, or (only when `MAHGOLD_TRUST_PASSENGER_IP_HEADER=1`) the validated `!~Passenger-Client-Address` header supplied by Passenger. The rate-limit key passes the resolved address through express-rate-limit's `ipKeyGenerator` to preserve IPv6 subnet aggregation. Invalid/multiple header values fall back to the socket peer. The header opt-in must remain off until a Stage-only request confirms Passenger overwrites/supplies it and direct access to the Node listener is not exposed. Never enable `TRUST_PROXY=1` as a workaround.
+The API intentionally keeps Express `trust proxy` disabled. Its rate-limit middleware disables only express-rate-limit's diagnostic for the presence of `X-Forwarded-For`; it does not consume that header. Customer/admin OTP and MFA audit metadata and both general/API-media rate-limit keys use `client-ip.js`: by default the direct socket peer, or (only when `MAHGOLD_TRUST_PASSENGER_IP_HEADER=1`) the validated `!~Passenger-Client-Address` header supplied by Passenger. The rate-limit key is normalized by the direct `ipaddr.js` dependency: IPv4-mapped IPv6 addresses collapse to IPv4 and IPv6 addresses are grouped by /56. This avoids depending on an `ipKeyGenerator` export that is not available in the pinned `express-rate-limit` 7.5.1 package. Invalid/multiple header values fall back to the socket peer. The header opt-in must remain off until a Stage-only request confirms Passenger overwrites/supplies it and direct access to the Node listener is not exposed. Never enable `TRUST_PROXY=1` as a workaround.
+
+## Browser E2E evidence (development branch)
+
+- Isolated Chromium workflow run 18 passed 4/4 browser tests for the actual API process and independent admin UI. The test runner uses mocked browser API responses and a deliberately unreachable test DB URL; it is not a cPanel Preview test and does not verify host-specific runtime, real MFA, or real database behavior.
+- The same commit's PostgreSQL 13 / Node workflow run 748 passed both jobs. These results validate source/CI behavior only and do not clear any host deployment gate.
 
 ## Required checks after a separately approved Stage-only installation
 
