@@ -48,6 +48,25 @@ test('quote sync rejects missing and invalid bearer secrets before contacting Ta
   assert.equal(fetches, 0);
 });
 
+test('quote sync rate-limits repeated internal requests before provider access', async t => {
+  let fetches = 0;
+  const base = await serve({
+    pool: { async query() { throw new Error('must not query'); } },
+    client: { async fetchGold18kQuote() { fetches++; return QUOTE; } },
+    syncSecret: SECRET
+  }, t);
+  let last;
+  for (let i = 0; i < 11; i += 1) {
+    last = await fetch(base + '/internal/market-quotes/gold-18k/sync', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer wrong-token' }
+    });
+  }
+  assert.equal(last.status, 429);
+  assert.deepEqual(await last.json(), { ok: false, error: 'rate_limit_exceeded' });
+  assert.equal(fetches, 0);
+});
+
 test('quote sync validates body and atomically persists the validated provider quote', async t => {
   let query, values, fetches = 0;
   const base = await serve({
