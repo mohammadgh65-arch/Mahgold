@@ -77,9 +77,7 @@ const vectors = [
     weight: '0.001', rate: '1.01', karat: '0.01',
     laborMode: 'fixed', laborValue: '0.0001',
     profit: '0.0000', commission: '0.0000'
-  }
-
-
+  },
   {
     name: 'rounding neighbor below half Toman',
     weight: '1.000', rate: '100.49', karat: '18.00',
