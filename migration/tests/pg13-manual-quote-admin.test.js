@@ -60,8 +60,10 @@ async function main() {
       "($1,$3,'market_quotes.write',now(),now()+interval '2 minutes')," +
       "($1,$4,'orders.status',now(),now()+interval '2 minutes')," +
       "($1,$5,'market_quotes.write',now()-interval '2 minutes',now()-interval '1 minute')," +
-      "($1,$6,'market_quotes.write',now(),now()+interval '2 minutes')",
-      [adminId, proofs.create, proofs.update, proofs.wrong, proofs.expired, proofs.rollback]
+      "($1,$6,'market_quotes.write',now(),now()+interval '2 minutes')," +
+      "($1,$7,'market_quotes.write',now(),now()+interval '2 minutes')," +
+      "($1,$8,'market_quotes.write',now(),now()+interval '2 minutes')",
+      [adminId, proofs.create, proofs.update, proofs.wrong, proofs.expired, proofs.rollback, proofs.samePrice, proofs.auditFailure]
     );
     await c.query(`
       INSERT INTO public.products(
