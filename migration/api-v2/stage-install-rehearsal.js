@@ -185,7 +185,6 @@ async function main() {
       if (child.exitCode === null) child.kill('SIGKILL');
     }
     fs.rmSync(workspace, { recursive: true, force: true });
-    fs.rmSync(archive, { force: true });
   }
 }
 
