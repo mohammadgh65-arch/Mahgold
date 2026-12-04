@@ -216,6 +216,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
       - name: Apply Stage 43I MFA-gated manual quote function
         run: psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
+      - name: Apply Stage 43J explicit provider handoff authorization
         run: psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
       - name: Run Stage 43C atomic repricing and rollback regression
         run: node migration/tests/pg13-atomic-talasanj-repricing.test.js
