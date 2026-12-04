@@ -34,9 +34,9 @@ async function main() {
   const customerId = randomUUID();
   const rawSession = token();
   const sessionDigest = sha(rawSession);
-  const proofCreate = token(), proofUpdate = token(), proofWrongScope = token();
+  const proofCreate = token(), proofUpdate = token(), proofWrongScope = token(), proofMaxSafe = token();
   const proofCreateDigest = sha(proofCreate), proofUpdateDigest = sha(proofUpdate);
-  const proofWrongScopeDigest = sha(proofWrongScope);
+  const proofWrongScopeDigest = sha(proofWrongScope), proofMaxSafeDigest = sha(proofMaxSafe);
   let productId = null;
   const payload = {
     name: 'Stage 41 integration ring',
@@ -65,8 +65,9 @@ async function main() {
       "INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,expires_at) VALUES " +
       "($1,$2,'product.catalog',now()+interval '2 minutes')," +
       "($1,$3,'product.catalog',now()+interval '2 minutes')," +
-      "($1,$4,'orders.status',now()+interval '2 minutes')",
-      [adminId, proofCreateDigest, proofUpdateDigest, proofWrongScopeDigest]
+      "($1,$4,'orders.status',now()+interval '2 minutes')," +
+      "($1,$5,'product.catalog',now()+interval '2 minutes')",
+      [adminId, proofCreateDigest, proofUpdateDigest, proofWrongScopeDigest, proofMaxSafeDigest]
     );
 
     await c.query('SET ROLE mahgoldi_mahgold_api');
@@ -108,6 +109,29 @@ async function main() {
       save(c, sessionDigest, proofCreateDigest, productId, updatedPayload),
       '42501', 'replayed MFA proof'
     );
+
+    // The highest safe JavaScript integer remains a valid manual price.
+    const maxSafePayload = { ...payload, price_toman: Number.MAX_SAFE_INTEGER };
+    await c.query('SET ROLE mahgoldi_mahgold_api');
+    const maxSafeSaved = await save(c, sessionDigest, proofMaxSafeDigest, productId, maxSafePayload);
+    await c.query('RESET ROLE');
+    if (String(maxSafeSaved.rows[0].data.price_toman) !== '9007199254740991') {
+      throw new Error('maximum safe integer manual price was not preserved');
+    }
+    const storedMaxSafe = await scalar(
+      c, 'SELECT price_toman::text AS value FROM public.products WHERE id=$1', [productId]
+    );
+    if (storedMaxSafe !== '9007199254740991') throw new Error('maximum safe integer price differs in PostgreSQL');
+
+    // One above the JavaScript safe-integer ceiling is rejected in SQL, even
+    // when the SECURITY DEFINER function is invoked directly under the API role.
+    await c.query('SET ROLE mahgoldi_mahgold_api');
+    await expectCode(
+      save(c, sessionDigest, proofWrongScopeDigest, productId,
+        { ...payload, price_toman: 9007199254740992 }),
+      '22023', 'manual product price above JavaScript safe integer'
+    );
+    await c.query('RESET ROLE');
 
     const autoPayload = { ...payload, pricing_mode: 'auto' };
     await expectCode(
