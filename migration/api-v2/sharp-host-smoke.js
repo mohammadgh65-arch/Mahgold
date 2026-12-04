@@ -9,6 +9,7 @@ const { spawnSync } = require('node:child_process');
 const { Readable } = require('node:stream');
 const sharp = require('sharp');
 const { persistImageStream } = require('./media-upload');
+const { assertStageRuntimeCompatible } = require('./host-runtime-compat');
 
 async function main() {
   let cpuSse42 = null;
@@ -55,28 +56,15 @@ async function main() {
 
   console.log('SHARP_HOST_DIAGNOSTICS ' + JSON.stringify(diagnostics));
 
-  if (process.versions.node.split('.').map(Number)[0] < 20) {
-    throw new Error('Node.js runtime is below Sharp Node-API v9 minimum');
-  }
-  if (process.platform === 'linux' && process.arch === 'x64' && cpuSse42 === false) {
-    throw new Error('Linux x64 CPU does not advertise the required SSE4.2 feature');
-  }
-  if (process.platform === 'linux' && process.arch === 'x64') {
-    if (libcFamily === 'glibc') {
-      const [major, minor] = report.glibcVersionRuntime.split('.').map(Number);
-      if (major < 2 || (major === 2 && minor < 28)) {
-        throw new Error('glibc is older than the Sharp 0.34.5 Linux x64 baseline (2.28)');
-      }
-    } else if (libcFamily === 'musl') {
-      if (!muslVersion) throw new Error('musl detected but its version could not be established');
-      const [major, minor, patch = 0] = muslVersion.split('.').map(Number);
-      if (major < 1 || (major === 1 && (minor < 2 || (minor === 2 && patch < 5)))) {
-        throw new Error('musl is older than the Sharp 0.34.5 Linux x64 baseline (1.2.5)');
-      }
-    } else {
-      throw new Error('Linux x64 libc family could not be established safely');
-    }
-  }
+  assertStageRuntimeCompatible({
+    nodeVersion: process.versions.node,
+    platform: process.platform,
+    architecture: process.arch,
+    cpuSse42,
+    libcFamily,
+    glibcVersion: report.glibcVersionRuntime || null,
+    muslVersion
+  });
   if (!diagnostics.formats.pngInput || !diagnostics.formats.webpOutput) {
     throw new Error('Required PNG input or WebP output codec is unavailable');
   }
