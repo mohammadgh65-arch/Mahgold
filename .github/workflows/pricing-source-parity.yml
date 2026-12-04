@@ -1,0 +1,64 @@
+name: Mahgold historical pricing SQL parity
+
+on:
+  push:
+    branches:
+      - mahgold-independent-backend-migration
+    paths:
+      - ".github/pricing-source-parity/**"
+      - ".github/workflows/pricing-source-parity.yml"
+      - "migration/api-v2/pricing.js"
+      - "migration/api-v2/decimal.js"
+  pull_request:
+    branches:
+      - mahgold-independent-backend-migration
+    paths:
+      - ".github/pricing-source-parity/**"
+      - ".github/workflows/pricing-source-parity.yml"
+      - "migration/api-v2/pricing.js"
+      - "migration/api-v2/decimal.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  historical-pricing-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:13.23
+        env:
+          POSTGRES_USER: mahgold_ci
+          POSTGRES_PASSWORD: mahgold_ci_ephemeral_only
+          POSTGRES_DB: mahgold_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mahgold_ci -d mahgold_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: mahgold_ci
+      PGUSER: mahgold_ci
+      PGPASSWORD: mahgold_ci_ephemeral_only
+    steps:
+      - name: Check out migration branch
+        uses: actions/checkout@v4
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.0
+      - name: Confirm isolated PostgreSQL 13.23
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "SELECT version();"
+          psql -v ON_ERROR_STOP=1 -Atc "SHOW server_version_num" | awk '$1 >= 130000 && $1 < 140000 { ok=1 } END { exit !ok }'
+      - name: Install API dependencies
+        working-directory: migration/api-v2
+        run: npm ci --no-audit --no-fund
+      - name: Compare JavaScript with exact historical PostgreSQL NUMERIC expressions
+        run: NODE_PATH=./migration/api-v2/node_modules node --test .github/pricing-source-parity/pricing-source-parity.test.js
