@@ -11,15 +11,16 @@ function digest(value) {
 function createTalasanjSyncRouter({ pool, client = null, syncSecret = null }) {
   if (!pool || typeof pool.query !== 'function') throw new Error('pool is required');
   const router = express.Router();
-  router.use(rateLimit({
+  const syncLimiter = rateLimit({
     windowMs: 60 * 1000,
     limit: 10,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
     message: { ok: false, error: 'rate_limit_exceeded' }
-  }));
+  });
 
-  router.post('/internal/market-quotes/gold-18k/sync', async (req, res) => {
+  // Scope provider throttling to this internal endpoint, not every route on the root-mounted router.
+  router.post('/internal/market-quotes/gold-18k/sync', syncLimiter, async (req, res) => {
     if (!client || typeof client.fetchGold18kQuote !== 'function' ||
         typeof syncSecret !== 'string' || Buffer.byteLength(syncSecret, 'utf8') < 32) {
       return res.status(503).json({ ok: false, error: 'quote_sync_not_configured' });
