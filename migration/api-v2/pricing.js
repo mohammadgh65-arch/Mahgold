@@ -40,8 +40,7 @@ function validateGoldQuote(quote, now = Date.now()) {
     return { ok: false, reason: 'gold_quote_stale' };
   }
 
-  const source = String(quote.source || '').trim().toLowerCase();
-  const isManual = source === 'manual';
+  const isManual = quote.source === 'manual';
   if ((isManual && quote.is_live !== false) || (!isManual && quote.is_live !== true)) {
     return { ok: false, reason: 'gold_quote_source_live_mismatch' };
   }
