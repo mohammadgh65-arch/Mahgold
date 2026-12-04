@@ -298,7 +298,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         !Object.prototype.hasOwnProperty.call(body, 'price_toman') ||
         !Object.prototype.hasOwnProperty.call(body, 'reason') ||
         typeof body.price_toman !== 'string' ||
-        !/^[1-9][0-9]*$/.test(body.price_toman) ||
+        !/^[1-9][0-9]*$/.test(body.price_toman) || body.price_toman.length > 16 ||
         BigInt(body.price_toman) > BigInt(Number.MAX_SAFE_INTEGER) ||
         typeof body.reason !== 'string' ||
         body.reason.trim().length < 1 || body.reason.trim().length > 500 ||
