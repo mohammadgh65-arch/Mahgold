@@ -1,0 +1,129 @@
+# Talasanj provider identity and quote-schema gate review
+
+**Status: EVIDENCE REVIEW / DESIGN RECOMMENDATION ONLY. NOT APPROVED FOR LIVE INGESTION.**
+
+Branch reviewed: `mahgold-independent-backend-migration`  
+Reviewed head: `abc75c1f13b92beeed182e0302381105d6b27abe`
+
+This review is based only on repository source and draft SQL. No provider credential, environment value, live/staging database, host, DNS, Cloudflare configuration, production data, or storefront was accessed or changed.
+
+## 1. Provider payload identity: finding
+
+Current implementation: `migration/api-v2/talasanj.js`.
+
+The parser consumes:
+- `payload.unit` (must be `toman`);
+- `payload.prices.gram18.price` (positive safe integer);
+- `payload.updated_at` (parsed as the observation timestamp).
+
+It does not read or validate a provider event ID, event sequence, revision number, ETag, or other immutable event identity. The normalized quote sets both `observed_at` and `provider_updated_at` from the same `updated_at` value.
+
+**Conclusion:** the currently implemented Talasanj contract does not expose a stable event identity or monotonic sequence to this client. This conclusion is limited to the payload fields consumed by the repository implementation; it is not a claim about undocumented fields the provider might support.
+
+## 2. Recommended deduplication contract when no provider event ID exists
+
+Do not invent an event ID. Until Talasanj documents and exposes one, use a clearly named *observation fingerprint*, not a provider event identity:
+
+`SHA-256(provider_namespace || NUL || symbol || NUL || canonical_UTC_timestamp || NUL || canonical_price_toman)`
+
+Canonicalization requirements:
+- provider namespace is the fixed literal `talasanj`;
+- symbol is the fixed literal `gold_18k`;
+- timestamp is parsed and serialized once as UTC ISO-8601 with millisecond precision;
+- price is a positive base-10 integer string (matching the current parser);
+- no locale formatting, floating-point conversion, or trimming of arbitrary provider fields.
+
+Semantics:
+1. Same fingerprint: duplicate observation; return the original logical outcome and do not append another history row or repeat price-change effects.
+2. Same provider/symbol/timestamp but different price: conflicting observation; reject and raise an operational alert. Do not resolve by arrival order.
+3. Older timestamp than the current accepted provider observation: reject as out of order.
+4. Newer timestamp: eligible for acceptance after freshness and source checks.
+5. Equal timestamp and equal price: duplicate, not a new update.
+6. Provider ingestion must not replace an active manual quote. Manual-to-provider handoff remains a separate authorized operation.
+
+**Known limitation:** two distinct provider events with the same provider, symbol, timestamp, and price are indistinguishable without a provider-issued event ID. This is acceptable only as observation-level deduplication for the single current `gold_18k` feed, not as proof of provider event identity or a general event ledger. If Talasanj later provides a documented immutable ID/sequence, prefer that and version the fingerprint scheme.
+
+## 3. Target schema review
+
+Reviewed:
+- `migration/001_initial_schema_pg13_DRAFT.sql`
+- `migration/014_talasanj_quote_persistence_pg13_DRAFT.sql`
+- `migration/source-schema-inventory.md`
+- `migration/target-schema-plan.md`
+
+Observed draft capabilities:
+- `public.market_quotes` is intended to have one current row per symbol (unique symbol), with `observed_at`, `source`, `is_live`, and `provider_updated_at`.
+- Migration 014 adds private append-only `mahgold_private.market_quote_history` with quote ID, symbol, price, source, observation timestamp, provider timestamp, and received timestamp.
+- The history table has no provider event ID, observation fingerprint, unique deduplication constraint, or explicit conflict classification.
+- The ingestion function uses `ON CONFLICT(symbol)` and accepts equal observation timestamps (`>=`). Thus an equal-timestamp/different-price observation can replace the current quote and append history; this does not meet the recommended conflict policy.
+- Migration 014 explicitly says no product repricing is performed. It is not the complete quote-plus-product atomic transaction described in the transaction contract.
+- The schema draft does not yet provide a complete accepted-quote evaluation/audit record with batch outcome and calculator/provenance linkage.
+
+**Required schema design before implementation:**
+- Add a non-null observation fingerprint to the history/event record and a unique constraint scoped to provider and symbol (or make the fingerprint globally unique if the provider namespace is cryptographically included).
+- Enforce duplicate detection and same-timestamp conflict handling inside the same transaction, under a serialization lock for provider + symbol.
+- Make the current-quote upsert reject equal-timestamp conflicting prices; equal timestamp + equal price must be an idempotent no-op.
+- Add an accepted-ingestion/batch audit record with outcome and affected-product count, without raw secrets or unnecessary provider payload.
+- Add per-product price-change provenance only when the integer price actually changes.
+- Keep the quote row, history/event record, product price changes, and required audit records in one all-or-nothing transaction when the approved repricing path is implemented.
+
+These are schema design requirements, not changes made to migration 014 or any database.
+
+## 4. Manual quote MFA gate
+
+The inspected Talasanj sync route is a machine-to-machine route protected by a dedicated bearer sync secret. It does not expose a manual quote operation. The inspected MFA module provides TOTP primitives, but the reviewed material does not establish a complete manual quote authorization/session/step-up route contract.
+
+**Decision:** do not implement or expose manual quote writes as part of the Talasanj path. Keep manual-to-provider handoff and manual quote replacement disabled until the independent admin session, fresh MFA step-up, actor authorization, audit, and transaction contract are reviewed together. No MFA bypass or assumption is authorized.
+
+## 5. Existing tests and precise gaps
+
+Current Node tests cover:
+- payload shape, unit, positive safe integer price, timestamp parsing and freshness;
+- provider authentication failure, timeout, network failure, invalid JSON;
+- sync route secret/body validation and generic error responses.
+
+Current PostgreSQL 13 persistence test covers:
+- current-row upsert and append-only history for increasing timestamps;
+- stale and out-of-order rejection;
+- price precision validation;
+- runtime-role denial of direct quote/history access.
+
+It does **not** yet prove:
+- same observation replay creates no second history record;
+- equal timestamp + same price is a no-op;
+- equal timestamp + different price is rejected;
+- concurrent duplicate deliveries converge to one logical event;
+- concurrent older/newer deliveries cannot regress current state;
+- rollback of quote/history/provider-status changes when any downstream write fails;
+- atomic quote + all-product repricing and audit behavior (because migration 014 does not implement product repricing);
+- manual quote MFA behavior (no manual route exists).
+
+## 6. Required next test additions (isolated PostgreSQL 13.23 only)
+
+Add synthetic tests for:
+1. first observation accepted once;
+2. exact replay returns the original logical result and leaves history count unchanged;
+3. equal timestamp/equal price is an idempotent no-op;
+4. equal timestamp/different price is rejected with no state/history mutation;
+5. older timestamp is rejected;
+6. two concurrent exact replays produce one history/event row;
+7. concurrent older/newer observations leave the newer observation authoritative;
+8. injected history/audit failure rolls back current quote and all related writes;
+9. fingerprint canonicalization is stable across equivalent UTC timestamp representations;
+10. distinct observations with different timestamps or prices produce different fingerprints.
+
+All fixtures must be synthetic. Never copy real product, customer, or order rows.
+
+## 7. Gate disposition
+
+| Gate | Finding | Disposition |
+|---|---|---|
+| Provider immutable event ID/sequence | Not consumed or validated by current client | Closed as **not available in current implemented contract**; observation fingerprint proposed with explicit limitation |
+| Quote/event schema support | Current history schema has no dedup key or conflict classification | **Open**; schema revision and tests required |
+| Manual quote MFA | No manual quote route/complete session contract established | **Closed by exclusion**; manual writes remain unsupported |
+| Expanded PG13 acceptance tests | Replay, equal-time conflict, concurrency, and rollback coverage absent | **Open** |
+| Pricing parity fail-closed gate | Existing parity suite is useful but not full acceptance coverage | **Open**; keep `auto_pricing_parity_unverified` fail-closed |
+
+## 8. Safety boundary
+
+This review adds no quote endpoint, worker, trigger, migration execution, provider credential, or database mutation. It does not enable quote writes or product repricing. Production, Stage, Supabase, cPanel, Cloudflare, `main`, and the published storefront remain untouched.
