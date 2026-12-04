@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { getClientIp, getPassengerHeaderDiagnostics, PASSENGER_CLIENT_IP_HEADER } = require('./client-ip');
+const { getClientIp, getRateLimitKey, getPassengerHeaderDiagnostics, PASSENGER_CLIENT_IP_HEADER } = require('./client-ip');
 
 test('uses the Passenger client address only when explicitly enabled', () => {
   const req = {
@@ -51,4 +51,30 @@ test('Passenger diagnostics expose only booleans and validate header shape', () 
   assert.deepEqual(getPassengerHeaderDiagnostics({ headers: {}, socket: {} }), {
     passengerHeaderPresent: false, passengerHeaderValid: false, socketPeerPresent: false
   });
+});
+
+test('rate-limit key normalizes IPv4-mapped addresses and groups IPv6 by /56', () => {
+  const request = address => ({ socket: { remoteAddress: address }, headers: {} });
+  assert.equal(getRateLimitKey(request('192.0.2.10')), 'ipv4:192.0.2.10');
+  assert.equal(getRateLimitKey(request('::ffff:192.0.2.10')), 'ipv4:192.0.2.10');
+  assert.equal(
+    getRateLimitKey(request('2001:db8:abcd:1200::1')),
+    getRateLimitKey(request('2001:db8:abcd:12ff::99'))
+  );
+  assert.notEqual(
+    getRateLimitKey(request('2001:db8:abcd:1200::1')),
+    getRateLimitKey(request('2001:db8:abcd:1300::1'))
+  );
+});
+
+test('rate-limit key honors only the explicitly enabled Passenger address', () => {
+  const req = {
+    headers: {
+      [PASSENGER_CLIENT_IP_HEADER]: '2001:db8::5',
+      'x-forwarded-for': '203.0.113.99'
+    },
+    socket: { remoteAddress: '127.0.0.1' }
+  };
+  assert.equal(getRateLimitKey(req), 'ipv4:127.0.0.1');
+  assert.equal(getRateLimitKey(req, { trustPassengerHeader: true }), 'ipv6:2001:db8::');
 });
