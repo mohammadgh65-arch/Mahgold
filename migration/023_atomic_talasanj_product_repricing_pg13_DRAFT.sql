@@ -69,6 +69,18 @@ BEGIN
   FROM public.market_quotes
   WHERE id=p_quote_id
   FOR SHARE;
+  IF NOT FOUND OR v_quote.symbol <> 'gold_18k' OR v_quote.price_toman <= 0
+     OR NOT ((v_quote.source='talasanj' AND v_quote.is_live=true)
+          OR (v_quote.source='manual' AND v_quote.is_live=false))
+     OR NOT EXISTS (
+       SELECT 1 FROM mahgold_private.market_quote_history h
+       WHERE h.id=p_history_id AND h.quote_id=p_quote_id
+         AND h.symbol='gold_18k' AND h.source=v_quote.source
+         AND h.price_toman=v_quote.price_toman
+     ) THEN
+    RAISE EXCEPTION 'quote_repricing_context_invalid' USING ERRCODE='22023';
+  END IF;
+
   -- The category allow-list mirrors the verified source pricing function.
   -- Inactive products are deliberately included. Lock rows in UUID order.
   FOR v_product IN
