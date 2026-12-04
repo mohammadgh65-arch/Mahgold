@@ -255,3 +255,29 @@ Full isolated PostgreSQL 13 workflow:
 - Migration 023 remains a draft, not in the guarded Stage installer, and not deployed. The Talasanj HTTP client/worker is still not wired to the function.
 - Manual quote operations and authorized MFA source handoff remain outside this provider-ingestion path.
 - No live/staging database, production data, hosting, DNS, Cloudflare, secrets, `main`, or published storefront was accessed or changed.
+
+## 12. Stage 43E deterministic generated arithmetic parity matrix
+
+Expanded `.github/pricing-source-parity/pricing-source-parity.test.js` with 256 reproducible generated vectors in addition to the 10 fixed boundary vectors (266 total).
+
+Generation properties:
+- deterministic BigInt linear-congruential sequence; no runtime randomness and reproducible failures;
+- input decimals are formatted from integer units only (no floating-point decimal generation);
+- all inputs remain within the recovered PostgreSQL column typmods;
+- generated values cover all three labor modes (`percent`, `per_gram`, `fixed`), varied weight/rate/karat/labor/profit/commission values;
+- each vector compares JavaScript Decimal results with the historical PostgreSQL 13 NUMERIC expressions;
+- each intermediate component must remain within 0.5 Toman, while final rounded whole-Toman price must match exactly; the two historical SQL VAT expressions and their final prices must also agree.
+
+CI:
+- Workflow: Mahgold historical pricing SQL parity
+- Run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47342615940
+- Run number: 11
+- Commit: `f2bde44ce46690985da5b65d2da597f367c9e786`
+- 266 parity vectors: **success**
+
+### Stage 43E limitations
+
+- The generated matrix is deterministic and broadens coverage, but it is not exhaustive over the full typmod domain. The generator intentionally uses bounded, JavaScript-safe ranges; it does not establish parity for every representable database input.
+- The 0.5-Toman intermediate tolerance is a diagnostic bound, not proof of exact intermediate equality. Final whole-Toman equality is exact for all tested vectors.
+- Keep `auto_pricing_parity_unverified` fail-closed pending explicit extreme-domain partitions and a documented bound analysis covering maximum precision/scale combinations, integer-safe limits, and rounding-neighbor cases.
+- No SQL/API deployment, worker wiring, live/staging database access, production data access, hosting, DNS, Cloudflare, secrets, `main`, or published storefront changes were made.
