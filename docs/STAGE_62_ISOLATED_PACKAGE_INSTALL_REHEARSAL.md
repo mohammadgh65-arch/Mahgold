@@ -2,7 +2,7 @@
 
 Date: 4 December 2026  
 Branch: `mahgold-independent-backend-migration`  
-Status: **IMPLEMENTED; CI VALIDATION PENDING**
+Status: **IMPLEMENTED; CI REHEARSAL ITERATING ON FIXES**
 
 ## Goal
 
@@ -37,3 +37,10 @@ The smoke run validates process startup, basic database connectivity, Sharp/libv
 ## Exit criteria
 
 CI must show successful clean `npm ci`, archive extraction/integrity checks, Sharp smoke, HTTP liveness/readiness, admin redirect/static asset checks, and clean process shutdown. Any failure blocks the package from being considered install-verified.
+
+
+## CI findings to date
+
+- A first run caught a package.json trailing literal escape introduced while adding the npm script; corrected and JSON parsing now succeeds.
+- The first extracted runtime attempt incorrectly called the repository-only `sharp-host-smoke.js`, which is intentionally excluded from the runtime manifest. Replaced that assumption with a direct synthetic WebP encode through Sharp/libvips loaded from the extracted `node_modules`.
+- The next run reached the admin HTML check and exposed a case-sensitive doctype assertion; the actual page correctly begins with lowercase `<!doctype html>`. The rehearsal assertion is being made case-insensitive. These were harness defects, not evidence of a Production or host failure.
