@@ -259,9 +259,9 @@ jobs:
                 'mahgold_set_calculated_product_price',
                 'mahgold_refresh_auto_product_prices'
               )
-          " > backup/pricing-functions.sql
-          test -s backup/pricing-functions.sql || { echo "Recovered pricing function definitions are missing"; exit 1; }
-          psql -X -v ON_ERROR_STOP=1 "${test_args[@]}" --file=backup/pricing-functions.sql
+          " > "$RUNNER_TEMP/pricing-functions.sql"
+          test -s "$RUNNER_TEMP/pricing-functions.sql" || { echo "Recovered pricing function definitions are missing"; exit 1; }
+          psql -X -v ON_ERROR_STOP=1 "${test_args[@]}" --file="$RUNNER_TEMP/pricing-functions.sql"
           psql -X -v ON_ERROR_STOP=1 "${test_args[@]}" --file=.github/pricing-source-parity/backup-trigger-behavior.test.sql
           echo "Recovered pricing trigger behavior checks passed in a clean database with no copied application rows."
 
