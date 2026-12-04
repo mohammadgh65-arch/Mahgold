@@ -20,7 +20,9 @@ function buildManifest(rootDirectory) {
   const lock = JSON.parse(fs.readFileSync(lockPath, 'utf8'));
 
   if (pkg.engines?.node !== '>=22.23.0') throw new Error('unexpected_node_engine');
-  if (lock.lockfileVersion !== 3 || lock.packages?.['']?.name !== pkg.name) {
+  if (lock.lockfileVersion !== 3 || lock.packages?.['']?.name !== pkg.name ||
+      JSON.stringify(lock.packages[''].dependencies || {}) !== JSON.stringify(pkg.dependencies || {}) ||
+      lock.packages[''].engines?.node !== pkg.engines.node) {
     throw new Error('package_lock_mismatch');
   }
 
