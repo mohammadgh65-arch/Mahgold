@@ -647,3 +647,9 @@ paths:
   /internal/market-quotes/gold-18k/sync:
     post:
       tags: [Internal]
+      operationId: syncTalasanjGold18kQuote
+      summary: Internal-only endpoint; requires TALASANJ_SYNC_SECRET and configured provider client.
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
