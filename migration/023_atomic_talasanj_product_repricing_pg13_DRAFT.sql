@@ -69,14 +69,93 @@ BEGIN
   FROM public.market_quotes
   WHERE id=p_quote_id
   FOR SHARE;
-  IF NOT FOUND OR v_quote.symbol <> 'gold_18k' OR v_quote.price_toman <= 0 THEN
-    RAISE EXCEPTION 'quote_repricing_context_invalid' USING ERRCODE='22023';
-  END IF;
+  -- The category allow-list mirrors the verified source pricing function.
+  -- Inactive products are deliberately included. Lock rows in UUID order.
+  FOR v_product IN
+    SELECT p.*
+    FROM public.products p
+    WHERE p.pricing_mode='auto'
+      AND p.category IN (
+        'طلای زینتی','انگشتر','گردنبند','دستبند','النگو','گوشواره',
+        'آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'
+      )
+    ORDER BY p.id
+    FOR UPDATE OF p
+  LOOP
+    v_eligible_count := v_eligible_count + 1;
 
-  v_repricing := mahgold_private.reprice_products_for_quote(v_quote.id,v_history_id);
-  v_eligible_count := (v_repricing->>'eligible_products')::integer;
-  v_changed_count := (v_repricing->>'repriced_products')::integer;
+    -- Fail closed instead of silently publishing a price under an unreconciled setup.
+    IF v_product.weight_grams IS NULL OR v_product.weight_grams <= 0
+       OR v_product.karat IS NULL OR v_product.karat <= 0 OR v_product.karat > 24
+       OR v_product.labor_mode NOT IN ('percent','per_gram','fixed')
+       OR v_product.labor_value IS NULL OR v_product.labor_value < 0
+       OR v_product.seller_profit_percent IS NULL OR v_product.seller_profit_percent < 0
+       OR v_product.commission_percent IS NULL OR v_product.commission_percent < 0
+       OR v_product.markup_percent IS DISTINCT FROM 0::numeric
+       OR v_product.vat_percent IS DISTINCT FROM 10::numeric THEN
+      RAISE EXCEPTION 'invalid_auto_product_pricing_configuration:%', v_product.id
+        USING ERRCODE='22023';
+    END IF;
 
+    -- Native PostgreSQL NUMERIC evaluation matches the recovered source formula:
+    -- retain full intermediate precision and round exactly once at the final Toman.
+    v_base := v_product.weight_grams * v_quote.price_toman
+      * (v_product.karat / 18.0);
+    IF v_product.labor_mode='per_gram' THEN
+      v_labor := v_product.weight_grams * v_product.labor_value;
+    ELSIF v_product.labor_mode='fixed' THEN
+      v_labor := v_product.labor_value;
+    ELSE
+      v_labor := v_base * v_product.labor_value / 100.0;
+    END IF;
+    v_profit := (v_base + v_labor) * v_product.seller_profit_percent / 100.0;
+    v_commission := (v_base + v_labor + v_profit)
+      * v_product.commission_percent / 100.0;
+    v_vat := (v_labor + v_profit + v_commission) * 10.0 / 100.0;
+    v_total := v_base + v_labor + v_profit + v_commission + v_vat;
+    v_rounded_price := round(v_total);
+
+    -- The API calculator intentionally returns a JavaScript safe integer.
+    -- Reject before bigint casting so SQL and API cannot diverge or overflow.
+    IF v_rounded_price < 0 OR v_rounded_price > 9007199254740991 THEN
+      RAISE EXCEPTION 'calculated_price_out_of_range:%', v_product.id
+        USING ERRCODE='22003';
+    END IF;
+    v_new_price := v_rounded_price::bigint;
+
+    IF v_product.price_toman IS DISTINCT FROM v_new_price THEN
+      UPDATE public.products
+      SET price_toman=v_new_price
+      WHERE id=v_product.id;
+
+      INSERT INTO mahgold_private.product_price_provenance(
+        product_id,quote_history_id,formula_version,
+        previous_price_toman,new_price_toman,calculation_breakdown
+      ) VALUES (
+        v_product.id,v_history_id,1,
+        v_product.price_toman,v_new_price,
+        jsonb_build_object(
+          'gold_rate_toman',v_quote.price_toman,
+          'gold_value_toman',v_base,
+          'labor_toman',v_labor,
+          'seller_profit_toman',v_profit,
+          'commission_toman',v_commission,
+          'vat_toman',v_vat,
+          'pricing_breakdown',jsonb_build_object(
+            'formula_version',1,
+            'weight_grams',v_product.weight_grams,
+            'karat',v_product.karat,
+            'labor_mode',v_product.labor_mode,
+            'labor_value',v_product.labor_value,
+            'seller_profit_percent',v_product.seller_profit_percent,
+            'commission_percent',v_product.commission_percent,
+            'vat_percent',v_product.vat_percent
+          )
+        )
+      );
+      v_changed_count := v_changed_count + 1;
+    END IF;
+  END LOOP;
 
   RETURN jsonb_build_object(
     'eligible_products',v_eligible_count,
@@ -193,93 +272,9 @@ BEGIN
     v_quote.observed_at,v_quote.provider_updated_at,v_fingerprint
   ) RETURNING id INTO v_history_id;
 
-  -- The category allow-list mirrors the verified source pricing function.
-  -- Inactive products are deliberately included. Lock rows in UUID order.
-  FOR v_product IN
-    SELECT p.*
-    FROM public.products p
-    WHERE p.pricing_mode='auto'
-      AND p.category IN (
-        'طلای زینتی','انگشتر','گردنبند','دستبند','النگو','گوشواره',
-        'آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'
-      )
-    ORDER BY p.id
-    FOR UPDATE OF p
-  LOOP
-    v_eligible_count := v_eligible_count + 1;
-
-    -- Fail closed instead of silently publishing a price under an unreconciled setup.
-    IF v_product.weight_grams IS NULL OR v_product.weight_grams <= 0
-       OR v_product.karat IS NULL OR v_product.karat <= 0 OR v_product.karat > 24
-       OR v_product.labor_mode NOT IN ('percent','per_gram','fixed')
-       OR v_product.labor_value IS NULL OR v_product.labor_value < 0
-       OR v_product.seller_profit_percent IS NULL OR v_product.seller_profit_percent < 0
-       OR v_product.commission_percent IS NULL OR v_product.commission_percent < 0
-       OR v_product.markup_percent IS DISTINCT FROM 0::numeric
-       OR v_product.vat_percent IS DISTINCT FROM 10::numeric THEN
-      RAISE EXCEPTION 'invalid_auto_product_pricing_configuration:%', v_product.id
-        USING ERRCODE='22023';
-    END IF;
-
-    -- Native PostgreSQL NUMERIC evaluation matches the recovered source formula:
-    -- retain full intermediate precision and round exactly once at the final Toman.
-    v_base := v_product.weight_grams * v_quote.price_toman
-      * (v_product.karat / 18.0);
-    IF v_product.labor_mode='per_gram' THEN
-      v_labor := v_product.weight_grams * v_product.labor_value;
-    ELSIF v_product.labor_mode='fixed' THEN
-      v_labor := v_product.labor_value;
-    ELSE
-      v_labor := v_base * v_product.labor_value / 100.0;
-    END IF;
-    v_profit := (v_base + v_labor) * v_product.seller_profit_percent / 100.0;
-    v_commission := (v_base + v_labor + v_profit)
-      * v_product.commission_percent / 100.0;
-    v_vat := (v_labor + v_profit + v_commission) * 10.0 / 100.0;
-    v_total := v_base + v_labor + v_profit + v_commission + v_vat;
-    v_rounded_price := round(v_total);
-
-    -- The API calculator intentionally returns a JavaScript safe integer.
-    -- Reject before bigint casting so SQL and API cannot diverge or overflow.
-    IF v_rounded_price < 0 OR v_rounded_price > 9007199254740991 THEN
-      RAISE EXCEPTION 'calculated_price_out_of_range:%', v_product.id
-        USING ERRCODE='22003';
-    END IF;
-    v_new_price := v_rounded_price::bigint;
-
-    IF v_product.price_toman IS DISTINCT FROM v_new_price THEN
-      UPDATE public.products
-      SET price_toman=v_new_price
-      WHERE id=v_product.id;
-
-      INSERT INTO mahgold_private.product_price_provenance(
-        product_id,quote_history_id,formula_version,
-        previous_price_toman,new_price_toman,calculation_breakdown
-      ) VALUES (
-        v_product.id,v_history_id,1,
-        v_product.price_toman,v_new_price,
-        jsonb_build_object(
-          'gold_rate_toman',v_quote.price_toman,
-          'gold_value_toman',v_base,
-          'labor_toman',v_labor,
-          'seller_profit_toman',v_profit,
-          'commission_toman',v_commission,
-          'vat_toman',v_vat,
-          'pricing_breakdown',jsonb_build_object(
-            'formula_version',1,
-            'weight_grams',v_product.weight_grams,
-            'karat',v_product.karat,
-            'labor_mode',v_product.labor_mode,
-            'labor_value',v_product.labor_value,
-            'seller_profit_percent',v_product.seller_profit_percent,
-            'commission_percent',v_product.commission_percent,
-            'vat_percent',v_product.vat_percent
-          )
-        )
-      );
-      v_changed_count := v_changed_count + 1;
-    END IF;
-  END LOOP;
+  v_repricing := mahgold_private.reprice_products_for_quote(v_quote.id,v_history_id);
+  v_eligible_count := (v_repricing->>'eligible_products')::integer;
+  v_changed_count := (v_repricing->>'repriced_products')::integer;
 
   -- Required accepted-evaluation audit. Any failure aborts quote, history and product writes.
   INSERT INTO mahgold_private.quote_pricing_batch_audit(
