@@ -1,0 +1,66 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { buildManifest, safeRelative } = require('./stage-deploy-manifest');
+
+function fixture() {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'mahgold-stage-manifest-'));
+  fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({
+    name: 'fixture-api', version: '1.0.0', engines: { node: '>=22.23.0' }
+  }));
+  fs.writeFileSync(path.join(root, 'package-lock.json'), JSON.stringify({
+    name: 'fixture-api', lockfileVersion: 3, packages: { '': { name: 'fixture-api' } }
+  }));
+  fs.writeFileSync(path.join(root, 'app.js'), "require('./routes');\n");
+  fs.writeFileSync(path.join(root, 'routes.js'), "module.exports = 1;\n");
+  return root;
+}
+
+test('accepts only safe relative deployment paths', () => {
+  for (const value of ['app.js', 'admin/index.html', 'lib/a.js']) assert.equal(safeRelative(value), true);
+  for (const value of ['', '../escape', '/absolute', 'a\\b', 'a//b', './a']) assert.equal(safeRelative(value), false);
+});
+
+test('builds sorted SHA-256 manifest from runtime dependency closure', () => {
+  const root = fixture();
+  try {
+    const result = buildManifest(root);
+    assert.equal(result.format, 'mahgold-stage-deploy-manifest-v1');
+    assert.equal(result.fileCount, 4);
+    assert.deepEqual(result.files.map(file => file.path), ['app.js', 'package-lock.json', 'package.json', 'routes.js']);
+    assert.match(result.files[0].sha256, /^[a-f0-9]{64}$/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('rejects package engine or lockfile mismatch', () => {
+  const root = fixture();
+  try {
+    const pkgPath = path.join(root, 'package.json');
+    fs.writeFileSync(pkgPath, JSON.stringify({ name: 'fixture-api', version: '1.0.0', engines: { node: '>=20' } }));
+    assert.throws(() => buildManifest(root), /unexpected_node_engine/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('rejects symlinked runtime dependencies', () => {
+  const root = fixture();
+  const outside = path.join(root, 'outside.js');
+  const linked = path.join(root, 'routes.js');
+  try {
+    fs.unlinkSync(linked);
+    fs.writeFileSync(outside, 'module.exports = 1;');
+    fs.symlinkSync(outside, linked);
+    assert.throws(() => buildManifest(root), /runtime_file_not_regular/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('rejects traversal dependencies before reading them', () => {
+  const root = fixture();
+  try {
+    fs.writeFileSync(path.join(root, 'app.js'), "require('../escape');\n");
+    assert.throws(() => buildManifest(root), /unsafe_dependency_path/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
