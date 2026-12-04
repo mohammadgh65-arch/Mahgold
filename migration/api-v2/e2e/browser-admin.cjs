@@ -106,7 +106,7 @@ test('content editor rejects failed login and requires a fresh scoped MFA proof 
   assert.equal(await page.locator('#workspace').isVisible(), false);
 
   await page.getByLabel('رمز عبور').fill('e2e-valid-password-123');
-  await page.getByLabel('کد Google Authenticator').fill('123456');
+  await page.getByLabel('کد Google Authenticator').first().fill('123456');
   await page.getByRole('button', { name: 'ورود امن' }).click();
   await page.locator('#workspace').waitFor({ state: 'visible' });
   await page.locator('#contentJson').fill(JSON.stringify({ slides: [], tiles: [], special_offers: [] }));
