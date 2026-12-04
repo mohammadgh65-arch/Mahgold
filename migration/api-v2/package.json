@@ -11,7 +11,8 @@
     "worker:reservations": "node reservation-worker.js",
     "bootstrap:admin-password": "node bootstrap-admin-password.js",
     "bootstrap:admin-identity": "node bootstrap-admin-identity.js",
-    "diagnose:sharp-host": "node sharp-host-smoke.js"
+    "diagnose:sharp-host": "node sharp-host-smoke.js",
+    "test:e2e:browser": "node --test test/browser-e2e.e2e.cjs"
   },
   "engines": {
     "node": ">=22.23.0"
