@@ -174,7 +174,7 @@ test('order queue renders a controlled state transition with scoped MFA and CSRF
   await transition.selectOption('processing');
   await page.locator('#actionTotp').fill('654321');
   await page.getByRole('button', { name: 'ثبت وضعیت' }).click();
-  await page.getByRole('status').getByText(/به‌روزرسانی شد/).waitFor();
+  await page.locator('#orders').getByText('در حال آماده‌سازی').waitFor();
   assert.equal(statusPatch.method(), 'PATCH');
   assert.equal(statusPatch.headers()['x-csrf-token'], 'orders-csrf-token');
   assert.equal(statusPatch.headers()['x-admin-step-up'], 'B'.repeat(43));
