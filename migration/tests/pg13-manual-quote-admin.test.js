@@ -40,9 +40,9 @@ async function main() {
   const sessionDigest = sha(token());
   const proofs = {
     create: sha(token()), update: sha(token()), wrong: sha(token()),
-    expired: sha(token()), rollback: sha(token())
+    expired: sha(token()), samePrice: sha(token()), auditFailure: sha(token()), rollback: sha(token())
   };
-  let triggerCreated = false;
+  let triggerCreated = false, auditTriggerCreated = false;
   try {
     const existing = await c.query("SELECT count(*)::int AS n FROM public.market_quotes WHERE symbol='gold_18k'");
     if (existing.rows[0].n !== 0) throw new Error('manual quote fixture requires clean quote state');
@@ -126,6 +126,51 @@ async function main() {
       throw new Error('manual quote audit mismatch');
     }
 
+    // An unchanged manual price is still an explicit operator action:
+    // preserve its history/audit, but do not rewrite the product or provenance.
+    await c.query('SET ROLE mahgoldi_mahgold_api');
+    const same = await setManual(c, sessionDigest, proofs.samePrice, '5100000', 'confirm current manual quote');
+    await c.query('RESET ROLE');
+    if (same.rows[0].data.action !== 'updated' ||
+        same.rows[0].data.repriced_products !== 0 ||
+        await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.manual_quote_audit') !== 3 ||
+        await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.product_price_provenance WHERE product_id=$1', [productId]) !== 2) {
+      throw new Error('same-price manual update did not preserve audit/no-op pricing semantics');
+    }
+
+    // Failure in the final operator-audit insert must roll back the quote,
+    // history, any repricing, and consumption of the one-use MFA proof.
+    await c.query(`
+      CREATE OR REPLACE FUNCTION mahgold_private.test_manual_quote_audit_fail()
+      RETURNS trigger LANGUAGE plpgsql AS $
+      BEGIN
+        RAISE EXCEPTION 'injected_manual_quote_audit_failure' USING ERRCODE='23514';
+      END;
+      $;
+      CREATE TRIGGER test_manual_quote_audit_fail
+      BEFORE INSERT ON mahgold_private.manual_quote_audit
+      FOR EACH ROW EXECUTE FUNCTION mahgold_private.test_manual_quote_audit_fail();
+    `);
+    auditTriggerCreated = true;
+    const historyBeforeAuditFail = await scalar(c, "SELECT count(*)::int AS value FROM mahgold_private.market_quote_history WHERE source='manual'");
+    const auditBeforeAuditFail = await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.manual_quote_audit');
+    const provenanceBeforeAuditFail = await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.product_price_provenance WHERE product_id=$1', [productId]);
+    await c.query('SET ROLE mahgoldi_mahgold_api');
+    await expectCode(setManual(c, sessionDigest, proofs.auditFailure, '5200000', 'audit rollback test'),
+      '23514', 'manual quote audit failure rollback');
+    await c.query('RESET ROLE');
+    if (await scalar(c, "SELECT price_toman::text AS value FROM public.market_quotes WHERE symbol='gold_18k'") !== '5100000.00' ||
+        await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.market_quote_history WHERE source=\'manual\'') !== historyBeforeAuditFail ||
+        await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.manual_quote_audit') !== auditBeforeAuditFail ||
+        await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.product_price_provenance WHERE product_id=$1', [productId]) !== provenanceBeforeAuditFail) {
+      throw new Error('manual quote audit failure did not roll back all writes');
+    }
+    const auditFailureProof = await c.query('SELECT consumed_at FROM mahgold_private.admin_step_up WHERE proof_digest=$1', [proofs.auditFailure]);
+    if (auditFailureProof.rows[0].consumed_at !== null) throw new Error('audit failure consumed MFA proof');
+    await c.query('DROP TRIGGER test_manual_quote_audit_fail ON mahgold_private.manual_quote_audit');
+    await c.query('DROP FUNCTION mahgold_private.test_manual_quote_audit_fail()');
+    auditTriggerCreated = false;
+
     await c.query(`
       CREATE OR REPLACE FUNCTION mahgold_private.test_manual_quote_product_fail()
       RETURNS trigger LANGUAGE plpgsql AS $$
@@ -159,6 +204,10 @@ async function main() {
     console.log('PASS: Stage 43I manual quote create/update, scoped one-use MFA, exact safe-integer input, history, audit, atomic repricing, provider handoff guard and rollback');
   } finally {
     await c.query('RESET ROLE').catch(() => {});
+    if (auditTriggerCreated) {
+      await c.query('DROP TRIGGER IF EXISTS test_manual_quote_audit_fail ON mahgold_private.manual_quote_audit').catch(() => {});
+      await c.query('DROP FUNCTION IF EXISTS mahgold_private.test_manual_quote_audit_fail()').catch(() => {});
+    }
     if (triggerCreated) {
       await c.query('DROP TRIGGER IF EXISTS test_manual_quote_product_fail ON public.products').catch(() => {});
       await c.query('DROP FUNCTION IF EXISTS mahgold_private.test_manual_quote_product_fail()').catch(() => {});
