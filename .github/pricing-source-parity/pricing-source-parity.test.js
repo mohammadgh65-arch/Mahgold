@@ -1,8 +1,7 @@
 'use strict';
 
 // Arithmetic-only comparison against the exact historical PostgreSQL expressions.
-// Operands are unconstrained NUMERIC values: historical source column typmods remain
-// unknown and are deliberately NOT inferred by this fixture.
+// Operands are cast to the numeric typmods extracted from the isolated encrypted backup.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { Pool } = require('pg');
