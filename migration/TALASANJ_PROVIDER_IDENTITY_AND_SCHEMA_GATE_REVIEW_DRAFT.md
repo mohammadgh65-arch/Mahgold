@@ -127,3 +127,39 @@ All fixtures must be synthetic. Never copy real product, customer, or order rows
 ## 8. Safety boundary
 
 This review adds no quote endpoint, worker, trigger, migration execution, provider credential, or database mutation. It does not enable quote writes or product repricing. Production, Stage, Supabase, cPanel, Cloudflare, `main`, and the published storefront remain untouched.
+
+
+## 9. Stage 43B draft implementation and CI evidence
+
+Added draft migration: `migration/022_talasanj_observation_dedup_pg13_DRAFT.sql`.
+
+Implemented in the draft:
+- SHA-256 observation fingerprint computed inside PostgreSQL 13 core (no pgcrypto dependency).
+- Canonical identity is provider namespace + symbol + observation time normalized to epoch milliseconds + price normalized to two decimal places.
+- A unique index prevents duplicate history rows for the same provider/symbol/fingerprint.
+- A provider+symbol transaction advisory lock serializes concurrent deliveries.
+- Exact replay returns the original history identity and does not append another history row.
+- Equal timestamp + equal price is a no-op, including when provider_updated_at differs.
+- Equal timestamp + different price is rejected as a conflict.
+- Older observations are rejected.
+- Provider ingestion refuses to perform a source handoff or overwrite a non-Talasanj current quote.
+- The migration is re-runnable in the isolated migration workflow; it does not delete duplicate historical rows. If pre-existing duplicate fingerprints are present, unique-index creation fails closed.
+
+Updated integration test: `migration/tests/pg13-talasanj-quote-persistence.test.js`.
+It now exercises exact replay, equal-time same-price no-op, equal-time conflicting-price rejection, stale/out-of-order rejection, and two concurrent identical deliveries. The test verifies one history row for concurrent duplicate delivery and verifies direct runtime-role DML/SELECT remains denied.
+
+CI evidence:
+- Run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47331773513
+- PostgreSQL 13.23 draft migration application: passed.
+- Re-runnable migration block: passed.
+- Stage 43B integration test: passed.
+- Non-superuser migration/ownership and least-privilege job: passed.
+- At the time this note was written, the overall workflow job was still finishing; do not treat the whole workflow as passed until its final conclusion is success.
+
+### Remaining limitations after Stage 43B
+
+- Fingerprint is an observation-level dedup key, not a provider-issued event ID. Distinct upstream events with identical provider/symbol/timestamp/price remain indistinguishable.
+- Equal-time conflict is detected against the current quote row; an older, previously unseen observation is rejected by monotonic timestamp comparison.
+- Product repricing, product-level provenance, complete quote+product+audit all-or-nothing transaction, failure injection, and manual MFA quote management remain unimplemented and fail-closed.
+- The current ingestion SQL remains a draft and is not wired to the Talasanj HTTP client or a worker.
+- No live or staging database was accessed or changed.
