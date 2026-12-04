@@ -1,6 +1,6 @@
 # Stage 43G — Product numeric input validation (DRAFT)
 
-**Status: implementation in progress; not release-approved.**
+**Status: development implementation and isolated CI verification complete; not release-approved.**
 
 ## Scope
 
@@ -51,6 +51,12 @@ The separate pricing parity workflow must remain green; it verifies the Stage 43
 - Review every other write path for numeric payloads; do not assume product creation is the only numeric writer.
 - Check for any existing direct SQL or migration import paths that can bypass the admin function.
 - Document accepted input forms and reject ambiguous scientific notation / implicit floating-point conversions.
+
+## CI evidence
+
+- Full PostgreSQL 13.23 + Node.js workflow: run #645, successful.
+- Both jobs passed: `pg13-and-node-tests` and `pg13-non-superuser-migration`.
+- The run includes the Stage 41 product mutation integration test, API unit suite, draft migration re-runs, least-privilege checks, and all later PostgreSQL integration regressions.
 
 ## Safety gate
 
