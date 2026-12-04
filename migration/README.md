@@ -34,7 +34,9 @@ Status: staged backend migration in progress. Production deployment, live databa
 - Stage 48E Preview gate: provision/verify a separate staging Preview host and run the same browser suite against it, without routing to the published storefront. CI run 20 is green but is not a deployed Preview test.
 - Stage 49B: after the isolated host is available, verify Node/Passenger runtime, app root/URL mapping, private storage permissions, Sharp/libvips and health/readiness against a new empty staging database only. The repository contains a no-network/no-database `npm run diagnose:sharp-host` smoke test for the host's native image stack; it has not been run on the host.
 
-- Stages 50–56: storage hardening, backup/restore, security verification, data migration/reconciliation, rehearsal and cutover gates remain pending. Production cutover still requires separate explicit owner approval.
+- Stage 50: media-storage source hardening review recorded in `docs/STAGE_50_STORAGE_HARDENING_REVIEW.md`. Source controls were reviewed; host-side filesystem/Sharp validation remains open.
+- Stage 51: existing encrypted database backup and isolated PostgreSQL 13 restore workflows audited in `docs/STAGE_51_BACKUP_RESTORE_READINESS_REVIEW.md`. The current restore is intentionally partial: it excludes Supabase-managed extensions and the Storage schema, and does not back up the independent API's private media directory. Coordinated DB + media backup/restore remains incomplete.
+- Stages 52–56: security verification, data migration/reconciliation, full restore rehearsal and cutover gates remain pending. Production cutover still requires separate explicit owner approval.
 
 ## Objective
 
