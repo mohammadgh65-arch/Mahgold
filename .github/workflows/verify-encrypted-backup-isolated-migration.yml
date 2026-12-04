@@ -237,6 +237,11 @@ jobs:
           ORDER BY table_name, ordinal_position;
           SQL
 
+      - name: Check out migration branch trigger fixture
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+
       - name: Execute recovered pricing triggers in a clean disposable fixture database
         env:
           PGPASSWORD: isolated-temporary-password
