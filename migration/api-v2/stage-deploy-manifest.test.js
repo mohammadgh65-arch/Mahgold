@@ -13,7 +13,9 @@ function fixture() {
     name: 'fixture-api', version: '1.0.0', engines: { node: '>=22.23.0' }
   }));
   fs.writeFileSync(path.join(root, 'package-lock.json'), JSON.stringify({
-    name: 'fixture-api', lockfileVersion: 3, packages: { '': { name: 'fixture-api' } }
+    name: 'fixture-api',
+    lockfileVersion: 3,
+    packages: { '': { name: 'fixture-api', dependencies: {}, engines: { node: '>=22.23.0' } } }
   }));
   fs.writeFileSync(path.join(root, 'app.js'), "require('./routes');\n");
   fs.writeFileSync(path.join(root, 'routes.js'), "module.exports = 1;\n");
