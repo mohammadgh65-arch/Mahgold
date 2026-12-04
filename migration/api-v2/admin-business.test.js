@@ -317,6 +317,41 @@ test('admin jewelry product update validates identifier and rejects unapproved f
   assert.equal(calls, 0);
 });
 
+test('admin product route rejects over-scale and out-of-domain numeric values before SQL', async t => {
+  let mutations = 0;
+  const base = await serve({ async query(statement) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    mutations++;
+    return { rows: [{ data: { product_id: PRODUCT_ID, action: 'created' } }] };
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION,
+    'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF,
+    'X-Admin-Step-Up': PROOF
+  };
+  const invalidBodies = [
+    { ...PRODUCT_PAYLOAD, weight_grams: 1.2345 },
+    { ...PRODUCT_PAYLOAD, weight_grams: 1000000000 },
+    { ...PRODUCT_PAYLOAD, karat: 18.001 },
+    { ...PRODUCT_PAYLOAD, karat: 24.01 }
+  ];
+  for (const body of invalidBodies) {
+    const response = await fetch(base + '/api/admin/products', {
+      method: 'POST', headers, body: JSON.stringify(body)
+    });
+    assert.equal(response.status, 400);
+  }
+  assert.equal(mutations, 0);
+
+  const upperDomain = await fetch(base + '/api/admin/products', {
+    method: 'POST', headers,
+    body: JSON.stringify({ ...PRODUCT_PAYLOAD, weight_grams: 999999999, karat: 24 })
+  });
+  assert.equal(upperDomain.status, 201);
+  assert.equal(mutations, 1);
+});
+
 test('admin router rejects short CSRF secret at construction', () => {
   assert.throws(() => createAdminBusinessRouter({
     pool: { query() {} }, rateHmacSecret: 'short'
