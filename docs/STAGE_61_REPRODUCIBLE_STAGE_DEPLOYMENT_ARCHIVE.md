@@ -2,7 +2,7 @@
 
 Date: 4 December 2026  
 Branch: `mahgold-independent-backend-migration`  
-Status: **IMPLEMENTED IN SOURCE; CI VALIDATION PENDING**
+Status: **IMPLEMENTED; ISOLATED POSTGRESQL/NODE CI PASSED**
 
 ## Objective
 
@@ -35,3 +35,13 @@ The isolated PostgreSQL 13 workflow builds `/tmp/mahgold-stage-deploy.tar` after
 ## Validation
 
 Tests cover deterministic archive hashes, exact allowlisted entries, extracted file integrity, output path restrictions, and refusal to overwrite an existing archive. CI results must be checked before declaring this stage validated.
+
+
+## Verified CI evidence
+
+- PostgreSQL/Node workflow run `47387242804` completed successfully on branch head `0476693e1066e4ae3f03f2c29d22390cc6452269`.
+- Node test suite: 230 passed, 0 failed.
+- Stage deployment archive verification tests: 3 passed, 0 failed.
+- PostgreSQL non-superuser migration job: success.
+- Archive creation and extraction/hash verification succeeded. CI reported 34 archive members, 286,720 bytes, SHA-256 `876dc96f62fd1c86d8d26fc42d4c1b3479e810e2b364d4c93d6ce147c7fc5e67`.
+- GitHub Actions artifact `mahgold-stage-deployment` was uploaded with a seven-day retention period. Browser E2E run `47387240553` was still pending at the time of this report; no browser result is claimed.
