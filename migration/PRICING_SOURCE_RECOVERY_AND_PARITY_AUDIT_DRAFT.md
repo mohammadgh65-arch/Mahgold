@@ -220,3 +220,37 @@ The restored backup's catalog reports:
 This differs from the event-column list in the recovered 2026-11-22 historical migration, which connected the product pricing trigger only to INSERT or UPDATE OF selected pricing configuration columns and included `source` among quote trigger update columns. This is a material snapshot difference and must not be normalized away or guessed. The restored backup represents the database state captured by the selected backup, not a live query performed today.
 
 The existing encrypted-backup workflow's restore/catalog verification completed successfully, and the added metadata extraction step completed successfully. No application rows were queried, displayed, or changed.
+
+
+## 11. Pricing function bodies extracted from the same isolated backup — 2026-12-04
+
+The isolated restore workflow was extended to print only the definitions of three pricing-related functions. The second restore/extraction run completed successfully:
+
+https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47326331032
+
+The backup's `mahgold_set_calculated_product_price()` confirms:
+
+- All intermediate variables `v_rate`, `v_base`, `v_labor`, `v_profit`, `v_commission`, and `v_tax` are declared as unconstrained PostgreSQL `numeric`.
+- Product operands are read from their stored column types; the gold rate is selected from `market_quotes.price_toman`.
+- The same formula order and final `round(...)::bigint` behavior are present.
+- The function assigns `new.vat_percent := 10`.
+- The function's category allow-list does not include `نیم ست`.
+- It requires positive quote rate, freshness within 5 minutes (1-minute future tolerance), and consistent manual/provider source and `is_live` flags.
+
+The backup's `mahgold_refresh_auto_product_prices()` confirms the quote-driven path uses the same source column types and unconstrained intermediate NUMERIC expression results. Its VAT expression is written as `(...)*0.10`; the product BEFORE trigger uses `(...)*10.0/100.0`. These are mathematically equivalent in PostgreSQL numeric arithmetic for the tested vectors.
+
+The extracted `enforce_product_pricing_mfa()` function also confirms that pricing-sensitive product writes are guarded by the source's AAL2 check for authenticated users. This is source security behavior, not permission to bypass the independent API's own authorization.
+
+### Parity harness update
+
+The targeted PostgreSQL 13.23 parity harness now casts its operands to the restored source typmods before evaluating the historical expressions:
+
+- weight `NUMERIC(12,3)`
+- quote rate `NUMERIC(18,2)`
+- karat `NUMERIC(5,2)`
+- labor value `NUMERIC(14,4)`
+- seller profit and commission `NUMERIC(8,4)`
+
+The JavaScript vectors already use values representable at those scales. This change tests the source column assignment types while retaining the source function's unconstrained intermediate NUMERIC behavior. It does not change `pricing.js`.
+
+**Important remaining distinction:** the restored backup is an existing snapshot selected by the backup workflow. It is not a live database query. The recovered migration SQL and this backup snapshot differ in trigger event coverage; the backup snapshot's definitions are recorded above and must be treated as the more recent available evidence, without assuming the current live database has not changed since that backup.
