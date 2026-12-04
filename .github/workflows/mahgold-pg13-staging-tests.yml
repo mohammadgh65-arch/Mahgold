@@ -298,7 +298,7 @@ jobs:
           psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "ALTER ROLE mahgoldi_mahgold_api PASSWORD 'mahgold_api_ci_only'"
           psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "GRANT mahgoldi_mahgold_stage TO mahgold_migrator"
           psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "GRANT CONNECT ON DATABASE mahgold_ci TO mahgold_migrator"
-      - name: Apply migrations 001-021 as non-superuser owner member
+      - name: Apply migrations 001-022 as non-superuser owner member
         env:
           PGUSER: mahgold_migrator
           PGPASSWORD: mahgold_migrator_ci_only
