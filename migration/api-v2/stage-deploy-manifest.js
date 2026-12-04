@@ -21,12 +21,12 @@ function sameMap(left, right) {
 
 const EMBEDDED_SECRET_PATTERNS = [
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
-  /\\bAKIA[0-9A-Z]{16}\\b/,
-  /\\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\\b/,
-  /\\bxox[baprs]-[A-Za-z0-9-]{10,}\\b/,
-  /\\bre_[A-Za-z0-9]{20,}\\b/,
-  /\\bsk_(?:live|test)_[A-Za-z0-9]{16,}\\b/,
-  /\\bpostgres(?:ql)?:\\/\\/[^\\s:@/]+:[^\\s@/]+@/
+  /\bAKIA[0-9A-Z]{16}\b/,
+  /\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,})\b/,
+  /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,
+  /\bre_[A-Za-z0-9]{20,}\b/,
+  /\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b/,
+  /\bpostgres(?:ql)?:\/\/[^\s:@/]+:[^\s@/]+@/
 ];
 
 function assertNoEmbeddedSecrets(bytes, relative) {
@@ -61,7 +61,7 @@ function buildManifest(rootDirectory) {
     if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('runtime_file_not_regular');
     selected.add(relative);
     const source = fs.readFileSync(absolute, 'utf8');
-    for (const match of source.matchAll(/require\\(['"]([^'"]+)['"]\\)/g)) {
+    for (const match of source.matchAll(/require\(['"]([^'"]+)['"]\)/g)) {
       const request = match[1];
       if (request.startsWith('./') || request.startsWith('../')) {
         const normalizedTarget = path.posix.normalize(path.posix.join(path.posix.dirname(relative), request));
