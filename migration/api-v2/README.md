@@ -40,6 +40,12 @@ The host support team confirmed PostgreSQL is local-only and reachable from Node
 - The API package commits `package-lock.json` (npm lockfileVersion 3). Install dependencies with `npm ci --no-audit --no-fund`; do not use `npm install` for host deployment because it can change the resolved dependency tree.
 - The lockfile was generated in GitHub Actions with Node.js 22.23.0. CI validates the lockfile installation; cPanel's native Sharp runtime still requires a separate Stage image-processing smoke test.
 
+## Stage deployment manifest (no upload)
+
+Run `npm run stage:manifest` from this directory to emit a deterministic JSON inventory of the application runtime closure, its directly served admin UI assets, `package.json`, and `package-lock.json`. Each included file is listed with byte size and SHA-256. The generator verifies the Node engine and lockfile metadata, follows local CommonJS runtime dependencies from `app.js`, rejects traversal and symlinks, and excludes tests, fixtures, bootstrap utilities not loaded by the app, backups, uploads, environment files, and logs.
+
+The output is a verification manifest, **not an archive**. It does not install dependencies, copy files, upload to cPanel, or create a live application. The deployment operator must use the exact listed files and verify their hashes after transfer. Do not upload this manifest or package into the published storefront web root.
+
 ## Install and test (staging only)
 1. Use a separate staging Node app directory and a newly created empty staging database.
 2. Upload this directory as a separate application; do not replace the existing `mahgold-api`.
