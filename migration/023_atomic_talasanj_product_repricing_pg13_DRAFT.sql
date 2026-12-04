@@ -193,6 +193,10 @@ DECLARE
   v_eligible_count integer := 0;
   v_changed_count integer := 0;
   v_repricing jsonb;
+  v_handoff_id uuid;
+  v_handoff_actor uuid;
+  v_handoff_reason text;
+  v_previous_manual_price numeric(18,2);
 BEGIN
   IF p_price_toman IS NULL OR p_price_toman <= 0
      OR p_price_toman <> trunc(p_price_toman)
@@ -241,14 +245,11 @@ BEGIN
   FOR UPDATE;
 
   IF FOUND THEN
-    IF v_quote.source <> 'talasanj' THEN
-      RAISE EXCEPTION 'quote_source_handoff_requires_authorized_operation' USING ERRCODE='22023';
-    END IF;
     IF p_observed_at < v_quote.observed_at THEN
       RAISE EXCEPTION 'out_of_order_talasanj_quote' USING ERRCODE='22023';
     END IF;
     IF p_observed_at = v_quote.observed_at THEN
-      IF p_price_toman = v_quote.price_toman THEN
+      IF v_quote.source='talasanj' AND p_price_toman = v_quote.price_toman THEN
         RETURN jsonb_build_object(
           'duplicate',true,'quote_id',v_quote.id,'history_id',NULL,
           'symbol','gold_18k','source','talasanj',
@@ -256,6 +257,29 @@ BEGIN
         );
       END IF;
       RAISE EXCEPTION 'conflicting_talasanj_observation_at_same_timestamp' USING ERRCODE='22023';
+    END IF;
+
+    IF v_quote.source='manual' AND v_quote.is_live=false THEN
+      v_previous_manual_price := v_quote.price_toman;
+      SELECT id,actor_user_id,reason
+      INTO v_handoff_id,v_handoff_actor,v_handoff_reason
+      FROM mahgold_private.provider_handoff_authorizations
+      WHERE symbol='gold_18k' AND quote_id=v_quote.id
+        AND consumed_at IS NULL AND revoked_at IS NULL
+        AND expires_at > v_now
+      FOR UPDATE;
+      IF v_handoff_id IS NULL THEN
+        RAISE EXCEPTION 'quote_source_handoff_requires_authorized_operation' USING ERRCODE='22023';
+      END IF;
+      UPDATE mahgold_private.provider_handoff_authorizations
+      SET consumed_at=v_now
+      WHERE id=v_handoff_id AND consumed_at IS NULL AND revoked_at IS NULL
+        AND expires_at > v_now;
+      IF NOT FOUND THEN
+        RAISE EXCEPTION 'quote_source_handoff_requires_authorized_operation' USING ERRCODE='22023';
+      END IF;
+    ELSIF v_quote.source <> 'talasanj' OR v_quote.is_live <> true THEN
+      RAISE EXCEPTION 'quote_source_handoff_requires_authorized_operation' USING ERRCODE='22023';
     END IF;
 
     UPDATE public.market_quotes
@@ -283,6 +307,16 @@ BEGIN
     v_quote.id,v_quote.symbol,v_quote.price_toman,v_quote.source,
     v_quote.observed_at,v_quote.provider_updated_at,v_fingerprint
   ) RETURNING id INTO v_history_id;
+
+  IF v_handoff_id IS NOT NULL THEN
+    INSERT INTO mahgold_private.provider_handoff_audit(
+      authorization_id,quote_history_id,quote_id,actor_user_id,
+      previous_manual_price_toman,accepted_provider_price_toman,reason
+    ) VALUES(
+      v_handoff_id,v_history_id,v_quote.id,v_handoff_actor,
+      v_previous_manual_price,v_quote.price_toman,v_handoff_reason
+    );
+  END IF;
 
   v_repricing := mahgold_private.reprice_products_for_quote(v_quote.id,v_history_id);
   v_eligible_count := (v_repricing->>'eligible_products')::integer;
