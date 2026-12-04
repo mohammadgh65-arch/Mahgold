@@ -1,6 +1,7 @@
 'use strict';
 
 const net = require('node:net');
+const ipaddr = require('ipaddr.js');
 
 const PASSENGER_CLIENT_IP_HEADER = '!~passenger-client-address';
 
@@ -39,4 +40,21 @@ function getClientIp(req, options = {}) {
   return typeof peer === 'string' && net.isIP(peer) ? peer : 'unknown';
 }
 
-module.exports = { getClientIp, getPassengerHeaderDiagnostics, PASSENGER_CLIENT_IP_HEADER };
+function getRateLimitKey(req) {
+  const address = getClientIp(req);
+  if (address === 'unknown') return 'unknown';
+  try {
+    const parsed = ipaddr.process(address);
+    if (parsed.kind() === 'ipv6') {
+      // Group IPv6 peers by /56 to prevent address-rotation rate-limit bypass.
+      const bytes = parsed.toByteArray();
+      bytes.fill(0, 7);
+      return 'ipv6:' + ipaddr.fromByteArray(bytes).toNormalizedString();
+    }
+    return 'ipv4:' + parsed.toString();
+  } catch (_) {
+    return 'unknown';
+  }
+}
+
+module.exports = { getClientIp, getRateLimitKey, getPassengerHeaderDiagnostics, PASSENGER_CLIENT_IP_HEADER };
