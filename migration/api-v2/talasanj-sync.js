@@ -2,6 +2,7 @@
 
 const crypto = require('node:crypto');
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 
 function digest(value) {
   return crypto.createHash('sha256').update(value).digest();
@@ -10,6 +11,13 @@ function digest(value) {
 function createTalasanjSyncRouter({ pool, client = null, syncSecret = null }) {
   if (!pool || typeof pool.query !== 'function') throw new Error('pool is required');
   const router = express.Router();
+  router.use(rateLimit({
+    windowMs: 60 * 1000,
+    limit: 10,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { ok: false, error: 'rate_limit_exceeded' }
+  }));
 
   router.post('/internal/market-quotes/gold-18k/sync', async (req, res) => {
     if (!client || typeof client.fetchGold18kQuote !== 'function' ||
