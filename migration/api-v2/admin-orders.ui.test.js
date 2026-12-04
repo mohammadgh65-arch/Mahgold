@@ -38,7 +38,7 @@ test('order login uses username, password and TOTP without email OTP UI',()=>{
 test('order status actions stay within the PostgreSQL state machine and never mark an order paid',()=>{
  const js=fs.readFileSync(path.join(root,'admin-orders.js'),'utf8');
  const api=fs.readFileSync(path.join(root,'admin-business.js'),'utf8');
- const sql=fs.readFileSync(path.join(root,'..','..','007_admin_order_status_pg13_DRAFT.sql'),'utf8');
+ const sql=fs.readFileSync(path.join(root,'..','007_admin_order_status_pg13_DRAFT.sql'),'utf8');
  const html=fs.readFileSync(path.join(root,'admin-orders.html'),'utf8');
  const transitions=[
   ['pending',['awaiting_payment','cancelled']],
