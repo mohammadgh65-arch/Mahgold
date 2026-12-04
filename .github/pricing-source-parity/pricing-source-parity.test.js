@@ -90,6 +90,11 @@ function makeGeneratedVectors(count = 256) {
     return Number(state % BigInt(maxInclusive)) + 1;
   }
   const modes = ['percent', 'per_gram', 'fixed'];
+  const fixed = (integer, scale) => {
+    const whole = Math.floor(integer / scale);
+    const fraction = String(integer % scale).padStart(String(scale).length - 1, '0');
+    return whole + '.' + fraction;
+  };
   const generated = [];
   for (let i = 0; i < count; i += 1) {
     const weightMilli = next(500000);       // numeric(12,3), 0.001..500.000
@@ -100,13 +105,13 @@ function makeGeneratedVectors(count = 256) {
     const commissionTenThousandths = next(1000000);
     generated.push({
       name: `generated-${String(i + 1).padStart(3, '0')}-${modes[i % modes.length]}`,
-      weight: (weightMilli / 1000).toFixed(3),
-      rate: (rateCents / 100).toFixed(2),
-      karat: (karatHundredths / 100).toFixed(2),
+      weight: fixed(weightMilli, 1000),
+      rate: fixed(rateCents, 100),
+      karat: fixed(karatHundredths, 100),
       laborMode: modes[i % modes.length],
-      laborValue: (laborTenThousandths / 10000).toFixed(4),
-      profit: (profitTenThousandths / 10000).toFixed(4),
-      commission: (commissionTenThousandths / 10000).toFixed(4)
+      laborValue: fixed(laborTenThousandths, 10000),
+      profit: fixed(profitTenThousandths, 10000),
+      commission: fixed(commissionTenThousandths, 10000)
     });
   }
   return generated;
