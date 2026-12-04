@@ -131,3 +131,5 @@ Stage 57: isolated Cloudflare Pages Preview → cPanel Stage API integration con
 
 
 Stage 58: strict cPanel host runtime compatibility gate added in `migration/api-v2/host-runtime-compat.js`, wired into `sharp-host-smoke.js`, and covered by `host-runtime-compat.test.js`. It now enforces Node.js >=22.23.0, positively detected SSE4.2 on Linux x64, and the pinned Sharp libc minimums (glibc >=2.28 / musl >=1.2.5), failing closed on unknown values. See `docs/STAGE_58_HOST_RUNTIME_COMPATIBILITY_GATE.md`. CI was started for the change; final status is pending. Actual cPanel compatibility remains unverified.
+
+Stage 59: added a deterministic Stage deployment allowlist and SHA-256 manifest generator in `migration/api-v2/stage-deploy-manifest.js`, five safety tests, `npm run stage:manifest`, and a CI validation step. The manifest follows the runtime dependency closure from `app.js`, includes referenced admin UI assets and npm metadata, and rejects unsafe paths/symlinks or mismatched package-lock metadata. It is an inventory only, not an archive or deployment. See `docs/STAGE_59_STAGE_DEPLOYMENT_MANIFEST.md`.
