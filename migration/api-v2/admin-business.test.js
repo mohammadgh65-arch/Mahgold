@@ -382,6 +382,39 @@ test('manual gold quote API accepts only positive safe-integer Toman strings', a
   assert.match(args[1], /^[a-f0-9]{64}$/);
 });
 
+test('provider handoff API requires exact reason body and forwards only session/proof digests', async t => {
+  let calls = 0, sql, args;
+  const base = await serve({ async query(statement, values) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    calls++; sql = statement; args = values;
+    return { rows: [{ data: { authorized_next_source: 'talasanj', one_observation_only: true } }] };
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
+  };
+  for (const body of [
+    { reason: '' },
+    { reason: 'restore provider', extra: true },
+    { reason: '   ' },
+    { reason: 123 }
+  ]) {
+    const response = await fetch(base + '/api/admin/market-quotes/gold-18k/provider-handoff', {
+      method: 'POST', headers, body: JSON.stringify(body)
+    });
+    assert.equal(response.status, 400);
+  }
+  assert.equal(calls, 0);
+  const response = await fetch(base + '/api/admin/market-quotes/gold-18k/provider-handoff', {
+    method: 'POST', headers, body: JSON.stringify({ reason: 'restore Talasanj after manual review' })
+  });
+  assert.equal(response.status, 200);
+  assert.match(sql, /admin_authorize_talasanj_gold18_handoff/);
+  assert.match(args[0], /^[a-f0-9]{64}$/);
+  assert.match(args[1], /^[a-f0-9]{64}$/);
+  assert.equal(args[2], 'restore Talasanj after manual review');
+});
+
 test('admin router rejects short CSRF secret at construction', () => {
   assert.throws(() => createAdminBusinessRouter({
     pool: { query() {} }, rateHmacSecret: 'short'
