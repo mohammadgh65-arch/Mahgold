@@ -320,6 +320,33 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     }
   });
 
+  router.post('/admin/market-quotes/gold-18k/provider-handoff', requireAdmin, csrf, async (req, res, next) => {
+    const body = req.body;
+    const proof = req.get('X-Admin-Step-Up') || '';
+    if (!body || typeof body !== 'object' || Array.isArray(body) ||
+        Object.keys(body).length !== 1 ||
+        !Object.prototype.hasOwnProperty.call(body, 'reason') ||
+        typeof body.reason !== 'string' ||
+        body.reason.trim().length < 1 || body.reason.trim().length > 500 ||
+        /[\u0000-\u001f\u007f]/.test(body.reason) ||
+        !STEP_UP_TOKEN.test(proof)) {
+      return res.status(400).json({ ok: false, error: 'invalid_provider_handoff_request' });
+    }
+    try {
+      const result = await pool.query(
+        'SELECT mahgold_private.admin_authorize_talasanj_gold18_handoff($1,$2,$3) AS data',
+        [digest(req.rawSessionToken), digest(proof), body.reason.trim()]
+      );
+      return res.json({ ok: true, data: result.rows[0].data });
+    } catch (error) {
+      if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === '22023' || error.code === '22003') return res.status(400).json({ ok: false, error: 'invalid_provider_handoff_request' });
+      if (error.code === '23505') return res.status(409).json({ ok: false, error: 'provider_handoff_already_pending' });
+      return next(error);
+    }
+  });
+
   router.patch('/admin/store-settings', requireAdmin, csrf, async (req, res, next) => {
     const body = req.body;
     const proof = req.get('X-Admin-Step-Up') || '';
