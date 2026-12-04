@@ -104,6 +104,10 @@ jobs:
           # Generate SQL, remove only that exact SET statement, then execute against the disposable PG13 instance.
           pg_restore --use-list=backup/restore-filtered.list --no-owner --no-acl --file=backup/restore.sql backup/restore.dump
           sed '/^SET transaction_timeout = 0;$/d' backup/restore.sql > backup/restore-pg13.sql
+          # Emit only DDL lines containing PostgreSQL-15-only NULLS NOT DISTINCT; never print row data.
+          if grep -nE '^CREATE UNIQUE INDEX .*NULLS NOT DISTINCT' backup/restore-pg13.sql; then
+            echo 'Detected unique-index DDL requiring PostgreSQL 15 or newer.'
+          fi
           PGPASSWORD=isolated-temporary-password psql -X -q -v ON_ERROR_STOP=1 --host 127.0.0.1 --port 5432 --username postgres --dbname mahgold_restore_check --file=backup/restore-pg13.sql
 
       - name: Verify restored catalog without exposing records
