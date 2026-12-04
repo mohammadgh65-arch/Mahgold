@@ -1,0 +1,131 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const crypto = require('node:crypto');
+const { spawnSync } = require('node:child_process');
+const { buildManifest, safeRelative } = require('./stage-deploy-manifest');
+
+const MANIFEST_NAME = 'mahgold-deployment-manifest.json';
+
+function runTar(args) {
+  const result = spawnSync('tar', args, { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+  if (result.error) throw new Error('tar_unavailable');
+  if (result.status !== 0) throw new Error('tar_operation_failed');
+  return result.stdout || '';
+}
+
+function hashFile(filePath) {
+  return crypto.createHash('sha256').update(fs.readFileSync(filePath)).digest('hex');
+}
+
+function listFiles(root) {
+  const result = [];
+  function walk(directory, prefix) {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const relative = prefix ? prefix + '/' + entry.name : entry.name;
+      if (entry.isSymbolicLink()) throw new Error('archive_symlink_rejected');
+      const full = path.join(directory, entry.name);
+      if (entry.isDirectory()) walk(full, relative);
+      else if (entry.isFile()) result.push(relative);
+      else throw new Error('archive_special_file_rejected');
+    }
+  }
+  walk(root, '');
+  return result.sort();
+}
+
+function buildStagePackage(rootDirectory, outputFile) {
+  const root = fs.realpathSync(rootDirectory);
+  const output = path.resolve(outputFile);
+  if (output === root || output.startsWith(root + path.sep)) throw new Error('archive_must_be_outside_source');
+  if (fs.existsSync(output)) throw new Error('archive_output_exists');
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+
+  const manifest = buildManifest(root);
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mahgold-stage-package-'));
+  const stageRoot = path.join(tempRoot, 'payload');
+  const verifyRoot = path.join(tempRoot, 'verify');
+  const temporaryArchive = path.join(path.dirname(output), '.' + path.basename(output) + '.tmp-' + process.pid);
+  fs.mkdirSync(stageRoot, { mode: 0o700 });
+  fs.mkdirSync(verifyRoot, { mode: 0o700 });
+
+  try {
+    for (const file of manifest.files) {
+      if (!safeRelative(file.path)) throw new Error('unsafe_manifest_path');
+      const source = path.join(root, file.path);
+      const stat = fs.lstatSync(source);
+      if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('archive_source_not_regular');
+      const target = path.join(stageRoot, file.path);
+      fs.mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
+      fs.copyFileSync(source, target, fs.constants.COPYFILE_EXCL);
+      fs.chmodSync(target, 0o644);
+      fs.utimesSync(target, 0, 0);
+      if (fs.statSync(target).size !== file.sizeBytes || hashFile(target) !== file.sha256) {
+        throw new Error('staged_copy_integrity_mismatch');
+      }
+    }
+
+    const manifestPath = path.join(stageRoot, MANIFEST_NAME);
+    fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n', { flag: 'wx', mode: 0o644 });
+    fs.utimesSync(manifestPath, 0, 0);
+    const expected = [...manifest.files.map(file => file.path), MANIFEST_NAME].sort();
+    const staged = listFiles(stageRoot);
+    if (JSON.stringify(staged) !== JSON.stringify(expected)) throw new Error('staging_file_set_mismatch');
+
+    runTar([
+      '--format=ustar', '--sort=name', '--mtime=@0', '--owner=0', '--group=0',
+      '--numeric-owner', '-cf', temporaryArchive, '-C', stageRoot, '--', ...expected
+    ]);
+
+    const archiveEntries = runTar(['-tf', temporaryArchive]).split(/\r?\n/).filter(Boolean).sort();
+    if (JSON.stringify(archiveEntries) !== JSON.stringify(expected) ||
+        archiveEntries.some(entry => !safeRelative(entry))) {
+      throw new Error('archive_entry_validation_failed');
+    }
+
+    runTar(['--no-same-owner', '--no-same-permissions', '-xf', temporaryArchive, '-C', verifyRoot]);
+    const extracted = listFiles(verifyRoot);
+    if (JSON.stringify(extracted) !== JSON.stringify(expected)) throw new Error('archive_extraction_file_set_mismatch');
+    for (const file of manifest.files) {
+      const restored = path.join(verifyRoot, file.path);
+      const stat = fs.lstatSync(restored);
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.size !== file.sizeBytes ||
+          hashFile(restored) !== file.sha256) throw new Error('archive_extraction_integrity_mismatch');
+    }
+    const restoredManifest = JSON.parse(fs.readFileSync(path.join(verifyRoot, MANIFEST_NAME), 'utf8'));
+    if (JSON.stringify(restoredManifest) !== JSON.stringify(manifest)) throw new Error('archive_manifest_mismatch');
+
+    fs.renameSync(temporaryArchive, output);
+    return {
+      archivePath: output,
+      archiveBytes: fs.statSync(output).size,
+      archiveSha256: hashFile(output),
+      fileCount: expected.length,
+      manifest
+    };
+  } finally {
+    fs.rmSync(tempRoot, { recursive: true, force: true });
+    fs.rmSync(temporaryArchive, { force: true });
+  }
+}
+
+if (require.main === module) {
+  try {
+    if (!process.argv[3]) throw new Error('usage: node stage-package.js <api-root> <output.tar>');
+    const result = buildStagePackage(process.argv[2] || __dirname, process.argv[3]);
+    process.stdout.write(JSON.stringify({
+      archivePath: result.archivePath,
+      archiveBytes: result.archiveBytes,
+      archiveSha256: result.archiveSha256,
+      fileCount: result.fileCount,
+      manifestFormat: result.manifest.format
+    }, null, 2) + '\n');
+  } catch (error) {
+    process.stderr.write('STAGE_PACKAGE_FAILED ' + error.message + '\n');
+    process.exitCode = 1;
+  }
+}
+
+module.exports = { buildStagePackage, listFiles, MANIFEST_NAME };
