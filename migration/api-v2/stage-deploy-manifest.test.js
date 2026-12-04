@@ -66,3 +66,30 @@ test('rejects traversal dependencies before reading them', () => {
     assert.throws(() => buildManifest(root), /unsafe_dependency_path/);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
+
+test('includes directly served nested admin assets in the runtime closure', () => {
+  const root = fixture();
+  try {
+    fs.mkdirSync(path.join(root, 'admin'));
+    fs.writeFileSync(path.join(root, 'app.js'), "require('./routes');\\nconst page = path.join(__dirname, 'admin/index.html');\\n");
+    fs.writeFileSync(path.join(root, 'admin/index.html'), '<!doctype html>');
+    const result = buildManifest(root);
+    assert.ok(result.files.some(file => file.path === 'admin/index.html'));
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('rejects undeclared external runtime dependencies', () => {
+  const root = fixture();
+  try {
+    fs.writeFileSync(path.join(root, 'routes.js'), "require('undeclared-runtime-package');\\n");
+    assert.throws(() => buildManifest(root), /undeclared_runtime_dependency/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('rejects high-confidence embedded credential patterns in runtime files', () => {
+  const root = fixture();
+  try {
+    fs.writeFileSync(path.join(root, 'routes.js'), "module.exports = 'ghp_" + "A".repeat(36) + "';\\n");
+    assert.throws(() => buildManifest(root), /embedded_secret_pattern_detected/);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
