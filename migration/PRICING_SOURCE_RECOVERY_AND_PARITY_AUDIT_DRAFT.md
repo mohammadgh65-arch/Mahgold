@@ -254,3 +254,17 @@ The targeted PostgreSQL 13.23 parity harness now casts its operands to the resto
 The JavaScript vectors already use values representable at those scales. This change tests the source column assignment types while retaining the source function's unconstrained intermediate NUMERIC behavior. It does not change `pricing.js`.
 
 **Important remaining distinction:** the restored backup is an existing snapshot selected by the backup workflow. It is not a live database query. The recovered migration SQL and this backup snapshot differ in trigger event coverage; the backup snapshot's definitions are recorded above and must be treated as the more recent available evidence, without assuming the current live database has not changed since that backup.
+
+
+## 12. Typmod-aware PostgreSQL 13 parity result — 2026-12-04
+
+The targeted parity harness was updated to cast each operand to the exact numeric typmod extracted from the encrypted backup catalog. The run completed successfully:
+
+- Run: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47326551510
+- PostgreSQL: 13.23
+- Result: **4 passed, 0 failed**
+- The tests compare the JavaScript helper with PostgreSQL expressions after source-equivalent column casts, including all intermediate monetary components and the final rounded BIGINT price.
+
+This closes the earlier gap around the listed source column typmods for the four covered vectors. The intermediate variables in the extracted PL/pgSQL product trigger are unconstrained `numeric`, and the harness retains unconstrained expression/intermediate results after the operand casts.
+
+This still does not establish full source parity. Remaining untested differences include the exact full trigger invocation/event behavior, all category/quote eligibility branches, invalid-data behavior, and broader rounding/input boundaries. In particular, the backup snapshot's trigger event declarations differ from the historical migration event declarations. Do not copy trigger wiring or remove the independent API's fail-closed gate based only on the arithmetic result.
