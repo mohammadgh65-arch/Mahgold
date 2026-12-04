@@ -98,7 +98,7 @@ BEGIN
 
   IF jsonb_typeof(p_payload->'price_toman') <> 'number'
      OR (p_payload->>'price_toman') !~ '^(0|[1-9][0-9]*)$'
-     OR (p_payload->>'price_toman')::numeric > 9223372036854775807 THEN
+     OR (p_payload->>'price_toman')::numeric > 9007199254740991 THEN
     RAISE EXCEPTION 'invalid_product_price' USING ERRCODE = '22023';
   END IF;
 
