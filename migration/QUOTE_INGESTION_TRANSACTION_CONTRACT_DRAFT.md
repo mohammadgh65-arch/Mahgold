@@ -193,24 +193,67 @@ This is useful evidence, not complete parity certification. Before write-path ap
 
 Tests must use synthetic products/quotes only. Never copy customer, order, or production product rows into the fixture.
 
-## 13. Decisions required before implementation
+## 13. Resolved policy decisions for the independent backend
 
-The following decisions remain open:
-1. **Zero quote:** reject before persistence, or allow archival storage but never select it for pricing?
-2. **Stale/ineligible quote:** reject, quarantine, or persist as non-authoritative history?
-3. **Atomicity:** all affected products in one transaction (proposed), or per-product partial success?
-4. **Inactive products:** recalculate all auto products (source-compatible), or active only?
-5. **Provider identity/idempotency:** which immutable event key or canonical deduplication contract is available?
-6. **Out-of-order events:** which provider timestamp/sequence is authoritative when observations conflict?
-7. **Source transitions:** should a source-only change be allowed, and what happens to existing prices if the quote becomes ineligible?
-8. **Audit granularity:** record every evaluation or only actual price changes?
+The following conservative defaults are selected for the design baseline. They are **not implemented** and do not authorize a live write path.
 
-Safe implementation posture until these are decided:
+1. **Zero or negative quote — reject before persistence.**
+   - Pricing ingestion accepts only strictly positive prices.
+   - A zero value may be recorded only in a future, separately designed quarantine/diagnostic store that is not queried by pricing. It must never enter `market_quotes` as an authoritative quote.
+   - This is intentionally stricter than the restored source table CHECK, which permits zero.
+
+2. **Stale, future-dated, or otherwise ineligible quote — reject from the authoritative quote store.**
+   - Reject observations older than five minutes or more than one minute in the future, using one transaction timestamp.
+   - Reject source/live mismatches and unsupported symbols.
+   - A sanitized rejection event may be retained in a dedicated audit/quarantine mechanism after its schema, access policy, and retention are designed. Do not silently persist rejected data as a usable market quote.
+
+3. **Atomicity — all-or-nothing transaction.**
+   - Quote mutation, all affected product price writes, and required provenance records commit together.
+   - If any affected product cannot be safely calculated, or any required audit/provenance write fails, roll back the complete transaction.
+   - No per-product partial success.
+
+4. **Inactive products — recalculate all eligible auto-priced products.**
+   - Include inactive products as the recovered source functions did.
+   - Product visibility is not a pricing eligibility condition. Any future change to active-only recalculation requires a separate business decision and migration review.
+
+5. **Provider identity and idempotency — require a stable immutable provider event identity.**
+   - Require a provider-scoped event ID/sequence supplied by the provider, or a separately reviewed canonical deduplication contract with documented collision limits.
+   - Until the actual provider payload and schema are inspected, do not invent an event key and do not enable that provider's write path.
+   - Repeated delivery of the same accepted event must return the original logical outcome and must not duplicate quote or price-change effects.
+
+6. **Out-of-order events — never let an older observation replace a newer accepted observation.**
+   - Prefer a provider-issued monotonic sequence where one exists and is documented.
+   - Otherwise compare the provider's authoritative observation timestamp against the latest accepted event for the same provider and symbol; reject older events.
+   - Equal timestamps with conflicting values are conflicts and must be rejected/quarantined, not resolved by arrival order.
+   - A provider event must not overwrite an active manual quote. Manual-to-provider handoff requires an explicit authorized action.
+
+7. **Source transitions — explicit and authorized; always reevaluate eligibility.**
+   - A source reclassification is not an incidental metadata edit. It must use an explicit authorized operation, preserve provenance, and trigger full eligibility reevaluation.
+   - Any change to `symbol`, `price_toman`, `source`, `is_live`, or `observed_at` is pricing-relevant.
+   - If the resulting quote is ineligible, reject the mutation and roll back; do not leave existing prices silently represented as freshly recalculated.
+   - Manual quote creation/replacement requires the intended administrator authorization and MFA policy to be verified before implementation.
+
+8. **Audit granularity — record every accepted quote evaluation and each actual price change.**
+   - Record the accepted quote event and batch outcome even when no product price changes.
+   - Record old/new prices and calculation provenance only for products whose integer price actually changes.
+   - If the calculated price is unchanged, do not update the product row merely to refresh `updated_at`.
+   - Never store provider secrets, authorization headers, or unnecessary raw payloads.
+
+### Implementation gates that remain unresolved
+
+These are evidence/schema gates, not policy choices:
+- Inspect the actual provider payload to establish whether a stable immutable event ID or monotonic sequence exists. If not, design and approve a canonical deduplication contract before enabling ingestion.
+- Inspect the target schema draft for quote uniqueness, event provenance, and audit/quarantine support. Do not assume these tables or columns already exist.
+- Verify the administrator MFA/session contract for manual quote operations in the independent API.
+- Complete the expanded PostgreSQL 13.23 arithmetic and transaction acceptance tests.
+- Keep `auto_pricing_parity_unverified` fail-closed until parity coverage is approved and passes.
+
+Until those gates are closed:
 - no quote write endpoint or worker;
 - no trigger installation or database mutation;
 - no relaxation of calculator validation;
-- no live/staging database access;
-- keep the existing fail-closed pricing parity gate.
+- no live or staging database access;
+- no deployment or storefront changes.
 
 ## 14. Non-goals and release boundary
 
