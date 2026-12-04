@@ -162,7 +162,7 @@ async function main() {
     if(audit.rows.length!==1||audit.rows[0].actor_user_id!==adminId||
        audit.rows[0].previous_manual_price_toman!=='5050000.00'||
        audit.rows[0].accepted_provider_price_toman!=='5400000.00'||
-       audit.rows[0].reason!=='restore Talasanj as quote source') {
+       audit.rows[0].reason!=='handoff audit rollback regression') {
       throw new Error('provider handoff audit record is incomplete: '+JSON.stringify({adminId,rows:audit.rows}));
     }
     if(await scalar(c,'SELECT consumed_at IS NOT NULL AS value FROM mahgold_private.provider_handoff_authorizations WHERE id=$1',[successId])!==true) {
