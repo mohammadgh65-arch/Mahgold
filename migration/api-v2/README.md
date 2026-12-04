@@ -417,5 +417,5 @@ See `docs/STAGE_60_CPANEL_PASSENGER_OPERATIONAL_READINESS.md` for the isolated S
 
 
 ### Stage 62 — extracted package install rehearsal
-- Run `npm run stage:rehearse -- . /tmp/mahgold-stage-deploy.tar` in an isolated CI environment with a disposable PostgreSQL 13 database. The script packages, extracts, verifies, clean-installs, checks Sharp/libvips, starts the extracted API with synthetic test-only environment values, and checks health/readiness/admin static routes.
+- Run `npm run stage:rehearse -- . /tmp/mahgold-stage-deploy.tar` in an isolated CI environment with a disposable PostgreSQL 13 database. The script packages, extracts, verifies, clean-installs, runs a synthetic WebP encode through Sharp/libvips, starts the extracted API with synthetic test-only environment values, and checks health/readiness/admin static routes.
 - This is not a host/cPanel install and does not grant deployment approval. See `docs/STAGE_62_ISOLATED_PACKAGE_INSTALL_REHEARSAL.md`.
