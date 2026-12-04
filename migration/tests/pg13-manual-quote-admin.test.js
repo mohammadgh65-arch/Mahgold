@@ -144,11 +144,11 @@ async function main() {
     // history, any repricing, and consumption of the one-use MFA proof.
     await c.query(`
       CREATE OR REPLACE FUNCTION mahgold_private.test_manual_quote_audit_fail()
-      RETURNS trigger LANGUAGE plpgsql AS $
+      RETURNS trigger LANGUAGE plpgsql AS $manual_audit_fail$
       BEGIN
         RAISE EXCEPTION 'injected_manual_quote_audit_failure' USING ERRCODE='23514';
       END;
-      $;
+      $manual_audit_fail$;
       CREATE TRIGGER test_manual_quote_audit_fail
       BEFORE INSERT ON mahgold_private.manual_quote_audit
       FOR EACH ROW EXECUTE FUNCTION mahgold_private.test_manual_quote_audit_fail();
