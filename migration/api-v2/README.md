@@ -422,3 +422,5 @@ See `docs/STAGE_60_CPANEL_PASSENGER_OPERATIONAL_READINESS.md` for the isolated S
 - Stage 62 harness fixes: package JSON is valid, Sharp is exercised directly from the extracted install with a synthetic WebP encode, and HTML doctype validation is case-insensitive. CI revalidation pending.
 
 - Rehearsal now preserves the verified archive at its requested output path for the subsequent GitHub Actions artifact upload; only the temporary extracted installation is removed. CI rerun pending.
+
+- Stage 62 CI run `47388730028` passed both PostgreSQL/Node jobs. Extracted package clean-install, Sharp/libvips WebP, API health/readiness and admin route checks succeeded; the 34-member archive was uploaded as `mahgold-stage-deployment` for seven days. cPanel/Passenger remains unverified.
