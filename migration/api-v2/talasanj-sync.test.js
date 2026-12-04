@@ -67,6 +67,27 @@ test('quote sync rate-limits repeated internal requests before provider access',
   assert.equal(fetches, 0);
 });
 
+test('root-mounted quote router does not throttle unrelated API routes', async t => {
+  const app = express();
+  app.use(express.json());
+  app.use('/', createTalasanjSyncRouter({
+    pool: { async query() { throw new Error('must not query'); } },
+    client: null,
+    syncSecret: null
+  }));
+  app.get('/api/health', (_req, res) => res.json({ ok: true }));
+  const server = await new Promise(resolve => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+  });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  for (let i = 0; i < 12; i += 1) {
+    const response = await fetch(base + '/api/health');
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true });
+  }
+});
+
 test('quote sync validates body and atomically persists the validated provider quote', async t => {
   let query, values, fetches = 0;
   const base = await serve({
