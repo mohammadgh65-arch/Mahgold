@@ -1,7 +1,7 @@
 'use strict';
 
 function parseVersion(value, label, allowTwoParts = false) {
-  const pattern = allowTwoParts ? /^\d+\\.\d+(?:\\.\d+)?$/ : /^\d+\\.\d+\\.\d+$/;
+  const pattern = allowTwoParts ? /^\d+\.\d+(?:\.\d+)?$/ : /^\d+\.\d+\.\d+$/;
   if (typeof value !== 'string' || !pattern.test(value)) {
     throw new Error(label + ' version could not be established');
   }
