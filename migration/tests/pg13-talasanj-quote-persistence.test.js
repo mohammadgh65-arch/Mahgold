@@ -107,6 +107,24 @@ async function main() {
       throw new Error('current quote state mismatch after concurrent idempotent upsert');
     }
     if (await historyCount(observer) !== 3) throw new Error('history should contain exactly three distinct accepted observations');
+
+    // Provider sync cannot silently take over a manual quote.
+    await observer.query("UPDATE public.market_quotes SET source='manual',is_live=false WHERE symbol='gold_18k'");
+    await expectCode(
+      ingest(c, '26220000', new Date(base - 5000).toISOString()),
+      '22023',
+      'manual quote handoff',
+      'quote_source_handoff_requires_authorized_operation'
+    );
+    const manualState = await observer.query(
+      "SELECT source,is_live,price_toman FROM public.market_quotes WHERE symbol='gold_18k'"
+    );
+    if (manualState.rowCount !== 1 || manualState.rows[0].source !== 'manual' ||
+        manualState.rows[0].is_live !== false || manualState.rows[0].price_toman !== '26219900.00') {
+      throw new Error('provider sync modified a manual quote');
+    }
+    if (await historyCount(observer) !== 3) throw new Error('rejected manual handoff changed quote history');
+
     const settings = await observer.query('SELECT price_provider_status FROM public.store_settings WHERE id=1');
     if (settings.rowCount !== 1 || settings.rows[0].price_provider_status !== 'connected') {
       throw new Error('provider status was not updated');
