@@ -80,6 +80,78 @@ const vectors = [
   }
 ];
 
+  {
+    name: 'rounding neighbor below half Toman',
+    weight: '1.000', rate: '100.49', karat: '18.00',
+    laborMode: 'fixed', laborValue: '0.0000',
+    profit: '0.0000', commission: '0.0000'
+  },
+  {
+    name: 'rounding neighbor above half Toman',
+    weight: '1.000', rate: '100.51', karat: '18.00',
+    laborMode: 'fixed', laborValue: '0.0000',
+    profit: '0.0000', commission: '0.0000'
+  },
+  {
+    name: 'minimum positive value at all decimal typmod scales',
+    weight: '0.001', rate: '0.01', karat: '0.01',
+    laborMode: 'fixed', laborValue: '0.0001',
+    profit: '0.0001', commission: '0.0001'
+  },
+  {
+    name: 'maximum weight typmod with minimum rate and karat',
+    weight: '999999999.999', rate: '0.01', karat: '0.01',
+    laborMode: 'fixed', laborValue: '0.0000',
+    profit: '0.0000', commission: '0.0000'
+  },
+  {
+    name: 'maximum rate typmod with minimum weight',
+    weight: '0.001', rate: '9999999999999999.99', karat: '24.00',
+    laborMode: 'fixed', laborValue: '0.0000',
+    profit: '0.0000', commission: '0.0000'
+  },
+  {
+    name: 'maximum permitted karat domain',
+    weight: '1.000', rate: '100.00', karat: '24.00',
+    laborMode: 'fixed', laborValue: '0.0000',
+    profit: '0.0000', commission: '0.0000'
+  },
+  {
+    name: 'minimum permitted karat domain',
+    weight: '1.000', rate: '100.00', karat: '0.01',
+    laborMode: 'fixed', laborValue: '0.0000',
+    profit: '0.0000', commission: '0.0000'
+  },
+  {
+    name: 'maximum fixed labor typmod',
+    weight: '0.001', rate: '0.01', karat: '0.01',
+    laborMode: 'fixed', laborValue: '9999999999.9999',
+    profit: '0.0000', commission: '0.0000'
+  },
+  {
+    name: 'maximum per-gram labor typmod at minimum weight',
+    weight: '0.001', rate: '0.01', karat: '0.01',
+    laborMode: 'per_gram', laborValue: '9999999999.9999',
+    profit: '0.0000', commission: '0.0000'
+  },
+  {
+    name: 'maximum percentage labor typmod on minimum base',
+    weight: '0.001', rate: '0.01', karat: '0.01',
+    laborMode: 'percent', laborValue: '9999999999.9999',
+    profit: '0.0000', commission: '0.0000'
+  },
+  {
+    name: 'maximum seller profit percent typmod with bounded base',
+    weight: '0.001', rate: '0.01', karat: '0.01',
+    laborMode: 'fixed', laborValue: '9999999999.9999',
+    profit: '9999.9999', commission: '0.0000'
+  },
+  {
+    name: 'maximum commission percent typmod with bounded base',
+    weight: '0.001', rate: '0.01', karat: '0.01',
+    laborMode: 'fixed', laborValue: '9999999999.9999',
+    profit: '0.0000', commission: '9999.9999'
+  },
 // Deterministic generated matrix over the recovered source typmods.
  // Integer-only generation keeps every input exact and reproducible across CI runs.
 function makeGeneratedVectors(count = 256) {
