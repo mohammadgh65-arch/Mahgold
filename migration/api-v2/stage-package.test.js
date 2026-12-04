@@ -5,7 +5,22 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { buildStagePackage, MANIFEST_NAME } = require('./stage-package');
+const { buildStagePackage, validateUstarArchive, MANIFEST_NAME } = require('./stage-package');
+
+
+function updateChecksum(buffer, offset = 0) {
+  buffer.fill(32, offset + 148, offset + 156);
+  let checksum = 0;
+  for (let i = 0; i < 512; i++) checksum += buffer[offset + i];
+  buffer.write(checksum.toString(8).padStart(6, '0') + '\0 ', offset + 148, 8, 'ascii');
+}
+
+function tamperHeader(source, target, mutate) {
+  const buffer = fs.readFileSync(source);
+  mutate(buffer);
+  updateChecksum(buffer);
+  fs.writeFileSync(target, buffer);
+}
 
 function fixture() {
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'mahgold-stage-archive-test-'));
@@ -59,4 +74,54 @@ test('includes the integrity manifest as a separate archive member', () => {
   } finally {
     fs.rmSync(f.parent, { recursive: true, force: true });
   }
+});
+
+test('preflights USTAR and rejects symlink, hardlink and device entries', () => {
+  const f = fixture();
+  try {
+    buildStagePackage(f.root, f.archive);
+    for (const [label, type] of [['symlink', 50], ['hardlink', 49], ['device', 51]]) {
+      const bad = path.join(f.parent, label + '.tar');
+      tamperHeader(f.archive, bad, buffer => { buffer[156] = type; });
+      assert.throws(() => validateUstarArchive(bad), /archive_non_regular_entry/);
+    }
+  } finally { fs.rmSync(f.parent, { recursive: true, force: true }); }
+});
+
+test('preflights USTAR and rejects traversal and duplicate entries', () => {
+  const f = fixture();
+  try {
+    buildStagePackage(f.root, f.archive);
+    const traversal = path.join(f.parent, 'traversal.tar');
+    tamperHeader(f.archive, traversal, buffer => {
+      buffer.fill(0, 0, 100);
+      buffer.write('../escape', 0, 'ascii');
+    });
+    assert.throws(() => validateUstarArchive(traversal), /archive_unsafe_path/);
+
+    const original = fs.readFileSync(f.archive);
+    const firstSize = Number.parseInt(original.subarray(124, 136).toString('ascii').replace(/\0.*$/, '').trim(), 8);
+    const firstEnd = 512 + Math.ceil(firstSize / 512) * 512;
+    const firstRecord = original.subarray(0, firstEnd);
+    const duplicate = Buffer.concat([firstRecord, firstRecord, original.subarray(firstEnd)]);
+    const duplicatePath = path.join(f.parent, 'duplicate.tar');
+    fs.writeFileSync(duplicatePath, duplicate);
+    assert.throws(() => validateUstarArchive(duplicatePath), /archive_duplicate_entry/);
+  } finally { fs.rmSync(f.parent, { recursive: true, force: true }); }
+});
+
+test('preflights USTAR and rejects corrupt checksum and truncated data', () => {
+  const f = fixture();
+  try {
+    buildStagePackage(f.root, f.archive);
+    const corrupt = path.join(f.parent, 'corrupt.tar');
+    const bytes = fs.readFileSync(f.archive);
+    bytes[0] ^= 1;
+    fs.writeFileSync(corrupt, bytes);
+    assert.throws(() => validateUstarArchive(corrupt), /archive_header_checksum_mismatch/);
+
+    const truncated = path.join(f.parent, 'truncated.tar');
+    fs.writeFileSync(truncated, fs.readFileSync(f.archive).subarray(0, 700));
+    assert.throws(() => validateUstarArchive(truncated), /archive_truncated_entry|archive_missing_terminator/);
+  } finally { fs.rmSync(f.parent, { recursive: true, force: true }); }
 });
