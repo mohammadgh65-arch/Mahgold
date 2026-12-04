@@ -39,6 +39,7 @@ test('fails closed when Linux x64 SSE4.2 is absent or unknown', () => {
 test('rejects glibc below 2.28 and accepts newer versions', () => {
   assert.throws(() => assertStageRuntimeCompatible({ ...base, glibcVersion: '2.27.9' }), /glibc 2.28 or newer/);
   assert.doesNotThrow(() => assertStageRuntimeCompatible({ ...base, glibcVersion: '2.43.0' }));
+  assert.doesNotThrow(() => assertStageRuntimeCompatible({ ...base, glibcVersion: '2.43' }));
 });
 
 test('rejects musl below 1.2.5 and accepts the minimum', () => {
