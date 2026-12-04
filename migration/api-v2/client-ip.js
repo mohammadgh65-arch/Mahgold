@@ -40,8 +40,8 @@ function getClientIp(req, options = {}) {
   return typeof peer === 'string' && net.isIP(peer) ? peer : 'unknown';
 }
 
-function getRateLimitKey(req) {
-  const address = getClientIp(req);
+function getRateLimitKey(req, options) {
+  const address = getClientIp(req, options);
   if (address === 'unknown') return 'unknown';
   try {
     const parsed = ipaddr.process(address);
