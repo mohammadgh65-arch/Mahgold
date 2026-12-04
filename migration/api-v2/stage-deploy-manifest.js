@@ -45,8 +45,9 @@ function buildManifest(rootDirectory) {
     const source = fs.readFileSync(absolute, 'utf8');
     for (const match of source.matchAll(/require\(['"]((?:\.\.?\/)[^'"]+)['"]\)/g)) {
       const request = match[1];
-      if (!request.startsWith('./')) throw new Error('unsupported_relative_dependency');
-      const target = path.posix.normalize(path.posix.join(path.posix.dirname(relative), request.slice(2))) + '.js';
+      if (!request.startsWith('./') && !request.startsWith('../')) throw new Error('unsupported_relative_dependency');
+      const normalizedTarget = path.posix.normalize(path.posix.join(path.posix.dirname(relative), request));
+      const target = normalizedTarget.endsWith('.js') ? normalizedTarget : normalizedTarget + '.js';
       if (!safeRelative(target) || FORBIDDEN.test(target)) throw new Error('unsafe_dependency_path');
       queue.push(target);
     }
