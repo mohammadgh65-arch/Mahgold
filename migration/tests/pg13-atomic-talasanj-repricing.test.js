@@ -132,6 +132,7 @@ async function main() {
     const historyBeforeInvalidRange = await scalar(
       c, 'SELECT count(*)::int AS value FROM mahgold_private.market_quote_history'
     );
+    await expectFailure(ingest(c, '26000000.50', at(14)), 'invalid_or_stale_talasanj_quote');
     await expectFailure(ingest(c, '9007199254740992.00', at(14)), 'invalid_or_stale_talasanj_quote');
     if (await scalar(c, "SELECT price_toman::text AS value FROM public.market_quotes WHERE symbol='gold_18k'") !== quoteBeforeInvalidRange ||
         await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.market_quote_history') !== historyBeforeInvalidRange) {
