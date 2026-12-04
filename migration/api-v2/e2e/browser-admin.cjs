@@ -10,18 +10,19 @@ const API_DIR = path.resolve(__dirname, '..');
 const BASE_URL = 'http://127.0.0.1:4173';
 let server;
 let browser;
+let serverOutput = '';
 
 async function waitForServer() {
   const deadline = Date.now() + 15000;
   while (Date.now() < deadline) {
-    if (server.exitCode !== null) throw new Error('API process exited before becoming ready');
+    if (server.exitCode !== null) throw new Error('API process exited before becoming ready: ' + serverOutput);
     try {
       const response = await fetch(BASE_URL + '/api/health');
       if (response.ok) return;
     } catch (_) {}
     await new Promise(resolve => setTimeout(resolve, 150));
   }
-  throw new Error('Local isolated API did not become ready');
+  throw new Error('Local isolated API did not become ready: ' + serverOutput);
 }
 
 before(async () => {
@@ -43,8 +44,11 @@ before(async () => {
       RESEND_API_KEY: '',
       MAHGOLD_EMAIL_FROM: ''
     },
-    stdio: 'ignore'
+    stdio: ['ignore', 'pipe', 'pipe']
   });
+  server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
+  server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
+  server.on('error', error => { serverOutput += error.message; });
   await waitForServer();
   browser = await chromium.launch({ headless: true });
 });
