@@ -355,6 +355,54 @@ test('Stage 43F exact JavaScript safe-integer boundary', async () => {
   }
 });
 
+test('Stage 43F PostgreSQL numeric typmod limits and scale coercion', async () => {
+  const maxima = await pool.query(`
+    SELECT
+      999999999.999::numeric(12,3)::text AS weight_max,
+      9999999999999999.99::numeric(18,2)::text AS quote_max,
+      24.00::numeric(5,2)::text AS karat_domain_max,
+      9999999999.9999::numeric(14,4)::text AS labor_max,
+      9999.9999::numeric(8,4)::text AS percentage_max,
+      9999.999::numeric(7,3)::text AS markup_max
+  `);
+  assert.deepEqual(maxima.rows[0], {
+    weight_max: '999999999.999',
+    quote_max: '9999999999999999.99',
+    karat_domain_max: '24.00',
+    labor_max: '9999999999.9999',
+    percentage_max: '9999.9999',
+    markup_max: '9999.999'
+  });
+
+  const overflows = [
+    'SELECT 1000000000.000::numeric(12,3)',
+    'SELECT 10000000000000000.00::numeric(18,2)',
+    'SELECT 10000000000.0000::numeric(14,4)',
+    'SELECT 10000.0000::numeric(8,4)',
+    'SELECT 10000.000::numeric(7,3)'
+  ];
+  for (const sql of overflows) {
+    await assert.rejects(pool.query(sql), error => error.code === '22003');
+  }
+
+  // PostgreSQL typmods round excess fractional digits; they do not reject them.
+  const coercion = await pool.query(`
+    SELECT
+      0.0009::numeric(12,3)::text AS weight_rounded_up,
+      0.0004::numeric(12,3)::text AS weight_rounded_to_zero,
+      0.009::numeric(18,2)::text AS rate_rounded_up,
+      0.004::numeric(18,2)::text AS rate_rounded_to_zero,
+      0.00009::numeric(14,4)::text AS labor_rounded_up
+  `);
+  assert.deepEqual(coercion.rows[0], {
+    weight_rounded_up: '0.001',
+    weight_rounded_to_zero: '0.000',
+    rate_rounded_up: '0.01',
+    rate_rounded_to_zero: '0.00',
+    labor_rounded_up: '0.0001'
+  });
+});
+
 test('Stage 43F final Toman rounding agrees below, at, and above one-half', async () => {
   const cases = [
     { rate: '100.49', expected: '100' },
