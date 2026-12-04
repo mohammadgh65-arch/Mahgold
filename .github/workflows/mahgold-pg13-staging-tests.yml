@@ -126,6 +126,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/019_media_admin_lifecycle_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/020_admin_order_list_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
@@ -204,7 +205,9 @@ jobs:
         run: node migration/tests/pg13-admin-category-mutations.test.js
       - name: Apply Stage 43A Talasanj quote persistence
         run: psql -v ON_ERROR_STOP=1 -f migration/014_talasanj_quote_persistence_pg13_DRAFT.sql
-      - name: Run Stage 43A Talasanj quote persistence regression
+      - name: Apply Stage 43B Talasanj observation deduplication draft
+        run: psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
+      - name: Run Stage 43B Talasanj observation deduplication regression
         run: node migration/tests/pg13-talasanj-quote-persistence.test.js
       - name: Apply Stage 46A site content administration
         run: psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
@@ -222,6 +225,8 @@ jobs:
         run: node migration/tests/pg13-admin-order-list.test.js
       - name: Apply Stage 48 administrator login credential storage
         run: psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
+      - name: Apply Stage 43B Talasanj observation deduplication draft
+        run: psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
       - name: Run Stage 48 administrator login credential regression
         run: node migration/tests/pg13-admin-login-credentials.test.js
       - name: Run Stage 46A site content integration regression
