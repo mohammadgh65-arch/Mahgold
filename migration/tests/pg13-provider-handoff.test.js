@@ -94,7 +94,7 @@ async function main() {
     const expiredId=expiredAuth.rows[0].data.authorization_id;
     await c.query('RESET ROLE');
     await c.query(
-      "UPDATE mahgold_private.provider_handoff_authorizations SET expires_at=now()-interval '1 second' WHERE id=$1",
+      "UPDATE mahgold_private.provider_handoff_authorizations SET created_at=now()-interval '5 minutes 1 second', expires_at=now()-interval '1 second' WHERE id=$1",
       [expiredId]
     );
     await c.query('SET ROLE mahgoldi_mahgold_api');
