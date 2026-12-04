@@ -142,3 +142,17 @@ Still not proven:
 6. Only then design a separately authorized quote synchronization/repricing transaction. Keep `auto_pricing_parity_unverified` in place until that gate passes.
 
 No SQL was executed. No customer/order rows were queried, printed, changed, or imported. No production or staging database was accessed. No host, DNS, Cloudflare, secrets, deployment, `main`, or published storefront was changed.
+
+
+## 7. Offline schema-artifact search result
+
+A Library search for the original `products` and `market_quotes` column definitions found `zarin_stage2_supabase_schema.sql`, but it is an earlier Stage 2 scaffold, not the historical Mahgold source schema:
+
+- It has the legacy `زرین` store default.
+- Its product category allow-list contains only the initial four categories.
+- Its `products` definition does not contain the later pricing fields `labor_mode`, `labor_value`, `seller_profit_percent`, `commission_percent`, and `vat_percent`.
+- Its `market_quotes` definition has `price_toman numeric(18,2)`, but that single type declaration cannot establish the complete historical pricing expression's operand typmods.
+
+Therefore this file must not be used to claim source-schema parity. The active branch's `001_initial_schema_pg13_DRAFT.sql` is likewise the new target design, not historical source DDL. The exact source typmods remain unavailable in the accessible offline artifacts.
+
+The next safe evidence target is a pre-existing, owner-approved non-production schema-only export from the historical Supabase source (no customer/order rows). If such an artifact is not already available, pause here rather than querying Production or assuming target typmods equal source typmods.
