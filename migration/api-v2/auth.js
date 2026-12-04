@@ -2,6 +2,7 @@
 
 const crypto = require('node:crypto');
 const express = require('express');
+const { getClientIp } = require('./client-ip');
 
 const COOKIE = 'mahgold_session';
 const SESSION_SECONDS = 604800;
@@ -99,7 +100,7 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
     }
 
     const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const ip = getClientIp(req);
     let client;
     let challengeId;
     try {
@@ -232,7 +233,7 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
       const csrfToken = token();
       const tokenDigest = crypto.createHash('sha256').update(rawSession).digest('hex');
       const csrfDigest = mac(rateHmacSecret, 'csrf:' + csrfToken);
-      const ip = req.ip || req.socket.remoteAddress || 'unknown';
+      const ip = getClientIp(req);
       const agent = String(req.get('User-Agent') || '').slice(0, 512);
 
       await client.query(

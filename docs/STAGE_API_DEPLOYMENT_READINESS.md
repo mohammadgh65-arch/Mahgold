@@ -72,6 +72,10 @@ Startup file remains `app.js`. Install dependencies from the package root using 
 4. **API hostname isolation not proven.** Do not point Cloudflare Pages Preview or the storefront at `api.mah-gold.ir` until DNS/proxy routing and database isolation are independently confirmed.
 5. **Restore path not proven.** The Stage backup has not passed a real restore test. Resolve the phpPgAdmin import limitation or establish and test a separate safe restore path before media migration, Auth/MFA bootstrap, or API cutover.
 
+## Passenger client-IP handling
+
+The API intentionally keeps Express `trust proxy` disabled. Its rate-limit middleware disables only express-rate-limit's diagnostic for the presence of `X-Forwarded-For`; it does not consume that header. Customer/admin OTP and MFA audit metadata use `client-ip.js`: by default the direct socket peer, or (only when `MAHGOLD_TRUST_PASSENGER_IP_HEADER=1`) the validated `!~Passenger-Client-Address` header supplied by Passenger. Invalid/multiple header values fall back to the socket peer. The header opt-in must remain off until a Stage-only request confirms Passenger overwrites/supplies it and direct access to the Node listener is not exposed. Never enable `TRUST_PROXY=1` as a workaround.
+
 ## Required checks after a separately approved Stage-only installation
 
 - Start the Stage Node app only after all pre-start gates pass; confirm `/api/health`.

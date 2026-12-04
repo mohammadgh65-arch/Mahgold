@@ -20,6 +20,7 @@ const { createResendMailer } = require('./resend-email');
 const { createTalasanjClient } = require('./talasanj');
 const { createTalasanjSyncRouter } = require('./talasanj-sync');
 const { createCorsMiddleware } = require('./cors-policy');
+const { getClientIp } = require('./client-ip');
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -66,6 +67,9 @@ app.use(express.json({ limit: '48kb', strict: true }));
 app.use(createCorsMiddleware({ allowedOrigins: ALLOWED_ORIGINS }));
 
 const generalLimiter = rateLimit({
+  // X-Forwarded-For is deliberately ignored; client IP resolution uses the
+  // socket peer unless the verified Passenger header is explicitly enabled.
+  validate: { xForwardedForHeader: false },
   windowMs: 60 * 1000,
   limit: 120,
   standardHeaders: 'draft-7',
@@ -153,6 +157,7 @@ if (process.env.MAHGOLD_MEDIA_STORAGE_DIR) {
 // Public media reads remain unavailable until the private storage path is configured.
 if (process.env.MAHGOLD_MEDIA_STORAGE_DIR && process.env.MAHGOLD_MEDIA_PUBLIC_READ_ENABLED === '1') {
   app.use('/media', rateLimit({
+    validate: { xForwardedForHeader: false },
     windowMs: 60 * 1000,
     limit: 120,
     standardHeaders: 'draft-7',

@@ -2,6 +2,7 @@
 
 const crypto = require('node:crypto');
 const express = require('express');
+const { getClientIp } = require('./client-ip');
 const { promisify } = require('node:util');
 const scryptAsync = promisify(crypto.scrypt);
 const ADMIN_PASSWORD_N = 16384;
@@ -221,7 +222,7 @@ function createAdminAuthRouter({
     try {
       client = await pool.connect();
       await client.query('BEGIN');
-      const ip = req.ip || req.socket.remoteAddress || 'unknown';
+      const ip = getClientIp(req);
       if (!(await enforcePasswordLoginRateLimit(client, username, ip))) {
         await client.query('ROLLBACK');
         return res.status(429).json({ ok: false, error: 'rate_limit_exceeded' });
@@ -317,7 +318,7 @@ function createAdminAuthRouter({
     let challengeId;
     let userId;
     const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
-    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const ip = getClientIp(req);
     try {
       client = await pool.connect();
       await client.query('BEGIN');
@@ -493,7 +494,7 @@ function createAdminAuthRouter({
         '(user_id, token_digest, csrf_digest, expires_at, ip_digest, user_agent) ' +
         'VALUES ($1, $2, $3, now() + ($4 * interval \'1 second\'), $5, $6) RETURNING expires_at',
         [challenge.user_id, digest(rawSession), mac(rateHmacSecret, 'csrf:' + csrfToken),
-          SESSION_SECONDS, mac(rateHmacSecret, 'ip:' + (req.ip || 'unknown')),
+          SESSION_SECONDS, mac(rateHmacSecret, 'ip:' + (getClientIp(req))),
           String(req.get('User-Agent') || '').slice(0, 512)]
       );
       await client.query('COMMIT');

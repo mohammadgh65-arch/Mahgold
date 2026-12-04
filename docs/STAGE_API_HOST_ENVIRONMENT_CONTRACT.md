@@ -24,7 +24,8 @@ The current entrypoint constructs customer authentication and administrator MFA 
 | Variable | Requirement | Purpose / safety |
 |---|---|---|
 | `ALLOWED_ORIGINS` | Explicit comma-separated HTTPS origins | Exact CORS allow-list; never use `*`. Only add the approved Stage storefront/admin origins after confirming which hostnames actually serve the Stage UI. |
-| `TRUST_PROXY` | Default off; set to `1` only after proxy trust is confirmed | Enables Express proxy trust for one trusted proxy hop. Do not enable by assumption. |
+| `TRUST_PROXY` | Keep unset/off for the Passenger deployment | Express proxy trust is not needed for client IP resolution. Do not enable it to silence `X-Forwarded-For` validation. |
+| `MAHGOLD_TRUST_PASSENGER_IP_HEADER` | Optional; default off; set to `1` only after confirming the app is reached exclusively through cPanel Passenger and the Passenger header is present | Allows the server-only `!~Passenger-Client-Address` header to supply the client IP for OTP/MFA rate metadata. The application validates it as a single IPv4/IPv6 address. `X-Forwarded-For` remains ignored. If disabled or invalid, the direct socket peer is used. |
 
 The Cloudflare Pages middleware requires a separate `MAHGOLD_API_ORIGIN` in the Pages Preview environment. It must point to a verified isolated Stage API origin, never to `https://api.mah-gold.ir` while that origin may be production-connected.
 
