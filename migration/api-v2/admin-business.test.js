@@ -352,6 +352,36 @@ test('admin product route rejects over-scale and out-of-domain numeric values be
   assert.equal(mutations, 1);
 });
 
+test('manual gold quote API accepts only positive safe-integer Toman strings', async t => {
+  let calls = 0, args;
+  const base = await serve({ async query(statement, values) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    calls++; args = values;
+    return { rows: [{ data: { source: 'manual', is_live: false, price_toman: 5000000 } }] };
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
+  };
+  for (const price of [5000000, '0', '5000000.1', '9007199254740992']) {
+    const response = await fetch(base + '/api/admin/market-quotes/gold-18k/manual', {
+      method: 'POST', headers,
+      body: JSON.stringify({ price_toman: price, reason: 'manual correction' })
+    });
+    assert.equal(response.status, 400);
+  }
+  assert.equal(calls, 0);
+  const response = await fetch(base + '/api/admin/market-quotes/gold-18k/manual', {
+    method: 'POST', headers,
+    body: JSON.stringify({ price_toman: '5000000', reason: 'manual correction' })
+  });
+  assert.equal(response.status, 200);
+  assert.match(args[2], /^5000000$/);
+  assert.equal(args[3], 'manual correction');
+  assert.match(args[0], /^[a-f0-9]{64}$/);
+  assert.match(args[1], /^[a-f0-9]{64}$/);
+});
+
 test('admin router rejects short CSRF secret at construction', () => {
   assert.throws(() => createAdminBusinessRouter({
     pool: { query() {} }, rateHmacSecret: 'short'
