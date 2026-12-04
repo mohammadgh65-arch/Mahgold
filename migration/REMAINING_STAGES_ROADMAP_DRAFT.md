@@ -395,3 +395,9 @@ CI شماره 353: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/470
 - [ ] هیچ کدام از این تست‌های CI به‌معنای فعال‌شدن پرداخت یا انتشار production نیستند.
 
 **مرز ایمنی:** تمام commitها در mahgold-independent-backend-migration بوده‌اند. هیچ تغییر در main، storefront منتشرشده، Supabase واقعی، Production، هاست، Cloudflare، DNS یا Secrets انجام نشده است.
+
+
+### Stage 47B — قرارداد خطاهای Guest Checkout
+- [x] آزمون HTTP برای نگاشت خطاهای کمبود موجودی، محصول ناموجود، overflow، تعارض idempotency و بسته‌بودن parity قیمت‌گذاری در guest checkout اضافه شد.
+- [x] پاسخ‌های خطا فقط کدهای عمومی و غیرحساس را برمی‌گردانند؛ جزئیات داخلی DB افشا نمی‌شود.
+- [x] CI شماره 704 موفق: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47368516205
