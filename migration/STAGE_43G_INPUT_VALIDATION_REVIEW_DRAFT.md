@@ -23,6 +23,7 @@ No live or staging database was changed. The edits affect only this development 
   - weight: NUMERIC(12,3), application ceiling 999999999;
   - karat: NUMERIC(5,2), application range (0,24].
 - Tightened the database product-write function's manual price ceiling to 9007199254740991, matching the API's safe-integer contract.
+- Tightened the atomic Talasanj quote-ingestion function to reject provider quotes above 9007199254740991; added a rollback/no-history-change regression for that boundary while preserving the separate calculated-product overflow test.
 - Added unit and HTTP tests for excess scale, precision/application ceiling, and the valid upper boundary.
 - Added PostgreSQL integration tests for direct SQL-function calls with over-scale weight/karat, weight above the application ceiling, and manual prices at/above the JavaScript safe-integer boundary.
 
