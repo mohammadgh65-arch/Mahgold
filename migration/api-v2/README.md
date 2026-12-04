@@ -405,3 +405,11 @@ Implementation verification: GitHub Actions run #404 passed for the independent 
 ## Stage 60 — cPanel Passenger operational readiness
 
 See `docs/STAGE_60_CPANEL_PASSENGER_OPERATIONAL_READINESS.md` for the isolated Stage-only contract covering Passenger ownership, Node runtime, application root/startup, filesystem permissions, private media, restart and rollback. This is a source contract only: no cPanel or host facts have been verified. Do not create `tmp/restart.txt`, copy guessed Passenger directives, or install/restart an app until the actual Stage host details are verified and separately authorized.
+
+
+### Stage 61 — reproducible Stage package
+
+- `npm run stage:package -- . /tmp/mahgold-stage-deploy.tar` builds a verified allowlist-only USTAR archive (requires a GNU-compatible `tar` utility).
+- The package includes the Stage 59 runtime manifest and excludes environment files, dependencies, tests, media, backups, logs, and customer data.
+- CI creates the archive and uploads the artifact `mahgold-stage-deployment`; no cPanel upload, extraction, process restart, or database operation is performed.
+- See `docs/STAGE_61_REPRODUCIBLE_STAGE_DEPLOYMENT_ARCHIVE.md`.
