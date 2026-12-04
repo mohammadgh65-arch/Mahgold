@@ -128,7 +128,7 @@ for (const vector of vectors) {
       seller_profit_percent: vector.profit,
       commission_percent: vector.commission
     };
-    const result = calculateAutoPrice(product, quote, { now: NOW });
+    const result = calculateAutoPrice(product, { ...quote, price_toman: vector.rate }, { now: NOW });
     assert.equal(result.ok, true, JSON.stringify(result));
 
     // Compare every unrounded financial component, not only the final integer.
