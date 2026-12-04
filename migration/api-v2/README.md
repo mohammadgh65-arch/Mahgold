@@ -424,3 +424,8 @@ See `docs/STAGE_60_CPANEL_PASSENGER_OPERATIONAL_READINESS.md` for the isolated S
 - Rehearsal now preserves the verified archive at its requested output path for the subsequent GitHub Actions artifact upload; only the temporary extracted installation is removed. CI rerun pending.
 
 - Stage 62 CI run `47388730028` passed both PostgreSQL/Node jobs. Extracted package clean-install, Sharp/libvips WebP, API health/readiness and admin route checks succeeded; the 34-member archive was uploaded as `mahgold-stage-deployment` for seven days. cPanel/Passenger remains unverified.
+
+
+## Stage 63 — USTAR archive security
+
+The builder and install rehearsal preflight archive headers before extraction. Only regular files with safe unique paths, valid USTAR checksums and complete payloads are accepted. Links, special files, archive extensions, traversal, duplicate names and malformed/truncated streams fail closed. This is intentionally a narrow USTAR parser for archives emitted by the Stage package builder, not a general TAR extractor.
