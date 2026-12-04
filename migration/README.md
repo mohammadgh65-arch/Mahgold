@@ -160,3 +160,6 @@ Stage 59: added a deterministic Stage deployment allowlist and SHA-256 manifest 
 
 
 - Stage 62 PostgreSQL/Node CI run `47388730028` completed successfully: both jobs green; clean `npm ci` from the extracted archive installed 94 packages; extracted Sharp/libvips 8.17.3 encoded synthetic WebP; API health/readiness returned 200; `/admin` redirect returned 302; admin HTML and JS returned 200. The archive had 34 members, 286,720 bytes, SHA-256 `e056036f8e83cd15d794c0b212f5d05f170c11155255a3f8d0689b97664ede32`; the `mahgold-stage-deployment` artifact uploaded successfully (66,791 bytes, seven-day retention). This validates only the GitHub-hosted CI environment, not cPanel. No host or Production access occurred.
+
+
+- Stage 63 archive hardening: the package builder and install rehearsal preflight USTAR headers before extraction; only regular files with safe unique relative paths, valid checksums and complete payloads are accepted. Symlink/hardlink/device/FIFO/directory/extension/traversal/duplicate/corrupt/truncated entries are rejected. Added negative archive tests. CI validation pending.
