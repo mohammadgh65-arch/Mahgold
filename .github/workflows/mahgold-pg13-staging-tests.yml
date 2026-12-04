@@ -171,6 +171,16 @@ jobs:
       - name: Generate and validate Stage deployment manifest
         working-directory: migration/api-v2
         run: npm run stage:manifest > /tmp/mahgold-stage-deploy-manifest.json
+      - name: Build and verify isolated Stage deployment archive
+        working-directory: migration/api-v2
+        run: node stage-package.js . /tmp/mahgold-stage-deploy.tar
+      - name: Upload Stage deployment archive artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mahgold-stage-deployment
+          path: /tmp/mahgold-stage-deploy.tar
+          if-no-files-found: error
+          retention-days: 7
       - name: Run Stage 55 synthetic paired database and private-media restore rehearsal
         working-directory: migration/api-v2
         run: node restore-rehearsal-stage55.js
