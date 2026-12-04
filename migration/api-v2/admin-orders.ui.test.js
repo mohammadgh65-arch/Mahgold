@@ -33,3 +33,27 @@ test('order login uses username, password and TOTP without email OTP UI',()=>{
  assert.ok(js.includes("'/api/admin-auth/login/password'"));
  assert.ok(!js.includes("'/api/admin-auth/login/request'"));
 });
+
+
+test('order status actions stay within the PostgreSQL state machine and never mark an order paid',()=>{
+ const js=fs.readFileSync(path.join(root,'admin-orders.js'),'utf8');
+ const api=fs.readFileSync(path.join(root,'admin-business.js'),'utf8');
+ const sql=fs.readFileSync(path.join(root,'..','..','007_admin_order_status_pg13_DRAFT.sql'),'utf8');
+ const html=fs.readFileSync(path.join(root,'admin-orders.html'),'utf8');
+ const transitions=[
+  ['pending',['awaiting_payment','cancelled']],
+  ['awaiting_payment',['cancelled','payment_failed']],
+  ['paid',['processing']],
+  ['processing',['shipped']],
+  ['shipped',['completed']]
+ ];
+ for(const [from,to] of transitions){
+  assert.ok(js.includes(from+':['+to.map(x=>"'"+x+"'").join(',')+']'), 'UI transition mismatch for '+from);
+  for(const target of to) assert.ok(sql.includes("'"+target+"'"), 'database state machine omits '+target);
+ }
+ assert.match(api,/const ALLOWED_STATUSES = new Set\([\s\S]*'awaiting_payment'[\s\S]*'completed'/);
+ assert.doesNotMatch(js,/paid:\s*\['paid'\]/);
+ assert.ok(html.includes('value="paid"'),'paid may be shown as an existing-order filter only');
+ assert.match(sql,/v_order\.status = 'paid' AND p_new_status = 'processing'/);
+ assert.doesNotMatch(sql,/p_new_status\s*=\s*'paid'/);
+});
