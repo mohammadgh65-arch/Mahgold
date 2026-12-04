@@ -401,3 +401,15 @@ CI شماره 353: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/470
 - [x] آزمون HTTP برای نگاشت خطاهای کمبود موجودی، محصول ناموجود، overflow، تعارض idempotency و بسته‌بودن parity قیمت‌گذاری در guest checkout اضافه شد.
 - [x] پاسخ‌های خطا فقط کدهای عمومی و غیرحساس را برمی‌گردانند؛ جزئیات داخلی DB افشا نمی‌شود.
 - [x] CI شماره 704 موفق: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47368516205
+
+### Stage 48D — OpenAPI 3.1 (در حال تکمیل، ۴ دسامبر ۲۰۲۶)
+- [x] پیش‌نویس machine-readable در `migration/api-v2/openapi.yaml` ایجاد شد.
+- [x] مسیرها و متدها با Routerهای نصب‌شده تطبیق داده می‌شوند؛ CI شماره 709 موفق: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47369969018
+- [x] Schemaهای منبع‌محور OTP مشتری، وضعیت سفارش مدیر، نرخ دستی، handoff طلاسنج و تغییر نام فروشگاه اضافه شدند.
+- [x] Header مربوط به MFA step-up در قرارداد برای عملیات حساس ثبت شد.
+- [x] آزمون‌های قرارداد برای وجود Schemaها و Headerهای امنیتی اضافه شدند.
+- [ ] CI شماره 710 و 711 پس از آخرین تغییرات Schema/تست باید سبز شوند.
+- [ ] Schema دقیق سایر بدنه‌های مدیریتی، خروجی‌های داده‌محور و اعتبارسنجی parser استاندارد OpenAPI هنوز باقی است.
+- [ ] Stage 48E: Browser E2E در Preview مستقل پس از تکمیل قرارداد.
+
+**مرز اجرا:** فقط شاخه توسعه؛ بدون تغییر main، storefront منتشرشده، دیتابیس واقعی، هاست، Cloudflare یا Secrets. پرداخت غیرفعال است.
