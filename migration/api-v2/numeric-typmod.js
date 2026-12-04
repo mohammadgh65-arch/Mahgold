@@ -34,4 +34,27 @@ function normalizeNumericTypmod(value, precision, scale) {
   return new Decimal(roundedUnits).toString();
 }
 
-module.exports = { normalizeNumericTypmod };
+
+/**
+ * Checks the exact decimal input contract used by the product-write SQL
+ * function. Unlike PostgreSQL assignment, API input must not be rounded:
+ * excess fractional digits are rejected before reaching the database.
+ */
+function isExactNumericTypmodInput(value, precision, scale) {
+  if (typeof value !== 'string' ||
+      !Number.isInteger(precision) || precision < 1 ||
+      !Number.isInteger(scale) || scale < 0 || scale > precision) return false;
+  const pattern = scale === 0
+    ? /^(0|[1-9][0-9]*)$/
+    : new RegExp('^(0|[1-9][0-9]*)(?:\\\\.([0-9]{1,' + scale + '}))?
+);
+  if (!pattern.test(value)) return false;
+  try {
+    normalizeNumericTypmod(value, precision, scale);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+module.exports = { normalizeNumericTypmod, isExactNumericTypmodInput };
