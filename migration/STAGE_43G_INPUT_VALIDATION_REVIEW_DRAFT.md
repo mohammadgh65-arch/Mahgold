@@ -27,6 +27,16 @@ No live or staging database was changed. The edits affect only this development 
 - Added unit and HTTP tests for excess scale, precision/application ceiling, and the valid upper boundary.
 - Added PostgreSQL integration tests for direct SQL-function calls with over-scale weight/karat, weight above the application ceiling, and manual prices at/above the JavaScript safe-integer boundary.
 
+## Review of adjacent numeric write paths
+
+The development-branch audit also inspected the other API paths that accept numeric values:
+- `talasanj.js` accepts provider prices only as positive JavaScript safe integers; `talasanj-sync.js` forwards the canonical decimal string to the SQL ingestion function. The SQL function is now being aligned to independently require a whole-Toman value within the same safe-integer ceiling.
+- `customer-business.js` and `guest-business.js` accept only integer quantities from 1 through 99. They do not accept client-supplied unit prices or order totals.
+- `money.js` uses BigInt for quantity multiplication and total addition, and exposes a separate safe-integer conversion guard.
+- `catalog.js` is read-only for products and quotes.
+
+This is a source review of the listed routes, not proof that no alternate privileged database writer exists. The live Worker-to-database integration is not implemented, so that boundary remains separately gated.
+
 ## Required CI acceptance
 
 The full `.github/workflows/mahgold-pg13-staging-tests.yml` workflow must pass on the final Stage 43G commit. It applies the DRAFT SQL only to disposable PostgreSQL 13.23 and runs the API unit and PostgreSQL integration tests.
