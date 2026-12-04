@@ -11,6 +11,17 @@ const PASSENGER_CLIENT_IP_HEADER = '!~passenger-client-address';
  * verifying the Stage app is reached through Passenger. Otherwise, use the
  * direct socket peer. X-Forwarded-For and Express req.ip are ignored.
  */
+function getPassengerHeaderDiagnostics(req) {
+  const headers = req && req.headers;
+  const header = headers && headers[PASSENGER_CLIENT_IP_HEADER];
+  const peer = req && req.socket && req.socket.remoteAddress;
+  return {
+    passengerHeaderPresent: header !== undefined && header !== null,
+    passengerHeaderValid: typeof header === 'string' && net.isIP(header.trim()) !== 0,
+    socketPeerPresent: typeof peer === 'string' && net.isIP(peer) !== 0
+  };
+}
+
 function getClientIp(req, options = {}) {
   const trustPassengerHeader = options.trustPassengerHeader === true ||
     (options.trustPassengerHeader !== false &&
@@ -28,4 +39,4 @@ function getClientIp(req, options = {}) {
   return typeof peer === 'string' && net.isIP(peer) ? peer : 'unknown';
 }
 
-module.exports = { getClientIp, PASSENGER_CLIENT_IP_HEADER };
+module.exports = { getClientIp, getPassengerHeaderDiagnostics, PASSENGER_CLIENT_IP_HEADER };

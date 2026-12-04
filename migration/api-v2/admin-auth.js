@@ -2,7 +2,7 @@
 
 const crypto = require('node:crypto');
 const express = require('express');
-const { getClientIp } = require('./client-ip');
+const { getClientIp, getPassengerHeaderDiagnostics } = require('./client-ip');
 const { promisify } = require('node:util');
 const scryptAsync = promisify(crypto.scrypt);
 const ADMIN_PASSWORD_N = 16384;
@@ -140,6 +140,12 @@ function createAdminAuthRouter({
   const router = express.Router();
 
   const requireAdmin = createRequireAdmin(pool);
+
+  // Stage troubleshooting only: admin-session protected and returns no IP values.
+  router.get('/client-ip-diagnostic', requireAdmin, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    return res.json({ ok: true, ...getPassengerHeaderDiagnostics(req) });
+  });
 
   function requireCsrf(req, res, next) {
     const supplied = req.get('X-CSRF-Token') || '';
