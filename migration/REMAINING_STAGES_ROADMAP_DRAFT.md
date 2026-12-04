@@ -364,3 +364,34 @@ CI شماره 353: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/470
 - Stage 49–56: به تأیید نقش‌ها/نسخه واقعی PostgreSQL هاست، storage، secrets، backup/restore، snapshot داده و مجوز صریح cutover نیاز دارند؛ از طریق CI به‌تنهایی قابل تکمیل نیستند.
 
 **محدودیت ثابت:** هیچ تغییری در `main`، فروشگاه منتشرشده، Supabase واقعی، Production، هاست، Cloudflare، DNS یا Secrets انجام نشده است. پرداخت غیرفعال و TinyFish استفاده‌نشده باقی می‌ماند.
+
+
+## پیشرفت تکمیلی — Stage 47A تا 48C — ۴ دسامبر ۲۰۲۶
+
+### Stage 47A — قرارداد خطاهای Checkout
+- [x] آزمون HTTP برای نگاشت خطاهای موجودی ناکافی، محصول ناموجود، overflow مبلغ، تعارض idempotency و بسته‌بودن parity قیمت‌گذاری به پاسخ‌های پایدار و غیرحساس اضافه شد.
+- [x] پاسخ‌های داخلی PostgreSQL به مشتری نشت نمی‌کنند.
+- [x] CI شماره 695 موفق: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47366055798
+
+### Stage 48A/48B — ممیزی و کنترل drift قرارداد API
+- [x] موجودی مسیرهای واقعی API مستقل از روی routerها و mountهای Express تهیه شد: مشتری، مهمان، مدیر، سفارش، رسانه، محتوا و عملیات داخلی.
+- [x] شرایط mount وابسته به secret و storage در سند مشخص شد؛ مسیر sync طلاسنج به‌درستی خارج از /api ثبت شد.
+- [x] تست‌های static قرارداد اضافه شد تا مسیرهای سند با routerها و mountهای واقعی تطبیق داشته باشند.
+- [x] اجرای صریح تست قرارداد در CI اضافه شد؛ CI شماره 700 موفق: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47367630129
+- [x] CI شماره 696 و 697 نیز برای inventory و اصلاح مستندات موفق بودند.
+- [ ] تولید OpenAPI 3.1 machine-readable و آزمون schema درخواست/پاسخ هنوز باقی است.
+
+### Stage 48C — تطبیق صف سفارش مدیر با state machine دیتابیس
+- [x] آزمون UI اضافه شد که transitionهای قابل انتخاب را با state machine PostgreSQL و allow-list API تطبیق می‌دهد.
+- [x] فیلتر paid فقط برای مشاهده سفارش‌های موجود است؛ UI هیچ transition جدیدی به وضعیت paid ارائه نمی‌کند و پرداخت همچنان غیرفعال است.
+- [x] خطای ناپایدار تست رقابت هم‌زمان manual/provider اصلاح شد: اگر نرخ دستی ابتدا commit شود، observation قدیمی طلاسنج با out_of_order یک نتیجه مورد انتظار است و آزمون آن را به‌عنوان race نامعتبر نمی‌شمارد.
+- [x] CI شماره 699 موفق پس از اصلاح race: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47367597640
+- [x] CI شماره 702 موفق با تست state machine و تمام jobها: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47368001826
+
+### باقی‌مانده Stage 47–48
+- [ ] اتصال و آزمون browser end-to-end در محیط preview ایزوله، بدون تغییر storefront منتشرشده.
+- [ ] OpenAPI 3.1 کامل با schema دقیق body/response و تولید/اعتبارسنجی قرارداد.
+- [ ] آزمون واقعی email/SMS و جریان ورود فقط پس از فراهم‌شدن secrets و تأیید provider.
+- [ ] هیچ کدام از این تست‌های CI به‌معنای فعال‌شدن پرداخت یا انتشار production نیستند.
+
+**مرز ایمنی:** تمام commitها در mahgold-independent-backend-migration بوده‌اند. هیچ تغییر در main، storefront منتشرشده، Supabase واقعی، Production، هاست، Cloudflare، DNS یا Secrets انجام نشده است.
