@@ -49,7 +49,7 @@ function getRateLimitKey(req, options) {
       // Group IPv6 peers by /56 to prevent address-rotation rate-limit bypass.
       const bytes = parsed.toByteArray();
       bytes.fill(0, 7);
-      return 'ipv6:' + ipaddr.fromByteArray(bytes).toNormalizedString();
+      return 'ipv6:' + ipaddr.fromByteArray(bytes).toString();
     }
     return 'ipv4:' + parsed.toString();
   } catch (_) {
