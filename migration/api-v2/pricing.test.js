@@ -42,6 +42,11 @@ test('supports per-gram and fixed labor modes with exact decimal inputs', () => 
   assert.equal(fixed.breakdown.labor_toman, '300000');
 });
 
+test('rejects half-set category because the recovered source trigger does not allow it', () => {
+  const result = calculateAutoPrice({ ...product, category: 'نیم ست' }, quote, { now: NOW });
+  assert.deepEqual(result, { ok: false, reason: 'auto_pricing_jewelry_only' });
+});
+
 test('rejects bullion categories from automatic jewelry pricing', () => {
   const result = calculateAutoPrice({ ...product, category: 'سکه' }, quote, { now: NOW });
   assert.deepEqual(result, { ok: false, reason: 'auto_pricing_jewelry_only' });
