@@ -113,3 +113,41 @@ test('SMTP recipient rejection stops before DATA and is exposed as a sanitized e
   assert.equal(fixture.writes.some(value => value.startsWith('From: ')), false);
   assert.equal(fixture.writes.some(value => value === 'QUIT\r\n'), false);
 });
+
+
+test('SMTP refuses AUTH PLAIN when the server does not advertise it', async () => {
+  const fixture = smtpFixture({
+    ehloResponse: '250-mail.test\r\n250 SIZE 100000\r\n'
+  });
+  const mailer = createSmtpMailer({ ...CONFIG, connect: fixture.connect });
+
+  await assert.rejects(
+    mailer.sendAdminOtp({
+      email: 'admin@example.test',
+      code: '123456',
+      expiresInSeconds: 300
+    }),
+    error => error instanceof SmtpDeliveryError && error.code === 'smtp_auth_not_supported'
+  );
+
+  assert.equal(fixture.writes.some(value => value.startsWith('AUTH PLAIN ')), false);
+  assert.equal(fixture.writes.some(value => value.startsWith('MAIL FROM:')), false);
+});
+
+test('SMTP rejects a multiline response that changes reply code mid-response', async () => {
+  const fixture = smtpFixture({
+    ehloResponse: '250-mail.test\r\n550 unexpected\r\n250 completed\r\n'
+  });
+  const mailer = createSmtpMailer({ ...CONFIG, connect: fixture.connect });
+
+  await assert.rejects(
+    mailer.sendAdminOtp({
+      email: 'admin@example.test',
+      code: '123456',
+      expiresInSeconds: 300
+    }),
+    error => error instanceof SmtpDeliveryError && error.code === 'smtp_invalid_response'
+  );
+
+  assert.equal(fixture.writes.some(value => value.startsWith('AUTH PLAIN ')), false);
+});
