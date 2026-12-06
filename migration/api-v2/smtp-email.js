@@ -163,4 +163,46 @@ function createSmtpMailer({
   };
 }
 
-module.exports = { createSmtpMailer, SmtpDeliveryError };
+
+async function probeSmtpTls({
+  host,
+  port = 465,
+  secure = true,
+  connect = tls.connect,
+  timeoutMs = 10000
+} = {}) {
+  if (typeof host !== 'string' || !host.trim() ||
+      !Number.isInteger(port) || port !== 465 || secure !== true ||
+      typeof connect !== 'function' ||
+      !Number.isInteger(timeoutMs) || timeoutMs < 1000 || timeoutMs > 30000) {
+    throw new SmtpDeliveryError('smtp_probe_configuration_invalid');
+  }
+
+  let socket;
+  try {
+    socket = connect({ host, port, servername: host, rejectUnauthorized: true });
+    socket.setTimeout(timeoutMs, () => socket.destroy(new Error('timeout')));
+    await new Promise((resolve, reject) => {
+      socket.once('secureConnect', resolve);
+      socket.once('error', reject);
+    });
+    if (!socket.authorized) throw new SmtpDeliveryError('smtp_tls_certificate_invalid');
+
+    const greeting = await new Promise((resolve, reject) => {
+      socket.once('data', resolve);
+      socket.once('error', reject);
+    });
+    const firstLine = greeting.toString('utf8').split(/\r?\n/, 1)[0];
+    if (!/^220(?:[ -])/.test(firstLine)) {
+      throw new SmtpDeliveryError('smtp_greeting_invalid');
+    }
+    return { tls: 'authorized', smtp: 'greeting_received' };
+  } catch (error) {
+    if (error instanceof SmtpDeliveryError) throw error;
+    throw new SmtpDeliveryError('smtp_tls_connection_failed');
+  } finally {
+    if (socket && !socket.destroyed) socket.destroy();
+  }
+}
+
+module.exports = { createSmtpMailer, probeSmtpTls, SmtpDeliveryError };
