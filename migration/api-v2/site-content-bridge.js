@@ -1,32 +1,26 @@
 'use strict';
 
 /*
- * Mahgold V102 compatibility bridge — Stage read adapter.
- * Only GET /rest/v1/site_content is adapted to the independent API.
- * The legacy PostgREST response shape [{ content }] is preserved.
- * All writes and all other Supabase requests pass through unchanged.
- * No storefront DOM, styles, products, cart, checkout or payment code is changed.
+ * Mahgold V102 compatibility adapter.
+ * Cloudflare Pages injects this script before storefront code. The middleware
+ * proxies /api/site-content to MAHGOLD_API_ORIGIN on Stage.
+ *
+ * Only legacy GET /rest/v1/site_content is adapted to PostgREST's expected
+ * array shape [{ content }]. Writes and all other Supabase traffic pass
+ * through unchanged. No storefront markup, styles or business logic is owned
+ * by this adapter.
  */
 (() => {
   const LEGACY_PATH = '/rest/v1/site_content';
-  const script = document.currentScript;
-  const configuredOrigin = script && script.dataset ? script.dataset.apiOrigin : '';
-  let apiOrigin;
-  try {
-    apiOrigin = new URL(configuredOrigin || window.location.origin).origin;
-  } catch (_) {
-    apiOrigin = window.location.origin;
-  }
-  const apiUrl = new URL('/api/site-content', apiOrigin).href;
+  const API_PATH = '/api/site-content';
   const nativeFetch = window.fetch.bind(window);
   let contentRequest = null;
 
-  function getIndependentContent() {
+  function loadContent() {
     if (!contentRequest) {
-      contentRequest = nativeFetch(apiUrl, {
+      contentRequest = nativeFetch(API_PATH, {
         method: 'GET',
-        mode: 'cors',
-        credentials: 'omit',
+        credentials: 'same-origin',
         cache: 'no-store',
         headers: { Accept: 'application/json' }
       }).then(async response => {
@@ -64,7 +58,7 @@
       return nativeFetch(input, init);
     }
 
-    return getIndependentContent().then(payload => {
+    return loadContent().then(payload => {
       const row = { content: payload.content };
       if (payload.updated_at) row.updated_at = payload.updated_at;
       return new Response(JSON.stringify([row]), {
@@ -75,7 +69,7 @@
         }
       });
     }).catch(() => new Response(
-      JSON.stringify([{ message: 'Independent site content is unavailable on Stage' }]),
+      JSON.stringify([{ message: 'Independent site content is unavailable' }]),
       {
         status: 503,
         headers: {
