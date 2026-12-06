@@ -40,7 +40,7 @@ test('SMTP TLS probe verifies the certificate and reads only the server greeting
     assert.equal(options.rejectUnauthorized, true);
     process.nextTick(() => {
       socket.emit('secureConnect');
-      socket.emit('data', Buffer.from('220 mail.example.test ESMTP ready\\r\\n'));
+      queueMicrotask(() => socket.emit('data', Buffer.from('220 mail.example.test ESMTP ready\\r\\n')));
     });
     return socket;
   };
