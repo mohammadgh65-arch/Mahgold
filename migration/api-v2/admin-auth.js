@@ -146,6 +146,9 @@ function createAdminAuthRouter({
   let smtpTlsDiagnosticConsumed = false;
   router.get('/smtp-tls-diagnostic', requireAdmin, async (_req, res) => {
     res.set('Cache-Control', 'no-store');
+    if (process.env.MAHGOLD_STAGE_SMTP_DIAGNOSTIC_ENABLED !== '1') {
+      return res.status(404).json({ ok: false, error: 'not_found' });
+    }
     if (smtpTlsDiagnosticConsumed) {
       return res.status(410).json({ ok: false, error: 'diagnostic_already_used' });
     }
