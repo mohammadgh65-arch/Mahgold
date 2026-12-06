@@ -14,7 +14,7 @@
     "diagnose:sharp-host": "node sharp-host-smoke.js",
     "test:e2e:browser": "node --test e2e/browser-admin.cjs",
     "stage:manifest": "node stage-deploy-manifest.js",
-    "stage:package": "node stage-package.js .",
+    "stage:package": "node stage-package.js . ../mahgold-stage-deploy.tar",
     "stage:rehearse": "node stage-install-rehearsal.js ."
   },
   "engines": {
