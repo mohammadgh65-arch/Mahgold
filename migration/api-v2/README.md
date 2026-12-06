@@ -429,3 +429,13 @@ See `docs/STAGE_60_CPANEL_PASSENGER_OPERATIONAL_READINESS.md` for the isolated S
 ## Stage 63 — USTAR archive security
 
 The builder and install rehearsal preflight archive headers before extraction. Only regular files with safe unique paths, valid USTAR checksums and complete payloads are accepted. Links, special files, archive extensions, traversal, duplicate names and malformed/truncated streams fail closed. This is intentionally a narrow USTAR parser for archives emitted by the Stage package builder, not a general TAR extractor.
+
+
+## SMTP implicit-TLS protocol verification — 2026-12-06
+
+- Runtime adapter: \`smtp-email.js\`; transport is implicit TLS on port 465 with certificate verification enabled. No STARTTLS downgrade or plaintext transport is supported.
+- The SMTP exchange now validates multiline replies as a consistent reply code and requires the server to advertise \`AUTH PLAIN\` before credentials are sent.
+- Added \`smtp-email.protocol.test.js\` with an in-memory Duplex socket fixture. It simulates TLS connection establishment, greeting, multiline EHLO, AUTH PLAIN, MAIL FROM, RCPT TO (including 251), DATA acceptance, QUIT, and recipient rejection. Additional cases cover absent AUTH PLAIN and malformed multiline replies.
+- The fixture uses synthetic credentials and \`.test\` recipient addresses. It never opens a network connection; no real email is sent.
+- Initial CI run #825 failed because the first version of the new test fixture contained an incorrectly escaped regular expression. The fixture was corrected, and the SMTP implementation was hardened in subsequent commits. Full Node/PostgreSQL CI must pass on the corrected branch HEAD before this SMTP work is considered verified.
+- This remains source and isolated-CI work only. No cPanel settings, host deployment, production service, database, domain, storefront, or payment configuration was changed.
