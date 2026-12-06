@@ -93,6 +93,13 @@ async function main() {
       }
     }
 
+    const deploymentPackage = JSON.parse(fs.readFileSync(path.join(extractedRoot, 'package.json'), 'utf8'));
+    const deploymentScripts = deploymentPackage.scripts || {};
+    if (JSON.stringify(Object.keys(deploymentScripts).sort()) !== JSON.stringify(['start']) ||
+        deploymentScripts.start !== 'node app.js') {
+      throw new Error('stage_deployment_package_scripts_not_runtime_only');
+    }
+
     // Install only in this fresh extracted temp directory. No project node_modules is reused.
     run('npm', ['ci', '--no-audit', '--no-fund'], {
       cwd: extractedRoot,
@@ -164,6 +171,7 @@ async function main() {
       archive_bytes: built.archiveBytes,
       archive_members: entries.length,
       clean_npm_ci: 'success',
+      deployment_package_scripts: Object.keys(deploymentScripts),
       sharp_libvips: sharpMetadata.vips,
       extracted_sharp_smoke: 'success',
       api_health_status: health.status,
