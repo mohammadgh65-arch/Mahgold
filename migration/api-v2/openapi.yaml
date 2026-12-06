@@ -582,6 +582,31 @@ paths:
         '200': { $ref: '#/components/responses/AdminSession' }
         '400': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
+  /api/admin-auth/smtp-tls-diagnostic:
+    get:
+      tags: [Administrator]
+      operationId: probeAdminSmtpTls
+      summary: One-shot Stage-only TLS connectivity probe; never authenticates or sends email.
+      description: Available only when MAHGOLD_STAGE_SMTP_DIAGNOSTIC_ENABLED=1. Requires an administrator session.
+      security: [{ administratorSession: [] }]
+      responses:
+        '200':
+          description: TLS certificate and SMTP greeting verified; authentication and email delivery are not attempted.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, tls, smtp, authentication, email]
+                properties:
+                  ok: { const: true }
+                  tls: { const: authorized }
+                  smtp: { const: greeting_received }
+                  authentication: { const: not_attempted }
+                  email: { const: not_sent }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { description: Diagnostic disabled. }
+        '410': { description: One-shot diagnostic already consumed. }
+        '502': { $ref: '#/components/responses/Error' }
   /api/admin-auth/client-ip-diagnostic:
     get:
       tags: [Administrator]
