@@ -73,18 +73,21 @@ function createSmtpMailer({
       const first = await readLine();
       const match = /^(\d{3})([ -])/.exec(first);
       if (!match) throw new SmtpDeliveryError('smtp_invalid_response');
+      const code = Number(match[1]);
       const lines = [first];
-      let line = first;
-      while (line[3] === '-') {
-        line = await readLine();
-        lines.push(line);
-        if (!new RegExp('^' + match[1] + ' ').test(line)) {
-          if (lines.length > 20) throw new SmtpDeliveryError('smtp_response_too_large');
-          continue;
+      if (match[2] === '-') {
+        while (true) {
+          if (lines.length >= 20) throw new SmtpDeliveryError('smtp_response_too_large');
+          const line = await readLine();
+          const continuation = /^(\d{3})([ -])/.exec(line);
+          if (!continuation || Number(continuation[1]) !== code) {
+            throw new SmtpDeliveryError('smtp_invalid_response');
+          }
+          lines.push(line);
+          if (continuation[2] === ' ') break;
         }
-        break;
       }
-      return { code: Number(match[1]), lines };
+      return { code, lines };
     };
     const expect = async (allowed) => {
       const result = await response();
@@ -105,7 +108,11 @@ function createSmtpMailer({
       });
       iterator = socket[Symbol.asyncIterator]();
       await expect([220]);
-      await command('EHLO mah-gold.ir', [250]);
+      const ehlo = await command('EHLO mah-gold.ir', [250]);
+      const supportsPlainAuth = ehlo.lines.some(line =>
+        /^250[- ]AUTH(?:=|\s+).*\bPLAIN\b/i.test(line)
+      );
+      if (!supportsPlainAuth) throw new SmtpDeliveryError('smtp_auth_not_supported');
       await command('AUTH PLAIN ' + Buffer.from('\0' + user + '\0' + pass).toString('base64'), [235]);
       await command('MAIL FROM:<' + from + '>', [250]);
       await command('RCPT TO:<' + to + '>', [250, 251]);
