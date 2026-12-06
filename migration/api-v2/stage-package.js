@@ -105,6 +105,17 @@ function buildStagePackage(rootDirectory, outputFile) {
   fs.mkdirSync(path.dirname(output), { recursive: true });
 
   const manifest = buildManifest(root);
+  // The repository package.json also contains maintenance, bootstrap, worker,
+  // and test scripts whose source files are intentionally excluded from the
+  // production-shaped Stage payload. Publish a runtime-only package manifest
+  // so every advertised command exists in the archive.
+  const sourcePackage = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+  const deploymentPackage = { ...sourcePackage, scripts: { start: 'node app.js' } };
+  const deploymentPackageBytes = Buffer.from(JSON.stringify(deploymentPackage, null, 2) + '\\n');
+  const packageEntry = manifest.files.find(file => file.path === 'package.json');
+  if (!packageEntry) throw new Error('deployment_package_manifest_entry_missing');
+  packageEntry.sizeBytes = deploymentPackageBytes.length;
+  packageEntry.sha256 = crypto.createHash('sha256').update(deploymentPackageBytes).digest('hex');
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'mahgold-stage-package-'));
   const stageRoot = path.join(tempRoot, 'payload');
   const verifyRoot = path.join(tempRoot, 'verify');
@@ -120,7 +131,11 @@ function buildStagePackage(rootDirectory, outputFile) {
       if (!stat.isFile() || stat.isSymbolicLink()) throw new Error('archive_source_not_regular');
       const target = path.join(stageRoot, file.path);
       fs.mkdirSync(path.dirname(target), { recursive: true, mode: 0o700 });
-      fs.copyFileSync(source, target, fs.constants.COPYFILE_EXCL);
+      if (file.path === 'package.json') {
+        fs.writeFileSync(target, deploymentPackageBytes, { flag: 'wx', mode: 0o644 });
+      } else {
+        fs.copyFileSync(source, target, fs.constants.COPYFILE_EXCL);
+      }
       fs.chmodSync(target, 0o644);
       fs.utimesSync(target, 0, 0);
       if (fs.statSync(target).size !== file.sizeBytes || hashFile(target) !== file.sha256) {
