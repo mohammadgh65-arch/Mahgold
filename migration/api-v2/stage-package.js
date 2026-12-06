@@ -111,7 +111,7 @@ function buildStagePackage(rootDirectory, outputFile) {
   // so every advertised command exists in the archive.
   const sourcePackage = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
   const deploymentPackage = { ...sourcePackage, scripts: { start: 'node app.js' } };
-  const deploymentPackageBytes = Buffer.from(JSON.stringify(deploymentPackage, null, 2) + '\\n');
+  const deploymentPackageBytes = Buffer.from(JSON.stringify(deploymentPackage, null, 2) + '\n');
   const packageEntry = manifest.files.find(file => file.path === 'package.json');
   if (!packageEntry) throw new Error('deployment_package_manifest_entry_missing');
   packageEntry.sizeBytes = deploymentPackageBytes.length;
