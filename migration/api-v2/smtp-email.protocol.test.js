@@ -18,6 +18,8 @@ function smtpFixture({ rcptCode = 250, ehloResponse } = {}) {
   const writes = [];
   let dataAccepted = false;
   const socket = new Duplex({
+    // net.Socket exposes setTimeout; the in-memory Duplex fixture must model it.
+    setTimeout() { return this; },
     read() {},
     write(chunk, encoding, callback) {
       const value = chunk.toString('utf8');
@@ -109,7 +111,7 @@ test('SMTP recipient rejection stops before DATA and is exposed as a sanitized e
   );
 
   assert.equal(fixture.dataAccepted, false);
-  assert.equal(fixture.writes.some(value => value === 'DATA\r\n'), true);
+  assert.equal(fixture.writes.some(value => value === 'DATA\r\n'), false);
   assert.equal(fixture.writes.some(value => value.startsWith('From: ')), false);
   assert.equal(fixture.writes.some(value => value === 'QUIT\r\n'), false);
 });
