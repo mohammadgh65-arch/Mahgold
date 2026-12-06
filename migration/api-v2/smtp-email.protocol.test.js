@@ -18,8 +18,6 @@ function smtpFixture({ rcptCode = 250, ehloResponse } = {}) {
   const writes = [];
   let dataAccepted = false;
   const socket = new Duplex({
-    // net.Socket exposes setTimeout; the in-memory Duplex fixture must model it.
-    setTimeout() { return this; },
     read() {},
     write(chunk, encoding, callback) {
       const value = chunk.toString('utf8');
@@ -49,6 +47,8 @@ function smtpFixture({ rcptCode = 250, ehloResponse } = {}) {
       callback();
     }
   });
+  // net.Socket exposes setTimeout; Duplex does not implement it by default.
+  socket.setTimeout = function setTimeout() { return this; };
 
   const connect = options => {
     assert.equal(options.host, CONFIG.host);
