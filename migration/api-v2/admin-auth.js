@@ -1,5 +1,6 @@
 'use strict';
 
+const { probeSmtpTls } = require('./smtp-email');
 const crypto = require('node:crypto');
 const express = require('express');
 const { getClientIp, getPassengerHeaderDiagnostics } = require('./client-ip');
@@ -140,6 +141,37 @@ function createAdminAuthRouter({
   const router = express.Router();
 
   const requireAdmin = createRequireAdmin(pool);
+
+  // One-shot, admin-session-protected SMTP TLS probe. It never authenticates or sends mail.
+  let smtpTlsDiagnosticConsumed = false;
+  router.get('/smtp-tls-diagnostic', requireAdmin, async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (smtpTlsDiagnosticConsumed) {
+      return res.status(410).json({ ok: false, error: 'diagnostic_already_used' });
+    }
+    smtpTlsDiagnosticConsumed = true;
+    try {
+      const result = await probeSmtpTls({
+        host: process.env.SMTP_HOST,
+        port: Number(process.env.SMTP_PORT || 465),
+        secure: process.env.SMTP_SECURE === 'true'
+      });
+      return res.json({ ok: true, ...result, authentication: 'not_attempted', email: 'not_sent' });
+    } catch (error) {
+      const allowed = new Set([
+        'smtp_probe_configuration_invalid',
+        'smtp_tls_certificate_invalid',
+        'smtp_greeting_invalid',
+        'smtp_tls_connection_failed'
+      ]);
+      return res.status(502).json({
+        ok: false,
+        error: allowed.has(error.code) ? error.code : 'smtp_probe_failed',
+        authentication: 'not_attempted',
+        email: 'not_sent'
+      });
+    }
+  });
 
   // Stage troubleshooting only: admin-session protected and returns no IP values.
   router.get('/client-ip-diagnostic', requireAdmin, (req, res) => {
