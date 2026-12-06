@@ -75,7 +75,7 @@ function createSmtpMailer({
       if (!match) throw new SmtpDeliveryError('smtp_invalid_response');
       const lines = [first];
       let line = first;
-      while (line[3 - 1] === '-') {
+      while (line[3] === '-') {
         line = await readLine();
         lines.push(line);
         if (!new RegExp('^' + match[1] + ' ').test(line)) {
