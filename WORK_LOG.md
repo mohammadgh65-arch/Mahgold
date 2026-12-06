@@ -170,3 +170,15 @@ This is an append-only operational record. Record only actions supported by repo
 - Latest CI run #579: ID `47226493960`, commit `1356b32aa7c2579f2f0302d2fabacce010087b69`, result **success**. Both jobs passed: `pg13-and-node-tests` and `pg13-non-superuser-migration`. The `npm ci`, packaged bridge parity check, Node unit tests, syntax checks, and full PostgreSQL regression suite passed.
 - CI: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47226493960
 - Remaining deployment gate: actual cPanel Stage host compatibility for Sharp/native libvips and image normalization is not yet verified. No host files, cPanel settings, database, Cloudflare routes, Production, main branch or published storefront were changed. Do not deploy/restart until a Stage-only backup/restore strategy and host package verification are in place.
+
+
+## 2026-12-06 — SMTP implicit-TLS protocol test coverage
+
+- Located the active SMTP implementation under \`migration/api-v2/smtp-email.js\`; the previous inspection missed the nested API directory.
+- Existing \`smtp-email.test.js\` covered configuration validation, invalid OTP/SMS requests and sanitized transport failures, but did not exercise the SMTP command/reply state machine.
+- Added \`smtp-email.protocol.test.js\` using an injected in-memory Duplex TLS-socket fixture. Coverage includes greeting, multiline EHLO, AUTH PLAIN, MAIL FROM, RCPT TO/251, DATA, message headers/body, QUIT, recipient rejection, missing AUTH PLAIN capability and malformed multiline replies.
+- Hardened response parsing to reject inconsistent multiline reply codes and require advertised AUTH PLAIN capability before sending credentials.
+- Commits on \`mahgold-independent-backend-migration\`: \`047adf27\` (initial test file), \`a13e2b44\` (fixture framing correction), \`30389fa9\` (SMTP protocol hardening), \`f6048625\` (negative protocol cases).
+- GitHub Actions run #825 / ID \`47685944910\` tested the initial fixture and failed at Node test loading due to an incorrectly escaped regex in that first test-file revision; existing Node tests otherwise reported 239 passing, 1 failing. The fixture was corrected after that run. A new full Node/PostgreSQL CI result for the corrected HEAD is still required; do not mark SMTP protocol tests passed yet.
+- Browser E2E run #122 / ID \`47685986016\` completed successfully; it is not evidence for SMTP protocol correctness.
+- All test credentials and recipients are synthetic. The test injects a fake socket and makes no external SMTP connection. No real email was sent. No cPanel configuration, host, production, database, payment, DNS or storefront change was made.
