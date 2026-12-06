@@ -1,28 +1,32 @@
 'use strict';
 
 /*
- * Mahgold V102 compatibility bridge.
- *
- * Scope is deliberately narrow:
- * - Adapt only GET /rest/v1/site_content reads from the legacy Supabase URL.
- * - Return the exact PostgREST array shape expected by V102: [{ content }].
- * - Leave every other Supabase request, and every write request, untouched.
- * - Never modify the V102 DOM, styles, categories, products, cart or checkout.
- *
- * Site-content writes are handled by the independent Stage admin API/editor;
- * the legacy V102 Supabase admin write path is intentionally not intercepted.
+ * Mahgold V102 compatibility bridge — Stage read adapter.
+ * Only GET /rest/v1/site_content is adapted to the independent API.
+ * The legacy PostgREST response shape [{ content }] is preserved.
+ * All writes and all other Supabase requests pass through unchanged.
+ * No storefront DOM, styles, products, cart, checkout or payment code is changed.
  */
 (() => {
-  const API_PATH = '/api/site-content';
   const LEGACY_PATH = '/rest/v1/site_content';
+  const script = document.currentScript;
+  const configuredOrigin = script && script.dataset ? script.dataset.apiOrigin : '';
+  let apiOrigin;
+  try {
+    apiOrigin = new URL(configuredOrigin || window.location.origin).origin;
+  } catch (_) {
+    apiOrigin = window.location.origin;
+  }
+  const apiUrl = new URL('/api/site-content', apiOrigin).href;
   const nativeFetch = window.fetch.bind(window);
-  let contentRequest;
+  let contentRequest = null;
 
   function getIndependentContent() {
     if (!contentRequest) {
-      contentRequest = nativeFetch(API_PATH, {
+      contentRequest = nativeFetch(apiUrl, {
         method: 'GET',
-        credentials: 'same-origin',
+        mode: 'cors',
+        credentials: 'omit',
         cache: 'no-store',
         headers: { Accept: 'application/json' }
       }).then(async response => {
@@ -34,7 +38,6 @@
         }
         return payload;
       }).catch(error => {
-        // Permit a later retry after a transient Stage/API failure.
         contentRequest = null;
         throw error;
       });
@@ -56,15 +59,12 @@
       return nativeFetch(input, init);
     }
 
-    // Only the legacy public site-content GET is bridged. In particular,
-    // PATCH/POST/DELETE and all product/order/auth/payment calls pass through.
     if (method !== 'GET' || url.pathname !== LEGACY_PATH ||
         !url.hostname.endsWith('.supabase.co')) {
       return nativeFetch(input, init);
     }
 
     return getIndependentContent().then(payload => {
-      // V102 reads rows[0].content from the PostgREST response.
       const row = { content: payload.content };
       if (payload.updated_at) row.updated_at = payload.updated_at;
       return new Response(JSON.stringify([row]), {
