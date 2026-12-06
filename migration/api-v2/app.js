@@ -17,6 +17,7 @@ const { createGuestScopeRouter } = require('./guest-scope');
 const { createGuestBusinessRouter } = require('./guest-business');
 const { encryptionKeyFromBase64 } = require('./mfa');
 const { createResendMailer } = require('./resend-email');
+const { createSmtpMailer } = require('./smtp-email');
 const { createTalasanjClient } = require('./talasanj');
 const { createTalasanjSyncRouter } = require('./talasanj-sync');
 const { createCorsMiddleware } = require('./cors-policy');
@@ -38,9 +39,24 @@ if (!DATABASE_URL) {
   throw new Error('DATABASE_URL is required');
 }
 
-const resendMailer = process.env.RESEND_API_KEY && process.env.MAHGOLD_EMAIL_FROM
+const smtpConfigured = Boolean(
+  process.env.SMTP_HOST && process.env.SMTP_USER &&
+  process.env.SMTP_PASSWORD && process.env.MAHGOLD_EMAIL_FROM
+);
+const smtpMailer = smtpConfigured
+  ? createSmtpMailer({
+      host: process.env.SMTP_HOST,
+      port: Number(process.env.SMTP_PORT || 465),
+      secure: process.env.SMTP_SECURE === 'true',
+      user: process.env.SMTP_USER,
+      pass: process.env.SMTP_PASSWORD,
+      from: process.env.MAHGOLD_EMAIL_FROM
+    })
+  : null;
+const resendMailer = !smtpMailer && process.env.RESEND_API_KEY && process.env.MAHGOLD_EMAIL_FROM
   ? createResendMailer({ apiKey: process.env.RESEND_API_KEY, from: process.env.MAHGOLD_EMAIL_FROM })
   : null;
+const emailMailer = smtpMailer || resendMailer;
 
 const pool = new Pool({
   connectionString: DATABASE_URL,
@@ -102,7 +118,7 @@ app.use('/api/auth', createAuthRouter({
   pool,
   otpHmacSecret: process.env.OTP_HMAC_SECRET,
   rateHmacSecret: process.env.RATE_HMAC_SECRET,
-  sendOtp: resendMailer ? resendMailer.sendCustomerOtp : undefined
+  sendOtp: emailMailer ? emailMailer.sendCustomerOtp : undefined
 }));
 
 const talasanjClient = process.env.TALASANJ_KEY
@@ -175,7 +191,7 @@ app.use('/api/admin-auth', createAdminAuthRouter({
   rateHmacSecret: process.env.RATE_HMAC_SECRET,
   recoveryHmacSecret: process.env.RECOVERY_HMAC_SECRET,
   mfaEncryptionKey: encryptionKeyFromBase64(process.env.MFA_ENCRYPTION_KEY),
-  sendAdminOtp: resendMailer ? resendMailer.sendAdminOtp : undefined
+  sendAdminOtp: emailMailer ? emailMailer.sendAdminOtp : undefined
 }));
 
 // Business routes intentionally remain unavailable until schema review,
