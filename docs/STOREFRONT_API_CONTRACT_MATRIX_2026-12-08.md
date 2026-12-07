@@ -182,3 +182,20 @@ The current source is not sufficient to choose between these models without reco
 - Migrations 024 and 025 are absent from the 001–021 installer. Migration 023 is also absent and explicitly marked not deployed.
 - Therefore, when a Stage database has only the reviewed 001–021 migration set, these two API actions have missing database-function dependencies. The repository alone cannot establish whether the actual cPanel Stage DB has additional approved migrations; do not assume either way without a read-only Stage schema check.
 - Do not append 023–025 to the installer or execute them automatically. They require separate review, test evidence, dependency ordering and explicit Stage-only approval.
+
+
+## Pricing evidence clarification — distinguish storefront preview from historical database pricing
+
+The pricing-source documents already present in this repository contain more evidence than the first pass of this matrix described. Use `migration/PRICING_SOURCE_RECOVERY_AND_PARITY_AUDIT_DRAFT.md` and `migration/PRICING_STAGE22_PARITY_DECISION_DRAFT.md` as the detailed evidence references.
+
+- The simple formula in `index.html:1321` is the **current browser-side display helper** for auto-mode products. It is not proof of the authoritative historical database calculation.
+- Historical SQL for the prior Supabase application was recovered in branch `mahgold-independent-react`, and the function bodies/column metadata were also extracted from an existing encrypted backup restored only inside disposable PostgreSQL 13 CI. The recovered database formula is the richer gold-base + labor + seller-profit + commission + VAT calculation described in the pricing-source audit.
+- The API already contains `migration/api-v2/pricing.js` and tests for that recovered formula. The PostgreSQL 13 typmod-aware arithmetic harness passed four representative vectors, and a separate synthetic PostgreSQL trigger-runtime test passed. These are meaningful evidence; they do **not** certify full trigger/transaction parity.
+- The recovered backup snapshot's trigger event declarations differ from the historical committed migration: the backup quote trigger fires on `price_toman, observed_at, is_live` (not `source`), and its product trigger fires on all updates. The source audit records this as a material discrepancy. The independent implementation must not copy either trigger wiring blindly.
+- `pricing.js` remains a pure calculator; the current `app.js` and business routes do not wire it into a complete product-save/quote-ingestion/checkout transaction. The new SQL 023 is an attempted atomic repricing implementation but is excluded from installer 900 and explicitly marked not deployed.
+- Historical admin UI used `store_settings.default_markup_percent` as a default for a product's `seller_profit_percent` when no product-level value was set. It was not a separate markup multiplier in the recovered SQL formula. The current storefront helper's use of the setting as a simple multiplier is therefore another reason not to treat browser display arithmetic as the authoritative price.
+- The current product editor sends neither the full labor/profit/commission configuration nor a valid auto-pricing contract. API product writes intentionally reject auto mode, and checkout remains fail-closed for auto products.
+
+**Corrected interpretation:** the historical calculation formula is substantially recovered and has partial arithmetic evidence. The release blocker is the missing/uncertified end-to-end integration: source trigger semantics, API transactional repricing, product admin configuration, current quote migration dependencies, catalog price contract and checkout parity. Do not restart formula discovery or duplicate existing pricing tests; build on the evidence above and preserve the fail-closed behavior until the missing transaction/trigger cases are covered.
+
+No pricing function, trigger, SQL migration or route was executed or changed during this audit.
