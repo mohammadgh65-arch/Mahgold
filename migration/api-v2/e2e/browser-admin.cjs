@@ -106,16 +106,17 @@ test('content editor rejects failed login and requires a fresh scoped MFA proof 
   });
 
   await page.goto(BASE_URL + '/admin/site-content-editor');
-  await page.getByLabel('نام کاربری').fill('stage-admin');
-  await page.getByLabel('رمز عبور').fill('wrong-password-123');
-  await page.getByLabel('کد Google Authenticator').fill('000000');
-  await page.getByRole('button', { name: 'ورود امن' }).click();
+  await page.getByLabel('ایمیل مدیر').fill('admin@mah-gold.ir');
+  await page.getByRole('button', { name: 'ارسال کد ورود به ایمیل' }).click();
+  await page.getByLabel('کد شش‌رقمی ارسال‌شده به ایمیل').fill('000000');
+  await page.getByLabel('کد شش‌رقمی Google Authenticator').fill('000000');
+  await page.getByRole('button', { name: 'تأیید کدها و ورود' }).click();
   await page.getByRole('status').getByText(/ورود ناموفق بود/).waitFor();
   assert.equal(await page.locator('#workspace').isVisible(), false);
 
-  await page.getByLabel('رمز عبور').fill('e2e-valid-password-123');
-  await page.getByLabel('کد Google Authenticator').first().fill('123456');
-  await page.getByRole('button', { name: 'ورود امن' }).click();
+  await page.getByLabel('کد شش‌رقمی ارسال‌شده به ایمیل').fill('123456');
+  await page.getByLabel('کد شش‌رقمی Google Authenticator').fill('654321');
+  await page.getByRole('button', { name: 'تأیید کدها و ورود' }).click();
   await page.locator('#workspace').waitFor({ state: 'visible' });
   await page.locator('#contentJson').fill(JSON.stringify({ slides: [], tiles: [], special_offers: [] }));
   await page.getByLabel('کد MFA برای ذخیره یا بارگذاری تصویر').fill('654321');
