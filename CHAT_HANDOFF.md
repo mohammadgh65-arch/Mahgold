@@ -55,3 +55,5 @@ No need to re-explain the hosting, database, project history or constraints.
 - Pure future private financial config validator exists, but no HTTP route or DB mutation exists for it. It rejects markup/default-markup aliases.
 - CI run #873 (`47930521131`) passed on commit `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca`: Node 257/257, PG13.23 main and non-superuser migration jobs passed. CI DB is disposable only.
 - Next: synthetic PG13 tests for quote update fields independently, atomic rollback and concurrency/lock ordering; then review provenance and migration 023 category eligibility. Keep automatic pricing and checkout fail-closed. No live DB/Stage/cPanel/Cloudflare/Production changes.
+
+- Additional browser verification: workflow #214, run ID `47930521177`, same tested code commit `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca`, completed successfully; Chromium admin/payment-safety E2E 4/4 passed. This is CI browser evidence only, not a live-host deployment.
