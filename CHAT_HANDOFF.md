@@ -45,3 +45,4 @@ No need to re-explain the hosting, database, project history or constraints.
 - Keep automatic pricing writes and checkout fail-closed. Never run checkout against a connected DB. Payment remains disabled.
 - Do not execute migrations 023–025 or append them to installer 900 without separate review and disposable PG13 validation.
 - Preserve all boundaries: active branch only; no main/Production/Cloudflare/DNS/Supabase/live DB/host change; no test-order migration; no storefront visual redesign; no secrets in chat; no TinyFish.
+\n- Follow-up cross-link commits: audit `4fe14be10566482a0661d5855308a6e49a432d1b` and contract matrix `f6fce6b8a5ea42f176054327a33a915f3ed9b536`; final observed branch HEAD `f6fce6b8a5ea42f176054327a33a915f3ed9b536`. Documentation-only; no CI run or application test is claimed.\n
