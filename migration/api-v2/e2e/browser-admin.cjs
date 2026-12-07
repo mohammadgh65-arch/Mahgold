@@ -82,10 +82,13 @@ test('content editor rejects failed login and requires a fresh scoped MFA proof 
   const page = await browser.newPage();
   let saveRequest = null;
   let stepUpRequest = null;
-  await page.route('**/api/admin-auth/login/password', async route => {
+  await page.route('**/api/admin-auth/login/request', route => route.fulfill({
+    status: 202, contentType: 'application/json', body: JSON.stringify({ ok: true })
+  }));
+  await page.route('**/api/admin-auth/login/verify', async route => {
     const body = route.request().postDataJSON();
-    if (body.password === 'wrong-password-123') {
-      return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'invalid_credentials' }) });
+    if (body.code === '000000') {
+      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'invalid_or_expired_code' }) });
     }
     return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Set-Cookie': 'mahgold_session=e2e-session; Path=/; HttpOnly; Secure; SameSite=Lax' }, body: JSON.stringify({ ok: true, csrfToken: 'e2e-csrf-token' }) });
   });
