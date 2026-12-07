@@ -26,3 +26,11 @@ No need to re-explain the hosting, database, project history or constraints.
 - Installer 900 includes migrations 001–021, not 023–025. API manual quote/provider handoff routes depend on 024/025 functions; actual Stage DB schema is unverified.
 - Only four approved categories: rings, necklaces, bracelets, bangles. Do not broaden.
 - Next task: decide authoritative price formula/model from verified source data before coding adapters. Do not guess, execute 023–025, run checkout, or change live systems.
+
+
+## Pricing evidence — do not repeat discovery
+
+- Historical pricing SQL and function bodies were recovered from branch history and an existing encrypted backup restored only in disposable CI. Read `migration/PRICING_SOURCE_RECOVERY_AND_PARITY_AUDIT_DRAFT.md` and `migration/PRICING_STAGE22_PARITY_DECISION_DRAFT.md`.
+- PG13 typmod-aware arithmetic parity run #47326551510 passed 4/4; synthetic trigger-runtime run #47328632560 passed. Full trigger/transaction parity remains uncertified because the backup snapshot and historical migration have different trigger event declarations.
+- `migration/api-v2/pricing.js` is a pure calculator, not integrated into a complete API write/quote/checkout transaction. Migration 023 is absent from installer 900 and marked not deployed.
+- Preserve fail-closed behavior. Do not query Production, run checkout, or execute migrations 023–025.
