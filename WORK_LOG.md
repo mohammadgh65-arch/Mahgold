@@ -235,3 +235,15 @@ This is an append-only operational record. Record only actions supported by repo
 - No SQL executed; no code, database, Stage host, Production, Cloudflare, DNS, orders, customer records or payment configuration changed.
 - Next: make the pricing source-of-truth decision from verified legacy data/formula, then design contract and migration sequence. Do not execute 023–025 or checkout without explicit isolated-Stage authorization.
 
+
+
+## 2026-12-08 — Reconcile pricing audit with existing recovered-source evidence
+
+- Read the existing pricing evidence documents instead of repeating source discovery: `migration/PRICING_SOURCE_RECOVERY_AND_PARITY_AUDIT_DRAFT.md`, `migration/PRICING_STAGE22_PARITY_DECISION_DRAFT.md`, `migration/api-v2/pricing.js`, pricing tests and the PostgreSQL 13 parity workflow.
+- Clarified an important distinction: `index.html:1321` is the current browser-side price display helper, not proof of the authoritative historical database calculation. Historical SQL and function bodies were recovered from branch history and an existing encrypted backup restored only in disposable CI; the database formula includes gold base, labor, seller profit, commission and VAT.
+- Existing evidence: typmod-aware PostgreSQL 13 arithmetic parity run #47326551510 passed 4/4 vectors; synthetic runtime trigger test #47328632560 passed. These do not certify all trigger event semantics or end-to-end API transaction parity.
+- Confirmed the source backup's trigger event declarations differ from the historical committed migration; this discrepancy is explicitly documented and must not be copied blindly.
+- Existing `pricing.js` is a pure calculator, not wired into the current complete product-save/quote-ingestion/checkout flow. Migration 023 attempts atomic repricing but is not in installer 900 and is explicitly not deployed.
+- Updated the contract matrix and audit/state wording to avoid conflating the browser preview helper with the recovered database formula. No existing pricing tests were rerun because no code changed and prior recorded tests remain applicable to their narrow scope.
+- Next: use the recovered source evidence as the basis for a reviewed server-authoritative price/transaction contract; preserve fail-closed behavior until trigger/transaction cases are covered.
+
