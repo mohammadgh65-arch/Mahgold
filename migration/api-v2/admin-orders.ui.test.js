@@ -11,7 +11,7 @@ test('independent admin order page is mounted and serves its assets',()=>{
 });
 test('order page exposes filter, queue, pagination, login and MFA controls',()=>{
  const html=fs.readFileSync(path.join(root,'admin-orders.html'),'utf8');
- for(const id of ['authPanel','passwordLoginForm','username','password','loginTotp','workspace','statusFilter','orders','moreButton','actionTotp','logoutButton'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ['authPanel','emailOtpRequestForm','adminEmail','emailOtpVerifyForm','emailOtp','loginTotp','workspace','statusFilter','orders','moreButton','actionTotp','logoutButton'])assert.match(html,new RegExp('id="'+id+'"'));
 });
 test('order UI uses protected list endpoint, cursor pagination and scoped MFA status mutation',()=>{
  const js=fs.readFileSync(path.join(root,'admin-orders.js'),'utf8');
