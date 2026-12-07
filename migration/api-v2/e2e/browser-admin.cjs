@@ -73,8 +73,9 @@ test('admin entry redirects to the independent RTL content editor', async () => 
   await page.getByRole('heading', { name: 'مدیریت محتوای فروشگاه' }).waitFor();
   await page.getByLabel('ایمیل مدیر').waitFor();
   await page.getByRole('button', { name: 'ارسال کد ورود به ایمیل' }).waitFor();
-  await page.getByLabel('کد شش‌رقمی ارسال‌شده به ایمیل').waitFor();
-  await page.getByLabel('کد شش‌رقمی Google Authenticator').waitFor();
+  await page.getByLabel('کد شش‌رقمی ارسال‌شده به ایمیل').waitFor({ state: 'attached' });
+  await page.getByLabel('کد شش‌رقمی Google Authenticator').waitFor({ state: 'attached' });
+  assert.equal(await page.locator('#emailOtpVerifyForm').isVisible(), false);
   await page.close();
 });
 
