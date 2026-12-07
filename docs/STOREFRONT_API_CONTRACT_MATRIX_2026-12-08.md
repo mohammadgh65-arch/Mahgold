@@ -199,3 +199,10 @@ The pricing-source documents already present in this repository contain more evi
 **Corrected interpretation:** the historical calculation formula is substantially recovered and has partial arithmetic evidence. The release blocker is the missing/uncertified end-to-end integration: source trigger semantics, API transactional repricing, product admin configuration, current quote migration dependencies, catalog price contract and checkout parity. Do not restart formula discovery or duplicate existing pricing tests; build on the evidence above and preserve the fail-closed behavior until the missing transaction/trigger cases are covered.
 
 No pricing function, trigger, SQL migration or route was executed or changed during this audit.
+
+
+## 2026-12-08 — Pricing contract decision follow-up
+
+The source-level pricing contract decision is now consolidated in `docs/PRICING_CONTRACT_DECISION_2026-12-08.md` (design only; commit `031e58e28a9f22df8c58ed123495988b7967d6d7`). It supersedes any earlier suggestion to begin with generic response normalizers before resolving pricing semantics.
+
+Implementation must first freeze the canonical public price/provenance projection and private MFA-protected financial configuration contract, preserve the unresolved `default_markup_percent` to `seller_profit_percent` mapping, and add synthetic PostgreSQL 13 atomic repricing/rollback/concurrency tests. Automatic pricing and checkout remain fail-closed. No migration or database operation is authorized by this decision.
