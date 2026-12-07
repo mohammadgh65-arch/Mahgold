@@ -1,0 +1,100 @@
+# Mahgold — Storefront to Independent API Contract Matrix
+
+Audit date: 2026-12-08  
+Branch: `mahgold-independent-backend-migration`  
+Repository HEAD at audit start: `0547615b1f969e6d8ed6805c62a5ad28d83391a4`  
+Storefront file: `index.html`, blob `5e25dc9e27bd67200393393e794a15418d307cea`, 992,511 bytes, 2,575 lines  
+API package: `migration/api-v2/`
+
+This is a source-only contract audit. No request was sent to Supabase, cPanel, Stage, Production, or any database. No order, customer, payment, or media operation was executed.
+
+## Executive finding
+
+The active branch's root storefront is still coupled to the legacy Supabase API. The V102 bridge only intercepts one request: **GET** `/rest/v1/site_content`. The bridge does not migrate products, quote reads, store settings, authentication, customer cart, order history, checkout, admin operations, or image storage.
+
+The independent API is not a drop-in PostgREST replacement. It uses different routes, wrapped JSON responses, server-managed HttpOnly session cookies, CSRF tokens, MFA step-up proofs, UUID validation and (for checkout) an idempotency key. A global URL substitution or a broad search-and-replace would break the storefront and weaken security.
+
+The current storefront checkout source explicitly calls the legacy Supabase RPC `/rest/v1/rpc/create_customer_order`. It is not safe to test this handler against a real connected environment because it can create an order and reserve stock. Do not execute it during this migration audit.
+
+## Source inventory and exact call sites
+
+| Domain | Legacy storefront call site(s) | Current legacy behavior |
+|---|---|---|
+| Product public read | `index.html:1418-1434`, `1472` | Direct Supabase PostgREST read of active products; maps rows into local UI fields including `pricing_mode`. |
+| Market quote public read | `index.html:1436-1446` | Reads the whole `market_quotes` table and finds a gold row by matching several symbol/title spellings. |
+| Store settings read | `index.html:1389` | Reads full `store_settings` row, including `default_markup_percent`. |
+| Customer signup/login | `index.html:1462-1467` | Supabase Auth email/password signup and email/password or phone/password login. |
+| Customer logout/session restore | `index.html:1466`, `1543`, `1566-1578` | Supabase logout, JWT access/refresh tokens, refresh endpoint and localStorage persistence. |
+| Customer cart | `index.html:1489-1518` | PostgREST `customer_cart_items`, filtering by browser-held user ID; bearer token is attached. |
+| Customer order history | `index.html:1546-1555` | PostgREST `orders` filtered by browser-supplied `customer_id`, with nested order items. |
+| Checkout/order creation | `index.html:1580-1598` | Capture-phase submit handler calls Supabase RPC `create_customer_order`; stops later handlers with `stopImmediatePropagation()`. |
+| Embedded admin login | `index.html:1473-1474` | Supabase password login followed by PostgREST lookup in `store_admins`. |
+| Product administration | `index.html:1399-1401`, `1471-1472` | Supabase POST/PATCH/DELETE on `products`; delete is hard delete in the old UI. |
+| Pricing/settings administration | `index.html:1389`, `1402` | Writes `default_markup_percent`, store name, site content and a legacy `gold18` quote. |
+| Admin order list/status | `index.html:1403-1406` | Supabase nested order list and direct status PATCH. |
+| Site-content public read | `index.html:1763` | Supabase PostgREST GET; V102 bridge intercepts this one GET only when loaded on the Cloudflare-served storefront. |
+| Site-content admin write | `index.html:1769-1775` | Embedded editor uploads media then PostgREST PATCHes `site_content` and `store_settings`. V102 does not intercept writes. |
+| Market quote admin | `index.html:1776-1779` | Supabase list, generic create/update and DELETE for `market_quotes`. |
+| Product/content image upload | `index.html:1397`, `1769-1772` | Supabase Storage bucket `product-images`; returns a public Supabase Storage URL. |
+| Direct legacy service configuration | `index.html:1414-1421`, `1455-1471`, `1479` | Hard-coded Supabase project URL/publishable key; `API=ZARIN_URL`; all legacy helpers build Auth/PostgREST/Storage paths on this origin. |
+
+## Route-by-route contract mapping
+
+| Storefront operation | Legacy contract | Independent API contract | Mismatch / required action | Priority |
+|---|---|---|---|---|
+| Public products | `GET /rest/v1/products?select=*&is_active=eq.true&order=created_at.desc`; raw array. Legacy mapper reads `id,name,category,weight_grams,karat,price_toman,pricing_mode,stock,description,image_url`. | `GET /api/products?category=&limit=`; `{ok:true,products:[...],limit}`. Query currently selects `id,name,category,description,image_url,weight_grams,karat,price_toman,stock,tag,attributes`; it does not select `pricing_mode`. | Add tested response unwrapping and field normalization. Resolve whether price is canonical in `price_toman` or requires a pricing-mode/quote calculation. Do not assume `pricing_mode` is available from the API catalog. | P0 |
+| Public categories | Old storefront uses its own category list/content and product category values; no equivalent PostgREST category list call was identified in the main UI. | `GET /api/categories`; `{ok:true,categories:[...]}`, active-only, ordered. | Define whether the storefront categories come from the approved fixed four categories or editable site content. Do not let API category data introduce unapproved categories. | P1 |
+| Public store settings | `GET /rest/v1/store_settings?id=eq.1&select=*`; raw array; UI reads `store_name` and `default_markup_percent`. | `GET /api/store-settings`; `{ok:true,settings}`; returns `store_name,currency,price_provider_status,updated_at` and deliberately omits financial markup. | Public endpoint must remain free of private financial settings. Decide a protected admin-only source/contract for markup and price calculation; current inspected admin PATCH only saves `store_name`. | P0 |
+| Public gold quote | `GET /rest/v1/market_quotes?select=*&order=observed_at.desc`; raw list; legacy matching accepts `gold18`, `gold_18`, `18k` and Persian title variants. | `GET /api/market-quotes/gold-18k`; `{ok:true,quote}`; queries symbol `gold_18k`, validates freshness and returns 503 when missing/stale. | Normalize symbol/shape; handle 503 as unavailable without silently using stale/demo values. Confirm the Stage quote row and Talasanj source before claiming live pricing. | P0 |
+| Site content read | `GET /rest/v1/site_content?id=eq.1&select=content`; raw array with `content`. | `GET /api/site-content`; `{ok:true,content,updated_at}`. V102 returns PostgREST-compatible `[{content,updated_at?}]` for this single legacy GET. | This is the only bridged operation. Verify Pages middleware injection and API origin on isolated Preview. Keep the compatibility bridge temporary and test the array shape. | P1 |
+| Site content write | `PATCH /rest/v1/site_content?id=eq.1`; old body includes `content,updated_at,updated_by`; raw array expected. | `PATCH /api/admin/site-content`; body exactly `{content}`; requires admin cookie, CSRF and `X-Admin-Step-Up`. Returns `{ok:true,data}`. | Replace embedded editor with independent editor; do not send `updated_by` from browser or bypass step-up. V102 does not adapt writes. | P0 |
+| Customer signup/login | Supabase `POST /auth/v1/signup` or `POST /auth/v1/token?grant_type=password`; expects access/refresh JWT and user object. | `POST /api/auth/otp/request` body `{channel,destination}`; `POST /api/auth/otp/verify` body `{channel,destination,code}`; server sets HttpOnly `mahgold_session` cookie and returns `csrfToken`/user. | This is a product/UX and security-contract change, not a URL swap. Preserve approved visual design but replace password/JWT flow coherently with OTP and cookie session. Real email/SMS delivery remains unverified. | P0 |
+| Customer session/logout | Supabase `/auth/v1/user`, refresh-token endpoint and `/auth/v1/logout`; tokens stored in localStorage. | `GET /api/auth/me`; `POST /api/auth/logout` with cookie and `X-CSRF-Token`. | Remove browser-held bearer/refresh tokens after migration; bootstrap session from cookie. Logout requires CSRF. | P0 |
+| Customer cart read/write | PostgREST `customer_cart_items` with `user_id` filters, DELETE then POST upsert, bearer JWT. | `GET /api/cart`; `PUT /api/cart/:productId` body `{quantity}`; `DELETE /api/cart/:productId`; cookie session and CSRF for mutations. | The current storefront helper calls `/rest/v1/customer_cart_items`, which is not an independent API route. Convert to per-product operations; do not accept user ID from browser. | P0 |
+| Customer order history | `GET /rest/v1/orders?...&customer_id=eq.<browser user id>` with nested order items; raw array. | `GET /api/orders`; session-derived ownership and wrapped `{ok:true,data}` snapshot. | Remove browser-supplied customer ID filter and use session ownership; adapt response shape. | P1 |
+| Checkout/order creation | `POST /rest/v1/rpc/create_customer_order`; legacy body `p_customer_name,p_customer_phone,p_shipping_address,p_customer_note,p_items`; response `success,order_id,order_number,total_toman`. | `POST /api/checkout`; cookie session, CSRF, UUID `Idempotency-Key`; body contact fields only; cart is read server-side. | Keep disabled pending explicit approval. Never test this route on any environment that could create a real order. Do not migrate two test orders or dependent history. Payment remains disabled. | BLOCKED |
+| Admin login | Supabase password login then `GET /rest/v1/store_admins?select=user_id&user_id=eq.<id>`. | `POST /api/admin-auth/login/request`, `POST /api/admin-auth/login/verify` with email OTP + TOTP/recovery code; cookie session; `GET /api/admin-auth/me`; protected logout. Password/TOTP login also exists at `/login/password`. | Remove legacy embedded admin auth only after independent identity/MFA is initialized and tested on isolated Stage. Existing `/admin` redirects to independent editor, but the embedded `#admin` modal remains in `index.html`. | P0 |
+| Admin product read/write | Supabase raw list; POST/PATCH/DELETE on `products`; old body includes `pricing_mode` and `markup_percent`. | `GET /api/products`; `POST /api/admin/products`; `PATCH /api/admin/products/:productId`; admin cookie, CSRF and step-up. API product body is validated and does not accept the legacy `markup_percent` field. | Build independent product UI/client; normalize fields; resolve price/markup contract. There is no hard-delete API route; use approved deactivate/archive behavior, not a DELETE substitute. | P0 |
+| Category administration | No complete category CRUD flow identified in the embedded storefront admin. | `POST /api/admin/categories`, `PATCH /api/admin/categories/:categoryId`; cookie, CSRF and step-up. | Add a focused independent category UI only if the agreed store operations require it; constrain categories to rings, necklaces, bracelets and bangles unless owner approves otherwise. | P1 |
+| Admin order list/status | Supabase list with nested `order_items`; direct PATCH `orders`. | `GET /api/admin/orders?limit=&cursor=&status=` returns `{ok:true,data:{items,next_cursor}}`; `PATCH /api/admin/orders/:orderId/status` requires cookie, CSRF and `orders.status` step-up. Independent `/admin/orders` UI exists. | Use the independent page, adapt cursor-paginated response and status labels/transitions. Do not expose customer/order data in public storefront. | P1 |
+| Pricing/store admin | Legacy updates `default_markup_percent`, `store_name`, `site_content`, and `market_quotes` in a multi-request sequence. | `PATCH /api/admin/store-settings` currently accepts only `{store_name}`; market quote write actions are specific protected manual/provider-handoff endpoints. | Split the old multi-write operation into explicit transactional/protected actions. A private markup setting/API contract is missing from inspected routes. Never silently drop markup or change price math. | P0 |
+| Admin quote list/write/delete | Supabase generic list/POST/PATCH/DELETE for `market_quotes`; old symbol often `gold18`. | Public single gold quote read; `POST /api/admin/market-quotes/gold-18k/manual` requires `price_toman` as decimal string, `reason`, CSRF and step-up; provider handoff route requires `reason`. | Add an admin quote read/history UI/API if required. Do not recreate generic delete or arbitrary quote writes. Confirm Talasanj/manual source and audit semantics. | P1 |
+| Media upload/read/delete | Supabase Storage POST to bucket `product-images`, public object URL. | `POST /api/admin/media` multipart field `file`, cookie, CSRF and `media.upload` step-up; `GET /media/:key` is conditional on public-read configuration; admin list/read/delete under `/api/admin/media`. | Change image URL references to stable `/media/<key>` only after private storage path is verified outside web root and public read is explicitly approved. Keep public reads disabled until then. | P1 |
+| Admin media UI | Legacy inline editor uploads images via Supabase Storage. | Independent `/admin/media-gallery` and media API modules exist conditionally when storage is configured. | Verify gallery upload/read/delete E2E on isolated Stage; do not infer host storage readiness from CI Sharp tests. | P1 |
+
+## Security and operational invariants
+
+1. **No global origin replacement.** `ZARIN_URL` is the Supabase project origin. Repointing it to the independent API would leave invalid `/auth/v1`, `/rest/v1`, and `/storage/v1` paths and would not implement cookie/CSRF/MFA behavior.
+2. **No browser-supplied identity for authorization.** The legacy cart/order code sends `user_id`/ `customer_id`; the new API derives ownership from the HttpOnly session.
+3. **No localStorage bearer-token migration.** New customer/admin sessions are server-managed cookies; the browser receives CSRF tokens for mutations.
+4. **No order tests against a connected DB.** The legacy RPC can create orders and reserve stock. API checkout can also create orders; use mocked contract tests only until explicit isolated test approval.
+5. **No payment enablement.** Neither migration nor testing may mark orders paid or activate a gateway.
+6. **No hard-delete parity assumption.** API product/category operations are constrained and MFA-protected; no product DELETE route was found.
+7. **No public financial markup.** The API intentionally omits markup from public settings. A private admin-only source must be designed and tested.
+8. Preserve the approved storefront design and existing content; this work is integration-only.
+
+## Recommended implementation sequence
+
+1. **Contract foundation (next code task):** create pure, dependency-light normalizers for catalog, quote, settings and site-content responses. Add unit tests for valid, empty, stale, malformed and error responses. No network calls, database access or UI change.
+2. **Read-only public integration:** switch products, categories, settings, quote and content one at a time; add browser tests and safe unavailable states. Resolve missing `pricing_mode` and private markup before switching price calculation.
+3. **Admin parity:** build/finish product/category/quote admin interfaces on independent routes; wire MFA step-up and CSRF; preserve no-hard-delete semantics.
+4. **Customer identity/cart/history:** replace password/JWT and PostgREST assumptions as one coherent cookie/OTP migration; test guest cart merge, session expiry, logout and ownership.
+5. **Media:** verify private storage isolation, then replace Supabase Storage with multipart upload and `/media/:key` references.
+6. **Checkout last:** only after explicit approval and isolated restore rehearsal. Payment stays off; do not migrate the two test orders.
+7. **Cutover:** only after Stage E2E, current-HEAD CI, real Stage OTP delivery, backup/restore, hostname isolation and rollback are all verified.
+
+## Test evidence and limitations
+
+- Existing `catalog.test.js` covers catalog limits, active categories/products, fresh/missing/stale quote validation, public settings field omission and site-content response.
+- Existing customer/auth tests include normalization and route behavior; these do not prove that the 992 KB storefront is integrated with the independent API.
+- Independent admin pages use cookie credentials and CSRF; source presence does not prove Stage identity, MFA or email delivery.
+- No current storefront-to-API end-to-end contract test was found in the inspected source inventory.
+- This document is based on source at the recorded SHAs. Re-fetch the branch and file SHAs before implementing changes if HEAD has moved.
+
+## Immediate next implementation
+
+Implement and test the pure response/field normalizers first. The exact unresolved design decisions that must not be guessed are:
+- canonical product price vs `pricing_mode`/live quote calculation;
+- private admin markup storage/read contract;
+- how the approved customer login UI transitions from password to OTP without redesigning the store;
+- whether category and quote management require dedicated admin pages before handover.
