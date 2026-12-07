@@ -172,3 +172,13 @@ Do not normalize away `pricing_mode` or assign `manual` as a default. First choo
 - **Manual-only launch:** explicitly migrate/mark only verified manual-priced products, reject/disable auto-priced products in the UI and checkout, and do not claim automatic live repricing until a later approved phase.
 
 The current source is not sufficient to choose between these models without reconciling the actual legacy pricing data and the recovered source formula. Keep checkout disabled and do not alter any product price during this audit.
+
+
+### Additional migration dependency check — admin quote actions
+
+- The guarded review installer contains migrations 001–021 only.
+- Current API route `POST /api/admin/market-quotes/gold-18k/manual` calls `mahgold_private.admin_set_manual_gold18_quote`, created by migration 024.
+- Current API route `POST /api/admin/market-quotes/gold-18k/provider-handoff` calls `mahgold_private.admin_authorize_talasanj_gold18_handoff`, created by migration 025.
+- Migrations 024 and 025 are absent from the 001–021 installer. Migration 023 is also absent and explicitly marked not deployed.
+- Therefore, when a Stage database has only the reviewed 001–021 migration set, these two API actions have missing database-function dependencies. The repository alone cannot establish whether the actual cPanel Stage DB has additional approved migrations; do not assume either way without a read-only Stage schema check.
+- Do not append 023–025 to the installer or execute them automatically. They require separate review, test evidence, dependency ordering and explicit Stage-only approval.
