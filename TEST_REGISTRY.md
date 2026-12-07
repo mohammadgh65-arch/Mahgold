@@ -72,3 +72,9 @@ Latest parent-commit evidence:
 | STORE-CONTRACT-MATRIX | Legacy storefront/API route, field and auth contract parity | Read-only comparison completed 2026-12-08; mismatches documented in `docs/PROJECT_AUDIT_2026-12-08.md` | Audit complete; implementation not started | Add adapter contract tests for arrays/wrapped responses, field normalization, quote symbol, OTP/session cookies, CSRF, cart and media; keep checkout disabled |
 | ADMIN-FEATURE-PARITY | Independent admin product/category/quote operations | API mutation routes exist, but matching independent UI was not found; legacy embedded admin still uses Supabase | Gap confirmed | Add independent UI and browser tests before removing legacy admin access or handing over |
 
+
+
+| CHECKOUT-LEGACY-RPC-SAFETY | Avoid creating orders during migration tests | Source inspection confirms `index.html:1582-1598` invokes Supabase `create_customer_order` RPC and can reserve stock if connected | Source risk confirmed; no request executed | Never run checkout handler against connected DB; use mocks only; keep checkout disabled pending explicit approval |
+| PRICE-PARITY-CONTRACT | Preserve storefront auto-price calculation | `computedPrice()` requires `pricing_mode`, quote base, weight, karat and markup; API public catalog omits `pricing_mode`, public settings omit markup; admin settings only saves store name | P0 contract gap | Design canonical server-authoritative pricing and protected markup contract; test manual/auto rounding, stale/missing quote and permissions before switching catalog |
+| STOREFRONT-LEGACY-CALLSITE-MAP | Map all legacy Auth/PostgREST/Storage calls to API | Matrix recorded in `docs/STOREFRONT_API_CONTRACT_MATRIX_2026-12-08.md`; exact source lines and API route mismatches listed | Audit complete; no integration tests yet | Add pure normalizer tests then browser integration tests; do not globally replace origin |
+
