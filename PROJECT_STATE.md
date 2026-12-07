@@ -118,7 +118,7 @@ If a chat limit is reached, the user should open a new chat in the same Mahgold 
 
 ### 2026-12-08 — Pricing engine and migration dependency audit
 
-- Confirmed legacy `computedPrice()` and independent draft SQL repricing formula are different. Legacy uses gold × weight × karat × markup; draft 023 uses labor + seller profit + commission + VAT, requires product markup 0 and VAT 10.
+- Confirmed the current browser-side `computedPrice()` helper differs from the recovered historical database pricing formula. The browser helper is not proof of the authoritative old DB calculation. Existing `pricing.js` implements the recovered formula and has partial PG13 parity evidence, but is not wired into complete API product/quote/checkout transactions.
 - API admin product DB function in migration 012 rejects `pricing_mode='auto'`; customer/guest checkout functions in 005/006 reject auto pricing. Public catalog omits `pricing_mode`; public settings omit markup; admin settings only saves store name.
 - Guarded review installer 900 contains migrations 001–021 only. It excludes 023 (atomic auto-product repricing), 024 (manual quote function), and 025 (provider handoff authorization). Current API quote manual/provider routes call functions from 024/025. Actual cPanel Stage DB state is not verified, so these are installer dependency gaps, not a claim about live DB state.
 - Schema/product validation allow more categories than the approved four. Keep store UI limited to rings, necklaces, bracelets and bangles.
