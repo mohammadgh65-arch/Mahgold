@@ -10,9 +10,19 @@ No need to re-explain the hosting, database, project history or constraints.
 ## For the assistant
 1. Read `PROJECT_STATE.md` first, then `WORK_LOG.md`, `TEST_REGISTRY.md`, and the detailed `migration/api-v2/README.md`.
 2. Fetch the current branch HEAD and latest relevant CI. Do not rely on the SHA recorded in an older chat.
-3. Read `docs/PROJECT_AUDIT_2026-12-08.md` for the latest storefront/API gap audit and prioritized remediation plan.
+3. Read `docs/PROJECT_AUDIT_2026-12-08.md` and `docs/STOREFRONT_API_CONTRACT_MATRIX_2026-12-08.md` for exact legacy call sites, route/body/response differences, checkout safety, pricing formula mismatch and migration 023–025 dependencies.
 4. Check recent commits and the actual tree before modifying anything.
 5. Choose the first genuinely open item in `PROJECT_STATE.md`; do not rerun completed tests unless their recorded retest trigger applies.
 6. Keep all work on `mahgold-independent-backend-migration`.
 7. Append a truthful entry to `WORK_LOG.md`, update `TEST_REGISTRY.md` only with evidence, and update `PROJECT_STATE.md` after each meaningful checkpoint.
 8. Do not claim Bia2Host deployment, live DB changes, or production readiness without direct evidence. Current connected tools do not provide cPanel/File Manager access.
+
+
+## Critical current blockers recorded 2026-12-08
+
+- Root `index.html` still uses Supabase Auth/PostgREST/Storage. V102 only bridges site-content GET.
+- The storefront capture-phase checkout calls legacy Supabase RPC `create_customer_order`; never test against a connected DB.
+- Legacy browser auto-price formula differs from independent SQL 023 formula. API product writes and checkout reject auto mode; public catalog omits `pricing_mode`, public settings omit markup.
+- Installer 900 includes migrations 001–021, not 023–025. API manual quote/provider handoff routes depend on 024/025 functions; actual Stage DB schema is unverified.
+- Only four approved categories: rings, necklaces, bracelets, bangles. Do not broaden.
+- Next task: decide authoritative price formula/model from verified source data before coding adapters. Do not guess, execute 023–025, run checkout, or change live systems.
