@@ -124,3 +124,14 @@ If a chat limit is reached, the user should open a new chat in the same Mahgold 
 - Schema/product validation allow more categories than the approved four. Keep store UI limited to rings, necklaces, bracelets and bangles.
 - These release blockers and evidence are recorded in `docs/STOREFRONT_API_CONTRACT_MATRIX_2026-12-08.md`.
 - Do not normalize missing `pricing_mode`, assume formula parity, execute 023–025, or test checkout against connected DB. Next task is a documented price-source decision and safe migration plan before adapter implementation.
+
+
+## 2026-12-08 — Server-authoritative pricing contract decision
+
+- Re-fetched active branch; HEAD before this documentation sequence was `7cb45b99a9d3993e5de4d3c853636f3289d7b2f2`.
+- Reviewed the storefront/API contract matrix, source audit, recovered pricing function/trigger evidence, PostgreSQL 13 parity artifacts, `pricing.js`, catalog route, admin business route, pricing tests and draft migrations.
+- Added `docs/PRICING_CONTRACT_DECISION_2026-12-08.md` (commit `031e58e28a9f22df8c58ed123495988b7967d6d7`). It defines canonical persisted `products.price_toman`, safe public provenance, private MFA-protected financial configuration, PostgreSQL-authoritative transactional repricing, quote-source update semantics, checkout/payment gates and migration dependency review.
+- Critical business ambiguity retained explicitly: legacy `default_markup_percent` must not be assumed equivalent to recovered `seller_profit_percent`. No conversion or default is authorized.
+- Existing evidence reused: PG13 typmod-aware arithmetic 4/4 (run #47326551510) and synthetic trigger runtime pass (run #47328632560). These do not certify full trigger/transaction parity; no repeated run was performed.
+- No application code, SQL migration, database, host, Cloudflare, DNS, production/Supabase data, storefront UI or checkout was changed.
+- Next implementation stage: freeze the exact public catalog and private admin financial-config schemas in tests, then implement the transaction/migration only in disposable PostgreSQL 13 CI. Keep auto pricing and checkout fail-closed until all gates pass.
