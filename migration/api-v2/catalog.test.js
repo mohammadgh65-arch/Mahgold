@@ -39,6 +39,7 @@ test('GET categories returns only active categories in deterministic display ord
   assert.deepEqual(body, { ok: true, categories: rows });
   assert.deepEqual(values, undefined);
   assert.match(query, /FROM public\.categories WHERE is_active = true/);
+  assert.match(query, /name IN \('انگشتر','گردنبند','دستبند','النگو'\)/);
   assert.match(query, /ORDER BY sort_order ASC, name ASC, id ASC/);
 });
 
@@ -83,6 +84,19 @@ test('GET products marks automatic and unknown pricing as unverified and not pur
   assert.equal(body.products[1].pricing_verified, false);
   assert.equal(body.products[0].is_purchasable, undefined);
   assert.equal(JSON.stringify(body).includes('seller_profit_percent'), false);
+});
+
+test('GET products does not verify zero-priced manual products', async t => {
+  const rows = [{
+    id: 'zero', name: 'Unpriced ring', category: 'انگشتر',
+    price_toman: '0', stock: 99, pricing_mode: 'manual'
+  }];
+  const base = await serve({ async query() { return { rows, rowCount: rows.length }; } }, t);
+  const response = await fetch(base + '/api/products');
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.products[0].pricing_status, 'unavailable');
+  assert.equal(body.products[0].pricing_verified, false);
 });
 
 test('GET products rejects categories outside the approved four before querying the database', async t => {
