@@ -273,3 +273,5 @@ This is an append-only operational record. Record only actions supported by repo
 - An intermediate assertion-regex failure was corrected before the final passing run. The final tested commit is the one above.
 - No live/Stage database, cPanel host, Cloudflare, DNS, production/Supabase data, payment, checkout, or storefront visual code was changed. No draft migration was executed outside disposable CI.
 - Remaining: provenance-backed automatic price verification, a protected MFA/CSRF/audited private-config HTTP/DB contract, trigger event semantics for `source` and `is_live`, atomic rollback/concurrency tests, and reconciliation of migration 023's wider legacy category eligibility before any execution.
+
+- Additional browser verification: workflow #214, run ID `47930521177`, same tested code commit `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca`, completed successfully; Chromium admin/payment-safety E2E 4/4 passed. This is CI browser evidence only, not a live-host deployment.
