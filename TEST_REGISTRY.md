@@ -67,3 +67,8 @@ Latest parent-commit evidence:
 - PostgreSQL 13/API run #863: `47865968986`, success.
 - Both belong to parent `b014bf951af5d042f7597b16ffc6c332e1679f51`, not current application-code HEAD `155aab20a7a69408f73bd156228598abe50c3afe`.
 
+
+
+| STORE-CONTRACT-MATRIX | Legacy storefront/API route, field and auth contract parity | Read-only comparison completed 2026-12-08; mismatches documented in `docs/PROJECT_AUDIT_2026-12-08.md` | Audit complete; implementation not started | Add adapter contract tests for arrays/wrapped responses, field normalization, quote symbol, OTP/session cookies, CSRF, cart and media; keep checkout disabled |
+| ADMIN-FEATURE-PARITY | Independent admin product/category/quote operations | API mutation routes exist, but matching independent UI was not found; legacy embedded admin still uses Supabase | Gap confirmed | Add independent UI and browser tests before removing legacy admin access or handing over |
+
