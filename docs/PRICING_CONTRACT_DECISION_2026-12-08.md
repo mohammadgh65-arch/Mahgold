@@ -111,3 +111,11 @@ The future admin-only per-product financial configuration body has exactly these
 `labor_mode` (`percent|per_gram|fixed`), `labor_value` (NUMERIC(14,4)), `seller_profit_percent` (NUMERIC(8,4)), `commission_percent` (NUMERIC(8,4)), and `vat_percent` (NUMERIC(8,4), fixed at 10 for formula version 1).
 
 No `default_markup_percent` or `markup_percent` alias is accepted. This validator is pure and is not mounted as an HTTP route. The existing admin product API remains manual-only, requires an explicit `pricing_mode: manual`, and the database still rejects automatic writes. A protected read/write route and database audit function require a separately reviewed migration and MFA/CSRF integration.
+
+## 9. Implementation evidence — increment 1
+
+- Public catalog implementation and tests are in `migration/api-v2/catalog.js` and `catalog.test.js`. The response contains an explicit price verification state, not a purchase/checkout authorization flag.
+- Admin product/category validation is in `admin-business.js`: product writes are explicit manual-only; category writes are limited to the four approved categories.
+- The future private per-product financial configuration shape is validated by pure `pricing-contract.js`; no HTTP endpoint, database function, or persistent mutation is implemented yet.
+- GitHub Actions run #873 (`47930521131`) passed on `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca`: Node 257/257 and both PostgreSQL 13.23 jobs passed in disposable CI.
+- Important remaining discrepancy: draft migration 023 still includes the broader recovered legacy jewelry category set in its auto-product repricing loop. It must be reconciled with the approved storefront taxonomy and reviewed before any execution; the API/public catalog allow-list does not retroactively alter historical database rows.
