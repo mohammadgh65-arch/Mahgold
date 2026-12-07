@@ -30,10 +30,10 @@ function projectPublicProduct(row) {
   const mode = row.pricing_mode === 'manual' || row.pricing_mode === 'auto'
     ? row.pricing_mode : 'unknown';
   product.pricing_mode = mode;
-  product.pricing_status = mode === 'manual' ? 'manual' : 'unverified';
-  product.is_purchasable = mode === 'manual' &&
-    isPositiveWholeToman(row.price_toman) &&
-    Number.isSafeInteger(Number(row.stock)) && Number(row.stock) > 0;
+  const manualPriceVerified = mode === 'manual' && isPositiveWholeToman(row.price_toman);
+  product.pricing_status = mode === 'manual'
+    ? (manualPriceVerified ? 'manual' : 'unavailable') : 'unverified';
+  product.pricing_verified = manualPriceVerified;
   return product;
 }
 
