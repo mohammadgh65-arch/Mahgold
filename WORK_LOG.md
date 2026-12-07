@@ -199,3 +199,13 @@ This is an append-only operational record. Record only actions supported by repo
 - No application code, CI workflow, host, cPanel, database, Cloudflare, DNS, production service, main branch, Supabase production, customer/order/payment data or live storefront was changed.
 - Next: map every legacy storefront call to the independent API contract, identify missing route/field/behavior parity, and add tests before switching any frontend call.
 
+
+
+### 2026-12-08 — Storefront/API contract mismatch inspection
+
+- Compared the actual legacy request patterns in `index.html` with route mounts and request/response behavior in `catalog.js`, `customer-business.js`, `admin-business.js`, `auth.js`, `media-router.js` and the independent admin pages.
+- Confirmed contract mismatches: raw PostgREST arrays vs wrapped API objects; public store settings intentionally omit financial markup; legacy quote symbol `gold18` vs API query `gold_18k`; password/JWT customer auth vs OTP/cookie sessions; cart CSRF requirements; checkout idempotency requirements; Supabase Storage upload vs protected multipart media endpoint.
+- Found an admin capability gap: no independent product/category/quote management UI was present in the inspected route/page inventory. The old embedded admin still uses Supabase, while `/admin` redirects to the independent content editor.
+- Expanded `docs/PROJECT_AUDIT_2026-12-08.md` with the contract matrix and safe implementation order. Update commit: `eccefcfa1e2e23e90a2f8a20871213561e18fb5b`.
+- No application code or live service was changed. Next code task remains a pure contract/normalization layer and tests before switching frontend calls.
+
