@@ -247,3 +247,16 @@ This is an append-only operational record. Record only actions supported by repo
 - Updated the contract matrix and audit/state wording to avoid conflating the browser preview helper with the recovered database formula. No existing pricing tests were rerun because no code changed and prior recorded tests remain applicable to their narrow scope.
 - Next: use the recovered source evidence as the basis for a reviewed server-authoritative price/transaction contract; preserve fail-closed behavior until trigger/transaction cases are covered.
 
+
+
+## 2026-12-08 — Server-authoritative pricing contract decision
+
+- Scope: source review and documentation only on `mahgold-independent-backend-migration`.
+- Re-fetched active branch HEAD `7cb45b99a9d3993e5de4d3c853636f3289d7b2f2`; no intervening branch movement detected before writing.
+- Reviewed `catalog.js`, `admin-business.js`, `pricing.js`, `decimal.js`, catalog/pricing tests, SQL migrations 012/023/024/025, guarded installer 900, pricing source recovery and parity decision docs.
+- Decision artifact: `docs/PRICING_CONTRACT_DECISION_2026-12-08.md`, commit `031e58e28a9f22df8c58ed123495988b7967d6d7`.
+- Contract baseline: persisted `products.price_toman` is canonical; public catalog may expose only non-sensitive price state/provenance; financial inputs remain private; PostgreSQL transaction/trigger path is authoritative; quote changes including source/is_live require explicit tested handling; admin financial changes require session + CSRF + scoped MFA + audit.
+- Preserved unresolved mapping: legacy `default_markup_percent` is not automatically equivalent to historical `seller_profit_percent`. No price conversion or defaulting was performed.
+- Test evidence reused, not rerun: PG13 numeric parity run #47326551510 (4/4 covered vectors); synthetic trigger runtime run #47328632560 (snapshot behavior). Full transaction/trigger parity remains open.
+- No application code/tests/migrations were changed or executed. No CI run is claimed for this documentation commit. No host/Stage/Production/Cloudflare/DNS/Supabase/database changes; no checkout or payment action.
+- Next: define and test exact public catalog projection and private admin pricing-configuration contract; then add synthetic PG13 atomic quote/product repricing and concurrency/rollback tests before enabling any automatic-price write.
