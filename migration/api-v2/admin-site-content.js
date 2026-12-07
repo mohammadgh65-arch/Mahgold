@@ -28,16 +28,64 @@
     return data.proof;
   }
   let pendingEmail = '';
-  async function requestEmailOtp(){
-    const email=$('adminEmail').value.trim().toLowerCase();
-    try{
-      await api('/api/admin-auth/login/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
-      pendingEmail=email;$('emailOtpVerifyForm').hidden=false;
-      message('اگر این ایمیل متعلق به مدیر فعال باشد، کد ورود ارسال می‌شود. صندوق ورودی را بررسی کنید.','success');
-    }catch(error){message(error.message==='resend_cooldown'?'برای ارسال مجدد باید کمی صبر کنید.':'ارسال کد ایمیل ناموفق بود: '+error.message,'error');}
+  let otpCooldownTimer = null;
+  let otpCooldownUntil = 0;
+  const otpRequestButton = $('emailOtpRequestForm').querySelector('button[type="submit"]');
+  const resendOtpButton = $('resendEmailOtpButton');
+
+  function startOtpCooldown(seconds = 60) {
+    otpCooldownUntil = Date.now() + seconds * 1000;
+    if (otpCooldownTimer) clearInterval(otpCooldownTimer);
+    const tick = () => {
+      const remaining = Math.max(0, Math.ceil((otpCooldownUntil - Date.now()) / 1000));
+      otpRequestButton.disabled = remaining > 0;
+      resendOtpButton.disabled = remaining > 0;
+      otpRequestButton.textContent = remaining > 0 ? 'ارسال مجدد تا ' + remaining + ' ثانیه' : 'ارسال کد ورود به ایمیل';
+      resendOtpButton.textContent = remaining > 0 ? 'ارسال مجدد تا ' + remaining + ' ثانیه' : 'ارسال مجدد کد ایمیل';
+      if (!remaining && otpCooldownTimer) {
+        clearInterval(otpCooldownTimer);
+        otpCooldownTimer = null;
+      }
+    };
+    tick();
+    otpCooldownTimer = setInterval(tick, 1000);
   }
-  $('emailOtpRequestForm').addEventListener('submit',async e=>{e.preventDefault();await requestEmailOtp();});
-  $('resendEmailOtpButton').addEventListener('click',requestEmailOtp);
+
+  async function requestEmailOtp() {
+    const email = $('adminEmail').value.trim().toLowerCase();
+    if (!email) return message('ایمیل مدیر را وارد کنید.', 'error');
+    if (Date.now() < otpCooldownUntil) return;
+    otpRequestButton.disabled = true;
+    resendOtpButton.disabled = true;
+    message('در حال ارسال درخواست کد ورود...', '');
+    try {
+      await api('/api/admin-auth/login/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      pendingEmail = email;
+      $('emailOtpVerifyForm').hidden = false;
+      message('درخواست ثبت شد؛ اگر ایمیل متعلق به مدیر فعال باشد، کد ارسال می‌شود. کد تا ۵ دقیقه اعتبار دارد.', 'success');
+      startOtpCooldown(60);
+    } catch (error) {
+      if (error.message === 'resend_cooldown') {
+        message('برای ارسال دوباره باید ۶۰ ثانیه از درخواست قبلی بگذرد.', 'error');
+        startOtpCooldown(60);
+      } else {
+        otpRequestButton.disabled = false;
+        resendOtpButton.disabled = false;
+        message('ارسال درخواست ناموفق بود: ' + error.message, 'error');
+      }
+    }
+  }
+
+  $('emailOtpRequestForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    await requestEmailOtp();
+  });
+  resendOtpButton.addEventListener('click', requestEmailOtp);
+  message('پنل ورود آماده است؛ برای دریافت کد روی دکمه ارسال بزنید.', 'success');
   $('emailOtpVerifyForm').addEventListener('submit',async e=>{
     e.preventDefault();
     try{
