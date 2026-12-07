@@ -46,3 +46,12 @@ No need to re-explain the hosting, database, project history or constraints.
 - Do not execute migrations 023–025 or append them to installer 900 without separate review and disposable PG13 validation.
 - Preserve all boundaries: active branch only; no main/Production/Cloudflare/DNS/Supabase/live DB/host change; no test-order migration; no storefront visual redesign; no secrets in chat; no TinyFish.
 \n- Follow-up cross-link commits: audit `4fe14be10566482a0661d5855308a6e49a432d1b` and contract matrix `f6fce6b8a5ea42f176054327a33a915f3ed9b536`; final observed branch HEAD `f6fce6b8a5ea42f176054327a33a915f3ed9b536`. Documentation-only; no CI run or application test is claimed.\n
+## Latest continuation point — 2026-12-08 pricing contract increment 1
+
+- Latest application/test commit: `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca`; branch HEAD must be fetched live before any further work.
+- Read `docs/PRICING_CONTRACT_DECISION_2026-12-08.md` and latest section in `PROJECT_STATE.md`.
+- Public catalog now projects a strict safe allow-list, `pricing_mode`, `pricing_status`, and `pricing_verified`; it does not expose internal financial fields. Automatic/unknown price remains unverified. Do not treat `pricing_verified` as checkout permission.
+- Public categories/product filter and admin category/product writes enforce only انگشتر، گردنبند، دستبند، النگو. Admin product writes explicitly require manual mode; no default is inferred.
+- Pure future private financial config validator exists, but no HTTP route or DB mutation exists for it. It rejects markup/default-markup aliases.
+- CI run #873 (`47930521131`) passed on commit `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca`: Node 257/257, PG13.23 main and non-superuser migration jobs passed. CI DB is disposable only.
+- Next: synthetic PG13 tests for quote update fields independently, atomic rollback and concurrency/lock ordering; then review provenance and migration 023 category eligibility. Keep automatic pricing and checkout fail-closed. No live DB/Stage/cPanel/Cloudflare/Production changes.
