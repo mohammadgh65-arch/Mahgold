@@ -54,7 +54,11 @@
     }catch(error){message('تغییر وضعیت انجام نشد: '+error.message,'error');}
     finally{button.disabled=false;}
   }
-  $('passwordLoginForm').addEventListener('submit',async e=>{e.preventDefault();const password=$('password').value;try{const data=await api('/api/admin-auth/login/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:$('username').value.trim(),password,totp:$('loginTotp').value.trim()})});csrfToken=data.csrfToken;$('password').value='';$('loginTotp').value='';showWorkspace();await loadOrders(false);}catch(error){$('password').value='';$('loginTotp').value='';message('ورود ناموفق بود؛ نام کاربری، رمز عبور و کد تأیید را بررسی کنید. '+error.message,'error');}});
+  let pendingEmail='';
+  async function requestEmailOtp(){const email=$('adminEmail').value.trim().toLowerCase();try{await api('/api/admin-auth/login/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});pendingEmail=email;$('emailOtpVerifyForm').hidden=false;message('اگر این ایمیل متعلق به مدیر فعال باشد، کد ورود ارسال می‌شود. صندوق ورودی را بررسی کنید.','success');}catch(error){message(error.message==='resend_cooldown'?'برای ارسال مجدد باید کمی صبر کنید.':'ارسال کد ایمیل ناموفق بود: '+error.message,'error');}}
+  $('emailOtpRequestForm').addEventListener('submit',async e=>{e.preventDefault();await requestEmailOtp();});
+  $('resendEmailOtpButton').addEventListener('click',requestEmailOtp);
+  $('emailOtpVerifyForm').addEventListener('submit',async e=>{e.preventDefault();try{const data=await api('/api/admin-auth/login/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:pendingEmail,code:$('emailOtp').value.trim(),totp:$('loginTotp').value.trim()})});csrfToken=data.csrfToken;$('emailOtp').value='';$('loginTotp').value='';showWorkspace();await loadOrders(false);}catch(error){$('emailOtp').value='';$('loginTotp').value='';message('ورود ناموفق بود؛ کد ایمیل یا Google Authenticator را بررسی کنید. '+error.message,'error');}});
   $('reloadButton').addEventListener('click',()=>loadOrders(false));$('moreButton').addEventListener('click',()=>loadOrders(true));
   $('statusFilter').addEventListener('change',()=>{cursor=null;loadOrders(false);});
   $('logoutButton').addEventListener('click',async()=>{try{await api('/api/admin-auth/logout',{method:'POST',headers:{'X-CSRF-Token':csrfToken}});}catch(_){}showLogin();message('از پنل خارج شدید.');});
