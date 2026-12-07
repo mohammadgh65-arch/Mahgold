@@ -7,6 +7,10 @@ const { isExactNumericTypmodInput } = require('./numeric-typmod');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const STEP_UP_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const ALLOWED_CATEGORIES = new Map([
+  ['انگشتر', 'rings'], ['گردنبند', 'necklaces'],
+  ['دستبند', 'bracelets'], ['النگو', 'bangles']
+]);
 const ALLOWED_STATUSES = new Set([
   'awaiting_payment', 'cancelled', 'payment_failed',
   'processing', 'shipped', 'completed'
@@ -179,6 +183,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     const proof = req.get('X-Admin-Step-Up') || '';
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).some(name => !productFields.has(name)) ||
+        !ALLOWED_CATEGORIES.has(body.category) || body.pricing_mode !== 'manual' ||
         !Number.isSafeInteger(body.price_toman) || body.price_toman < 0 ||
         !Number.isSafeInteger(body.stock) || body.stock < 0 ||
         typeof body.weight_grams !== 'number' || !Number.isFinite(body.weight_grams) || body.weight_grams < 0 ||
@@ -222,6 +227,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).some(name => !categoryFields.has(name)) ||
         typeof body.name !== 'string' || typeof body.slug !== 'string' ||
+        ALLOWED_CATEGORIES.get(body.name) !== body.slug ||
         typeof body.description !== 'string' ||
         !(body.icon === null || typeof body.icon === 'string') ||
         !Number.isSafeInteger(body.sort_order) ||
