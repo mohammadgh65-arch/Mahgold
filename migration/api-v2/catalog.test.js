@@ -62,7 +62,7 @@ test('GET products uses parameterized filters and returns only active catalog ro
   assert.deepEqual(values, ['انگشتر', 12]);
   assert.match(query, /is_active = true/);
   assert.match(query, /pricing_mode/);
-  assert.match(query, /category IN \\('انگشتر','گردنبند','دستبند','النگو'\\)/);
+  assert.match(query, /category IN \('انگشتر','گردنبند','دستبند','النگو'\)/);
   assert.match(query, /category = \$1/);
   assert.match(query, /LIMIT \$2/);
   assert.doesNotMatch(query, /seller_profit_percent|commission_percent|labor_value/);
