@@ -135,7 +135,10 @@ test('order queue renders a controlled state transition with scoped MFA and CSRF
   const page = await browser.newPage();
   let currentStatus = 'paid';
   let statusPatch = null;
-  await page.route('**/api/admin-auth/login/password', route => route.fulfill({
+  await page.route('**/api/admin-auth/login/request', route => route.fulfill({
+    status: 202, contentType: 'application/json', body: JSON.stringify({ ok: true })
+  }));
+  await page.route('**/api/admin-auth/login/verify', route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ ok: true, csrfToken: 'orders-csrf-token' })
   }));
