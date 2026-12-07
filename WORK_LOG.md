@@ -182,3 +182,20 @@ This is an append-only operational record. Record only actions supported by repo
 - GitHub Actions run #825 / ID \`47685944910\` tested the initial fixture and failed at Node test loading due to an incorrectly escaped regex in that first test-file revision; existing Node tests otherwise reported 239 passing, 1 failing. The fixture was corrected after that run. A new full Node/PostgreSQL CI result for the corrected HEAD is still required; do not mark SMTP protocol tests passed yet.
 - Browser E2E run #122 / ID \`47685986016\` completed successfully; it is not evidence for SMTP protocol correctness.
 - All test credentials and recipients are synthetic. The test injects a fake socket and makes no external SMTP connection. No real email was sent. No cPanel configuration, host, production, database, payment, DNS or storefront change was made.
+
+
+## 2026-12-08 — Consolidated storefront/backend audit
+
+- Scope: read-only audit of branch `mahgold-independent-backend-migration`, application-code HEAD `155aab20a7a69408f73bd156228598abe50c3afe`, root `index.html`, API entrypoint/router modules, V102 bridge, Cloudflare Pages middleware, deployment contracts, test registry and Actions history.
+- Confirmed latest application-code commit changes only `migration/api-v2/admin-site-content.js` (57 additions, 9 deletions). It improves email OTP request feedback and adds a 60-second client-side resend countdown.
+- Confirmed no Actions run exists for current application-code HEAD. Parent `b014bf951af5d042f7597b16ffc6c332e1679f51` passed isolated browser E2E run #163 (ID `47865968975`) and PostgreSQL 13/API workflow #863 (ID `47865968986`). No CI result is attributed to the newer code commit.
+- Found the principal release blocker: `index.html` remains coupled to Supabase Auth, PostgREST and Storage for products, store settings, market quotes, orders, admin/customer authentication and image upload. No direct `/api/` calls were found in the storefront source.
+- Verified V102 bridge scope: GET-only adaptation for `/rest/v1/site_content` to `/api/site-content`. All writes and all other Supabase paths pass through unchanged.
+- Verified independent API router inventory includes catalog, customer cart/orders/checkout, guest scope, admin business, media and auth routes. Source presence/CI does not establish storefront integration or Bia2Host deployment.
+- Email: SMTP/Resend adapters exist but actual Stage delivery is unverified. Latest OTP UI change lacks current-HEAD CI and behavioral cooldown tests. Bot/Telegram integration was not found in the inspected API source inventory.
+- Host gates remain: current cPanel app/root/environment not inspected; private media path must be proven outside web root; Stage hostname/database isolation and backup restore remain unverified. Historical reports of Stage readiness/Sharp smoke tests are not upgraded to fresh evidence.
+- Added detailed report: `docs/PROJECT_AUDIT_2026-12-08.md` (commit `6f385daeba338340b490b909216a43b99dd9b6ec`).
+- Updated `PROJECT_STATE.md` with the latest verified state, evidence boundaries and first actionable task.
+- No application code, CI workflow, host, cPanel, database, Cloudflare, DNS, production service, main branch, Supabase production, customer/order/payment data or live storefront was changed.
+- Next: map every legacy storefront call to the independent API contract, identify missing route/field/behavior parity, and add tests before switching any frontend call.
+
