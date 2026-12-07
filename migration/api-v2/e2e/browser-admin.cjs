@@ -170,10 +170,11 @@ test('order queue renders a controlled state transition with scoped MFA and CSRF
   });
 
   await page.goto(BASE_URL + '/admin/orders');
-  await page.getByLabel('نام کاربری').fill('stage-admin');
-  await page.getByLabel('رمز عبور').fill('e2e-valid-password-123');
-  await page.getByLabel('کد Google Authenticator').first().fill('123456');
-  await page.getByRole('button', { name: 'ورود امن' }).click();
+  await page.getByLabel('ایمیل مدیر').fill('admin@mah-gold.ir');
+  await page.getByRole('button', { name: 'ارسال کد ورود به ایمیل' }).click();
+  await page.getByLabel('کد شش‌رقمی ارسال‌شده به ایمیل').fill('123456');
+  await page.getByLabel('کد شش‌رقمی Google Authenticator').fill('123456');
+  await page.getByRole('button', { name: 'تأیید کدها و ورود' }).click();
   await page.getByText('E2E-001').waitFor();
   assert.equal(await page.locator('#orders').getByText('مشتری آزمایشی').count(), 1);
   const transition = page.locator('select[aria-label="وضعیت جدید سفارش"]');
