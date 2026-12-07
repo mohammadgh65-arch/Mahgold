@@ -135,3 +135,4 @@ If a chat limit is reached, the user should open a new chat in the same Mahgold 
 - Existing evidence reused: PG13 typmod-aware arithmetic 4/4 (run #47326551510) and synthetic trigger runtime pass (run #47328632560). These do not certify full trigger/transaction parity; no repeated run was performed.
 - No application code, SQL migration, database, host, Cloudflare, DNS, production/Supabase data, storefront UI or checkout was changed.
 - Next implementation stage: freeze the exact public catalog and private admin financial-config schemas in tests, then implement the transaction/migration only in disposable PostgreSQL 13 CI. Keep auto pricing and checkout fail-closed until all gates pass.
+\n- Follow-up cross-link commits: audit `4fe14be10566482a0661d5855308a6e49a432d1b` and contract matrix `f6fce6b8a5ea42f176054327a33a915f3ed9b536`; final observed branch HEAD `f6fce6b8a5ea42f176054327a33a915f3ed9b536`. Documentation-only; no CI run or application test is claimed.\n
