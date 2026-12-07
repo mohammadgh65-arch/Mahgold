@@ -71,9 +71,10 @@ test('admin entry redirects to the independent RTL content editor', async () => 
   assert.match(page.url(), /\/admin\/site-content-editor$/);
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
   await page.getByRole('heading', { name: 'مدیریت محتوای فروشگاه' }).waitFor();
-  await page.getByLabel('نام کاربری').waitFor();
-  await page.getByLabel('رمز عبور').waitFor();
-  await page.getByLabel('کد Google Authenticator').waitFor();
+  await page.getByLabel('ایمیل مدیر').waitFor();
+  await page.getByRole('button', { name: 'ارسال کد ورود به ایمیل' }).waitFor();
+  await page.getByLabel('کد شش‌رقمی ارسال‌شده به ایمیل').waitFor();
+  await page.getByLabel('کد شش‌رقمی Google Authenticator').waitFor();
   await page.close();
 });
 
