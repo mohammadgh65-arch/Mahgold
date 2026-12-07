@@ -99,8 +99,18 @@ If a chat limit is reached, the user should open a new chat in the same Mahgold 
 
 ### 2026-12-08 follow-up — API contract mismatch inventory
 
-- Follow-up source inspection mapped the current legacy storefront calls against API routers. Contracts are not interchangeable: product reads return a raw PostgREST array in the old UI but `{ok,products,limit}` in the API; settings omit financial markup by design; market quote symbol differs (`gold18` legacy vs `gold_18k` API); customer auth changes from password/JWT to OTP/session cookie; cart writes require CSRF; checkout requires an idempotency key and remains disabled.
+- Follow-up source inspection mapped the current legacy storefront calls against API routers. Contracts are not interchangeable: product reads return a raw PostgREST array in the old UI but `{ok,products,limit}` in the API; settings omit financial markup by design; market quote symbol differs (`gold18` legacy vs `gold_18k` API); customer auth changes from password/JWT to OTP/session cookie; cart writes require CSRF; checkout in the current storefront source calls the legacy Supabase order-creation RPC; do not test it against a connected DB. Independent API checkout requires a cookie session, CSRF and idempotency key and remains disabled pending explicit approval.
 - Legacy media upload uses Supabase Storage; independent upload is multipart, admin-session and MFA-step-up protected.
 - The active admin route redirects to the content editor. Independent order/media pages exist, but a matching independent product/category/quote management UI was not found. Corresponding protected API mutation routes exist; the old embedded admin continues using Supabase.
 - These gaps are detailed in `docs/PROJECT_AUDIT_2026-12-08.md`. The implementation must use a tested adapter and domain-by-domain transition; never replace the Supabase base URL globally.
 
+
+
+### 2026-12-08 — Detailed storefront/API contract matrix
+
+- Added `docs/STOREFRONT_API_CONTRACT_MATRIX_2026-12-08.md` and follow-up correction in `docs/PROJECT_AUDIT_2026-12-08.md`.
+- Exact call-site inventory confirms Supabase Auth/PostgREST/Storage remains in the 992,511-byte root `index.html`; V102 intercepts only the site-content GET.
+- **Critical correction:** storefront checkout capture handler calls legacy Supabase RPC `create_customer_order` and suppresses local demo handler. It can create an order/reserve stock if deployed with working legacy RPC. No test request was made. Do not execute against any connected DB.
+- **Critical price parity gap:** storefront auto-price calculation depends on `pricing_mode`, gold quote and `default_markup_percent`; independent public catalog omits `pricing_mode`, public settings intentionally omit markup, and admin settings write only supports store name. Resolve canonical server-authoritative price and protected markup contracts before public catalog cutover.
+- Cart/history currently use PostgREST and browser-supplied user/customer IDs; new API uses cookie sessions, CSRF and session-derived ownership.
+- Next code task: pure contract normalizers/tests after price contract design; no global URL replacement.
