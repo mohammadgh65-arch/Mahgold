@@ -86,3 +86,28 @@ No production/main/Cloudflare/DNS/Supabase/real DB changes; no Stage deployment;
 ## 7. Exit criteria
 
 This design stage is complete. The pricing implementation stage may begin only when the contract schema is fixed in code/tests and the migration/test plan above can be executed in disposable PostgreSQL 13.23 CI. The live Stage database must not be assumed to contain migrations 023–025.
+
+
+## 8. Frozen API contract — implementation increment 1
+
+### Public catalog product projection
+
+`GET /api/products` returns the existing product display fields plus:
+- `pricing_mode`: `manual`, `auto`, or `unknown` (unknown database values fail closed);
+- `pricing_status`: `manual` for explicitly manual rows; otherwise `unverified`;
+- `is_purchasable`: true only for an explicitly manual product with a positive whole-Toman price and positive stock.
+
+The projection is a strict allow-list. It never returns seller profit, commission, labor value/mode, VAT, markup, or arbitrary database columns. Automatic pricing is always marked unverified and not purchasable until provenance/atomic repricing is implemented and certified. This status is a safety gate, not a claim that the stored auto price is current.
+
+Public categories and product filters are restricted to the approved names/slugs:
+- انگشتر / `rings`
+- گردنبند / `necklaces`
+- دستبند / `bracelets`
+- النگو / `bangles`
+
+### Private financial configuration shape (not yet an endpoint)
+
+The future admin-only per-product financial configuration body has exactly these fields, all decimal values represented as strings:
+`labor_mode` (`percent|per_gram|fixed`), `labor_value` (NUMERIC(14,4)), `seller_profit_percent` (NUMERIC(8,4)), `commission_percent` (NUMERIC(8,4)), and `vat_percent` (NUMERIC(8,4), fixed at 10 for formula version 1).
+
+No `default_markup_percent` or `markup_percent` alias is accepted. This validator is pure and is not mounted as an HTTP route. The existing admin product API remains manual-only, requires an explicit `pricing_mode: manual`, and the database still rejects automatic writes. A protected read/write route and database audit function require a separately reviewed migration and MFA/CSRF integration.
