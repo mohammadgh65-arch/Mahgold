@@ -78,3 +78,9 @@ Latest parent-commit evidence:
 | PRICE-PARITY-CONTRACT | Preserve storefront auto-price calculation | `computedPrice()` requires `pricing_mode`, quote base, weight, karat and markup; API public catalog omits `pricing_mode`, public settings omit markup; admin settings only saves store name | P0 contract gap | Design canonical server-authoritative pricing and protected markup contract; test manual/auto rounding, stale/missing quote and permissions before switching catalog |
 | STOREFRONT-LEGACY-CALLSITE-MAP | Map all legacy Auth/PostgREST/Storage calls to API | Matrix recorded in `docs/STOREFRONT_API_CONTRACT_MATRIX_2026-12-08.md`; exact source lines and API route mismatches listed | Audit complete; no integration tests yet | Add pure normalizer tests then browser integration tests; do not globally replace origin |
 
+
+
+| AUTO-PRICE-PARITY | Match legacy and independent automatic pricing | Legacy UI formula differs from SQL 023 formula; SQL 012 rejects auto product writes; SQL 005/006 reject auto checkout; API omits pricing_mode and public markup | P0 blocker confirmed | Reconcile authoritative legacy formula/data; test all formula modes/rounding and stored-price provenance before enabling auto-price |
+| MIGRATION-023-025-DEPENDENCIES | Ensure API quote actions have required DB functions | Installer 900 contains 001–021 only; API manual quote route depends on 024, provider handoff on 025; 023 repricing explicitly not deployed | Dependency gap in reviewed installer; live Stage schema unverified | Do not assume functions exist; perform read-only Stage schema verification after approval; review/test migrations separately |
+| APPROVED-CATEGORY-ALLOWLIST | Enforce only four approved storefront categories | Draft schema 001 and product mutation SQL 012 allow wider categories than rings, necklaces, bracelets, bangles | Contract mismatch confirmed | Add tests and separately reviewed Stage-only migration; do not expose other categories |
+
