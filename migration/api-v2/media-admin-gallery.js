@@ -145,29 +145,49 @@
     }
   }
 
-  $('passwordLoginForm').addEventListener('submit', async event => {
-    event.preventDefault();
-    const password = $('password').value;
+  let pendingEmail = '';
+  async function requestEmailOtp() {
+    const email = $('adminEmail').value.trim().toLowerCase();
     try {
-      const data = await api('/api/admin-auth/login/password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      await api('/api/admin-auth/login/request', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      pendingEmail = email;
+      $('emailOtpVerifyForm').hidden = false;
+      message('اگر این ایمیل متعلق به مدیر فعال باشد، کد ورود ارسال می‌شود. صندوق ورودی را بررسی کنید.', 'success');
+    } catch (error) {
+      message(error.message === 'resend_cooldown'
+        ? 'برای ارسال مجدد باید کمی صبر کنید.'
+        : 'ارسال کد ایمیل ناموفق بود: ' + error.message, 'error');
+    }
+  }
+  $('emailOtpRequestForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    await requestEmailOtp();
+  });
+  $('resendEmailOtpButton').addEventListener('click', requestEmailOtp);
+  $('emailOtpVerifyForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+      const data = await api('/api/admin-auth/login/verify', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          username: $('username').value.trim(),
-          password,
+          email: pendingEmail,
+          code: $('emailOtp').value.trim(),
           totp: $('loginTotp').value.trim()
         })
       });
       csrfToken = data.csrfToken;
-      $('password').value = '';
+      $('emailOtp').value = '';
       $('loginTotp').value = '';
       showWorkspace();
       await loadGallery();
       message('ورود مدیر موفق بود.', 'success');
     } catch (error) {
-      $('password').value = '';
+      $('emailOtp').value = '';
       $('loginTotp').value = '';
-      message('ورود ناموفق بود؛ اطلاعات ورود را بررسی کنید. ' + error.message, 'error');
+      message('ورود ناموفق بود؛ کد ایمیل یا Google Authenticator را بررسی کنید. ' + error.message, 'error');
     }
   });
 
