@@ -98,3 +98,46 @@ Implement and test the pure response/field normalizers first. The exact unresolv
 - private admin markup storage/read contract;
 - how the approved customer login UI transitions from password to OTP without redesigning the store;
 - whether category and quote management require dedicated admin pages before handover.
+
+
+## Follow-up verification — exact source call sites and critical mismatches
+
+### Direct legacy calls in the current storefront
+
+- `index.html:1414-1423`: separate hard-coded Supabase project origin and publishable key; `getTable()` sends direct PostgREST requests.
+- `index.html:1425-1434`: direct public products query; the UI maps `pricing_mode` to `mode`.
+- `index.html:1436-1446`: direct all-quotes query; selects a gold quote by several old/new symbol/title spellings.
+- `index.html:1389`: settings load expects a raw PostgREST array and reads `default_markup_percent`.
+- `index.html:1462-1467`: customer signup/password login via Supabase Auth.
+- `index.html:1471-1474`: admin password login, `store_admins` lookup and PostgREST helper.
+- `index.html:1489-1518`: cart helper sends bearer JWT and uses `/rest/v1/customer_cart_items` with browser `user_id`.
+- `index.html:1546-1555`: customer order history uses `/rest/v1/orders` filtered by browser `customer_id`.
+- `index.html:1566-1578`: restores and refreshes Supabase access/refresh tokens from localStorage.
+- `index.html:1582-1598`: capture-phase checkout listener calls `/rest/v1/rpc/create_customer_order` and stops the local-demo handler with `stopImmediatePropagation()`.
+- `index.html:1397`, `1769-1772`: product/content image upload still uses Supabase Storage.
+- `index.html:1763`: site-content GET is the only call intercepted by V102.
+- `index.html:1774`: embedded site-content editor still PATCHes Supabase.
+- `index.html:1776-1779`: embedded quote admin still lists, writes and deletes through PostgREST.
+
+### Pricing contract is a confirmed blocker, not just a response-shape mismatch
+
+The storefront's `computedPrice(p)` at `index.html:1321` uses:
+- fixed `p.price` when `p.mode !== 'auto'`;
+- `pricing.base × p.weight × (p.karat / 18) × (1 + markup / 100)` when `p.mode === 'auto'`.
+
+However, `GET /api/products` currently does not select `pricing_mode`, and `GET /api/store-settings` deliberately excludes `default_markup_percent`. The inspected `PATCH /api/admin/store-settings` only accepts `store_name`. A migration that merely unwraps product rows would therefore change or corrupt auto-price behavior. Before switching public prices, define a server-authoritative price contract and a protected admin-only markup workflow, then test rounding, stale/missing quotes and manual-price behavior. Never expose markup through the public settings endpoint.
+
+### Checkout safety correction
+
+The older audit summary described the old storefront checkout as local/demo behavior. The exact current source is more specific: a capture-phase listener at `index.html:1582-1598` calls Supabase RPC `create_customer_order`; it prevents the earlier local-demo handler from running. Therefore this branch's checkout is **not merely local demo code**. If deployed with a working legacy Supabase connection and RPC, it can create an order and reserve stock. This is a source-level risk observation, not evidence that the branch is currently deployed or that any order was created. Do not execute this handler in tests or against a connected DB.
+
+### API routes confirmed by source
+
+- Catalog: `GET /api/site-content`, `/api/store-settings`, `/api/categories`, `/api/products`, `/api/market-quotes/gold-18k`.
+- Customer: `GET /api/cart`, `PUT/DELETE /api/cart/:productId`, `GET /api/orders`, `POST /api/checkout`.
+- Customer auth: `POST /api/auth/otp/request`, `/otp/verify`; `GET /api/auth/me`; `POST /api/auth/logout`.
+- Admin business: `PATCH /api/admin/site-content`; `GET /api/admin/orders`; `PATCH /api/admin/orders/:orderId/status`; product/category POST+PATCH; inventory reconciliation; specific manual/provider quote actions; store-name PATCH.
+- Admin auth: password login, email OTP request/verify, session read/logout, MFA enroll and step-up.
+- Media: protected multipart upload, protected admin inventory/read/delete; public `GET /media/:key` is conditional on the public-read setting.
+
+The new API customer cart and checkout derive ownership/cart from the session cookie; they do not accept the old PostgREST query contract. Checkout additionally requires CSRF and a UUID `Idempotency-Key`. No checkout request was executed.
