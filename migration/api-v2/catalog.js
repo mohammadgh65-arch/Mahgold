@@ -3,11 +3,38 @@
 const express = require('express');
 const { validateGoldQuote } = require('./pricing');
 
+const ALLOWED_CATEGORIES = Object.freeze(['انگشتر', 'گردنبند', 'دستبند', 'النگو']);
+const PUBLIC_PRODUCT_FIELDS = Object.freeze([
+  'id', 'name', 'category', 'description', 'image_url', 'weight_grams',
+  'karat', 'price_toman', 'stock', 'tag', 'attributes'
+]);
+
 function parseLimit(value) {
   if (value === undefined) return 50;
   if (typeof value !== 'string' || !/^\d{1,3}$/.test(value)) return null;
   const parsed = Number(value);
   return parsed >= 1 && parsed <= 100 ? parsed : null;
+}
+
+function isPositiveWholeToman(value) {
+  if (typeof value === 'number') return Number.isSafeInteger(value) && value > 0;
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return false;
+  try { return BigInt(value) > 0n; } catch (_) { return false; }
+}
+
+function projectPublicProduct(row) {
+  const product = {};
+  for (const field of PUBLIC_PRODUCT_FIELDS) {
+    if (Object.prototype.hasOwnProperty.call(row, field)) product[field] = row[field];
+  }
+  const mode = row.pricing_mode === 'manual' || row.pricing_mode === 'auto'
+    ? row.pricing_mode : 'unknown';
+  product.pricing_mode = mode;
+  product.pricing_status = mode === 'manual' ? 'manual' : 'unverified';
+  product.is_purchasable = mode === 'manual' &&
+    isPositiveWholeToman(row.price_toman) &&
+    Number.isSafeInteger(Number(row.stock)) && Number(row.stock) > 0;
+  return product;
 }
 
 function createCatalogRouter({ pool, now = () => Date.now() }) {
@@ -51,6 +78,7 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
       const result = await pool.query(
         'SELECT id, name, slug, description, icon, sort_order ' +
         'FROM public.categories WHERE is_active = true ' +
+        "AND name IN ('انگشتر','گردنبند','دستبند','النگو') " +
         'ORDER BY sort_order ASC, name ASC, id ASC'
       );
       return res.json({ ok: true, categories: result.rows });
@@ -60,19 +88,21 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
   router.get('/products', async (req, res, next) => {
     const limit = parseLimit(req.query.limit);
     const category = req.query.category === undefined ? null : req.query.category;
-    if (limit === null || (category !== null && (typeof category !== 'string' || category.length < 1 || category.length > 64))) {
+    if (limit === null || (category !== null &&
+        (typeof category !== 'string' || !ALLOWED_CATEGORIES.includes(category)))) {
       return res.status(400).json({ ok: false, error: 'invalid_catalog_query' });
     }
     try {
       const result = await pool.query(
         'SELECT id, name, category, description, image_url, weight_grams, karat, ' +
-        'price_toman, stock, tag, attributes ' +
+        'price_toman, pricing_mode, stock, tag, attributes ' +
         'FROM public.products WHERE is_active = true ' +
+        "AND category IN ('انگشتر','گردنبند','دستبند','النگو') " +
         'AND ($1::text IS NULL OR category = $1) ' +
         'ORDER BY created_at DESC, id ASC LIMIT $2',
         [category, limit]
       );
-      return res.json({ ok: true, products: result.rows, limit });
+      return res.json({ ok: true, products: result.rows.map(projectPublicProduct), limit });
     } catch (error) { return next(error); }
   });
 
@@ -95,4 +125,7 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
   return router;
 }
 
-module.exports = { createCatalogRouter, parseLimit };
+module.exports = {
+  createCatalogRouter, parseLimit, projectPublicProduct, isPositiveWholeToman,
+  ALLOWED_CATEGORIES
+};
