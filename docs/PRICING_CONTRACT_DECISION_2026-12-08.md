@@ -119,3 +119,5 @@ No `default_markup_percent` or `markup_percent` alias is accepted. This validato
 - The future private per-product financial configuration shape is validated by pure `pricing-contract.js`; no HTTP endpoint, database function, or persistent mutation is implemented yet.
 - GitHub Actions run #873 (`47930521131`) passed on `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca`: Node 257/257 and both PostgreSQL 13.23 jobs passed in disposable CI.
 - Important remaining discrepancy: draft migration 023 still includes the broader recovered legacy jewelry category set in its auto-product repricing loop. It must be reconciled with the approved storefront taxonomy and reviewed before any execution; the API/public catalog allow-list does not retroactively alter historical database rows.
+
+- Additional browser verification: workflow #214, run ID `47930521177`, same tested code commit `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca`, completed successfully; Chromium admin/payment-safety E2E 4/4 passed. This is CI browser evidence only, not a live-host deployment.
