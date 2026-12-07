@@ -449,3 +449,52 @@ test('public store name update requires admin session, CSRF, exact fields and sc
   assert.equal(mutations,1);
 });
 
+
+
+test('admin product writes are manual-only and require an explicit pricing_mode', async t => {
+  let mutations = 0;
+  const base = await serve({ async query(statement) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    mutations++;
+    return { rows: [{ data: { product_id: PRODUCT_ID, action: 'created' } }] };
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
+  };
+  const { pricing_mode, ...withoutMode } = PRODUCT_PAYLOAD;
+  for (const body of [
+    { ...PRODUCT_PAYLOAD, pricing_mode: 'auto' },
+    withoutMode,
+    { ...PRODUCT_PAYLOAD, category: 'سکه' }
+  ]) {
+    const response = await fetch(base + '/api/admin/products', {
+      method: 'POST', headers, body: JSON.stringify(body)
+    });
+    assert.equal(response.status, 400);
+  }
+  assert.equal(mutations, 0);
+});
+
+test('admin category writes enforce the four approved names and matching slugs', async t => {
+  let mutations = 0;
+  const base = await serve({ async query(statement) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    mutations++;
+    return { rows: [{ data: { category_id: CATEGORY_ID, action: 'created' } }] };
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
+  };
+  for (const body of [
+    { ...CATEGORY_PAYLOAD, name: 'سکه', slug: 'coins' },
+    { ...CATEGORY_PAYLOAD, name: 'گردنبند', slug: 'rings' }
+  ]) {
+    const response = await fetch(base + '/api/admin/categories', {
+      method: 'POST', headers, body: JSON.stringify(body)
+    });
+    assert.equal(response.status, 400);
+  }
+  assert.equal(mutations, 0);
+});
