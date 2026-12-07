@@ -132,3 +132,37 @@ The Stage backup/restore procedure, Stage hostname/database isolation, cPanel ap
 ## Immediate next engineering task
 
 **Create the storefront-to-API integration matrix and contract tests from the existing `index.html` call sites.** This is the highest-value code task because it addresses the main reason the store is still tied to Supabase. Do not start another deployment archive or another broad backend rewrite before this integration gap is closed.
+
+
+## Detailed contract mismatches found during follow-up route inspection
+
+The source-level route inventory shows that simply replacing the Supabase base URL with the API origin would fail. The request and response contracts differ:
+
+| Legacy storefront expectation | Independent API contract | Required fix |
+|---|---|---|
+| `GET /rest/v1/products` returns a raw array | `GET /api/products` returns `{ok, products, limit}` | Adapter must unwrap `products`, preserve pagination/category behavior and normalize fields. |
+| Product mutations use PostgREST POST/PATCH/DELETE | `POST /api/admin/products` and `PATCH /api/admin/products/:id`; CSRF + MFA step-up required | Build independent admin product UI/client; no hard-delete route exists. Use an approved archive/deactivation workflow, not an improvised DELETE. |
+| `GET /rest/v1/store_settings` expects `store_name` and `default_markup_percent` | `GET /api/store-settings` returns `{ok, settings}` and intentionally excludes financial markup | Do not expose internal markup publicly. Keep financial settings behind a protected admin-only contract; the current admin PATCH route only updates `store_name`. |
+| Legacy market quote list uses PostgREST arrays and symbol `gold18` | `GET /api/market-quotes/gold-18k` returns one `quote` object and queries symbol `gold_18k` | Normalize symbol and response shape in the adapter or data contract. Verify actual Stage rows before any data update. |
+| Legacy quote admin supports generic list/create/update/delete | API exposes public single-quote read, MFA-gated manual quote and Talasanj provider-handoff actions | Build a dedicated admin quote UI and preserve audit/step-up controls; do not emulate generic PostgREST writes. |
+| Legacy customer auth uses email/password signup and password-token login, stores `access_token` in JS | API customer auth is OTP request/verify using `channel` and `destination`, with server-managed session cookies | Choose the customer login UX and replace token assumptions, local session handling and logout together. Do not mix the two auth systems. |
+| Legacy customer-order history sends bearer JWT and PostgREST filters | API uses same-origin session cookie and `GET /api/orders` | Replace ownership and response handling; never accept customer IDs from the browser as authorization. |
+| Legacy cart uses local state and older PostgREST calls | API cart requires session cookie; writes use `PUT/DELETE /api/cart/:productId`, CSRF and UUID product IDs | Implement cookie credentials, CSRF acquisition/rotation, UUID checks and response unwrapping. |
+| Legacy checkout is coupled to the old order path | API `POST /api/checkout` requires CSRF, UUID `Idempotency-Key`, customer name/phone/address and uses atomic DB logic | Keep the call disabled until separately approved; payment is not implemented and must remain disabled. |
+| Legacy media uploads use Supabase Storage object paths and public URLs | API `POST /api/admin/media` is multipart, admin-session and MFA-step-up protected; storage is conditional/private | Add an authenticated upload adapter and safe media URL policy only after private storage isolation is verified. |
+| Legacy site-content editor writes PostgREST PATCH | API `PATCH /api/admin/site-content` requires session, CSRF, `X-Admin-Step-Up` and body `{content}` | Keep the independent editor as the write path; the bridge is read-only compatibility only. |
+
+### Additional admin feature gap
+
+The active `/admin` route redirects to the independent site-content editor. Separate independent pages exist for order queue and media gallery. The inspected independent UI inventory does **not** show a matching product/category/market-quote administration page, even though corresponding protected API mutation routes exist. The old embedded admin code in `index.html` still uses Supabase for those functions. This means the customer handover would lose day-to-day product and quote administration unless an independent UI is added before cutover.
+
+### Integration implementation order
+
+1. Build a pure contract/normalization layer and tests first; no network or database mutation.
+2. Implement public read-only catalog, settings, quote and content integration.
+3. Build/verify independent product, category and quote admin UI before removing legacy admin access.
+4. Replace customer authentication and session handling as one cohesive change.
+5. Integrate cart only after CSRF/session E2E passes.
+6. Keep checkout, payment and order creation disabled pending explicit approval.
+7. Integrate media only after Stage private-path isolation and upload/read controls pass.
+
