@@ -222,3 +222,16 @@ This is an append-only operational record. Record only actions supported by repo
 - Updated project state and audit docs with the correction. No application source, deployment, database, Cloudflare config, DNS, production service, order/customer/payment data or live store was changed.
 - Next: design canonical server-authoritative price/markup contract, then implement pure normalizers and unit tests before any storefront integration.
 
+
+
+## 2026-12-08 — Pricing engine and migration-set dependency review
+
+- Read draft SQL migrations 001, 005, 006, 012, 014, 023, 024, 025; reviewed guarded installer 900, post-install verification 901, current API catalog/admin/customer routes and pricing regression SQL.
+- Confirmed legacy storefront auto-price formula is not the independent SQL 023 formula. Legacy uses gold quote × weight × karat/18 × (1 + markup/100); SQL 023 calculates gold value + labor + seller profit + commission + VAT, rounds once, and requires product markup 0 / VAT 10.
+- Confirmed API product mutation SQL 012 rejects auto mode; customer and guest checkout SQL 005/006 reject auto products. API catalog omits `pricing_mode`; public settings omit markup; admin settings API only writes store name.
+- Confirmed installer 900 contains migrations 001–021, not 023–025. Migration 023 is explicitly not deployed; 024 defines the manual quote function called by the current API route; 025 defines the provider handoff function called by the current API route. A Stage DB with only 001–021 would lack those dependencies; actual cPanel DB schema remains unverified.
+- Confirmed schema/admin product allow-list is broader than approved four categories; store must remain rings, necklaces, bracelets and bangles.
+- Updated `docs/STOREFRONT_API_CONTRACT_MATRIX_2026-12-08.md`, `docs/PROJECT_AUDIT_2026-12-08.md`, and `PROJECT_STATE.md`.
+- No SQL executed; no code, database, Stage host, Production, Cloudflare, DNS, orders, customer records or payment configuration changed.
+- Next: make the pricing source-of-truth decision from verified legacy data/formula, then design contract and migration sequence. Do not execute 023–025 or checkout without explicit isolated-Stage authorization.
+
