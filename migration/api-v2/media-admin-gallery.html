@@ -21,15 +21,19 @@
 
     <section class="panel" id="authPanel">
       <h2>ورود مدیر</h2>
-      <p class="muted">ورود با نام کاربری، رمز عبور و کد Google Authenticator</p>
-      <form id="passwordLoginForm" class="stack">
-        <label for="username">نام کاربری</label>
-        <input id="username" name="username" type="text" autocomplete="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]+">
-        <label for="password">رمز عبور</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="256">
-        <label for="loginTotp">کد Google Authenticator</label>
-        <input id="loginTotp" name="totp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
-        <button type="submit">ورود امن</button>
+      <p class="muted">ابتدا کد یک‌بارمصرف به ایمیل مدیر ارسال می‌شود؛ سپس کد Google Authenticator را وارد کنید.</p>
+      <form id="emailOtpRequestForm" class="stack">
+        <label for="adminEmail">ایمیل مدیر</label>
+        <input id="adminEmail" type="email" required maxlength="254" autocomplete="username" value="admin@mah-gold.ir">
+        <button type="submit">ارسال کد ورود به ایمیل</button>
+      </form>
+      <form id="emailOtpVerifyForm" class="stack" hidden>
+        <label for="emailOtp">کد شش‌رقمی ارسال‌شده به ایمیل</label>
+        <input id="emailOtp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
+        <label for="loginTotp">کد شش‌رقمی Google Authenticator</label>
+        <input id="loginTotp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
+        <button type="submit">تأیید کدها و ورود</button>
+        <button id="resendEmailOtpButton" class="button-quiet" type="button">ارسال مجدد کد ایمیل</button>
       </form>
     </section>
 
