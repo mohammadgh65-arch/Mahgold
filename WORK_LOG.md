@@ -261,3 +261,15 @@ This is an append-only operational record. Record only actions supported by repo
 - No application code/tests/migrations were changed or executed. No CI run is claimed for this documentation commit. No host/Stage/Production/Cloudflare/DNS/Supabase/database changes; no checkout or payment action.
 - Next: define and test exact public catalog projection and private admin pricing-configuration contract; then add synthetic PG13 atomic quote/product repricing and concurrency/rollback tests before enabling any automatic-price write.
 \n- Follow-up cross-link commits: audit `4fe14be10566482a0661d5855308a6e49a432d1b` and contract matrix `f6fce6b8a5ea42f176054327a33a915f3ed9b536`; final observed branch HEAD `f6fce6b8a5ea42f176054327a33a915f3ed9b536`. Documentation-only; no CI run or application test is claimed.\n
+
+## 2026-12-08 — Pricing contract implementation increment 1
+
+- Implemented strict public catalog product projection in `migration/api-v2/catalog.js`: explicit `pricing_mode`, `pricing_status`, and `pricing_verified`; allow-listed public fields; private financial columns never selected or serialized. Automatic/unknown modes are unverified. A manual row is price-verified only when its persisted whole-Toman price is positive. This flag does not enable checkout or order creation.
+- Public category list and product query/filter are constrained to the four approved names: انگشتر، گردنبند، دستبند، النگو.
+- Admin product writes now require explicit `pricing_mode: manual` and an approved category. Automatic writes are rejected before database mutation. Admin category writes enforce the four approved names and their canonical slugs.
+- Added pure `pricing-contract.js` validator for the future private financial configuration: exact fields, decimal-string-only NUMERIC typmods, three labor modes, VAT fixed at 10 for formula version 1. It is not mounted as a route and cannot change data. No legacy markup alias is accepted.
+- Added route/unit tests for public field allow-list, auto/unknown fail-closed projection, zero-price manual products, category allow-list, manual-only product mutation, and private config schema/typmod constraints.
+- GitHub Actions run #873, ID `47930521131`, commit `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca`: **success**. Node suite: 257/257 passed; PostgreSQL 13.23 main job and non-superuser migration job both passed. The workflow used disposable CI PostgreSQL only.
+- An intermediate assertion-regex failure was corrected before the final passing run. The final tested commit is the one above.
+- No live/Stage database, cPanel host, Cloudflare, DNS, production/Supabase data, payment, checkout, or storefront visual code was changed. No draft migration was executed outside disposable CI.
+- Remaining: provenance-backed automatic price verification, a protected MFA/CSRF/audited private-config HTTP/DB contract, trigger event semantics for `source` and `is_live`, atomic rollback/concurrency tests, and reconciliation of migration 023's wider legacy category eligibility before any execution.
