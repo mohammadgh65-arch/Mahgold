@@ -185,3 +185,10 @@ The separate detailed matrix is `docs/STOREFRONT_API_CONTRACT_MATRIX_2026-12-08.
 - The guarded review installer contains migrations 001–021. Migrations 023, 024 and 025 are absent; 023 is explicitly marked not deployed. Yet the current API manual-quote and provider-handoff routes call database functions introduced by 024 and 025. If the Stage DB contains only the reviewed 001–021 set, these routes have missing function dependencies. Actual cPanel DB state remains unverified; do not assume.
 - The database schema/admin product validation currently allow a wider category set than the approved four store categories. Keep the storefront limited to rings, necklaces, bracelets and bangles; align validation in a separately reviewed Stage-only change before product/category cutover.
 - Full evidence, exact source lines and migration dependency map are in `docs/STOREFRONT_API_CONTRACT_MATRIX_2026-12-08.md`.
+
+
+## 2026-12-08 — Pricing contract decision follow-up
+
+The source-level pricing contract decision is now consolidated in `docs/PRICING_CONTRACT_DECISION_2026-12-08.md` (design only; commit `031e58e28a9f22df8c58ed123495988b7967d6d7`). It supersedes any earlier suggestion to begin with generic response normalizers before resolving pricing semantics.
+
+Implementation must first freeze the canonical public price/provenance projection and private MFA-protected financial configuration contract, preserve the unresolved `default_markup_percent` to `seller_profit_percent` mapping, and add synthetic PostgreSQL 13 atomic repricing/rollback/concurrency tests. Automatic pricing and checkout remain fail-closed. No migration or database operation is authorized by this decision.
