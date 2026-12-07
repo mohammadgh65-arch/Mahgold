@@ -84,3 +84,10 @@ Latest parent-commit evidence:
 | MIGRATION-023-025-DEPENDENCIES | Ensure API quote actions have required DB functions | Installer 900 contains 001–021 only; API manual quote route depends on 024, provider handoff on 025; 023 repricing explicitly not deployed | Dependency gap in reviewed installer; live Stage schema unverified | Do not assume functions exist; perform read-only Stage schema verification after approval; review/test migrations separately |
 | APPROVED-CATEGORY-ALLOWLIST | Enforce only four approved storefront categories | Draft schema 001 and product mutation SQL 012 allow wider categories than rings, necklaces, bracelets, bangles | Contract mismatch confirmed | Add tests and separately reviewed Stage-only migration; do not expose other categories |
 
+
+
+| PRICING-SOURCE-RECOVERY | Recover historical pricing formula and numeric metadata | Historical SQL/function bodies and encrypted-backup schema/function metadata documented in `migration/PRICING_SOURCE_RECOVERY_AND_PARITY_AUDIT_DRAFT.md`; no live DB query | Evidence recovered; full parity not certified | Reuse existing evidence; do not repeat source discovery or query Production |
+| PRICING-PG13-TYPmod-PARITY | Compare BigInt calculator with recovered PostgreSQL expressions | Run #47326551510 passed 4/4 typmod-aware arithmetic vectors | Passed for covered vectors only | Retest only when calculator/formula changes; does not prove trigger wiring |
+| PRICING-TRIGGER-RUNTIME | Verify recovered backup trigger behavior on synthetic PostgreSQL | Run #47328632560 passed in a clean synthetic PG13 database | Passed for reproduced backup snapshot behavior | Preserve documented source-vs-backup trigger event discrepancy; do not copy trigger wiring blindly |
+| PRICING-API-INTEGRATION | Wire calculator, quote ingestion, product mutation and checkout atomically | `pricing.js` remains pure; SQL 023 absent from installer 900; API save/checkout fail closed for auto products | Not integrated / release blocker | Design and test a server-authoritative transaction and migration sequence; do not enable auto pricing yet |
+
