@@ -95,3 +95,12 @@ If a chat limit is reached, the user should open a new chat in the same Mahgold 
 - Detailed route-by-route gap analysis and remediation order: `docs/PROJECT_AUDIT_2026-12-08.md`.
 - **Next engineering task:** build a precise storefront-to-independent-API mapping and contract tests from the existing `index.html` call sites. Do not rewrite the large storefront or change visual design; migrate domain by domain with tests.
 
+
+
+### 2026-12-08 follow-up — API contract mismatch inventory
+
+- Follow-up source inspection mapped the current legacy storefront calls against API routers. Contracts are not interchangeable: product reads return a raw PostgREST array in the old UI but `{ok,products,limit}` in the API; settings omit financial markup by design; market quote symbol differs (`gold18` legacy vs `gold_18k` API); customer auth changes from password/JWT to OTP/session cookie; cart writes require CSRF; checkout requires an idempotency key and remains disabled.
+- Legacy media upload uses Supabase Storage; independent upload is multipart, admin-session and MFA-step-up protected.
+- The active admin route redirects to the content editor. Independent order/media pages exist, but a matching independent product/category/quote management UI was not found. Corresponding protected API mutation routes exist; the old embedded admin continues using Supabase.
+- These gaps are detailed in `docs/PROJECT_AUDIT_2026-12-08.md`. The implementation must use a tested adapter and domain-by-domain transition; never replace the Supabase base URL globally.
+
