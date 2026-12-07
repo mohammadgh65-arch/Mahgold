@@ -48,3 +48,22 @@ Purpose: prevent unnecessary repeated tests. A result is valid only for the code
 | PAGES-PREVIEW-ROUTING | Cloudflare Pages preview /api proxy readiness | Read-only smoke test on preview for branch commit c9a71c1410ee513065266aeaf6208487c26f29cc; /api/health returned HTTP 503 because Preview MAHGOLD_API_ORIGIN is absent | Blocked by configuration | Retest only after a verified isolated staging API origin is available and the Preview variable is configured |
 | HOST-STAGE-HEALTH | Bia2Host stage API health routing | 2026-12-03 public HTTP check: https://stage.mah-gold.ir/api/health returned storefront HTML, not API JSON | Failed / misrouted | Retest after host Passenger/vhost routing is changed; do not repeat before configuration changes |
 | API-PRODUCTION-HEALTH | Existing api.mah-gold.ir public health endpoint | 2026-12-03 public HTTP check returned JSON identifying Mahgold API v2.0.0; /api/products returned 9 product records | Responding; isolation unknown | Do not use as staging origin until database and environment isolation are proven |
+
+
+## 2026-12-08 audit additions
+
+| Test ID | Area | Latest evidence | Status | Retest trigger / note |
+|---|---|---|---|---|
+| CI-CURRENT-HEAD | Full Node/PostgreSQL CI on application-code HEAD | No Actions run found for `155aab20a7a69408f73bd156228598abe50c3afe`; parent `b014bf951af5d042f7597b16ffc6c332e1679f51` passed run #863 / `47865968986` | Pending on current HEAD | Run full workflow after latest app-code changes; do not cite parent run as HEAD validation |
+| ADMIN-OTP-UI | Independent admin email OTP request/resend UI | Current HEAD changes `admin-site-content.js`; existing test checks form/route strings but not countdown behavior; no current-HEAD CI | Partial source coverage | Add DOM/behavior tests for cooldown, duplicate clicks, server cooldown, error recovery and verification visibility |
+| EMAIL-DELIVERY-STAGE | Real SMTP/Resend OTP delivery | Adapter and protocol test code exist; no successful real Stage delivery evidence | Not verified | Only test after isolated Stage environment and approved provider settings are confirmed; never expose secrets |
+| STORE-INDEPENDENT-API | Storefront calls independent API instead of Supabase | `index.html` still uses Supabase Auth/PostgREST/Storage; V102 bridge only adapts site-content GET | Blocked / not integrated | Add route/field contract matrix and tests before switching each domain |
+| BOT-INTEGRATION | Bot/Telegram workflow | No bot router/worker found in inspected `migration/api-v2` source inventory or app mounts | Not implemented / no evidence | Implement only if a concrete bot requirement and platform are confirmed |
+| HOST-STAGE-ISOLATION | Stage hostname/database/private media isolation | Historical host observations exist; current host app root, env values, DB identity and media canonical path not freshly verified | Not verified | Recheck only through authorized Stage access; do not use `api.mah-gold.ir` as Stage without isolation proof |
+| BACKUP-RESTORE | Isolated Stage backup/restore | Prior export reported; no verified restore drill | Not run / unverified | Must pass before migration/cutover |
+
+Latest parent-commit evidence:
+- Browser E2E run #163: `47865968975`, success.
+- PostgreSQL 13/API run #863: `47865968986`, success.
+- Both belong to parent `b014bf951af5d042f7597b16ffc6c332e1679f51`, not current application-code HEAD `155aab20a7a69408f73bd156228598abe50c3afe`.
+
