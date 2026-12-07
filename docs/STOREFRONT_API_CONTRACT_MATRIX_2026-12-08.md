@@ -141,3 +141,34 @@ The older audit summary described the old storefront checkout as local/demo beha
 - Media: protected multipart upload, protected admin inventory/read/delete; public `GET /media/:key` is conditional on the public-read setting.
 
 The new API customer cart and checkout derive ownership/cart from the session cookie; they do not accept the old PostgREST query contract. Checkout additionally requires CSRF and a UUID `Idempotency-Key`. No checkout request was executed.
+
+
+## Follow-up verification — SQL pricing and migration-set compatibility
+
+The source-level review was extended to the draft SQL migrations and the guarded installer. This is still a repository audit only; no SQL was executed.
+
+### Confirmed pricing behavior across the current source
+
+1. Legacy storefront `computedPrice()` at `index.html:1321`:
+   - manual: returns `price_toman`;
+   - auto: calculates `gold quote × weight × (karat / 18) × (1 + markup / 100)` in browser JavaScript.
+2. Independent product mutation SQL `migration/012_admin_product_mutations_pg13_DRAFT.sql:79-82` rejects every `pricing_mode` except `manual`. The API route accepts a `pricing_mode` field syntactically, but the DB function rejects `auto`.
+3. Independent customer checkout SQL `migration/005_customer_checkout_pg13_DRAFT.sql:111-113` rejects auto-priced products with `auto_pricing_parity_unverified`. Guest checkout has the same fail-closed restriction in the installer.
+4. The newer draft `migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql` implements a different, server-side formula: gold value + configurable labor (percent/per-gram/fixed) + seller profit + commission + VAT, rounded once at the final Toman. It requires `markup_percent = 0` and `vat_percent = 10`, and writes price provenance/audit. This is not equivalent to the current storefront's simple markup formula. The SQL comments say this migration is **not included in the guarded Stage installer and is not deployed**.
+5. The guarded installer `migration/900_stage_install_001_021_REVIEW_ONLY.sql` contains migrations 001–021. It includes the earlier `014` quote persistence function, but not migration 023's atomic repricing extension. The earlier 014 function persists the quote but does not call `reprice_products_for_quote`.
+6. Migration `024_admin_manual_quote_pg13_DRAFT.sql` adds the audited manual-quote function used by the current admin API route, but it is not part of the 001–021 installer. Do not assume that route's database function exists in an actual Stage DB without direct, authorized verification.
+7. The API catalog query does not select `pricing_mode`, while the legacy UI expects it. The public settings API omits `default_markup_percent`; the current admin settings API only updates store name. There is no complete protected markup settings API in the inspected route/migration set.
+
+**Result:** auto-price products cannot safely be managed and checked out end-to-end through the current independent API contract. Quote ingestion and product repricing also differ depending on whether migration 023 is applied. This is a release blocker, not a cosmetic mismatch.
+
+### Category allow-list discrepancy
+
+The user's approved storefront taxonomy is four categories only: rings, necklaces, bracelets and bangles. The draft base schema `migration/001_initial_schema_pg13_DRAFT.sql` and admin product validation `migration/012_admin_product_mutations_pg13_DRAFT.sql` allow additional categories, including gold bullion, melted gold, coins, bars, earrings, pendants, chains, anklets, sets and other jewelry. Do not expose or add those categories in the storefront. Before category/product API cutover, align the application and DB validation with the approved four-category taxonomy through a reviewed Stage-only migration; do not run it on a live database.
+
+### Safe decision gate before coding the adapter
+
+Do not normalize away `pricing_mode` or assign `manual` as a default. First choose and test one canonical model:
+- **Server-authoritative final price:** API returns a final display price; quote ingestion atomically reprices auto products; checkout validates that the stored price is current and uses the same server-side calculation; admin can explicitly choose supported modes.
+- **Manual-only launch:** explicitly migrate/mark only verified manual-priced products, reject/disable auto-priced products in the UI and checkout, and do not claim automatic live repricing until a later approved phase.
+
+The current source is not sufficient to choose between these models without reconciling the actual legacy pricing data and the recovered source formula. Keep checkout disabled and do not alter any product price during this audit.
