@@ -18,3 +18,5 @@ button:disabled{opacity:.5;cursor:not-allowed}.quiet{background:#f5faf6;color:#2
 .notice{min-height:28px;margin:14px 0;font-size:13px}.notice.success{color:#23734b}.notice.error{color:#a63d37}
 footer{text-align:center;color:#8a968e;font-size:11px;padding:20px}
 @media(max-width:620px){.topbar,.toolbar{align-items:flex-start;flex-direction:column}.panel{padding:15px}.inline>*{width:100%}}
+
+[hidden]{display:none!important}
