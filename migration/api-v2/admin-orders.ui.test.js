@@ -24,14 +24,17 @@ test('order UI uses protected list endpoint, cursor pagination and scoped MFA st
  assert.ok(!js.includes("status:'paid'"));
 });
 
-test('order login uses username, password and TOTP without email OTP UI',()=>{
+test('order login requests an email OTP and verifies it together with TOTP',()=>{
  const html=fs.readFileSync(path.join(root,'admin-orders.html'),'utf8');
  const js=fs.readFileSync(path.join(root,'admin-orders.js'),'utf8');
- assert.ok(html.includes('id="passwordLoginForm"'));
- assert.ok(html.includes('id="username"'));
- assert.ok(html.includes('id="password"'));
- assert.ok(js.includes("'/api/admin-auth/login/password'"));
- assert.ok(!js.includes("'/api/admin-auth/login/request'"));
+ assert.ok(html.includes('id="emailOtpRequestForm"'));
+ assert.ok(html.includes('id="adminEmail"'));
+ assert.ok(html.includes('id="emailOtpVerifyForm"'));
+ assert.ok(html.includes('id="emailOtp"'));
+ assert.ok(html.includes('id="loginTotp"'));
+ assert.ok(js.includes("'/api/admin-auth/login/request'"));
+ assert.ok(js.includes("'/api/admin-auth/login/verify'"));
+ assert.ok(!js.includes("'/api/admin-auth/login/password'"));
 });
 
 
