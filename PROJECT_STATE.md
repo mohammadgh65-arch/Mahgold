@@ -151,3 +151,5 @@ If a chat limit is reached, the user should open a new chat in the same Mahgold 
 
 ### Next implementation checkpoint
 Proceed with synthetic PostgreSQL 13 tests for quote-field changes (`price_toman`, `observed_at`, `is_live`, `source`) independently, atomic rollback across quote/history/product/provenance writes, and concurrency/lock ordering. Do not execute those draft migrations against cPanel or any real DB. Keep auto pricing unverified and checkout/payment unchanged.
+
+- Additional browser verification: workflow #214, run ID `47930521177`, same tested code commit `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca`, completed successfully; Chromium admin/payment-safety E2E 4/4 passed. This is CI browser evidence only, not a live-host deployment.
