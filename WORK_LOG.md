@@ -209,3 +209,16 @@ This is an append-only operational record. Record only actions supported by repo
 - Expanded `docs/PROJECT_AUDIT_2026-12-08.md` with the contract matrix and safe implementation order. Update commit: `eccefcfa1e2e23e90a2f8a20871213561e18fb5b`.
 - No application code or live service was changed. Next code task remains a pure contract/normalization layer and tests before switching frontend calls.
 
+
+
+## 2026-12-08 — Detailed storefront-to-API contract mapping
+
+- Re-fetched current branch and exact `index.html` blob (`5e25dc9e27bd67200393393e794a15418d307cea`, 992,511 bytes, 2,575 lines) and inspected all major legacy Auth/PostgREST/Storage call sites, the Cloudflare Pages middleware/bridge, API routers and independent admin clients.
+- Added `docs/STOREFRONT_API_CONTRACT_MATRIX_2026-12-08.md`; recorded exact call-site lines and route/body/response/auth differences.
+- Confirmed the V102 bridge adapts only GET site-content; product/quote/settings/auth/cart/orders/checkout/admin/media remain on legacy Supabase paths in root storefront.
+- Confirmed public API catalog omits `pricing_mode`; public settings omit `default_markup_percent`; inspected admin settings PATCH only supports `store_name`. Storefront `computedPrice()` requires those fields for auto-priced items. Price parity is a P0 blocker.
+- **Checkout safety correction:** `index.html:1582-1598` capture-phase listener calls Supabase RPC `create_customer_order` and stops the local-demo handler. It can create orders/reserve stock if deployed with a working legacy RPC. No request was executed; never run it against a connected DB during migration tests.
+- Customer cart/history helpers still call legacy PostgREST with browser-supplied user/customer IDs and JWT bearer tokens; independent API uses HttpOnly cookie sessions, CSRF and session-derived ownership.
+- Updated project state and audit docs with the correction. No application source, deployment, database, Cloudflare config, DNS, production service, order/customer/payment data or live store was changed.
+- Next: design canonical server-authoritative price/markup contract, then implement pure normalizers and unit tests before any storefront integration.
+
