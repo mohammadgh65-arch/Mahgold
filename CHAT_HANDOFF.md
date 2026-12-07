@@ -34,3 +34,14 @@ No need to re-explain the hosting, database, project history or constraints.
 - PG13 typmod-aware arithmetic parity run #47326551510 passed 4/4; synthetic trigger-runtime run #47328632560 passed. Full trigger/transaction parity remains uncertified because the backup snapshot and historical migration have different trigger event declarations.
 - `migration/api-v2/pricing.js` is a pure calculator, not integrated into a complete API write/quote/checkout transaction. Migration 023 is absent from installer 900 and marked not deployed.
 - Preserve fail-closed behavior. Do not query Production, run checkout, or execute migrations 023–025.
+
+
+## Latest continuation point — 2026-12-08
+
+- Latest known branch HEAD at the end of this work sequence must be fetched live; the pricing contract design document commit is `031e58e28a9f22df8c58ed123495988b7967d6d7`.
+- Read `docs/PRICING_CONTRACT_DECISION_2026-12-08.md` before coding. It is the current design baseline for pricing.
+- The next task is to implement tests that freeze the public catalog projection and private admin financial-configuration contract, then synthetic PostgreSQL 13 transaction tests for quote/product atomic repricing, source/is_live changes, rollback and concurrency.
+- Do not equate `default_markup_percent` with `seller_profit_percent`; the mapping is unresolved and must not be guessed.
+- Keep automatic pricing writes and checkout fail-closed. Never run checkout against a connected DB. Payment remains disabled.
+- Do not execute migrations 023–025 or append them to installer 900 without separate review and disposable PG13 validation.
+- Preserve all boundaries: active branch only; no main/Production/Cloudflare/DNS/Supabase/live DB/host change; no test-order migration; no storefront visual redesign; no secrets in chat; no TinyFish.
