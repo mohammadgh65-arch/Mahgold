@@ -91,3 +91,6 @@ Latest parent-commit evidence:
 | PRICING-TRIGGER-RUNTIME | Verify recovered backup trigger behavior on synthetic PostgreSQL | Run #47328632560 passed in a clean synthetic PG13 database | Passed for reproduced backup snapshot behavior | Preserve documented source-vs-backup trigger event discrepancy; do not copy trigger wiring blindly |
 | PRICING-API-INTEGRATION | Wire calculator, quote ingestion, product mutation and checkout atomically | `pricing.js` remains pure; SQL 023 absent from installer 900; API save/checkout fail closed for auto products | Not integrated / release blocker | Design and test a server-authoritative transaction and migration sequence; do not enable auto pricing yet |
 
+
+
+| PRICING-CONTRACT-DESIGN | Server-authoritative pricing contract and migration/test plan | `docs/PRICING_CONTRACT_DECISION_2026-12-08.md`, commit `031e58e28a9f22df8c58ed123495988b7967d6d7`; reviewed current catalog/admin/pricing source and recovered PG13 artifacts | Design baseline complete; no new tests executed | Next: add public projection/private admin schema tests; synthetic PG13 atomic quote/product transaction, source/is_live event, rollback, concurrency, rounding and audit tests. Reuse arithmetic run #47326551510 (4/4 covered vectors) and trigger run #47328632560; do not claim full parity from them. Auto pricing and checkout remain fail-closed. |
