@@ -57,7 +57,7 @@ test('GET products uses parameterized filters and returns only active catalog ro
   assert.equal(body.ok, true);
   assert.deepEqual(body.products, [{
     id: 'p1', name: 'Ring', category: 'انگشتر', price_toman: '1250000',
-    pricing_mode: 'manual', stock: 4, pricing_status: 'manual', is_purchasable: true
+    pricing_mode: 'manual', stock: 4, pricing_status: 'manual', pricing_verified: true
   }]);
   assert.deepEqual(values, ['انگشتر', 12]);
   assert.match(query, /is_active = true/);
@@ -78,9 +78,10 @@ test('GET products marks automatic and unknown pricing as unverified and not pur
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.products[0].pricing_status, 'unverified');
-  assert.equal(body.products[0].is_purchasable, false);
+  assert.equal(body.products[0].pricing_verified, false);
   assert.equal(body.products[1].pricing_mode, 'unknown');
-  assert.equal(body.products[1].is_purchasable, false);
+  assert.equal(body.products[1].pricing_verified, false);
+  assert.equal(body.products[0].is_purchasable, undefined);
   assert.equal(JSON.stringify(body).includes('seller_profit_percent'), false);
 });
 
