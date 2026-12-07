@@ -166,3 +166,12 @@ The active `/admin` route redirects to the independent site-content editor. Sepa
 6. Keep checkout, payment and order creation disabled pending explicit approval.
 7. Integrate media only after Stage private-path isolation and upload/read controls pass.
 
+
+
+## Follow-up correction — storefront checkout and price calculation
+
+The separate detailed matrix is `docs/STOREFRONT_API_CONTRACT_MATRIX_2026-12-08.md`.
+
+- Exact source inspection of `index.html:1582-1598` shows the capture-phase checkout handler calls legacy Supabase RPC `/rest/v1/rpc/create_customer_order` and uses `stopImmediatePropagation()` to suppress the earlier local-demo handler. The current branch source is therefore **not merely local-demo checkout**. If deployed with a working legacy Supabase connection/RPC, it can create an order and reserve stock. This does not prove that the branch is deployed or that any order was created. Do not execute it against a connected DB or as part of browser tests.
+- `computedPrice()` at `index.html:1321` uses `pricing_mode`, gold base quote, weight, karat and `default_markup_percent` for auto-priced products. The independent public catalog query omits `pricing_mode`; the public settings endpoint deliberately omits markup; and the inspected admin settings write only accepts `store_name`. A response unwrap alone is not enough: public price parity and a protected admin-only markup contract are P0 blockers.
+- The storefront cart/history still uses legacy PostgREST endpoints and browser-supplied user/customer IDs; independent API requires HttpOnly cookie sessions and CSRF.
