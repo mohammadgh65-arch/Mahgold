@@ -79,3 +79,19 @@ If a chat limit is reached, the user should open a new chat in the same Mahgold 
 - Public host checks: `https://stage.mah-gold.ir/api/health` still returns the storefront HTML, so it is not a valid upstream API origin. `https://api.mah-gold.ir/api/health` currently returns JSON identifying a running Mahgold API version 2.0.0, and `/api/products` returns product data. Treat this API as potentially production-connected; do NOT configure it as the staging Pages upstream or change its data/config until isolation is proven.
 - The Pages Preview config can only be made useful after a verified isolated staging API origin exists. Do not set `MAHGOLD_API_ORIGIN` to the live API merely to clear the 503. No Cloudflare settings, DNS, production Pages environment, host files, or databases were changed in this audit.
 - Next safe task: establish an isolated backend origin on the existing staging host without external support. Current connected tools do not include cPanel filesystem/process controls; do not claim deployment or route repair until the stage origin returns API JSON.
+
+
+## 2026-12-08 — Consolidated audit and current release blockers
+
+- Current application-code HEAD audited: `155aab20a7a69408f73bd156228598abe50c3afe`; parent `b014bf951af5d042f7597b16ffc6c332e1679f51`. Latest code commit changes only `migration/api-v2/admin-site-content.js` (OTP request feedback and 60-second resend countdown).
+- Documentation-only audit commit: `6f385daeba338340b490b909216a43b99dd9b6ec`, adding `docs/PROJECT_AUDIT_2026-12-08.md`. This is now the latest branch HEAD unless a newer commit is fetched.
+- No GitHub Actions run is recorded for application-code HEAD `155aab2...`. Parent `b014bf9...` has successful isolated browser E2E run #163 (ID `47865968975`) and PostgreSQL 13/API run #863 (ID `47865968986`). These are parent-commit CI results only.
+- **Critical confirmed gap:** root `index.html` still calls legacy Supabase Auth, PostgREST and Storage for customer/admin auth, products, store settings, market quotes, orders and images. No direct `/api/` calls were found in the storefront source. The V102 bridge only adapts GET `/rest/v1/site_content` to GET `/api/site-content`; writes and all other Supabase traffic pass through unchanged. The storefront is not fully migrated.
+- Independent API source has catalog, customer/cart/order/checkout, guest, admin, media and auth route modules. This is repository implementation and CI evidence, not proof of cPanel deployment or frontend integration.
+- Independent admin editor uses email OTP + TOTP. Latest client resend timer has source-level changes but no CI result on current code HEAD and no real email-delivery evidence. SMTP/Resend adapters require Stage environment configuration; no successful live Stage OTP delivery is verified.
+- No bot/Telegram router or worker was found in the inspected API source inventory. Mark bot integration as not implemented/evidenced unless a separate requirement/source is identified.
+- Prior Stage records report Node 22.23.5, PostgreSQL 13.23, a successful `/api/ready` check and synthetic Sharp/WebP processing. Treat these as historical observations, not current host verification. Private media environment path/canonical separation, Stage DB identity, current cPanel package, hostname isolation and restore procedure remain unverified.
+- Do not use `api.mah-gold.ir` as Stage or configure Preview to it until isolation is proven. Keep payment disabled and do not migrate the two test orders or dependent history.
+- Detailed route-by-route gap analysis and remediation order: `docs/PROJECT_AUDIT_2026-12-08.md`.
+- **Next engineering task:** build a precise storefront-to-independent-API mapping and contract tests from the existing `index.html` call sites. Do not rewrite the large storefront or change visual design; migrate domain by domain with tests.
+
