@@ -44,7 +44,10 @@ test('GET categories returns only active categories in deterministic display ord
 
 test('GET products uses parameterized filters and returns only active catalog rows', async t => {
   let query, values;
-  const rows = [{ id: 'p1', name: 'Ring', category: 'انگشتر', price_toman: '1250000' }];
+  const rows = [{
+    id: 'p1', name: 'Ring', category: 'انگشتر', price_toman: '1250000',
+    pricing_mode: 'manual', stock: 4, seller_profit_percent: '7.0000'
+  }];
   const base = await serve({ async query(sql, params) {
     query = sql; values = params; return { rows, rowCount: rows.length };
   } }, t);
@@ -52,12 +55,42 @@ test('GET products uses parameterized filters and returns only active catalog ro
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.ok, true);
-  assert.deepEqual(body.products, rows);
+  assert.deepEqual(body.products, [{
+    id: 'p1', name: 'Ring', category: 'انگشتر', price_toman: '1250000',
+    pricing_mode: 'manual', stock: 4, pricing_status: 'manual', is_purchasable: true
+  }]);
   assert.deepEqual(values, ['انگشتر', 12]);
   assert.match(query, /is_active = true/);
+  assert.match(query, /pricing_mode/);
+  assert.match(query, /category IN \\('انگشتر','گردنبند','دستبند','النگو'\\)/);
   assert.match(query, /category = \$1/);
   assert.match(query, /LIMIT \$2/);
   assert.doesNotMatch(query, /seller_profit_percent|commission_percent|labor_value/);
+});
+
+test('GET products marks automatic and unknown pricing as unverified and not purchasable', async t => {
+  const rows = [
+    { id: 'auto', name: 'Auto ring', category: 'انگشتر', price_toman: '9000000', stock: 5, pricing_mode: 'auto', seller_profit_percent: '7' },
+    { id: 'unknown', name: 'Unknown ring', category: 'انگشتر', price_toman: '8000000', stock: 5, pricing_mode: 'legacy' }
+  ];
+  const base = await serve({ async query() { return { rows, rowCount: rows.length }; } }, t);
+  const response = await fetch(base + '/api/products');
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.products[0].pricing_status, 'unverified');
+  assert.equal(body.products[0].is_purchasable, false);
+  assert.equal(body.products[1].pricing_mode, 'unknown');
+  assert.equal(body.products[1].is_purchasable, false);
+  assert.equal(JSON.stringify(body).includes('seller_profit_percent'), false);
+});
+
+test('GET products rejects categories outside the approved four before querying the database', async t => {
+  let queried = false;
+  const base = await serve({ async query() { queried = true; return { rows: [], rowCount: 0 }; } }, t);
+  const response = await fetch(base + '/api/products?category=' + encodeURIComponent('سکه'));
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { ok: false, error: 'invalid_catalog_query' });
+  assert.equal(queried, false);
 });
 
 test('GET products rejects malformed filters before querying the database', async t => {
