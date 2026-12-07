@@ -95,9 +95,9 @@ This design stage is complete. The pricing implementation stage may begin only w
 `GET /api/products` returns the existing product display fields plus:
 - `pricing_mode`: `manual`, `auto`, or `unknown` (unknown database values fail closed);
 - `pricing_status`: `manual` for explicitly manual rows; otherwise `unverified`;
-- `is_purchasable`: true only for an explicitly manual product with a positive whole-Toman price and positive stock.
+- `pricing_verified`: true only for an explicitly manual product with a positive whole-Toman price. This is a price-integrity flag only; it does not mean checkout or order creation is enabled.
 
-The projection is a strict allow-list. It never returns seller profit, commission, labor value/mode, VAT, markup, or arbitrary database columns. Automatic pricing is always marked unverified and not purchasable until provenance/atomic repricing is implemented and certified. This status is a safety gate, not a claim that the stored auto price is current.
+The projection is a strict allow-list. It never returns seller profit, commission, labor value/mode, VAT, markup, or arbitrary database columns. Automatic pricing is always marked unverified until provenance/atomic repricing is implemented and certified. This status is a safety gate, not a claim that the stored auto price is current. No `is_purchasable` field is returned, and checkout remains governed by its separate fail-closed gate.
 
 Public categories and product filters are restricted to the approved names/slugs:
 - انگشتر / `rings`
