@@ -114,3 +114,13 @@ If a chat limit is reached, the user should open a new chat in the same Mahgold 
 - **Critical price parity gap:** storefront auto-price calculation depends on `pricing_mode`, gold quote and `default_markup_percent`; independent public catalog omits `pricing_mode`, public settings intentionally omit markup, and admin settings write only supports store name. Resolve canonical server-authoritative price and protected markup contracts before public catalog cutover.
 - Cart/history currently use PostgREST and browser-supplied user/customer IDs; new API uses cookie sessions, CSRF and session-derived ownership.
 - Next code task: pure contract normalizers/tests after price contract design; no global URL replacement.
+
+
+### 2026-12-08 — Pricing engine and migration dependency audit
+
+- Confirmed legacy `computedPrice()` and independent draft SQL repricing formula are different. Legacy uses gold × weight × karat × markup; draft 023 uses labor + seller profit + commission + VAT, requires product markup 0 and VAT 10.
+- API admin product DB function in migration 012 rejects `pricing_mode='auto'`; customer/guest checkout functions in 005/006 reject auto pricing. Public catalog omits `pricing_mode`; public settings omit markup; admin settings only saves store name.
+- Guarded review installer 900 contains migrations 001–021 only. It excludes 023 (atomic auto-product repricing), 024 (manual quote function), and 025 (provider handoff authorization). Current API quote manual/provider routes call functions from 024/025. Actual cPanel Stage DB state is not verified, so these are installer dependency gaps, not a claim about live DB state.
+- Schema/product validation allow more categories than the approved four. Keep store UI limited to rings, necklaces, bracelets and bangles.
+- These release blockers and evidence are recorded in `docs/STOREFRONT_API_CONTRACT_MATRIX_2026-12-08.md`.
+- Do not normalize missing `pricing_mode`, assume formula parity, execute 023–025, or test checkout against connected DB. Next task is a documented price-source decision and safe migration plan before adapter implementation.
