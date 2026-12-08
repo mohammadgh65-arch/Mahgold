@@ -100,3 +100,13 @@ Latest parent-commit evidence:
 | ADMIN-MANUAL-ONLY-PRICE-WRITES | Explicit pricing mode and approved category validation | `admin-business.js` + `admin-business.test.js`; run #873 | Passed; automatic writes rejected before DB mutation | Preserve manual-only write behavior until automatic pricing parity and protected financial configuration are certified. |
 
 | PRICING-ADMIN-BROWSER-SAFETY | Browser regression for administrator and payment safety surfaces | Chromium workflow #214 / `47930521177`, tested code commit `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca` | Passed 4/4; CI only | No storefront visual changes; this does not prove deployment or real OTP delivery. |
+
+
+## 2026-12-08 pricing mutation-boundary review
+
+| Test ID | Area | Latest evidence | Status | Retest trigger / note |
+|---|---|---|---|---|
+| PRICING-MUTATION-ACL | Ensure runtime API cannot directly mutate market_quotes and must use approved SECURITY DEFINER functions | Source review of draft 003/023/024/025 recorded in `docs/PRICING_CONTRACT_DECISION_2026-12-08.md` | Design/source review only; NOT executed | Add disposable PG13 role-privilege assertions after the exact installer/dependency sequence is defined |
+| PRICING-QUOTE-FIELD-COVERAGE | Repricing/eligibility after independent price_toman, observed_at, source and is_live changes | Source review: 023 Talasanj ingestion and 024 manual quote function both write source/live flags and explicitly call shared repricer; 025 only authorizes handoff | Source path understood; runtime behavior NOT tested | Add function-level PG13 tests for each field through supported mutation functions; do not test direct UPDATE as an authorized path |
+| PRICING-CATEGORY-SCOPE | Separate internal historical repricing eligibility from public storefront category allow-list | Historical source and 023 use 11 internal categories; catalog/admin contract uses four approved categories | Decision documented; tests pending | Synthetic PG13 fixtures must cover all 11 internal categories and public contract tests must continue to enforce four |
+| PRICING-ATOMIC-ROLLBACK-CONCURRENCY | Quote/history/product/provenance/audit atomic rollback and concurrent writer serialization | Draft source review only; no new CI run | Not tested in this checkpoint | Add disposable PG13 failure injection and concurrent Talasanj/manual transaction tests before migration approval |
