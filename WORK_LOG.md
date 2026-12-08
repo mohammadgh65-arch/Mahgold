@@ -336,3 +336,11 @@ This is an append-only operational record. Record only actions supported by repo
 - The complete PG13 job executed migration 013, the admin category rejection regression, migration 023, and the atomic repricing regression. The Stage 43C test explicitly reported PASS with all eleven historical categories repriced internally; the category admin test passed with historical-only categories rejected.
 - This confirms the four-category admin allow-list and 11-category internal repricing separation in disposable PostgreSQL 13.23 CI. It does not authorize or imply execution of draft migrations on the real Stage database.
 - Browser E2E on preceding code checkpoint #48037910910 completed successfully; the E2E run for exact cleanup-only SHA #48038229228 was cancelled by a newer push and is not claimed as a pass for that SHA.
+
+## 2026-12-08 — Product admin category boundary audit
+
+- Follow-up audit after category-admin verification found the same legacy allow-list in `migration/012_admin_product_mutations_pg13_DRAFT.sql`: product creation/update still accepted 12 historic category values even though public catalog and owner-approved admin categories are limited to four.
+- Restricted migration 012 product writes to exactly `انگشتر`, `گردنبند`, `دستبند`, `النگو`; added PG13 regression assertions rejecting seven historical-only repricing categories plus `نیم ست`.
+- Code commits: migration `bbafaabb0d08ddb1f1b58e50dc61328cdf23f65b`; test `f1c3a2da73418c45f449a06dc834a77c9a05a279`.
+- CI: PG13 run #48038718198 and browser E2E #48038718196 were started on the updated code; outcome pending at this checkpoint. The prior 11-category/internal-vs-four-category test result remains valid for its unchanged code; this new product-admin contract requires its own PG13 pass.
+- No draft migration was applied to any real database. Only the branch and disposable CI are in scope.
