@@ -266,6 +266,76 @@ test('catalog workspace loads protected projections and saves products with manu
   await page.close();
 });
 
+
+test('category workspace updates an existing approved category with CSRF and scoped MFA', async () => {
+  const page = await browser.newPage();
+  let categoryPatch = null;
+  let categoryDescription = 'توضیح اولیه';
+  await page.route('**/api/admin-auth/login/request', route => route.fulfill({
+    status: 202, contentType: 'application/json', body: JSON.stringify({ ok: true })
+  }));
+  await page.route('**/api/admin-auth/login/verify', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, csrfToken: 'category-csrf-token' })
+  }));
+  await page.route('**/api/admin-auth/mfa/step-up', async route => {
+    assert.equal(route.request().postDataJSON().scope, 'category.catalog');
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, proof: 'D'.repeat(43), scope: 'category.catalog', expiresInSeconds: 120 })
+    });
+  });
+  await page.route('**/api/admin/products**', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, data: { items: [], limit: 25, offset: 0, has_more: false } })
+  }));
+  await page.route('**/api/admin/categories**', async route => {
+    if (route.request().method() === 'PATCH') {
+      categoryPatch = route.request();
+      categoryDescription = route.request().postDataJSON().description;
+      return route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({ ok: true, data: { action: 'updated' } })
+      });
+    }
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, data: { items: [{
+        id: '00000000-0000-4000-8000-000000000033',
+        name: 'گردنبند', slug: 'necklaces', description: categoryDescription,
+        icon: null, sort_order: 2, is_active: true, created_at: '2026-12-01T00:00:00.000Z'
+      }], limit: 100, offset: 0, has_more: false } })
+    });
+  });
+
+  await page.goto(BASE_URL + '/admin');
+  await page.getByLabel('ایمیل مدیر').fill('admin@mah-gold.ir');
+  await page.getByRole('button', { name: 'ارسال کد ورود' }).click();
+  await page.getByLabel('کد ایمیل').fill('123456');
+  await page.getByLabel('کد Google Authenticator').fill('123456');
+  await page.getByRole('button', { name: 'تأیید و ورود' }).click();
+  await page.getByRole('button', { name: 'دسته‌بندی‌ها' }).click();
+  await page.getByText('necklaces').waitFor();
+  await page.getByRole('button', { name: 'ویرایش' }).click();
+  await page.locator('#categoryDescription').fill('توضیح به‌روزشده');
+  await page.locator('#categoryIcon').fill('necklace');
+  await page.locator('#categorySort').fill('7');
+  await page.locator('#actionTotp').fill('654321');
+  await page.getByRole('button', { name: 'ذخیره با تأیید MFA' }).click();
+  await page.getByRole('status').getByText(/دسته دریافت شد/).waitFor();
+
+  assert.ok(categoryPatch);
+  assert.equal(categoryPatch.method(), 'PATCH');
+  assert.match(categoryPatch.url(), /\/api\/admin\/categories\/00000000-0000-4000-8000-000000000033$/);
+  assert.equal(categoryPatch.headers()['x-csrf-token'], 'category-csrf-token');
+  assert.equal(categoryPatch.headers()['x-admin-step-up'], 'D'.repeat(43));
+  assert.deepEqual(categoryPatch.postDataJSON(), {
+    name: 'گردنبند', slug: 'necklaces', description: 'توضیح به‌روزشده',
+    icon: 'necklace', sort_order: 7, is_active: true
+  });
+  await page.close();
+});
+
 test('legacy content editor URL redirects to the canonical independent editor without filesystem lookup', async () => {
   const page = await browser.newPage();
   const response = await page.goto(BASE_URL + '/admin-site-content');
