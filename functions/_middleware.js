@@ -1,6 +1,12 @@
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
 
+  // Keep the historical content-editor URL working while routing it through
+  // the same independent API path as the canonical admin page.
+  if (url.pathname === '/admin-site-content' || url.pathname === '/admin-site-content/') {
+    return Response.redirect(new URL('/admin/site-content-editor', url), 302);
+  }
+
   if (url.pathname === '/admin' || url.pathname === '/admin/') {
     return Response.redirect(new URL('/admin/catalog', url), 302);
   }
