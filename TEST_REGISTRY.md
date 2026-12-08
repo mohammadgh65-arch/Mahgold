@@ -159,3 +159,14 @@ Latest parent-commit evidence:
 | ADMIN-CATALOG-OPENAPI | OpenAPI covers admin product/category GET routes | `openapi.yaml` + contract tests; same exact SHA | Passed | `GET /api/admin/products` and `GET /api/admin/categories` are documented. |
 | ADMIN-CATALOG-E2E | Browser/admin/payment-safety regression | E2E run `48045123455` on exact SHA | Passed | Payment safety remains unchanged. |
 
+
+
+## 2026-12-08 — Admin catalog category edit browser verification
+
+- Exact code/test SHA: `0e6489d2654e20e1115bb4868ccbc69b7d57650e`.
+- Added a Chromium E2E test for editing an existing approved category through the independent admin workspace.
+- The test verifies the `PATCH /api/admin/categories/:categoryId` request, canonical `گردنبند/necklaces` pair, CSRF token, scoped `category.catalog` MFA proof, and submitted description/icon/sort/active fields.
+- Browser workflow run `48074189767` passed on the exact SHA: **7/7 Chromium tests passed**, including catalog product creation and category editing. An earlier test attempt exposed a race in the test assertion; it was corrected to await the completed PATCH response. No application write was made to any live database.
+- The PostgreSQL/Node workflow run `48073952555` also passed on the preceding test-only SHA `bb96c79e20e554fa7d58fe063edcf529f8773d8f`; no SQL or migration files changed after that run.
+- This remains source + isolated CI evidence only. No cPanel deployment, Stage/Production database, DNS, Cloudflare settings, Supabase, payments, checkout, customer/order data, or approved storefront visuals were changed.
+- Next: add equivalent browser coverage for product editing and category creation, then audit the end-to-end catalog UI contract and regenerate the Stage artifact only after the code checkpoint is stable. Keep all live deployment and configuration changes blocked pending explicit approval and a verified Stage-only API origin.
