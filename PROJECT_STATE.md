@@ -1,6 +1,6 @@
 # Mahgold — Project State (authoritative handoff)
 
-Last reconciled: 2026-12-03
+Last reconciled: 2026-12-08
 Repository: https://github.com/mohammadgh65-arch/Mahgold
 Active development branch: `mahgold-independent-backend-migration`
 Latest application-code commit: `856fbe1f71302145b652a40152811e7f4fc3a826` (Stage 47 admin order queue UI; CI #440 passed). Active branch HEAD may be newer due to documentation-only commits; fetch live HEAD before continuing.
@@ -9,6 +9,13 @@ Previous CORS fix commit: `de34092e5c9e950cafcf9e5bd69c096ce01acd1f`; CI #422 pa
 CI success is staging evidence only, not a Bia2Host deployment.
 Production/main branch: must remain untouched. The published storefront, Supabase production project/data, Bia2Host account, DNS and customer/order data are protected.
 
+## Latest checkpoint — 2026-12-08
+
+- Current development branch checkpoint is recorded in `WORK_LOG.md`; fetch live HEAD before continuing.
+- Chromium admin/payment-safety E2E on prior HEAD `adc4c123fe17d5c56a6d67c300f148aac0c00249` completed successfully: run #47980395881. This does not verify the subsequent provider rollback test change.
+- Extended existing `migration/tests/pg13-provider-handoff.test.js` at commit `1013b9ad334d98092fbf651e294da0cbf7f53bb8` to assert rollback of quote history, repricing batch audit, product price, product provenance, authorization consumption and handoff audit after injected audit failure.
+- PG13 CI for the new test checkpoint has not yet been observed; status remains pending/unverified. See `TEST_REGISTRY.md` and `WORK_LOG.md`.
+- Next engineering item after CI: complete a fixture proving the 11 internal historical repricing categories remain separate from the 4 approved storefront/admin categories. Do not expose additional categories.
 ## One-line truth
 The independent backend is a substantial CI-tested staging implementation, **not deployed**. The approved live storefront still uses its legacy 6 MB `index.html`/Supabase integration. Do not describe this project as migrated, production-ready, or connected to Bia2Host until verified evidence proves it.
 
