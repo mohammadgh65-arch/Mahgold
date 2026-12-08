@@ -267,6 +267,82 @@ test('catalog workspace loads protected projections and saves products with manu
 });
 
 
+
+test('catalog workspace edits an existing product using manual pricing and scoped MFA', async () => {
+  const page = await browser.newPage();
+  let productPatch = null;
+  let currentPrice = '2500000';
+  await page.route('**/api/admin-auth/login/request', route => route.fulfill({
+    status: 202, contentType: 'application/json', body: JSON.stringify({ ok: true })
+  }));
+  await page.route('**/api/admin-auth/login/verify', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, csrfToken: 'product-edit-csrf-token' })
+  }));
+  await page.route('**/api/admin-auth/mfa/step-up', async route => {
+    assert.equal(route.request().postDataJSON().scope, 'product.catalog');
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, proof: 'E'.repeat(43), scope: 'product.catalog', expiresInSeconds: 120 })
+    });
+  });
+  await page.route('**/api/admin/categories**', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, data: { items: [], limit: 100, offset: 0, has_more: false } })
+  }));
+  await page.route('**/api/admin/products**', async route => {
+    const request = route.request();
+    if (request.method() === 'PATCH') {
+      productPatch = request;
+      currentPrice = String(request.postDataJSON().price_toman);
+      return route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({ ok: true, data: { action: 'updated' } })
+      });
+    }
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, data: { items: [{
+        id: '00000000-0000-4000-8000-000000000044',
+        name: 'انگشتر موجود', category: 'انگشتر', description: 'توضیح قبلی',
+        image_url: null, weight_grams: '2.500', karat: '18.00', price_toman: currentPrice,
+        pricing_mode: 'manual', stock: 4, is_active: true, tag: null, attributes: { stone: 'zircon' },
+        created_at: '2026-12-01T00:00:00.000Z', updated_at: '2026-12-01T00:00:00.000Z'
+      }], limit: 25, offset: 0, has_more: false } })
+    });
+  });
+
+  await page.goto(BASE_URL + '/admin');
+  await page.getByLabel('ایمیل مدیر').fill('admin@mah-gold.ir');
+  await page.getByRole('button', { name: 'ارسال کد ورود' }).click();
+  await page.getByLabel('کد ایمیل').fill('123456');
+  await page.getByLabel('کد Google Authenticator').fill('123456');
+  await page.getByRole('button', { name: 'تأیید و ورود' }).click();
+  await page.getByText('انگشتر موجود').waitFor();
+  await page.getByRole('button', { name: 'ویرایش' }).click();
+  await page.locator('#productName').fill('انگشتر ویرایش‌شده');
+  await page.locator('#productPrice').fill('2750000');
+  await page.locator('#productStock').fill('5');
+  await page.locator('#actionTotp').fill('654321');
+  const productPatchResponse = page.waitForResponse(response =>
+    response.request().method() === 'PATCH' &&
+    response.url().includes('/api/admin/products/00000000-0000-4000-8000-000000000044')
+  );
+  await page.getByRole('button', { name: 'ذخیره با تأیید MFA' }).click();
+  await productPatchResponse;
+
+  assert.ok(productPatch);
+  assert.equal(productPatch.method(), 'PATCH');
+  assert.equal(productPatch.headers()['x-csrf-token'], 'product-edit-csrf-token');
+  assert.equal(productPatch.headers()['x-admin-step-up'], 'E'.repeat(43));
+  assert.deepEqual(productPatch.postDataJSON(), {
+    name: 'انگشتر ویرایش‌شده', category: 'انگشتر', description: 'توضیح قبلی',
+    image_url: null, weight_grams: 2.5, karat: 18, price_toman: 2750000,
+    stock: 5, is_active: true, pricing_mode: 'manual', tag: null, attributes: { stone: 'zircon' }
+  });
+  await page.close();
+});
+
 test('category workspace updates an existing approved category with CSRF and scoped MFA', async () => {
   const page = await browser.newPage();
   let categoryPatch = null;
