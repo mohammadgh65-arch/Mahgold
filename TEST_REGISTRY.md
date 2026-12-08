@@ -124,3 +124,9 @@ Latest parent-commit evidence:
 | Test ID | Area | Code checkpoint | Status | Retest trigger / note |
 |---|---|---|---|---|
 | PG13-HANDOFF-ROLLBACK | Stage 43J provider handoff audit-failure atomicity | Corrected test commit `039b03e0433188190f553b63fc28968863c6659a`; owner-role snapshots + API-role ingestion | Retest pending: first attempt #48036328736 failed because snapshot SELECTs used the API role; corrected run #48036677220 is in progress | Verify completed run #48036677220 on exact SHA; disposable PG13.23 only. Keep API role without private table SELECT grants |
+
+## 2026-12-08 — Historical repricing vs public/admin category boundary
+
+| Test ID | Area | Code checkpoint | Status | Retest trigger / note |
+|---|---|---|---|---|
+| CATEGORY-BOUNDARY-11v4 | 11 historical internal repricing categories vs 4 approved storefront/admin categories | `03ba2c7db2989bbac41683b305bc65b62e304816` (admin allow-list + rejection tests); `2a494d409e4cf08514799af1b6420926dabd2c16` (11-category atomic repricing fixture) | Pending CI; PG13 run #48037618457 in progress at checkpoint | Require successful PG13 run on exact code SHA, including migration 013, migration 023, `pg13-admin-category-mutations.test.js`, and `pg13-atomic-talasanj-repricing.test.js`. Browser E2E is supplemental, not category SQL proof. Disposable PG13.23 only |
