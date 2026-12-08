@@ -511,8 +511,8 @@ test('admin product catalog read requires administrator session and CSRF and ret
     sql=statement;args=values;return {rows,rowCount:rows.length};
   }},t);
   const headers={Cookie:'mahgold_session='+RAW_SESSION,'X-CSRF-Token':CSRF};
-  const noCsrf=await fetch(base+'/api/admin/products');
-  assert.equal(noCsrf.status,401);
+  const noCsrf=await fetch(base+'/api/admin/products',{headers:{Cookie:'mahgold_session='+RAW_SESSION}});
+  assert.equal(noCsrf.status,403);
   const response=await fetch(base+'/api/admin/products?active=all&limit=1&offset=0&category='+encodeURIComponent('انگشتر'),{headers});
   const body=await response.json();
   assert.equal(response.status,200);
