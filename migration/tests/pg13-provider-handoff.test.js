@@ -128,13 +128,23 @@ async function main() {
     `);
     auditTrigger=true;
     await c.query('SET ROLE mahgoldi_mahgold_api');
+    // Snapshot every state surface that the handoff transaction can mutate.
+    const quoteBeforeFailure=await scalar(c,"SELECT price_toman::text AS value FROM public.market_quotes WHERE symbol='gold_18k'");
+    const historyBeforeFailure=await scalar(c,"SELECT count(*)::int AS value FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'");
+    const batchAuditBeforeFailure=await scalar(c,"SELECT count(*)::int AS value FROM mahgold_private.quote_pricing_batch_audit WHERE symbol='gold_18k'");
+    const productBeforeFailure=await scalar(c,'SELECT price_toman::text AS value FROM public.products WHERE id=$1',[productId]);
+    const provenanceBeforeFailure=await scalar(c,'SELECT count(*)::int AS value FROM mahgold_private.product_price_provenance WHERE product_id=$1',[productId]);
     const failedAt=new Date(Date.now()+1500).toISOString();
     await expectCode(ingest(c,'5300000',failedAt),'23514','handoff audit rollback');
     await c.query('RESET ROLE');
-    if(await scalar(c,"SELECT price_toman::text AS value FROM public.market_quotes WHERE symbol='gold_18k'")!=='5050000.00' ||
+    if(await scalar(c,"SELECT price_toman::text AS value FROM public.market_quotes WHERE symbol='gold_18k'")!==quoteBeforeFailure ||
        await scalar(c,'SELECT consumed_at IS NULL AS value FROM mahgold_private.provider_handoff_authorizations WHERE id=$1',[rollbackId])!==true ||
-       await scalar(c,'SELECT count(*)::int AS value FROM mahgold_private.provider_handoff_audit')!==0) {
-      throw new Error('failed provider handoff did not roll back quote, authorization and audit');
+       await scalar(c,'SELECT count(*)::int AS value FROM mahgold_private.provider_handoff_audit')!==0 ||
+       await scalar(c,"SELECT count(*)::int AS value FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'")!==historyBeforeFailure ||
+       await scalar(c,"SELECT count(*)::int AS value FROM mahgold_private.quote_pricing_batch_audit WHERE symbol='gold_18k'")!==batchAuditBeforeFailure ||
+       await scalar(c,'SELECT price_toman::text AS value FROM public.products WHERE id=$1',[productId])!==productBeforeFailure ||
+       await scalar(c,'SELECT count(*)::int AS value FROM mahgold_private.product_price_provenance WHERE product_id=$1',[productId])!==provenanceBeforeFailure) {
+      throw new Error('failed provider handoff did not roll back quote, authorization, history, product repricing, provenance and audit');
     }
     await c.query('DROP TRIGGER test_provider_handoff_audit_fail ON mahgold_private.provider_handoff_audit');
     await c.query('DROP FUNCTION mahgold_private.test_provider_handoff_audit_fail()');
@@ -177,7 +187,7 @@ async function main() {
       throw new Error('provider replay repeated handoff side effects');
     }
 
-    console.log('PASS: Stage 43J handoff requires fresh scoped MFA; expires/revokes stale authorization; accepts one provider observation; atomically reprices and audits; rollback preserves authorization');
+    console.log('PASS: Stage 43J handoff requires fresh scoped MFA; expires/revokes stale authorization; accepts one provider observation; atomically reprices and audits; rollback preserves quote, history, product prices, provenance and authorization');
   } finally {
     await c.query('RESET ROLE').catch(()=>{});
     if(auditTrigger) {
