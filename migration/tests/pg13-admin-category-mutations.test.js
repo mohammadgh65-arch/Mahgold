@@ -101,7 +101,7 @@ async function main() {
       "VALUES('category reference fixture',$1,'fixture',1,18,1,'manual',1)",
       [categoryName]
     );
-    const renamePayload = { ...updatedPayload, name: 'گردنبند' };
+    const renamePayload = { ...updatedPayload, name: 'گردنبند', slug: 'necklaces' };
     await expectCode(save(c, sessionDigest, proofRename, categoryId, renamePayload), '23514',
       'category rename while products reference old category');
 
