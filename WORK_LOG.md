@@ -306,3 +306,9 @@ This is an append-only operational record. Record only actions supported by repo
 - CI: no run associated with this commit was returned by the Actions API at checkpoint time; this change is **not yet CI-verified**. Do not mark the test passed until the PG13 workflow completes on this exact SHA.
 - Environment: the existing PG13 workflow runs this regression against its disposable PostgreSQL 13.23 service. No real Stage/production database was used.
 - Remaining: obtain a completed PG13 run for this commit; then update the test registry with exact run evidence. Continue with 11 internal repricing category fixture vs 4 public/admin category boundary.
+
+## 2026-12-08 — PG13 permission-boundary correction
+
+- First PG13 attempt #48036328736 on `1013b9ad334d98092fbf651e294da0cbf7f53bb8` failed at Stage 43J because the new snapshot SELECTs ran under `mahgoldi_mahgold_api`; PostgreSQL correctly denied access to `mahgold_private.market_quote_history`. The non-superuser migration job passed.
+- Corrected `migration/tests/pg13-provider-handoff.test.js` at `039b03e0433188190f553b63fc28968863c6659a`: read-only snapshots/assertions now run as `mahgoldi_mahgold_stage`, while the provider ingestion under test still runs as `mahgoldi_mahgold_api`. This preserves least privilege rather than granting the API extra table access.
+- Retest: PG13 workflow #48036677220 is running on exact SHA `039b03e0433188190f553b63fc28968863c6659a`; outcome pending at this log update. Do not mark pass until both jobs complete successfully.
