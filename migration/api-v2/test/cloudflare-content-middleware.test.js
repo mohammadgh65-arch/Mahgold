@@ -5,6 +5,18 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
+test('Cloudflare Pages middleware redirects the legacy content-editor URL', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'functions', '_middleware.js'), 'utf8');
+  assert.match(source, /url\.pathname === '\/admin-site-content'/);
+  assert.match(source, /\/admin\/site-content-editor/);
+});
+
+test('API preserves the legacy content-editor URL as a redirect alias', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(source, /app\.get\(\['\/admin-site-content', '\/admin-site-content\/'\]/);
+  assert.match(source, /\/admin\/site-content-editor/);
+});
+
 test('Cloudflare Pages middleware redirects the legacy admin entry', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'functions', '_middleware.js'), 'utf8');
   assert.match(source, /url\.pathname === '\/admin'/);
