@@ -158,6 +158,19 @@ async function main() {
       '22023', 'automatic pricing while source parity is not certified'
     );
 
+    // Product writes must obey the same four-category catalog boundary as
+    // category administration and public catalog reads.
+    const rejectedHistoricalCategories = [
+      'طلای زینتی','گوشواره','آویز و پلاک','زنجیر','پابند',
+      'سرویس طلا','سایر زیورآلات','نیم ست'
+    ];
+    for (const category of rejectedHistoricalCategories) {
+      await expectCode(
+        save(c, sessionDigest, proofWrongScopeDigest, productId, { ...payload, category }),
+        '22023', 'historical-only product category must be rejected: ' + category
+      );
+    }
+
     await c.query('SET ROLE mahgoldi_mahgold_api');
     let directDenied = false;
     try { await c.query('UPDATE public.products SET price_toman=1 WHERE id=$1', [productId]); }
