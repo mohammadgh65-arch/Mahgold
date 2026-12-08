@@ -153,3 +153,13 @@ If a chat limit is reached, the user should open a new chat in the same Mahgold 
 Proceed with synthetic PostgreSQL 13 tests for quote-field changes (`price_toman`, `observed_at`, `is_live`, `source`) independently, atomic rollback across quote/history/product/provenance writes, and concurrency/lock ordering. Do not execute those draft migrations against cPanel or any real DB. Keep auto pricing unverified and checkout/payment unchanged.
 
 - Additional browser verification: workflow #214, run ID `47930521177`, same tested code commit `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca`, completed successfully; Chromium admin/payment-safety E2E 4/4 passed. This is CI browser evidence only, not a live-host deployment.
+
+
+## 2026-12-08 — Latest pricing review checkpoint
+
+- Latest review-only decision commit: `a9b74871255378d4628fb677a6ac11b79b3e89fc`; tracking commits follow in WORK_LOG, TEST_REGISTRY and this file. Fetch live branch HEAD before the next change.
+- Reviewed draft quote privilege and mutation paths. Migration 003's intended runtime ACL gives the API role SELECT-only access to `market_quotes`; Talasanj ingestion in 023 and MFA-gated manual quote mutation in 024 are SECURITY DEFINER functions that explicitly invoke the shared repricer in their own transaction. Migration 025 authorizes a one-observation handoff but does not mutate the quote. A generic quote UPDATE trigger is not required for these approved mutation paths if the ACL/dependency sequence is enforced.
+- The 023 historical 11-category internal repricing allow-list is deliberately kept distinct from the four-category storefront/admin allow-list. The extra historical categories must not be newly exposed in catalog or admin UI. See section 8 of `docs/PRICING_CONTRACT_DECISION_2026-12-08.md`.
+- New test gates registered: runtime ACL enforcement; function-level coverage for `price_toman`, `observed_at`, `source`, `is_live`; all-or-nothing rollback including audit/provenance/one-use authorization; concurrency and lock ordering; all 11 internal categories versus four public categories.
+- No SQL migration was executed and no new test result is claimed. Migrations 023–025 remain draft/not deployed; Stage schema/ACLs remain unverified. Payment/checkout remain disabled.
+- Next implementation task: add the missing synthetic PostgreSQL 13.23 tests against disposable CI only, first proving the role privilege matrix and each supported quote mutation path. Do not modify the live database, host, production, DNS, Supabase or storefront.
