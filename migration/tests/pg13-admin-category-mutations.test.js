@@ -34,7 +34,7 @@ async function main() {
   const proofCreate = sha(token()), proofUpdate = sha(token());
   const proofRename = sha(token()), proofDeactivate = sha(token()), proofReplay = sha(token());
   const categoryName = 'انگشتر';
-  const slug = 'stage42-' + randomUUID().replace(/-/g, '');
+  const slug = 'rings';
   let categoryId;
   const payload = {
     name: categoryName, slug, description: 'CI decorative category',
@@ -64,6 +64,14 @@ async function main() {
     const created = await save(c, sessionDigest, proofCreate, null, payload);
     categoryId = created.rows[0].data.category_id;
     if (created.rows[0].data.action !== 'created') throw new Error('category create action mismatch');
+    await c.query('RESET ROLE');
+
+    // The SQL function is directly executable by the runtime role, so it must
+    // enforce the canonical name-to-slug mapping even when Express is bypassed.
+    await c.query('SET ROLE mahgoldi_mahgold_api');
+    await expectCode(save(c, sessionDigest, proofReplay, null, {
+      ...payload, slug: 'ring-products'
+    }), '22023', 'category name must use its canonical slug');
     await c.query('RESET ROLE');
 
     // Historical repricing categories are internal-only; admin catalog writes
