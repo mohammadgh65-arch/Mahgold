@@ -86,3 +86,9 @@ No need to re-explain the hosting, database, project history or constraints.
 - PG13 run #48037618457 and browser E2E #48037618466 were pending when this checkpoint was authored. Verify exact SHA before marking tests passed.
 - Continue with branch `mahgold-independent-backend-migration` only. Do not execute migrations 013/023 on a real DB or deploy. Production, Stage data, DNS, secrets, payments, customer/order records and approved storefront design remain untouched.
 - Source of truth: `WORK_LOG.md`, `PROJECT_STATE.md`, `TEST_REGISTRY.md`, and this handoff.
+
+## 2026-12-08 update — fixture cleanup retest
+
+- Expanded Stage 43C test now passed on run #48037910794 after the provenance assertion was corrected to expect 13 rows; all 11 historic category rows were repriced and provenance created.
+- That run then failed at Stage 43D because the test cleanup had not deleted provenance for the 11 new fixture IDs. Corrected cleanup in commit `3eddc78cd16988d8220e558636f261fc9ef97b16`.
+- Fresh PG13 run #48038229051 is pending on exact code SHA `3eddc78cd16988d8220e558636f261fc9ef97b16`. Verify completion before claiming pass.
