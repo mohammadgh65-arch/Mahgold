@@ -123,4 +123,4 @@ Latest parent-commit evidence:
 
 | Test ID | Area | Code checkpoint | Status | Retest trigger / note |
 |---|---|---|---|---|
-| PG13-HANDOFF-ROLLBACK | Stage 43J provider handoff audit-failure atomicity | `1013b9ad334d98092fbf651e294da0cbf7f53bb8`; existing `pg13-provider-handoff.test.js` now snapshots quote, history, repricing batch audit, product price and provenance | Pending CI; no run on this exact SHA observed at checkpoint | Run the existing PG13 workflow; only mark pass with completed run URL/ID and exact SHA. Disposable PG13.23 only |
+| PG13-HANDOFF-ROLLBACK | Stage 43J provider handoff audit-failure atomicity | Corrected test commit `039b03e0433188190f553b63fc28968863c6659a`; owner-role snapshots + API-role ingestion | Retest pending: first attempt #48036328736 failed because snapshot SELECTs used the API role; corrected run #48036677220 is in progress | Verify completed run #48036677220 on exact SHA; disposable PG13.23 only. Keep API role without private table SELECT grants |
