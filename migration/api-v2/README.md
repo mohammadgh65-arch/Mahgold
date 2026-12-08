@@ -28,7 +28,7 @@ Set these through cPanel's Node.js App environment-variable interface. Never com
 - `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`: optional server-only SMTP credentials; never commit them
 - `SMTP_PORT=465` and `SMTP_SECURE=true`: required implicit-TLS SMTP mode when SMTP is configured
 - `RESEND_API_KEY`: optional server-only Resend API key; used only when SMTP is not fully configured
-- `MAHGOLD_EMAIL_FROM`: verified sender address, e.g. `Mahgold <noreply@mah-gold.ir>`; required with either mail provider
+- `MAHGOLD_EMAIL_FROM`: verified sender address required with either provider; use a bare address such as `noreply@mah-gold.ir` for SMTP (Resend also accepts a display-name form)
 - `MAHGOLD_MEDIA_STORAGE_DIR`: absolute private media directory outside the published web root
 - `MAHGOLD_WEB_ROOT`: absolute path to the Stage web root; required for media uploads
 - `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED`: keep unset/`0` until the Stage upload and read flow has been verified; `1` enables public delivery of sanitized WebP objects
