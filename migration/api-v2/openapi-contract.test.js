@@ -82,3 +82,15 @@ test('OpenAPI draft records conditional mounts and security boundaries', () => {
   assert.match(spec, /Idempotency-Key/);
   assert.doesNotMatch(spec, /\/api\/(?:payments?|capture)\b/i);
 });
+
+test('OpenAPI category schemas match the four-category runtime and database allow-list', () => {
+  const product = spec.split('    AdminProductSaveRequest:')[1].split('    AdminCategorySaveRequest:')[0];
+  const category = spec.split('    AdminCategorySaveRequest:')[1].split('    AdminInventoryReconcileRequest:')[0];
+  assert.match(product, /required: \[name, category, price_toman, stock, weight_grams, karat, pricing_mode\]/);
+  assert.match(product, /category: \{ type: string, enum: \[انگشتر, گردنبند, دستبند, النگو\] \}/);
+  assert.match(product, /pricing_mode: \{ type: string, enum: \[manual\] \}/);
+  assert.match(category, /name: \{ type: string, enum: \[انگشتر, گردنبند, دستبند, النگو\] \}/);
+  assert.match(category, /slug: \{ type: string, enum: \[rings, necklaces, bracelets, bangles\] \}/);
+  const publicProducts = spec.split('  /api/products:')[1].split('\n  /')[0];
+  assert.match(publicProducts, /name: category, in: query, schema: \{ type: string, enum: \[انگشتر, گردنبند, دستبند, النگو\] \}/);
+});
