@@ -328,3 +328,11 @@ This is an append-only operational record. Record only actions supported by repo
 - On that retest, Stage 43C passed with all 11 historical categories, but Stage 43D then failed because the Stage 43C test cleanup omitted the 11 new product IDs when deleting their provenance. The leftover synthetic provenance/history caused the next test's clean-state seed quote to be rejected as out-of-order.
 - Corrected cleanup at `3eddc78cd16988d8220e558636f261fc9ef97b16` to delete provenance for all baseline and historical fixture product IDs before deleting quote history/products. This is test-only cleanup; no application migration logic changed.
 - Fresh PG13 run #48038229051 is running on exact SHA `3eddc78cd16988d8220e558636f261fc9ef97b16`; do not mark the suite passed until it completes. Browser E2E for the prior code checkpoint #48037910910 completed successfully, but is supplemental and not a substitute for PG13 SQL evidence.
+
+## 2026-12-08 — Category boundary and 11-category fixture verified
+
+- Final code checkpoint: `3eddc78cd16988d8220e558636f261fc9ef97b16`.
+- PostgreSQL 13 run #48038229051 completed **successfully** on that exact SHA. Both jobs passed: `pg13-and-node-tests` and `pg13-non-superuser-migration`.
+- The complete PG13 job executed migration 013, the admin category rejection regression, migration 023, and the atomic repricing regression. The Stage 43C test explicitly reported PASS with all eleven historical categories repriced internally; the category admin test passed with historical-only categories rejected.
+- This confirms the four-category admin allow-list and 11-category internal repricing separation in disposable PostgreSQL 13.23 CI. It does not authorize or imply execution of draft migrations on the real Stage database.
+- Browser E2E on preceding code checkpoint #48037910910 completed successfully; the E2E run for exact cleanup-only SHA #48038229228 was cancelled by a newer push and is not claimed as a pass for that SHA.
