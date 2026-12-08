@@ -57,3 +57,12 @@ No need to re-explain the hosting, database, project history or constraints.
 - Next: synthetic PG13 tests for quote update fields independently, atomic rollback and concurrency/lock ordering; then review provenance and migration 023 category eligibility. Keep automatic pricing and checkout fail-closed. No live DB/Stage/cPanel/Cloudflare/Production changes.
 
 - Additional browser verification: workflow #214, run ID `47930521177`, same tested code commit `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca`, completed successfully; Chromium admin/payment-safety E2E 4/4 passed. This is CI browser evidence only, not a live-host deployment.
+
+
+## Pricing transaction review — 2026-12-08
+
+- Read section 8 of `docs/PRICING_CONTRACT_DECISION_2026-12-08.md` before further pricing work.
+- The intended quote write boundary is function-only: migration 003 grants runtime API SELECT-only access to `market_quotes`; 023 Talasanj ingestion and 024 MFA-gated manual quote mutation both invoke the shared repricer in their transaction; 025 creates a one-observation handoff authorization but does not mutate the quote. Do not add a generic quote trigger without a demonstrated authorized write path that bypasses these functions.
+- Keep the 11 historical internal repricing categories separate from the four approved public/admin storefront categories. Never expose the extra legacy categories.
+- Next: build disposable PostgreSQL 13.23 tests for runtime quote-table ACLs, independent changes to price/observation/source/live fields via supported functions, atomic rollback of quote/history/products/provenance/audit/authorization, and concurrent lock ordering. No migrations 023–025 on real databases.
+- Latest tracking checkpoint includes decision commit `a9b74871255378d4628fb677a6ac11b79b3e89fc`, work log `e17e994f0a0cbc1ebda3965b26d3ca436ee3409d`, test registry `2835a15028381b71f43a3c710adda07337251eec`, and project state `18ba6d146f7f8dbc488742135fbf58292bab5e4d`. Fetch current branch HEAD before continuing.
