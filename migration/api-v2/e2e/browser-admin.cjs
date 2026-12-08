@@ -257,7 +257,7 @@ test('catalog workspace loads protected projections and saves products with manu
   await page.locator('#productAttributes').fill('{}');
   await page.locator('#actionTotp').fill('654321');
   await page.getByRole('button', { name: 'ذخیره با تأیید MFA' }).click();
-  await page.getByRole('status').getByText(/محصول ذخیره شد/).waitFor();
+  await page.waitForFunction(() => document.getElementById('notice').textContent.includes('محصول دریافت شد'));
   assert.equal(productWrite.method(), 'POST');
   assert.equal(productWrite.headers()['x-csrf-token'], 'catalog-csrf-token');
   assert.equal(productWrite.headers()['x-admin-step-up'], 'C'.repeat(43));
