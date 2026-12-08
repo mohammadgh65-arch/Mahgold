@@ -66,3 +66,14 @@ No need to re-explain the hosting, database, project history or constraints.
 - Keep the 11 historical internal repricing categories separate from the four approved public/admin storefront categories. Never expose the extra legacy categories.
 - Next: build disposable PostgreSQL 13.23 tests for runtime quote-table ACLs, independent changes to price/observation/source/live fields via supported functions, atomic rollback of quote/history/products/provenance/audit/authorization, and concurrent lock ordering. No migrations 023–025 on real databases.
 - Latest tracking checkpoint includes decision commit `a9b74871255378d4628fb677a6ac11b79b3e89fc`, work log `e17e994f0a0cbc1ebda3965b26d3ca436ee3409d`, test registry `2835a15028381b71f43a3c710adda07337251eec`, and project state `18ba6d146f7f8dbc488742135fbf58292bab5e4d`. Fetch current branch HEAD before continuing.
+
+
+## Quote mutation ACL test — 2026-12-08
+
+- New test: `migration/tests/pg13-quote-mutation-privileges.test.js`.
+- Workflow wiring: `.github/workflows/mahgold-pg13-staging-tests.yml`, after draft migrations 022–025.
+- Test passed in PG13 workflow run `47980193990`; non-superuser migration job also passed. The full run and Chromium E2E were still in progress at the last check; refresh Actions before claiming full-suite success.
+- Existing Stage 43C/43I/43J tests already cover provider/manual/handoff source and live-status transitions, atomic repricing rollback, and concurrency. Avoid duplicating those tests.
+- Code commit `3d0730c08bf3dbcb1ec535d0393f62af8f142766`; workflow commit `e319414b97df3828ca1c97be1d448e955dc2b953`; TEST_REGISTRY `ad489f8297821854fd9542625b6838996d787f60`; WORK_LOG `1305f3e158231e0a3f4eecb48e9ac3782c63ebd6`; PROJECT_STATE `76750113954733777380f7a78d621b97b9692460`.
+- Next: refresh GitHub Actions status for run `47980193990` and browser E2E `47980194000`. If both pass, the next engineering gap is explicit rollback proof for one-use provider-handoff authorization consumption and fixtures for the full historical 11-category internal repricing allow-list.
+- Keep all SQL tests on disposable PG13 only. Never run draft 023–025 on real Stage/Production. No production, DNS, Supabase, Cloudflare, payment, checkout, or storefront changes.
