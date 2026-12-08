@@ -22,8 +22,8 @@ test('catalog UI uses protected admin list and MFA-gated manual-only write endpo
  const js=fs.readFileSync(path.join(root,'admin-catalog.js'),'utf8');
  assert.ok(js.includes("'/api/admin/products?'"));
  assert.ok(js.includes("'/api/admin/categories?active=all&limit=100&offset=0'"));
- assert.ok(js.includes("scope:'product.catalog'"));
- assert.ok(js.includes("scope:'category.catalog'"));
+ assert.ok(js.includes("stepUp('product.catalog')"));
+ assert.ok(js.includes("stepUp('category.catalog')"));
  assert.ok(js.includes("pricing_mode:'manual'"));
  assert.ok(js.includes("'X-Admin-Step-Up':proof"));
  assert.ok(js.includes("'X-CSRF-Token':csrfToken"));
