@@ -57,13 +57,12 @@ BEGIN
   IF jsonb_typeof(p_payload->'name') IS DISTINCT FROM 'string'
      OR v_name NOT IN ('انگشتر','گردنبند','دستبند','النگو')
      OR jsonb_typeof(p_payload->'slug') IS DISTINCT FROM 'string'
-     OR v_slug IS DISTINCT FROM CASE v_name
-       WHEN 'انگشتر' THEN 'rings'
-       WHEN 'گردنبند' THEN 'necklaces'
-       WHEN 'دستبند' THEN 'bracelets'
-       WHEN 'النگو' THEN 'bangles'
-       ELSE NULL
-     END
+     OR NOT (
+       (v_name = 'انگشتر' AND v_slug = 'rings') OR
+       (v_name = 'گردنبند' AND v_slug = 'necklaces') OR
+       (v_name = 'دستبند' AND v_slug = 'bracelets') OR
+       (v_name = 'النگو' AND v_slug = 'bangles')
+     )
      OR v_slug NOT IN ('rings','necklaces','bracelets','bangles')
      OR length(v_description)>1000
      OR (p_payload->'icon' <> 'null'::jsonb AND jsonb_typeof(p_payload->'icon') IS DISTINCT FROM 'string')
