@@ -77,3 +77,12 @@ No need to re-explain the hosting, database, project history or constraints.
 - Code commit `3d0730c08bf3dbcb1ec535d0393f62af8f142766`; workflow commit `e319414b97df3828ca1c97be1d448e955dc2b953`; TEST_REGISTRY `ad489f8297821854fd9542625b6838996d787f60`; WORK_LOG `1305f3e158231e0a3f4eecb48e9ac3782c63ebd6`; PROJECT_STATE `76750113954733777380f7a78d621b97b9692460`.
 - Next: refresh GitHub Actions status for run `47980193990` and browser E2E `47980194000`. If both pass, the next engineering gap is explicit rollback proof for one-use provider-handoff authorization consumption and fixtures for the full historical 11-category internal repricing allow-list.
 - Keep all SQL tests on disposable PG13 only. Never run draft 023–025 on real Stage/Production. No production, DNS, Supabase, Cloudflare, payment, checkout, or storefront changes.
+
+## 2026-12-08 continuation checkpoint — category boundary
+
+- Last category-boundary code commit: `2a494d409e4cf08514799af1b6420926dabd2c16`.
+- Draft migration 013 now limits admin category creation/update to exactly four approved categories. Its PG13 test rejects all historical-only names from migration 023 and `نیم ست`.
+- Existing atomic repricing test now seeds all 11 historical categories and asserts all 11 are repriced and receive provenance. Unsupported non-jewelry and manual-priced fixtures remain unchanged.
+- PG13 run #48037618457 and browser E2E #48037618466 were pending when this checkpoint was authored. Verify exact SHA before marking tests passed.
+- Continue with branch `mahgold-independent-backend-migration` only. Do not execute migrations 013/023 on a real DB or deploy. Production, Stage data, DNS, secrets, payments, customer/order records and approved storefront design remain untouched.
+- Source of truth: `WORK_LOG.md`, `PROJECT_STATE.md`, `TEST_REGISTRY.md`, and this handoff.
