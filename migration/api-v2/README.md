@@ -25,8 +25,13 @@ Set these through cPanel's Node.js App environment-variable interface. Never com
 - `RATE_HMAC_SECRET`: a different independently generated random secret of at least 32 bytes; never commit it
 - `MFA_ENCRYPTION_KEY`: Base64 encoding of exactly 32 random bytes; required by the admin MFA module
 - `RECOVERY_HMAC_SECRET`: a fourth independent random secret of at least 32 bytes for recovery-code digests
-- `RESEND_API_KEY`: optional server-only Resend API key for customer/admin email OTP delivery; never commit it
-- `MAHGOLD_EMAIL_FROM`: optional verified sender address, e.g. `Mahgold <noreply@mah-gold.ir>`; email delivery is wired only when both Resend variables are present
+- `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`: optional server-only SMTP credentials; never commit them
+- `SMTP_PORT=465` and `SMTP_SECURE=true`: required implicit-TLS SMTP mode when SMTP is configured
+- `RESEND_API_KEY`: optional server-only Resend API key; used only when SMTP is not fully configured
+- `MAHGOLD_EMAIL_FROM`: verified sender address, e.g. `Mahgold <noreply@mah-gold.ir>`; required with either mail provider
+- `MAHGOLD_MEDIA_STORAGE_DIR`: absolute private media directory outside the published web root
+- `MAHGOLD_WEB_ROOT`: absolute path to the Stage web root; required for media uploads
+- `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED`: keep unset/`0` until the Stage upload and read flow has been verified; `1` enables public delivery of sanitized WebP objects
 - `TALASANJ_KEY`: optional server-only Talasanj API key; never expose it to browser code or commit it
 - `TALASANJ_SYNC_SECRET`: independent random secret of at least 32 bytes for trusted cron/scheduler calls to the quote sync endpoint; never reuse TALASANJ_KEY or commit it
 
@@ -60,7 +65,7 @@ The output is a verification manifest, **not an archive**. It does not install d
 - `GET /api/auth/me`: returns the minimal authenticated customer profile.
 - `POST /api/auth/logout`: requires the session cookie and matching `X-CSRF-Token`, then revokes the session.
 
-Customer and administrator email OTP can use the optional server-side Resend adapter when `RESEND_API_KEY` and `MAHGOLD_EMAIL_FROM` are configured. The adapter sends only through `https://api.resend.com/emails`, never logs codes or credentials, and fails closed on provider errors. SMS remains disabled and returns a delivery error until a separate SMS provider is approved. A verified sender domain and valid API key are prerequisites; no live email was sent by CI.
+Customer and administrator email OTP use the authenticated SMTP adapter when `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAHGOLD_EMAIL_FROM`, `SMTP_PORT=465` and `SMTP_SECURE=true` are configured. If SMTP is not fully configured, the server may use the Resend adapter when `RESEND_API_KEY` and `MAHGOLD_EMAIL_FROM` are present. Both adapters fail closed on provider errors and do not log OTPs or credentials. SMS remains disabled. A verified sender and valid provider credentials are prerequisites; CI uses mocks and does not send live email.
 
 ### Administrator authentication (Stage-only password + MFA login)
 
@@ -338,19 +343,19 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - Object keys are random UUIDs. The file is atomically published without replacing an existing object. A private PostgreSQL audit function validates metadata and re-resolves the admin session. If the audit write fails, the new file is removed.
 - MAHGOLD_MEDIA_STORAGE_DIR and MAHGOLD_WEB_ROOT are optional until a separate staging host is provisioned; without both, upload fails closed with 503. Do not set these to the live store's public directory.
 - CI runs #317, #326 and #327 passed against Node.js tests and disposable PostgreSQL 13.23, including multipart authorization, file cleanup, metadata audit and runtime DML denial.
-- This is not image re-encoding/compression, a public media-serving route, frontend gallery wiring or Supabase Storage migration. Those remain separate tasks; no real media or production data was accessed.
+- Image decoding, metadata stripping and WebP re-encoding are implemented in Stage 45E. The authenticated gallery is implemented in Stage 45F/45G. The existing storefront's product/category/special-offer image wiring and any Supabase Storage migration remain separate tasks; no production media or customer data was accessed.
 
 
 ## Stage 45D — audited public media delivery (CI only)
 
 - Public media is served only from object keys present in the private `media_upload_audit` table.
-- `GET /media/:key` accepts only UUID object keys with `.jpg`, `.png`, or `.webp` extensions; unknown keys and missing files return the same 404 response.
+- `GET /media/:key` accepts only UUID object keys with the `.webp` extension; unknown keys and missing files return the same 404 response.
 - PostgreSQL exposes only a narrow SECURITY DEFINER metadata projection to `mahgold_api`; the runtime role receives no direct SELECT access to the private audit table.
 - The API opens files without following symlinks, verifies regular-file status and recorded byte length, and emits fixed MIME, `nosniff`, restrictive CSP, immutable cache headers, an ETag and no range support.
 - Public media reads are rate-limited. No filesystem path or audit row details are returned to clients.
 - Configure `MAHGOLD_MEDIA_STORAGE_DIR` as an absolute directory outside the web root. Upload also requires `MAHGOLD_WEB_ROOT`.
-- Public reads are additionally disabled unless `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED=1`; do not enable this flag until decode/re-encode sanitization has been implemented and verified on staging. This prevents original untrusted uploads from becoming public prematurely.
-- This is not a host deployment: no storage directory has been configured on the shared host, no live files were imported, and no store/admin UI was connected.
+- Public reads are additionally disabled unless `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED=1`. Since Stage 45E now re-encodes uploads to sanitized WebP, enable this flag only after the actual Stage host upload, audit and retrieval flow has passed.
+- The private Stage directory `/home/mahgoldi/mahgold-media-stage` has been created outside the web root. The cPanel environment-variable mapping and end-to-end host upload/read flow still require verification; no live files were imported and no published storefront UI was changed.
 
 
 ## Stage 45E — image decode, sanitization and WebP normalization
@@ -362,7 +367,7 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - The resulting WebP MIME, dimensions and byte size—not client-provided headers or source metadata—are recorded in the private media audit.
 - Runtime dependency: `sharp` (libvips-backed; Node.js >=18). The staging host must support Sharp's platform binary. Verify this on the actual hosting runtime before enabling uploads there.
 - Tests use real decodable image fixtures and assert the stored output is WebP, metadata is absent, appended payload bytes do not survive, and failures leave no published file.
-- No host storage path has been configured and no production media has been converted or imported.
+- The Stage private directory exists, but the effective `MAHGOLD_MEDIA_STORAGE_DIR` and `MAHGOLD_WEB_ROOT` values must still be verified against the cPanel application environment. No production media has been converted or imported.
 
 
 ## Stage 45F/45G — authenticated media gallery lifecycle (staging/CI)
