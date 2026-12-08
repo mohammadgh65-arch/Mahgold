@@ -287,3 +287,13 @@ This is an append-only operational record. Record only actions supported by repo
 - Commit: pricing decision update `a9b74871255378d4628fb677a6ac11b79b3e89fc`.
 - Host/deployment: none; Stage and Production were not accessed.
 - Remaining: implement disposable PG13 tests for ACL enforcement, all four quote fields through supported mutation functions, atomic rollback, one-use authorization rollback, and concurrency/lock ordering. Do not execute migrations 023–025 on any real database.
+
+
+## 2026-12-08 — Runtime quote-write ACL regression added and executed
+
+- Reused existing Stage 43C/43I/43J integration coverage rather than duplicating it: atomic provider repricing/rollback, manual quote mutation with `source='manual', is_live=false`, explicit handoff, provider reactivation, and concurrent provider/manual serialization are already exercised in the PostgreSQL 13 workflow.
+- Added `migration/tests/pg13-quote-mutation-privileges.test.js`. It asserts the runtime API role has SELECT but no INSERT/UPDATE/DELETE on `public.market_quotes`; has EXECUTE only on the approved provider-ingest, MFA manual-quote and handoff-authorization functions; cannot execute the internal repricing helper; does not inherit the owner role; and receives SQLSTATE 42501 for direct DML attempts.
+- Wired the regression after migrations 022–025 in `.github/workflows/mahgold-pg13-staging-tests.yml`.
+- GitHub Actions PG13 run `47980193990`: the new dedicated privilege-test step completed **successfully** on the disposable PostgreSQL 13.23 service. The non-superuser migration job also completed **successfully**. The overall run was still in finalization at the time of this log entry; do not describe the entire workflow as completed.
+- Code/test commit: `3d0730c08bf3dbcb1ec535d0393f62af8f142766`; workflow wiring commit: `e319414b97df3828ca1c97be1d448e955dc2b953`; test registry update: `ad489f8297821854fd9542625b6838996d787f60`.
+- No migration was executed outside disposable CI. No Stage/Production database, customer/order/payment data, secrets, DNS, Cloudflare, Supabase or storefront was changed.
