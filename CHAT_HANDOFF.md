@@ -118,3 +118,14 @@ No need to re-explain the hosting, database, project history or constraints.
 - Important uncovered gap: no `GET /api/admin/products` or `GET /api/admin/categories` routes are mounted. Admin catalog read/list workflow is not complete; do not claim product/category admin UI is ready. Next: define protected admin read projection and tests, then frontend contract.
 - Historical 11-category internal repricing remains separate and verified in PG13 run `48038229051`.
 - No real database/migration, Stage host, Production, DNS, Supabase, Cloudflare, payments, checkout, or storefront visuals were changed. No live secrets used. Keep checkout/payment disabled and automatic pricing fail-closed.
+
+
+## Latest continuation point — 2026-12-08 Admin catalog read API
+
+- Current implementation checkpoint: `4da499cb7b05b9257519abe88bcee39a6484748f` on `mahgold-independent-backend-migration`.
+- Added protected GET admin product/category lists with session + CSRF, active-state filtering, bounded pagination and deterministic ordering.
+- Product and category results are explicit safe projections; product financial internals, customer/order data and audit payloads are not selected or returned.
+- OpenAPI updated and exact-SHA validation passed: PG13/Node run `48045123530` success; Chromium admin/payment-safety E2E run `48045123455` success.
+- Previous Stage 65 note about missing admin GET list endpoints is superseded by this checkpoint. The browse/edit frontend UI is still not implemented/wired.
+- Next: build the independent admin product/category UI on these endpoints and existing MFA/CSRF contracts. Preserve approved store visuals; manual pricing only; no payment/checkout activation.
+- Continue only on this branch. No main/production/Cloudflare/DNS/live DB/Supabase/host changes; no real migrations; no customer/order/payment data modifications; no TinyFish.
