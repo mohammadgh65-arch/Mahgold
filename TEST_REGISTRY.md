@@ -110,3 +110,11 @@ Latest parent-commit evidence:
 | PRICING-QUOTE-FIELD-COVERAGE | Repricing/eligibility after independent price_toman, observed_at, source and is_live changes | Source review: 023 Talasanj ingestion and 024 manual quote function both write source/live flags and explicitly call shared repricer; 025 only authorizes handoff | Source path understood; runtime behavior NOT tested | Add function-level PG13 tests for each field through supported mutation functions; do not test direct UPDATE as an authorized path |
 | PRICING-CATEGORY-SCOPE | Separate internal historical repricing eligibility from public storefront category allow-list | Historical source and 023 use 11 internal categories; catalog/admin contract uses four approved categories | Decision documented; tests pending | Synthetic PG13 fixtures must cover all 11 internal categories and public contract tests must continue to enforce four |
 | PRICING-ATOMIC-ROLLBACK-CONCURRENCY | Quote/history/product/provenance/audit atomic rollback and concurrent writer serialization | Draft source review only; no new CI run | Not tested in this checkpoint | Add disposable PG13 failure injection and concurrent Talasanj/manual transaction tests before migration approval |
+
+
+## 2026-12-08 — Quote mutation privilege regression
+
+| Test ID | Area | Implementation | Latest result |
+|---|---|---|---|
+| PRICING-MUTATION-ACL | Ensure runtime API cannot directly INSERT/UPDATE/DELETE `public.market_quotes`; only approved SECURITY DEFINER quote functions are executable | Added `migration/tests/pg13-quote-mutation-privileges.test.js`; wired immediately after migrations 022–025 in `.github/workflows/mahgold-pg13-staging-tests.yml` | GitHub Actions run 47980193990: dedicated test step **success** on disposable PostgreSQL 13.23; non-superuser migration job **success**. Overall workflow was still finalizing when recorded. |
+| PRICING-QUOTE-FIELD-COVERAGE | Validate price/observed_at/source/is_live mutation semantics through supported operations | Existing Stage 43C/43I/43J tests already cover provider ingestion, manual source with `is_live=false`, provider handoff to `source=talasanj,is_live=true`, and repricing. | Existing tests remain in the same PG13 workflow; new ACL test closes the direct-table-write boundary gap. |
