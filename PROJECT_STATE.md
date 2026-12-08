@@ -182,3 +182,9 @@ Proceed with synthetic PostgreSQL 13 tests for quote-field changes (`price_toman
 - Existing integration tests already exercise the four-field transition semantics via the supported functions: Talasanj price/observation ingestion, manual source with `is_live=false`, and authorized provider handoff back to Talasanj with `is_live=true`; plus atomic rollback and concurrency.
 - Current code/workflow commits: `3d0730c08bf3dbcb1ec535d0393f62af8f142766`, `e319414b97df3828ca1c97be1d448e955dc2b953`. Tracking commits: TEST_REGISTRY `ad489f8297821854fd9542625b6838996d787f60`; WORK_LOG `1305f3e158231e0a3f4eecb48e9ac3782c63ebd6`.
 - Next: wait for full PG13 and Chromium runs to conclude, then address any failures only if present. After that, implement any missing rollback coverage specifically for one-use provider handoff authorization consumption and test all historical repricing categories. No real database or deployment work is authorized.
+
+## Follow-up audit — product admin category validation (2026-12-08)
+
+- Found and fixed a second legacy allow-list in draft migration 012: admin product writes now accept only the four approved categories. Regression test rejects seven historical-only repricing categories plus `نیم ست`.
+- Code: `bbafaabb0d08ddb1f1b58e50dc61328cdf23f65b` (migration), `f1c3a2da73418c45f449a06dc834a77c9a05a279` (test).
+- PG13 run #48038718198 is in progress on the exact test SHA; pending verification. Prior CATEGORY-BOUNDARY-11v4 result remains passed for migration 013 and internal repricing.
