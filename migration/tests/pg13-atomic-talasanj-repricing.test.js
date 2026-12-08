@@ -22,6 +22,8 @@ const ids = {
   failB: '00000000-0000-4000-8000-000000000202'
 };
 
+const historicalCategoryIds = ["00000000-0000-4000-8000-000000000301","00000000-0000-4000-8000-000000000302","00000000-0000-4000-8000-000000000303","00000000-0000-4000-8000-000000000304","00000000-0000-4000-8000-000000000305","00000000-0000-4000-8000-000000000306","00000000-0000-4000-8000-000000000307","00000000-0000-4000-8000-000000000308","00000000-0000-4000-8000-000000000309","00000000-0000-4000-8000-000000000310","00000000-0000-4000-8000-000000000311"];
+
 async function ingest(c, price, observedAt) {
   return c.query(
     'SELECT mahgold_private.ingest_talasanj_gold18_quote($1::numeric,$2::timestamptz,$3::timestamptz) AS data',
@@ -65,10 +67,39 @@ async function main() {
       ($4,'synthetic-manual','دستبند',2.000,18,100000,'manual',0,true,'percent',8,7,1,10)
     `, [ids.autoA, ids.autoB, ids.unsupported, ids.manual]);
 
+    // Fixture all eleven historical repricing categories. These are private
+    // pricing inputs, not a storefront/admin category allow-list.
+    await c.query(
+      `INSERT INTO public.products(
+        id,name,category,weight_grams,karat,price_toman,pricing_mode,
+        markup_percent,is_active,labor_mode,labor_value,
+        seller_profit_percent,commission_percent,vat_percent
+      )
+      SELECT fixture.id, 'historical-repricing-' || fixture.n,
+        fixture.category, 1.000, 18, 100000, 'auto', 0, true,
+        'fixed', 0, 0, 0, 10
+      FROM unnest($1::uuid[], $2::text[]) WITH ORDINALITY
+        AS fixture(id,category,n)`,
+      [historicalCategoryIds, ["طلای زینتی","انگشتر","گردنبند","دستبند","النگو","گوشواره","آویز و پلاک","زنجیر","پابند","سرویس طلا","سایر زیورآلات"]]
+    );
+
     const first = (await ingest(c, '26000000.00', at(30))).rows[0].data;
-    if (first.duplicate !== false || first.eligible_products !== 2 || first.repriced_products !== 2) {
-      throw new Error('initial accepted quote did not reprice both eligible products, including inactive product');
+    if (first.duplicate !== false || first.eligible_products !== 13 || first.repriced_products !== 13) {
+      throw new Error('initial accepted quote did not reprice both baseline products and all eleven historical categories');
     }
+    const historicalRows = await c.query(
+      'SELECT category,price_toman FROM public.products WHERE id=ANY($1::uuid[]) ORDER BY id',
+      [historicalCategoryIds]
+    );
+    if (historicalRows.rowCount !== 11 || historicalRows.rows.some(r => Number(r.price_toman) <= 100000)) {
+      throw new Error('one or more historical internal categories were omitted from atomic repricing');
+    }
+    const historicalProvenance = await scalar(
+      c,
+      'SELECT count(*)::int AS value FROM mahgold_private.product_price_provenance WHERE quote_history_id=$1 AND product_id=ANY($2::uuid[])',
+      [first.history_id, historicalCategoryIds]
+    );
+    if (historicalProvenance !== 11) throw new Error('historical category repricing lacks per-product provenance');
     const initial = await c.query(
       'SELECT id,price_toman,updated_at FROM public.products WHERE id = ANY($1::uuid[]) ORDER BY id',
       [[ids.autoA, ids.autoB]]
@@ -223,7 +254,7 @@ async function main() {
     await c.query('DROP TRIGGER test_fail_later_product_update ON public.products');
     await c.query('DROP FUNCTION mahgold_private.test_fail_later_product_update()');
 
-    console.log('PASS: Stage 43C atomic quote + all eligible auto-product repricing, inactive inclusion, category/manual exclusion, provenance, no-op writes, replay idempotency, invalid-config rollback, audit-failure rollback and later-product-failure rollback');
+    console.log('PASS: Stage 43C atomic quote + all eligible auto-product repricing, inactive inclusion, all eleven historical categories remain repriced internally, category/manual exclusion, provenance, no-op writes, replay idempotency, invalid-config rollback, audit-failure rollback and later-product-failure rollback');
   } finally {
     await c.query('DROP TRIGGER IF EXISTS test_fail_quote_batch_audit ON mahgold_private.quote_pricing_batch_audit').catch(() => {});
     await c.query('DROP FUNCTION IF EXISTS mahgold_private.test_fail_quote_batch_audit()').catch(() => {});
@@ -233,7 +264,7 @@ async function main() {
     await c.query('DELETE FROM mahgold_private.quote_pricing_batch_audit WHERE quote_history_id IN (SELECT id FROM mahgold_private.market_quote_history WHERE symbol=\'gold_18k\')').catch(() => {});
     await c.query("DELETE FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'").catch(() => {});
     await c.query("DELETE FROM public.market_quotes WHERE symbol='gold_18k'").catch(() => {});
-    await c.query('DELETE FROM public.products WHERE id = ANY($1::uuid[])', [Object.values(ids)]).catch(() => {});
+    await c.query('DELETE FROM public.products WHERE id = ANY($1::uuid[])', [[...Object.values(ids), ...historicalCategoryIds]]).catch(() => {});
     await c.query('DELETE FROM public.store_settings WHERE id=1').catch(() => {});
     await c.end();
   }
