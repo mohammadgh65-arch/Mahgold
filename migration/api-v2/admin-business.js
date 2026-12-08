@@ -173,6 +173,65 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
 
 
 
+  // Administrator catalog reads use an explicit projection. Financial internals,
+  // customer data and audit payloads are never selected or serialized here.
+  function parseAdminPage(query, allowedKeys) {
+    if (Object.keys(query).some(key => !allowedKeys.has(key))) return null;
+    const rawLimit = query.limit === undefined ? '25' : query.limit;
+    const rawOffset = query.offset === undefined ? '0' : query.offset;
+    const active = query.active === undefined ? 'all' : query.active;
+    if (typeof rawLimit !== 'string' || !/^(?:[1-9]\d?|100)$/.test(rawLimit) ||
+        typeof rawOffset !== 'string' || !/^(?:0|[1-9]\d{0,4})$/.test(rawOffset) ||
+        Number(rawOffset) > 10000 || !['all','active','inactive'].includes(active)) return null;
+    return { limit: Number(rawLimit), offset: Number(rawOffset), active };
+  }
+
+  router.get('/admin/products', requireAdmin, csrf, async (req, res, next) => {
+    const page = parseAdminPage(req.query, new Set(['limit','offset','active','category']));
+    const category = req.query.category === undefined ? null : req.query.category;
+    if (!page || (category !== null && (typeof category !== 'string' || !ALLOWED_CATEGORIES.has(category))))
+      return res.status(400).json({ ok:false,error:'invalid_admin_product_list_request' });
+    try {
+      const result = await pool.query(
+        'SELECT id,name,category,description,image_url,weight_grams,karat,price_toman,pricing_mode,stock,is_active,tag,attributes,created_at,updated_at ' +
+        'FROM public.products WHERE category IN (\'انگشتر\',\'گردنبند\',\'دستبند\',\'النگو\') ' +
+        'AND ($1::text IS NULL OR category=$1) ' +
+        'AND ($2::text=\'all\' OR is_active=($2::text=\'active\')) ' +
+        'ORDER BY created_at DESC,id ASC LIMIT $3 OFFSET $4',
+        [category,page.active,page.limit+1,page.offset]
+      );
+      const hasMore=result.rows.length>page.limit;
+      const items=result.rows.slice(0,page.limit).map(row => ({
+        id:row.id,name:row.name,category:row.category,description:row.description,
+        image_url:row.image_url,weight_grams:row.weight_grams,karat:row.karat,
+        price_toman:row.price_toman,pricing_mode:row.pricing_mode,stock:row.stock,
+        is_active:row.is_active,tag:row.tag,attributes:row.attributes,
+        created_at:row.created_at,updated_at:row.updated_at
+      }));
+      return res.json({ok:true,data:{items,limit:page.limit,offset:page.offset,has_more:hasMore}});
+    } catch(error) { return next(error); }
+  });
+
+  router.get('/admin/categories', requireAdmin, csrf, async (req, res, next) => {
+    const page = parseAdminPage(req.query, new Set(['limit','offset','active']));
+    if (!page) return res.status(400).json({ok:false,error:'invalid_admin_category_list_request'});
+    try {
+      const result = await pool.query(
+        'SELECT id,name,slug,description,icon,sort_order,is_active,created_at ' +
+        'FROM public.categories WHERE name IN (\'انگشتر\',\'گردنبند\',\'دستبند\',\'النگو\') ' +
+        'AND ($1::text=\'all\' OR is_active=($1::text=\'active\')) ' +
+        'ORDER BY sort_order ASC,name ASC,id ASC LIMIT $2 OFFSET $3',
+        [page.active,page.limit+1,page.offset]
+      );
+      const hasMore=result.rows.length>page.limit;
+      const items=result.rows.slice(0,page.limit).map(row => ({
+        id:row.id,name:row.name,slug:row.slug,description:row.description,
+        icon:row.icon,sort_order:row.sort_order,is_active:row.is_active,created_at:row.created_at
+      }));
+      return res.json({ok:true,data:{items,limit:page.limit,offset:page.offset,has_more:hasMore}});
+    } catch(error) { return next(error); }
+  });
+
   const productFields = new Set([
     'name', 'category', 'description', 'image_url', 'weight_grams', 'karat',
     'price_toman', 'stock', 'is_active', 'pricing_mode', 'tag', 'attributes'
