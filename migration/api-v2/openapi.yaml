@@ -703,6 +703,22 @@ paths:
         '403': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
   /api/admin/products:
+    get:
+      tags: [Administrator]
+      operationId: listAdminProducts
+      summary: List products from the four approved categories, including inactive rows.
+      security: [{ administratorSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 10000, default: 0 } }
+        - { name: active, in: query, schema: { type: string, enum: [all, active, inactive], default: all } }
+        - { name: category, in: query, schema: { type: string, enum: [انگشتر, گردنبند, دستبند, النگو] } }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
     post:
       tags: [Administrator]
       operationId: createAdminProduct
@@ -736,6 +752,21 @@ paths:
         '200': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/Error' }
   /api/admin/categories:
+    get:
+      tags: [Administrator]
+      operationId: listAdminCategories
+      summary: List approved categories, including inactive rows.
+      security: [{ administratorSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, maximum: 10000, default: 0 } }
+        - { name: active, in: query, schema: { type: string, enum: [all, active, inactive], default: all } }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
     post:
       tags: [Administrator]
       operationId: createAdminCategory
