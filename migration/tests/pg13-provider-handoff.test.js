@@ -127,16 +127,21 @@ async function main() {
       FOR EACH ROW EXECUTE FUNCTION mahgold_private.test_provider_handoff_audit_fail();
     `);
     auditTrigger=true;
-    await c.query('SET ROLE mahgoldi_mahgold_api');
+    // Read snapshots as the Stage owner; the runtime API must not gain private-table read privileges.
+    await c.query('RESET ROLE');
+    await c.query('SET ROLE mahgoldi_mahgold_stage');
     // Snapshot every state surface that the handoff transaction can mutate.
     const quoteBeforeFailure=await scalar(c,"SELECT price_toman::text AS value FROM public.market_quotes WHERE symbol='gold_18k'");
     const historyBeforeFailure=await scalar(c,"SELECT count(*)::int AS value FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'");
     const batchAuditBeforeFailure=await scalar(c,"SELECT count(*)::int AS value FROM mahgold_private.quote_pricing_batch_audit WHERE symbol='gold_18k'");
     const productBeforeFailure=await scalar(c,'SELECT price_toman::text AS value FROM public.products WHERE id=$1',[productId]);
     const provenanceBeforeFailure=await scalar(c,'SELECT count(*)::int AS value FROM mahgold_private.product_price_provenance WHERE product_id=$1',[productId]);
+    await c.query('RESET ROLE');
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const failedAt=new Date(Date.now()+1500).toISOString();
     await expectCode(ingest(c,'5300000',failedAt),'23514','handoff audit rollback');
     await c.query('RESET ROLE');
+    await c.query('SET ROLE mahgoldi_mahgold_stage');
     if(await scalar(c,"SELECT price_toman::text AS value FROM public.market_quotes WHERE symbol='gold_18k'")!==quoteBeforeFailure ||
        await scalar(c,'SELECT consumed_at IS NULL AS value FROM mahgold_private.provider_handoff_authorizations WHERE id=$1',[rollbackId])!==true ||
        await scalar(c,'SELECT count(*)::int AS value FROM mahgold_private.provider_handoff_audit')!==0 ||
