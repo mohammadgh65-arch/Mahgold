@@ -2,7 +2,7 @@ export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
 
   if (url.pathname === '/admin' || url.pathname === '/admin/') {
-    return Response.redirect(new URL('/admin/site-content-editor', url), 302);
+    return Response.redirect(new URL('/admin/catalog', url), 302);
   }
 
   const requiresApi = url.pathname.startsWith('/api/') ||
