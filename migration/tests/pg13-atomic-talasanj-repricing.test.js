@@ -119,7 +119,7 @@ async function main() {
       'SELECT count(*)::int AS value FROM mahgold_private.product_price_provenance WHERE quote_history_id=$1',
       [first.history_id]
     );
-    if (provenanceInitial !== 2) throw new Error('changed products lack per-product provenance');
+    if (provenanceInitial !== 13) throw new Error('changed baseline and historical-category products lack per-product provenance');
 
     // A newer quote at the same rate is evaluated, but does not touch product rows.
     const beforeNoop = await c.query(
