@@ -204,3 +204,17 @@ Proceed with synthetic PostgreSQL 13 tests for quote-field changes (`price_toman
 
 ### Next checkpoint
 Define and test the protected admin catalog read projection (active/inactive products and the four categories only), including private-field exclusion, cursor/limit behavior, session + CSRF requirements, and OpenAPI route coverage. Then align the admin UI with these exact endpoints. Do not use the public catalog projection as a substitute for admin reads; do not enable automatic pricing or checkout.
+
+
+## 2026-12-08 — Protected admin catalog read projections
+
+- Implemented authenticated + CSRF-protected `GET /api/admin/products` and `GET /api/admin/categories`.
+- Both endpoints are restricted to the four approved catalog categories, support active/inactive/all filtering and bounded limit/offset pagination, and use deterministic ordering.
+- Product response uses an explicit allow-list and excludes markup, seller profit, commission, labor, VAT, payment, customer, and audit internals. Category response is similarly projected.
+- OpenAPI and HTTP regression tests cover both routes, CSRF, invalid filters, inactive records, category restrictions and private-field exclusion.
+- Exact-SHA validation on `4da499cb7b05b9257519abe88bcee39a6484748f`: PostgreSQL 13 workflow `48045123530` passed; browser/admin/payment-safety E2E `48045123455` passed.
+- This closes the previous missing admin catalog read-route gap. Admin catalog UI itself is not yet wired to these endpoints.
+- No production/Stage host, real DB, Supabase, Cloudflare, DNS, payment, checkout, customer/order data or storefront appearance was changed. SQL remained isolated to PG13 CI.
+
+### Next checkpoint
+Implement the independent admin product/category browse UI against these protected read/write contracts, preserving the existing visual system and manual-only pricing. Keep payment and checkout disabled.
