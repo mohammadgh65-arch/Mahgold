@@ -99,3 +99,10 @@ No need to re-explain the hosting, database, project history or constraints.
 - Verified: migration 013 admin category write allow-list is exactly four approved categories; category regression rejects historic-only categories; migration 023 reprices synthetic fixtures in all 11 historic categories and records provenance; cleanup removes every synthetic fixture.
 - E2E run #48037910910 passed on the preceding code checkpoint; exact cleanup-only E2E run #48038229228 was cancelled, so do not claim exact-SHA E2E success.
 - Next engineering step: continue from latest branch HEAD, audit the next pricing-contract risk and add only non-duplicative CI coverage. Do not execute draft migrations against actual Stage/production or deploy.
+
+## 2026-12-08 — Product admin allow-list verified
+
+- Follow-up audit found draft migration 012 product create/update accepted historical categories beyond the approved four. It now restricts product writes to `انگشتر`, `گردنبند`, `دستبند`, `النگو`; PG13 test rejects historical-only values.
+- PG13 run #48038718198 completed success on exact test SHA `f1c3a2da73418c45f449a06dc834a77c9a05a279`; both jobs passed. Browser E2E run #48038718196 was cancelled and is not claimed.
+- Together with PG13 run #48038229051, this verifies public catalog + admin category + admin product boundary of four categories, while repricing still processes all 11 historic internal categories.
+- Continue from latest branch HEAD; next audit should inspect API/admin category response contracts and any alternate category mutation paths before frontend integration. No production/Stage migration or deployment.
