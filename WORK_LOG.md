@@ -312,3 +312,12 @@ This is an append-only operational record. Record only actions supported by repo
 - First PG13 attempt #48036328736 on `1013b9ad334d98092fbf651e294da0cbf7f53bb8` failed at Stage 43J because the new snapshot SELECTs ran under `mahgoldi_mahgold_api`; PostgreSQL correctly denied access to `mahgold_private.market_quote_history`. The non-superuser migration job passed.
 - Corrected `migration/tests/pg13-provider-handoff.test.js` at `039b03e0433188190f553b63fc28968863c6659a`: read-only snapshots/assertions now run as `mahgoldi_mahgold_stage`, while the provider ingestion under test still runs as `mahgoldi_mahgold_api`. This preserves least privilege rather than granting the API extra table access.
 - Retest: PG13 workflow #48036677220 is running on exact SHA `039b03e0433188190f553b63fc28968863c6659a`; outcome pending at this log update. Do not mark pass until both jobs complete successfully.
+
+## 2026-12-08 — Separate internal repricing categories from the public/admin allow-list
+
+- Audit finding: `migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql` intentionally contains 11 historical repricing categories, while public catalog already filters to four. `migration/013_admin_category_mutations_pg13_DRAFT.sql` still allowed 12 category names (including historical-only values and `نیم ست`), contradicting the approved four-category admin boundary.
+- Fix: restricted `admin_save_category` in draft migration 013 to exactly `انگشتر`, `گردنبند`, `دستبند`, `النگو`. Extended `pg13-admin-category-mutations.test.js` to reject all seven historical-only repricing categories plus `نیم ست`.
+- Coverage: extended `pg13-atomic-talasanj-repricing.test.js` with synthetic fixtures for all 11 historical categories. The atomic repricing test now asserts all 11 receive repricing and per-product provenance while a non-jewelry unsupported category and manual-priced product remain unchanged.
+- Commits: migration/admin allow-list + test `03ba2c7db2989bbac41683b305bc65b62e304816`; full 11-category repricing fixture `2a494d409e4cf08514799af1b6420926dabd2c16`.
+- CI: PostgreSQL 13 run #48037618457 and isolated browser E2E #48037618466 were in progress when recorded. This change is **pending CI** until completed results are verified on the exact code SHA. Workflow explicitly applies migration 013 and 023 and invokes both updated tests.
+- Safety: migrations remain drafts; workflow uses disposable PostgreSQL 13 CI only. No Stage/production DB, live store, category data, or deployment was changed.
