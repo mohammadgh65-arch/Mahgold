@@ -153,6 +153,8 @@ app.get('/admin/catalog.js', (_req, res) => res.sendFile(path.join(__dirname, 'a
 app.get('/site-content-bridge.js', (_req, res) => res.sendFile(path.join(__dirname, 'site-content-bridge.js')));
 
 // Independent content editor is available even when media storage is not configured.
+// Keep the former URL as an alias so old bookmarks do not resolve as filesystem paths.
+app.get(['/admin-site-content', '/admin-site-content/'], (_req, res) => res.redirect(302, '/admin/site-content-editor'));
 app.get('/admin/site-content-editor', (_req, res) => res.sendFile(path.join(__dirname, 'admin-site-content.html')));
 app.get('/admin/site-content-editor.css', (_req, res) => res.sendFile(path.join(__dirname, 'admin-site-content.css')));
 app.get('/admin/site-content-editor.js', (_req, res) => res.sendFile(path.join(__dirname, 'admin-site-content.js')));
