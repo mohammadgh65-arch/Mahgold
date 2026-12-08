@@ -55,7 +55,7 @@ BEGIN
   v_description := p_payload->>'description';
   v_icon := p_payload->>'icon';
   IF jsonb_typeof(p_payload->'name') IS DISTINCT FROM 'string'
-     OR v_name NOT IN ('طلای زینتی','انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','نیم ست','سایر زیورآلات')
+     OR v_name NOT IN ('انگشتر','گردنبند','دستبند','النگو')
      OR jsonb_typeof(p_payload->'slug') IS DISTINCT FROM 'string'
      OR v_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' OR length(v_slug)>80
      OR jsonb_typeof(p_payload->'description') IS DISTINCT FROM 'string'
