@@ -1,3 +1,262 @@
+'use strict';
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const API_DIR = path.resolve(__dirname, '..');
+const BASE_URL = 'http://127.0.0.1:4173';
+let server;
+let browser;
+let serverOutput = '';
+
+async function waitForServer() {
+  const deadline = Date.now() + 15000;
+  while (Date.now() < deadline) {
+    if (server.exitCode !== null) throw new Error('API process exited before becoming ready: ' + serverOutput);
+    try {
+      const response = await fetch(BASE_URL + '/api/health');
+      if (response.ok) return;
+    } catch (_) {}
+    await new Promise(resolve => setTimeout(resolve, 150));
+  }
+  throw new Error('Local isolated API did not become ready: ' + serverOutput);
+}
+
+before(async () => {
+  const secret = 'e2e-only-secret-value-that-is-never-used-outside-this-process';
+  server = spawn(process.execPath, ['app.js'], {
+    cwd: API_DIR,
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: '4173',
+      DATABASE_URL: 'postgres://e2e_only:e2e_only@127.0.0.1:1/mahgold_e2e_only',
+      OTP_HMAC_SECRET: secret,
+      RATE_HMAC_SECRET: secret + '-rate',
+      RECOVERY_HMAC_SECRET: secret + '-recovery',
+      MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
+      ALLOWED_ORIGINS: '',
+      TALASANJ_KEY: '',
+      TALASANJ_SYNC_SECRET: '',
+      RESEND_API_KEY: '',
+      MAHGOLD_EMAIL_FROM: ''
+    },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  server.stdout.on('data', chunk => { serverOutput += chunk.toString(); });
+  server.stderr.on('data', chunk => { serverOutput += chunk.toString(); });
+  server.on('error', error => { serverOutput += error.message; });
+  await waitForServer();
+  browser = await chromium.launch({ headless: true });
+});
+
+after(async () => {
+  if (browser) await browser.close();
+  if (server && server.exitCode === null) {
+    server.kill('SIGTERM');
+    await new Promise(resolve => {
+      const timeout = setTimeout(resolve, 3000);
+      server.once('exit', () => { clearTimeout(timeout); resolve(); });
+    });
+  }
+});
+
+test('admin entry redirects to the independent RTL catalog workspace', async () => {
+  const page = await browser.newPage();
+  const response = await page.goto(BASE_URL + '/admin');
+  assert.equal(response.status(), 200);
+  assert.match(page.url(), /\/admin\/catalog$/);
+  assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+  await page.getByRole('heading', { name: 'مدیریت محصولات و دسته‌بندی‌ها' }).waitFor();
+  await page.getByLabel('ایمیل مدیر').waitFor();
+  await page.getByRole('button', { name: 'ارسال کد ورود' }).waitFor();
+  await page.getByLabel('کد ایمیل').waitFor({ state: 'attached' });
+  await page.getByLabel('کد Google Authenticator').waitFor({ state: 'attached' });
+  assert.equal(await page.locator('#emailOtpVerifyForm').isVisible(), false);
+  await page.close();
+});
+
+test('content editor rejects failed login and requires a fresh scoped MFA proof to save', async () => {
+  const page = await browser.newPage();
+  let saveRequest = null;
+  let stepUpRequest = null;
+  await page.route('**/api/admin-auth/login/request', route => route.fulfill({
+    status: 202, contentType: 'application/json', body: JSON.stringify({ ok: true })
+  }));
+  await page.route('**/api/admin-auth/login/verify', async route => {
+    const body = route.request().postDataJSON();
+    if (body.code === '000000') {
+      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'invalid_or_expired_code' }) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Set-Cookie': 'mahgold_session=e2e-session; Path=/; HttpOnly; Secure; SameSite=Lax' }, body: JSON.stringify({ ok: true, csrfToken: 'e2e-csrf-token' }) });
+  });
+  await page.route('**/api/site-content', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, content: { slides: [], tiles: [], special_offers: [] } })
+  }));
+  await page.route('**/api/admin-auth/mfa/step-up', async route => {
+    stepUpRequest = route.request();
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proof: 'A'.repeat(43), scope: 'store_content.write', expiresInSeconds: 120 }) });
+  });
+  await page.route('**/api/admin/site-content', async route => {
+    saveRequest = route.request();
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: {} }) });
+  });
+
+  await page.goto(BASE_URL + '/admin/site-content-editor');
+  await page.getByLabel('ایمیل مدیر').fill('admin@mah-gold.ir');
+  await page.getByRole('button', { name: 'ارسال کد ورود به ایمیل' }).click();
+  await page.getByLabel('کد شش‌رقمی ارسال‌شده به ایمیل').fill('000000');
+  await page.getByLabel('کد شش‌رقمی Google Authenticator').fill('000000');
+  await page.getByRole('button', { name: 'تأیید کدها و ورود' }).click();
+  await page.getByRole('status').getByText(/ورود ناموفق بود/).waitFor();
+  assert.equal(await page.locator('#workspace').isVisible(), false);
+
+  await page.getByLabel('کد شش‌رقمی ارسال‌شده به ایمیل').fill('123456');
+  await page.getByLabel('کد شش‌رقمی Google Authenticator').fill('654321');
+  await page.getByRole('button', { name: 'تأیید کدها و ورود' }).click();
+  await page.locator('#workspace').waitFor({ state: 'visible' });
+  await page.locator('#contentJson').fill(JSON.stringify({ slides: [], tiles: [], special_offers: [] }));
+  await page.getByLabel('کد MFA برای ذخیره یا بارگذاری تصویر').fill('654321');
+  await page.getByRole('button', { name: 'ذخیره با تأیید MFA' }).click();
+  await page.getByRole('status').getByText(/با موفقیت/).waitFor();
+  assert.equal(stepUpRequest.method(), 'POST');
+  assert.equal(stepUpRequest.postDataJSON().scope, 'store_content.write');
+  assert.equal(saveRequest.method(), 'PATCH');
+  assert.equal(saveRequest.headers()['x-csrf-token'], 'e2e-csrf-token');
+  assert.equal(saveRequest.headers()['x-admin-step-up'], 'A'.repeat(43));
+  assert.deepEqual(saveRequest.postDataJSON(), { content: { slides: [], tiles: [], special_offers: [] } });
+  await page.close();
+});
+
+test('order queue renders a controlled state transition with scoped MFA and CSRF', async () => {
+  const page = await browser.newPage();
+  let currentStatus = 'paid';
+  let statusPatch = null;
+  await page.route('**/api/admin-auth/login/request', route => route.fulfill({
+    status: 202, contentType: 'application/json', body: JSON.stringify({ ok: true })
+  }));
+  await page.route('**/api/admin-auth/login/verify', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, csrfToken: 'orders-csrf-token' })
+  }));
+  await page.route('**/api/admin-auth/mfa/step-up', async route => {
+    assert.equal(route.request().postDataJSON().scope, 'orders.status');
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proof: 'B'.repeat(43), scope: 'orders.status', expiresInSeconds: 120 }) });
+  });
+  await page.route('**/api/admin/orders**', async route => {
+    const request = route.request();
+    if (request.method() === 'PATCH') {
+      statusPatch = request;
+      currentStatus = request.postDataJSON().status;
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: {} }) });
+    }
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, data: { items: [{
+        id: '00000000-0000-4000-8000-000000000001',
+        order_number: 'E2E-001',
+        status: currentStatus,
+        customer_name: 'مشتری آزمایشی',
+        customer_phone: '0000000000',
+        customer_email: 'e2e@example.invalid',
+        created_at: '2026-01-01T10:00:00.000Z',
+        total_toman: 1250000,
+        items: [{ product_name: 'انگشتر آزمایشی', quantity: 1, line_total_toman: 1250000 }]
+      }], next_cursor: null } })
+    });
+  });
+
+  await page.goto(BASE_URL + '/admin/orders');
+  await page.getByLabel('ایمیل مدیر').fill('admin@mah-gold.ir');
+  await page.getByRole('button', { name: 'ارسال کد ورود به ایمیل' }).click();
+  await page.getByLabel('کد شش‌رقمی ارسال‌شده به ایمیل').fill('123456');
+  await page.getByLabel('کد شش‌رقمی Google Authenticator').fill('123456');
+  await page.getByRole('button', { name: 'تأیید کدها و ورود' }).click();
+  await page.getByText('E2E-001').waitFor();
+  assert.equal(await page.locator('#orders').getByText('مشتری آزمایشی').count(), 1);
+  const transition = page.locator('select[aria-label="وضعیت جدید سفارش"]');
+  assert.equal(await transition.locator('option').count(), 1);
+  assert.equal(await transition.inputValue(), 'processing');
+  await transition.selectOption('processing');
+  await page.locator('#actionTotp').fill('654321');
+  await page.getByRole('button', { name: 'ثبت وضعیت' }).click();
+  await page.locator('#orders').getByText('در حال آماده‌سازی').waitFor();
+  assert.equal(statusPatch.method(), 'PATCH');
+  assert.equal(statusPatch.headers()['x-csrf-token'], 'orders-csrf-token');
+  assert.equal(statusPatch.headers()['x-admin-step-up'], 'B'.repeat(43));
+  assert.deepEqual(statusPatch.postDataJSON(), { status: 'processing' });
+  await page.close();
+});
+
+test('payment endpoints remain unimplemented in the isolated API process', async () => {
+  const response = await fetch(BASE_URL + '/api/payments/capture', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  assert.equal(response.status, 501);
+  assert.deepEqual(await response.json(), { ok: false, error: 'route_not_implemented' });
+});
+
+
+test('catalog workspace loads protected projections and saves products with manual pricing plus scoped MFA', async () => {
+  const page = await browser.newPage();
+  let productWrite = null;
+  await page.route('**/api/admin-auth/login/request', route => route.fulfill({
+    status: 202, contentType: 'application/json', body: JSON.stringify({ ok: true })
+  }));
+  await page.route('**/api/admin-auth/login/verify', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, csrfToken: 'catalog-csrf-token' })
+  }));
+  await page.route('**/api/admin-auth/mfa/step-up', async route => {
+    assert.equal(route.request().postDataJSON().scope, 'product.catalog');
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proof: 'C'.repeat(43), scope: 'product.catalog', expiresInSeconds: 120 }) });
+  });
+  await page.route('**/api/admin/products**', async route => {
+    const request = route.request();
+    if (request.method() === 'POST') {
+      productWrite = request;
+      return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { action: 'created' } }) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: {
+      items: [{ id: '00000000-0000-4000-8000-000000000022', name: 'گردنبند آزمایشی', category: 'گردنبند',
+        description: 'fixture', image_url: null, weight_grams: '1.250', karat: '18.00', price_toman: '2500000',
+        pricing_mode: 'manual', stock: 3, is_active: true, tag: null, attributes: {},
+        created_at: '2026-12-01T00:00:00.000Z', updated_at: '2026-12-01T00:00:00.000Z' }],
+      limit: 25, offset: 0, has_more: false
+    } }) });
+  });
+  await page.route('**/api/admin/categories**', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { items: [
+      { id: 'c1', name: 'انگشتر', slug: 'rings', description: '', icon: null, sort_order: 1, is_active: true, created_at: '2026-12-01T00:00:00.000Z' },
+      { id: 'c2', name: 'گردنبند', slug: 'necklaces', description: '', icon: null, sort_order: 2, is_active: true, created_at: '2026-12-01T00:00:00.000Z' },
+      { id: 'c3', name: 'دستبند', slug: 'bracelets', description: '', icon: null, sort_order: 3, is_active: true, created_at: '2026-12-01T00:00:00.000Z' },
+      { id: 'c4', name: 'النگو', slug: 'bangles', description: '', icon: null, sort_order: 4, is_active: true, created_at: '2026-12-01T00:00:00.000Z' }
+    ], limit: 100, offset: 0, has_more: false } })
+  }));
+
+  await page.goto(BASE_URL + '/admin');
+  assert.match(page.url(), /\/admin\/catalog$/);
+  await page.getByLabel('ایمیل مدیر').fill('admin@mah-gold.ir');
+  await page.getByRole('button', { name: 'ارسال کد ورود' }).click();
+  await page.getByLabel('کد ایمیل').fill('123456');
+  await page.getByLabel('کد Google Authenticator').fill('123456');
+  await page.getByRole('button', { name: 'تأیید و ورود' }).click();
+  await page.getByText('گردنبند آزمایشی').waitFor();
+  await page.getByRole('button', { name: 'دسته‌بندی‌ها' }).click();
+  await page.getByText('necklaces').waitFor();
+  await page.getByRole('button', { name: 'محصولات' }).click();
+  await page.getByRole('button', { name: 'محصول جدید' }).click();
+  await page.locator('#productName').fill('انگشتر E2E');
+  await page.locator('#productCategory').selectOption({ label: 'انگشتر' });
+  await page.locator('#productDescription').fill('محصول آزمایشی');
+  await page.locator('#productWeight').fill('1.25');
+  await page.locator('#productKarat').fill('18');
+  await page.locator('#productPrice').fill('1250000');
+  await page.locator('#productStock').fill('2');
+  await page.locator('#productAttributes').fill('{}');
+  await page.locator('#actionTotp').fill('654321');
+  await page.getByRole('button', { name: 'ذخیره با تأیید MFA' }).click();
   await page.waitForFunction(() => document.getElementById('notice').textContent.includes('محصول دریافت شد'));
   assert.equal(productWrite.method(), 'POST');
   assert.equal(productWrite.headers()['x-csrf-token'], 'catalog-csrf-token');
