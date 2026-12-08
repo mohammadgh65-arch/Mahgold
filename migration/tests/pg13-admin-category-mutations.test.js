@@ -66,6 +66,22 @@ async function main() {
     if (created.rows[0].data.action !== 'created') throw new Error('category create action mismatch');
     await c.query('RESET ROLE');
 
+    // Historical repricing categories are internal-only; admin catalog writes
+    // must accept exactly the four owner-approved storefront categories.
+    const rejectedHistoricalCategories = [
+      'طلای زینتی','گوشواره','آویز و پلاک','زنجیر','پابند',
+      'سرویس طلا','سایر زیورآلات','نیم ست'
+    ];
+    await c.query('SET ROLE mahgoldi_mahgold_api');
+    for (const name of rejectedHistoricalCategories) {
+      await expectCode(save(c, sessionDigest, proofReplay, null, {
+        name, slug: 'rejected-' + randomUUID().replace(/-/g, ''),
+        description: 'must not enter public/admin catalog', icon: 'jewelry',
+        sort_order: 99, is_active: true
+      }), '22023', 'historical category must remain internal: ' + name);
+    }
+    await c.query('RESET ROLE');
+
     const updatedPayload = { ...payload, description: 'Updated description', sort_order: 20 };
     await c.query('SET ROLE mahgoldi_mahgold_api');
     const updated = await save(c, sessionDigest, proofUpdate, categoryId, updatedPayload);
