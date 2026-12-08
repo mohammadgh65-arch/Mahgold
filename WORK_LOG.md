@@ -321,3 +321,10 @@ This is an append-only operational record. Record only actions supported by repo
 - Commits: migration/admin allow-list + test `03ba2c7db2989bbac41683b305bc65b62e304816`; full 11-category repricing fixture `2a494d409e4cf08514799af1b6420926dabd2c16`.
 - CI: PostgreSQL 13 run #48037618457 and isolated browser E2E #48037618466 were in progress when recorded. This change is **pending CI** until completed results are verified on the exact code SHA. Workflow explicitly applies migration 013 and 023 and invokes both updated tests.
 - Safety: migrations remain drafts; workflow uses disposable PostgreSQL 13 CI only. No Stage/production DB, live store, category data, or deployment was changed.
+
+## 2026-12-08 — Historical fixture cleanup correction
+
+- PG13 run #48037618457 initially failed in Stage 43C because the expanded fixture expected two provenance rows instead of 13; this was corrected at `288ef592fffeb0c073c91d3240cf454b268fcc82`.
+- On that retest, Stage 43C passed with all 11 historical categories, but Stage 43D then failed because the Stage 43C test cleanup omitted the 11 new product IDs when deleting their provenance. The leftover synthetic provenance/history caused the next test's clean-state seed quote to be rejected as out-of-order.
+- Corrected cleanup at `3eddc78cd16988d8220e558636f261fc9ef97b16` to delete provenance for all baseline and historical fixture product IDs before deleting quote history/products. This is test-only cleanup; no application migration logic changed.
+- Fresh PG13 run #48038229051 is running on exact SHA `3eddc78cd16988d8220e558636f261fc9ef97b16`; do not mark the suite passed until it completes. Browser E2E for the prior code checkpoint #48037910910 completed successfully, but is supplemental and not a substitute for PG13 SQL evidence.
