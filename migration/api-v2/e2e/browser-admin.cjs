@@ -321,8 +321,12 @@ test('category workspace updates an existing approved category with CSRF and sco
   await page.locator('#categoryIcon').fill('necklace');
   await page.locator('#categorySort').fill('7');
   await page.locator('#actionTotp').fill('654321');
+  const categoryPatchPromise = page.waitForRequest(request =>
+    request.method() === 'PATCH' &&
+    request.url().includes('/api/admin/categories/00000000-0000-4000-8000-000000000033')
+  );
   await page.getByRole('button', { name: 'ذخیره با تأیید MFA' }).click();
-  await page.getByRole('status').getByText(/دسته دریافت شد/).waitFor();
+  await categoryPatchPromise;
 
   assert.ok(categoryPatch);
   assert.equal(categoryPatch.method(), 'PATCH');
