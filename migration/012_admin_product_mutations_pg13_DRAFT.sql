@@ -71,8 +71,7 @@ BEGIN
      OR length(btrim(p_payload->>'name')) NOT BETWEEN 1 AND 180
      OR jsonb_typeof(p_payload->'category') <> 'string'
      OR (p_payload->>'category') NOT IN (
-       'طلای زینتی','انگشتر','گردنبند','دستبند','النگو','گوشواره',
-       'آویز و پلاک','زنجیر','پابند','سرویس طلا','نیم ست','سایر زیورآلات'
+       'انگشتر','گردنبند','دستبند','النگو'
      )
      OR jsonb_typeof(p_payload->'description') <> 'string'
      OR length(p_payload->>'description') > 5000
