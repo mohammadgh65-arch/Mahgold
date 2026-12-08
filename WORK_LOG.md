@@ -364,3 +364,13 @@ This is an append-only operational record. Record only actions supported by repo
 - Intermediate CI attempts caught malformed SQL during iterative editing; rebuilt migration 013 cleanly from its pre-change branch version and reran the full exact-SHA workflow. Final SHA above is the passing result. No draft SQL ran outside disposable PG13 CI.
 - Gap retained explicitly: no admin GET list endpoints for products/categories are mounted. OpenAPI and router inventory currently cover write operations only. The next task is to design/test a protected admin read projection before frontend catalog integration.
 - No live/Stage database, deployment, DNS, Supabase, Cloudflare, Production, payment, checkout, or visual changes.
+
+
+## 2026-12-08 — Admin catalog read API implementation
+
+- Added `GET /api/admin/products` and `GET /api/admin/categories` to the independent admin business router. Both require admin session and CSRF validation.
+- Added active filter (`all|active|inactive`), category filter on products, strict query allow-lists, page size 1–100, offset 0–10000, and deterministic ordering.
+- Product/category SQL and JSON responses explicitly project allowed columns only; sensitive financial internals and customer/order/audit fields are excluded.
+- Added API tests for auth/CSRF, malformed query rejection, inactive visibility, approved category boundary and response field exclusion; updated OpenAPI route coverage.
+- First CI attempt correctly caught the missing OpenAPI GET operations before the spec update landed. The final exact-SHA run passed both PostgreSQL/Node jobs and browser E2E on `4da499cb7b05b9257519abe88bcee39a6484748f`: PG13 `48045123530`, E2E `48045123455`.
+- No production or real Stage resources were touched. No payments, checkout, customer/order data, DNS, Supabase, Cloudflare or storefront visuals were changed.
