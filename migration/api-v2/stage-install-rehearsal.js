@@ -154,15 +154,22 @@ async function main() {
     const ready = await waitForHttp(base + '/api/ready', child, 200, '"database":"available"');
 
     const redirect = await fetch(base + '/admin', { redirect: 'manual' });
-    if (redirect.status !== 302 || redirect.headers.get('location') !== '/admin/site-content-editor') {
+    if (redirect.status !== 302 || redirect.headers.get('location') !== '/admin/catalog') {
       throw new Error('stage_admin_redirect_check_failed');
     }
-    const adminPage = await fetch(base + '/admin/site-content-editor');
+    const adminPage = await fetch(base + '/admin/catalog');
     if (adminPage.status !== 200 || !/^<!doctype html/i.test(await adminPage.text())) {
       throw new Error('stage_admin_static_page_check_failed');
     }
-    const adminScript = await fetch(base + '/admin/site-content-editor.js');
-    if (adminScript.status !== 200) throw new Error('stage_admin_static_asset_check_failed');
+    const adminScript = await fetch(base + '/admin/catalog.js');
+    const adminStyle = await fetch(base + '/admin/catalog.css');
+    if (adminScript.status !== 200 || adminStyle.status !== 200) {
+      throw new Error('stage_admin_static_asset_check_failed');
+    }
+    const contentPage = await fetch(base + '/admin/site-content-editor');
+    if (contentPage.status !== 200 || !/^<!doctype html/i.test(await contentPage.text())) {
+      throw new Error('stage_content_editor_static_page_check_failed');
+    }
 
     process.stdout.write(JSON.stringify({
       stage: 62,
