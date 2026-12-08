@@ -163,3 +163,13 @@ Proceed with synthetic PostgreSQL 13 tests for quote-field changes (`price_toman
 - New test gates registered: runtime ACL enforcement; function-level coverage for `price_toman`, `observed_at`, `source`, `is_live`; all-or-nothing rollback including audit/provenance/one-use authorization; concurrency and lock ordering; all 11 internal categories versus four public categories.
 - No SQL migration was executed and no new test result is claimed. Migrations 023–025 remain draft/not deployed; Stage schema/ACLs remain unverified. Payment/checkout remain disabled.
 - Next implementation task: add the missing synthetic PostgreSQL 13.23 tests against disposable CI only, first proving the role privilege matrix and each supported quote mutation path. Do not modify the live database, host, production, DNS, Supabase or storefront.
+
+
+## 2026-12-08 — Quote mutation ACL test now implemented
+
+- Added `migration/tests/pg13-quote-mutation-privileges.test.js` and wired it into the disposable PostgreSQL 13 workflow after 022–025.
+- It verifies: API role can SELECT `market_quotes`; cannot INSERT/UPDATE/DELETE; can execute the three intended quote mutation/authorization functions; cannot execute the internal repricing helper; does not inherit the owner role; and direct DML fails with SQLSTATE 42501.
+- Dedicated ACL test step passed in run `47980193990`; non-superuser migration job passed. The full PG workflow was still finalizing at the time of this note.
+- Existing integration tests already exercise the four-field transition semantics via the supported functions: Talasanj price/observation ingestion, manual source with `is_live=false`, and authorized provider handoff back to Talasanj with `is_live=true`; plus atomic rollback and concurrency.
+- Current code/workflow commits: `3d0730c08bf3dbcb1ec535d0393f62af8f142766`, `e319414b97df3828ca1c97be1d448e955dc2b953`. Tracking commits: TEST_REGISTRY `ad489f8297821854fd9542625b6838996d787f60`; WORK_LOG `1305f3e158231e0a3f4eecb48e9ac3782c63ebd6`.
+- Next: wait for full PG13 and Chromium runs to conclude, then address any failures only if present. After that, implement any missing rollback coverage specifically for one-use provider handoff authorization consumption and test all historical repricing categories. No real database or deployment work is authorized.
