@@ -265,3 +265,14 @@ test('catalog workspace loads protected projections and saves products with manu
   assert.equal(productWrite.postDataJSON().category, 'انگشتر');
   await page.close();
 });
+
+test('legacy content editor URL redirects to the canonical independent editor without filesystem lookup', async () => {
+  const page = await browser.newPage();
+  const response = await page.goto(BASE_URL + '/admin-site-content');
+  assert.equal(response.status(), 200);
+  assert.match(page.url(), /\\/admin\\/site-content-editor$/);
+  assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+  await page.getByRole('heading', { name: 'مدیریت محتوای فروشگاه' }).waitFor();
+  await page.getByLabel('ایمیل مدیر').waitFor();
+  await page.close();
+});
