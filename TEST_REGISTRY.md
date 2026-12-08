@@ -130,3 +130,9 @@ Latest parent-commit evidence:
 | Test ID | Area | Code checkpoint | Status | Retest trigger / note |
 |---|---|---|---|---|
 | CATEGORY-BOUNDARY-11v4 | 11 historical internal repricing categories vs 4 approved storefront/admin categories | Admin allow-list/test `03ba2c7db2989bbac41683b305bc65b62e304816`; 11-category fixture + complete cleanup `3eddc78cd16988d8220e558636f261fc9ef97b16` | **Pass in disposable PG13.23 CI** — run #48038229051 completed success on exact SHA `3eddc78cd16988d8220e558636f261fc9ef97b16`; both `pg13-and-node-tests` and `pg13-non-superuser-migration` passed. Stage 43C and Stage 42A category regression steps passed | Re-run only if migrations 013/023, category contract, repricing function, fixture or workflow changes. No real DB execution implied |
+
+## 2026-12-08 — Product admin four-category allow-list
+
+| Test ID | Area | Code checkpoint | Status | Retest trigger / note |
+|---|---|---|---|---|
+| PRODUCT-CATEGORY-4 | Admin product create/update category validation | Migration 012 `bbafaabb0d08ddb1f1b58e50dc61328cdf23f65b`; PG13 test `f1c3a2da73418c45f449a06dc834a77c9a05a279` | Pending CI; run #48038718198 in progress on exact test SHA | Verify admin product mutation test rejects historic-only categories and accepts the approved four. Disposable PG13.23 only |
