@@ -64,17 +64,17 @@ after(async () => {
   }
 });
 
-test('admin entry redirects to the independent RTL content editor', async () => {
+test('admin entry redirects to the independent RTL catalog workspace', async () => {
   const page = await browser.newPage();
   const response = await page.goto(BASE_URL + '/admin');
   assert.equal(response.status(), 200);
-  assert.match(page.url(), /\/admin\/site-content-editor$/);
+  assert.match(page.url(), /\/admin\/catalog$/);
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
-  await page.getByRole('heading', { name: 'مدیریت محتوای فروشگاه' }).waitFor();
+  await page.getByRole('heading', { name: 'مدیریت محصولات و دسته‌بندی‌ها' }).waitFor();
   await page.getByLabel('ایمیل مدیر').waitFor();
-  await page.getByRole('button', { name: 'ارسال کد ورود به ایمیل' }).waitFor();
-  await page.getByLabel('کد شش‌رقمی ارسال‌شده به ایمیل').waitFor({ state: 'attached' });
-  await page.getByLabel('کد شش‌رقمی Google Authenticator').waitFor({ state: 'attached' });
+  await page.getByRole('button', { name: 'ارسال کد ورود' }).waitFor();
+  await page.getByLabel('کد ایمیل').waitFor({ state: 'attached' });
+  await page.getByLabel('کد Google Authenticator').waitFor({ state: 'attached' });
   assert.equal(await page.locator('#emailOtpVerifyForm').isVisible(), false);
   await page.close();
 });
