@@ -13,7 +13,7 @@ const indexPath = path.join(root, 'index.html');
 test('Cloudflare Pages middleware redirects the old admin entry', () => {
   const middleware = fs.readFileSync(middlewarePath, 'utf8');
   assert.ok(middleware.includes("url.pathname === '/admin'"));
-  assert.ok(middleware.includes('/admin/site-content-editor'));
+  assert.ok(middleware.includes('/admin/catalog'));
 });
 
 test('Cloudflare Pages injects the bridge before storefront scripts and proxies API paths', () => {
