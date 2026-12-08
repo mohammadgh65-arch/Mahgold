@@ -46,3 +46,21 @@ jobs:
       - name: Run isolated browser E2E
         working-directory: migration/api-v2
         run: npm run test:e2e:browser
+
+      - name: Verify live Stage API readiness without modifying data
+        env:
+          MAHGOLD_STAGE_API_ORIGIN: https://stage.mah-gold.ir
+        run: |
+          node --input-type=module <<'NODE'
+          const origin = process.env.MAHGOLD_STAGE_API_ORIGIN;
+          const response = await fetch(new URL('/api/ready', origin), {
+            headers: { accept: 'application/json' },
+            signal: AbortSignal.timeout(15000)
+          });
+          if (!response.ok) throw new Error(`Stage API returned HTTP ${response.status}`);
+          const body = await response.json();
+          if (body.ok !== true || body.database !== 'available') {
+            throw new Error(`Stage API/database readiness mismatch: ${JSON.stringify(body)}`);
+          }
+          console.log('Stage API and PostgreSQL readiness confirmed.');
+          NODE
