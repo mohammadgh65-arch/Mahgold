@@ -275,3 +275,15 @@ This is an append-only operational record. Record only actions supported by repo
 - Remaining: provenance-backed automatic price verification, a protected MFA/CSRF/audited private-config HTTP/DB contract, trigger event semantics for `source` and `is_live`, atomic rollback/concurrency tests, and reconciliation of migration 023's wider legacy category eligibility before any execution.
 
 - Additional browser verification: workflow #214, run ID `47930521177`, same tested code commit `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca`, completed successfully; Chromium admin/payment-safety E2E 4/4 passed. This is CI browser evidence only, not a live-host deployment.
+
+
+## 2026-12-08 — Pricing mutation-boundary and category-scope review
+
+- Scope: read-only review of `migration/003_runtime_privileges_pg13_DRAFT.sql`, `022_talasanj_observation_dedup_pg13_DRAFT.sql`, `023_atomic_talasanj_product_repricing_pg13_DRAFT.sql`, `024_admin_manual_quote_pg13_DRAFT.sql`, `025_admin_talasanj_handoff_pg13_DRAFT.sql`, the recovered historical pricing audit, and the pricing contract decision.
+- Finding: the intended runtime privilege matrix grants the API role SELECT-only access to `market_quotes`; quote writes are routed through SECURITY DEFINER functions. Both Talasanj ingestion (023) and MFA-gated manual quote mutation (024) explicitly invoke the shared repricer in their transaction. The 025 handoff function only creates a one-use authorization; the next Talasanj ingestion consumes it while mutating the quote. Thus a generic UPDATE trigger is not required for these supported write paths, provided migration 003's ACLs are applied and no other writer bypasses the functions.
+- Category decision: retain the historical 11-category internal repricing allow-list for already-stored auto products; keep public catalog and new admin category/product writes restricted to the four owner-approved storefront categories. These are separate scopes. Narrowing internal repricing to four without a legacy-data policy could leave hidden historical auto products stale.
+- Recorded the decision and the exact PostgreSQL 13 test gates in `docs/PRICING_CONTRACT_DECISION_2026-12-08.md`.
+- Tests: no application or SQL test was run in this review-only checkpoint. No migration was executed.
+- Commit: pricing decision update `a9b74871255378d4628fb677a6ac11b79b3e89fc`.
+- Host/deployment: none; Stage and Production were not accessed.
+- Remaining: implement disposable PG13 tests for ACL enforcement, all four quote fields through supported mutation functions, atomic rollback, one-use authorization rollback, and concurrency/lock ordering. Do not execute migrations 023–025 on any real database.
