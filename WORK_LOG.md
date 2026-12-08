@@ -344,3 +344,10 @@ This is an append-only operational record. Record only actions supported by repo
 - Code commits: migration `bbafaabb0d08ddb1f1b58e50dc61328cdf23f65b`; test `f1c3a2da73418c45f449a06dc834a77c9a05a279`.
 - CI: PG13 run #48038718198 and browser E2E #48038718196 were started on the updated code; outcome pending at this checkpoint. The prior 11-category/internal-vs-four-category test result remains valid for its unchanged code; this new product-admin contract requires its own PG13 pass.
 - No draft migration was applied to any real database. Only the branch and disposable CI are in scope.
+
+## 2026-12-08 — Product admin category boundary verified
+
+- PG13 run #48038718198 completed **successfully** on exact code/test SHA `f1c3a2da73418c45f449a06dc834a77c9a05a279`; both `pg13-and-node-tests` and `pg13-non-superuser-migration` passed.
+- The updated Stage 41 product mutation regression executed after applying draft migration 012 and passed, including rejection of historical-only category values. Migration 012 and migration 013 now both enforce the four-category admin allow-list; public catalog already did so. The 11-category internal repricing allow-list remains unchanged and verified by PG13 run #48038229051.
+- Browser E2E run #48038718196 was cancelled by a newer push; no exact-SHA E2E pass is claimed. This category contract is verified by PG13 integration tests.
+- No real Stage/production database was changed; all draft migrations were applied only in disposable PG13.23 CI.
