@@ -187,4 +187,4 @@ Proceed with synthetic PostgreSQL 13 tests for quote-field changes (`price_toman
 
 - Found and fixed a second legacy allow-list in draft migration 012: admin product writes now accept only the four approved categories. Regression test rejects seven historical-only repricing categories plus `نیم ست`.
 - Code: `bbafaabb0d08ddb1f1b58e50dc61328cdf23f65b` (migration), `f1c3a2da73418c45f449a06dc834a77c9a05a279` (test).
-- PG13 run #48038718198 is in progress on the exact test SHA; pending verification. Prior CATEGORY-BOUNDARY-11v4 result remains passed for migration 013 and internal repricing.
+- PG13 run #48038718198 completed success on exact test SHA `f1c3a2da73418c45f449a06dc834a77c9a05a279`; both PG13 jobs passed, including Stage 41 product mutation category rejection. Prior CATEGORY-BOUNDARY-11v4 result remains passed for migration 013 and internal repricing. Exact-SHA browser E2E was cancelled and is not claimed.
