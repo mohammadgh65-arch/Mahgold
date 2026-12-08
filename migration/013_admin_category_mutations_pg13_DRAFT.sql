@@ -64,7 +64,7 @@ BEGIN
        WHEN 'النگو' THEN 'bangles'
        ELSE NULL
      END
-     OR v_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*     OR jsonb_typeof(p_payload->'description') IS DISTINCT FROM 'string'
+     OR v_slug NOT IN ('rings','necklaces','bracelets','bangles')
      OR length(v_description)>1000
      OR (p_payload->'icon' <> 'null'::jsonb AND jsonb_typeof(p_payload->'icon') IS DISTINCT FROM 'string')
      OR length(COALESCE(v_icon,''))>100
