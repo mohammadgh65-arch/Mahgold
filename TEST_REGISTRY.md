@@ -118,3 +118,9 @@ Latest parent-commit evidence:
 |---|---|---|---|
 | PRICING-MUTATION-ACL | Ensure runtime API cannot directly INSERT/UPDATE/DELETE `public.market_quotes`; only approved SECURITY DEFINER quote functions are executable | Added `migration/tests/pg13-quote-mutation-privileges.test.js`; wired immediately after migrations 022–025 in `.github/workflows/mahgold-pg13-staging-tests.yml` | GitHub Actions run 47980193990: dedicated test step **success** on disposable PostgreSQL 13.23; non-superuser migration job **success**. Overall workflow was still finalizing when recorded. |
 | PRICING-QUOTE-FIELD-COVERAGE | Validate price/observed_at/source/is_live mutation semantics through supported operations | Existing Stage 43C/43I/43J tests already cover provider ingestion, manual source with `is_live=false`, provider handoff to `source=talasanj,is_live=true`, and repricing. | Existing tests remain in the same PG13 workflow; new ACL test closes the direct-table-write boundary gap. |
+
+## 2026-12-08 — Provider handoff rollback coverage extension
+
+| Test ID | Area | Code checkpoint | Status | Retest trigger / note |
+|---|---|---|---|---|
+| PG13-HANDOFF-ROLLBACK | Stage 43J provider handoff audit-failure atomicity | `1013b9ad334d98092fbf651e294da0cbf7f53bb8`; existing `pg13-provider-handoff.test.js` now snapshots quote, history, repricing batch audit, product price and provenance | Pending CI; no run on this exact SHA observed at checkpoint | Run the existing PG13 workflow; only mark pass with completed run URL/ID and exact SHA. Disposable PG13.23 only |
