@@ -92,3 +92,10 @@ No need to re-explain the hosting, database, project history or constraints.
 - Expanded Stage 43C test now passed on run #48037910794 after the provenance assertion was corrected to expect 13 rows; all 11 historic category rows were repriced and provenance created.
 - That run then failed at Stage 43D because the test cleanup had not deleted provenance for the 11 new fixture IDs. Corrected cleanup in commit `3eddc78cd16988d8220e558636f261fc9ef97b16`.
 - Fresh PG13 run #48038229051 is pending on exact code SHA `3eddc78cd16988d8220e558636f261fc9ef97b16`. Verify completion before claiming pass.
+
+## 2026-12-08 — Category boundary verification result
+
+- PG13 run #48038229051 completed successfully on exact code SHA `3eddc78cd16988d8220e558636f261fc9ef97b16`; both jobs passed.
+- Verified: migration 013 admin category write allow-list is exactly four approved categories; category regression rejects historic-only categories; migration 023 reprices synthetic fixtures in all 11 historic categories and records provenance; cleanup removes every synthetic fixture.
+- E2E run #48037910910 passed on the preceding code checkpoint; exact cleanup-only E2E run #48038229228 was cancelled, so do not claim exact-SHA E2E success.
+- Next engineering step: continue from latest branch HEAD, audit the next pricing-contract risk and add only non-duplicative CI coverage. Do not execute draft migrations against actual Stage/production or deploy.
