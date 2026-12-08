@@ -498,3 +498,66 @@ test('admin category writes enforce the four approved names and matching slugs',
   }
   assert.equal(mutations, 0);
 });
+
+
+test('admin product catalog read requires administrator session and CSRF and returns an allow-listed projection', async t => {
+  let sql,args;
+  const rows=[{id:'p1',name:'Ring',category:'انگشتر',description:'fixture',image_url:null,
+    weight_grams:'1.250',karat:'18.00',price_toman:'1250000',pricing_mode:'manual',stock:4,
+    is_active:false,tag:null,attributes:{size:'6'},created_at:'2026-12-01T00:00:00.000Z',
+    updated_at:'2026-12-02T00:00:00.000Z',seller_profit_percent:'7.0000',commission_percent:'2.0'}];
+  const base=await serve({async query(statement,values){
+    if(statement.includes('FROM mahgold_private.auth_sessions'))return adminSession();
+    sql=statement;args=values;return {rows,rowCount:rows.length};
+  }},t);
+  const headers={Cookie:'mahgold_session='+RAW_SESSION,'X-CSRF-Token':CSRF};
+  const noCsrf=await fetch(base+'/api/admin/products');
+  assert.equal(noCsrf.status,401);
+  const response=await fetch(base+'/api/admin/products?active=all&limit=1&offset=0&category='+encodeURIComponent('انگشتر'),{headers});
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.deepEqual(args,['انگشتر','all',2,0]);
+  assert.match(sql,/FROM public\.products/);
+  assert.match(sql,/category IN/);
+  assert.doesNotMatch(sql,/seller_profit_percent|commission_percent|markup_percent|labor_value|vat_percent/);
+  assert.equal(body.data.items[0].is_active,false);
+  assert.equal(Object.hasOwn(body.data.items[0],'seller_profit_percent'),false);
+  assert.equal(body.data.has_more,false);
+});
+
+test('admin catalog list rejects invalid filters and bounds pagination before querying', async t => {
+  let reads=0;
+  const base=await serve({async query(statement){
+    if(statement.includes('FROM mahgold_private.auth_sessions'))return adminSession();
+    reads++;return {rows:[],rowCount:0};
+  }},t);
+  const headers={Cookie:'mahgold_session='+RAW_SESSION,'X-CSRF-Token':CSRF};
+  for(const url of [
+    '/api/admin/products?category=سکه',
+    '/api/admin/products?active=unknown',
+    '/api/admin/products?limit=101',
+    '/api/admin/products?offset=10001',
+    '/api/admin/categories?unexpected=1'
+  ]){
+    const response=await fetch(base+url,{headers});
+    assert.equal(response.status,400,url);
+  }
+  assert.equal(reads,0);
+});
+
+test('admin category catalog read includes inactive rows and enforces the four-category boundary', async t => {
+  let sql,args;
+  const rows=[{id:'c1',name:'انگشتر',slug:'rings',description:'',icon:null,sort_order:1,is_active:false,created_at:'2026-12-01T00:00:00.000Z'}];
+  const base=await serve({async query(statement,values){
+    if(statement.includes('FROM mahgold_private.auth_sessions'))return adminSession();
+    sql=statement;args=values;return {rows,rowCount:rows.length};
+  }},t);
+  const response=await fetch(base+'/api/admin/categories?active=inactive&limit=10',{headers:{
+    Cookie:'mahgold_session='+RAW_SESSION,'X-CSRF-Token':CSRF
+  }});
+  const body=await response.json();
+  assert.equal(response.status,200);
+  assert.deepEqual(args,['inactive',11,0]);
+  assert.match(sql,/name IN/);
+  assert.equal(body.data.items[0].is_active,false);
+});
