@@ -260,7 +260,7 @@ async function main() {
     await c.query('DROP FUNCTION IF EXISTS mahgold_private.test_fail_quote_batch_audit()').catch(() => {});
     await c.query('DROP TRIGGER IF EXISTS test_fail_later_product_update ON public.products').catch(() => {});
     await c.query('DROP FUNCTION IF EXISTS mahgold_private.test_fail_later_product_update()').catch(() => {});
-    await c.query('DELETE FROM mahgold_private.product_price_provenance WHERE product_id = ANY($1::uuid[])', [Object.values(ids)]).catch(() => {});
+    await c.query('DELETE FROM mahgold_private.product_price_provenance WHERE product_id = ANY($1::uuid[])', [[...Object.values(ids), ...historicalCategoryIds]]).catch(() => {});
     await c.query('DELETE FROM mahgold_private.quote_pricing_batch_audit WHERE quote_history_id IN (SELECT id FROM mahgold_private.market_quote_history WHERE symbol=\'gold_18k\')').catch(() => {});
     await c.query("DELETE FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'").catch(() => {});
     await c.query("DELETE FROM public.market_quotes WHERE symbol='gold_18k'").catch(() => {});
