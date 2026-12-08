@@ -121,3 +121,35 @@ No `default_markup_percent` or `markup_percent` alias is accepted. This validato
 - Important remaining discrepancy: draft migration 023 still includes the broader recovered legacy jewelry category set in its auto-product repricing loop. It must be reconciled with the approved storefront taxonomy and reviewed before any execution; the API/public catalog allow-list does not retroactively alter historical database rows.
 
 - Additional browser verification: workflow #214, run ID `47930521177`, same tested code commit `fe6e9d84d52c43d45e57fe07cb2eb7a778b0e9ca`, completed successfully; Chromium admin/payment-safety E2E 4/4 passed. This is CI browser evidence only, not a live-host deployment.
+
+
+## 8. Quote mutation boundary and category-scope reconciliation — 2026-12-08
+
+**Review result: mutation paths are function-gated in the proposed privilege model; no generic quote trigger is required for the current design.**
+
+Source review of the draft SQL establishes:
+
+- Migration 003 grants the runtime API role `SELECT` on `public.market_quotes` but no direct `INSERT`, `UPDATE`, or `DELETE` privilege. It revokes inherited table privileges before applying the explicit grant matrix.
+- Migration 022's Talasanj ingestion function is `SECURITY DEFINER`; migration 023 replaces it with the atomic quote/history/repricing implementation and grants the runtime role EXECUTE on that function.
+- Migration 024's manual quote function is `SECURITY DEFINER`, requires an authenticated admin session plus one-use `market_quotes.write` step-up, and calls the shared repricer in the same transaction.
+- Migration 025 authorizes a one-observation provider handoff; it does not itself mutate the quote. The subsequent provider ingestion consumes that authorization while performing the quote mutation and repricing.
+- Therefore, the intended independent-backend mutation surface is the three explicit database functions, not arbitrary table UPDATE statements. Source and `is_live` are written together by those functions, and both Talasanj ingestion and manual quote update explicitly invoke repricing. A generic trigger should not be added merely to compensate for the historical backup's narrower UPDATE OF list.
+- This conclusion depends on migration 003's privilege model actually being included and applied before these functions are exposed. The installer 900 does not include 023–025, and the live Stage schema/ACLs remain unverified. No claim is made that these functions currently exist on Stage.
+
+**Category decision: preserve two distinct allow-lists; do not silently narrow historical repricing.**
+
+- The four approved storefront categories remain the only categories returned/accepted by the public catalog and new admin category/product mutations.
+- Migration 023's 11-category repricing allow-list matches the recovered historical database pricing function. It is an internal calculation eligibility set for already-stored auto-priced products, not a storefront navigation/category exposure list.
+- Do not change the 11-category historical repricing set to four solely because the storefront exposes four categories; doing so could leave existing hidden/legacy auto-priced records with stale persisted prices. Conversely, do not expose the additional historical categories through the storefront or new admin writes.
+- This separation is a compatibility decision, not approval to add or display any extra storefront category. Revisit only if an owner-approved data-retention/legacy-product policy explicitly excludes those records from pricing.
+
+**Required implementation tests before migration approval:**
+
+1. Verify the API role cannot directly INSERT/UPDATE/DELETE `market_quotes`, while it can execute only the intended quote functions.
+2. Execute each quote mutation function in disposable PostgreSQL 13.23 and assert quote, history, product price, provenance, provider/manual audit and consumed authorization remain transactionally consistent.
+3. Independently exercise changes to `price_toman`, `observed_at`, `source`, and `is_live` through the supported mutation functions; assert the expected repricing/eligibility behavior.
+4. Force a late product/provenance/audit failure and assert the quote, history, all product prices and one-use authorization consumption roll back together.
+5. Exercise concurrent Talasanj/manual operations and verify advisory-lock serialization, deterministic product UUID lock order, no duplicate history/provenance and no stale observation overwrite.
+6. Include fixtures for all 11 historical internal repricing categories and assert that only the four approved categories are exposed by the public catalog/new admin mutation contract.
+
+No SQL was executed. No database, host, deployment, production branch, live storefront, customer/order data, secrets, or payment settings were changed.
