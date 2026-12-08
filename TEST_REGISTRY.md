@@ -135,4 +135,4 @@ Latest parent-commit evidence:
 
 | Test ID | Area | Code checkpoint | Status | Retest trigger / note |
 |---|---|---|---|---|
-| PRODUCT-CATEGORY-4 | Admin product create/update category validation | Migration 012 `bbafaabb0d08ddb1f1b58e50dc61328cdf23f65b`; PG13 test `f1c3a2da73418c45f449a06dc834a77c9a05a279` | Pending CI; run #48038718198 in progress on exact test SHA | Verify admin product mutation test rejects historic-only categories and accepts the approved four. Disposable PG13.23 only |
+| PRODUCT-CATEGORY-4 | Admin product create/update category validation | Migration 012 `bbafaabb0d08ddb1f1b58e50dc61328cdf23f65b`; PG13 test `f1c3a2da73418c45f449a06dc834a77c9a05a279` | **Pass in disposable PG13.23 CI** — run #48038718198 success on exact SHA; both PG13 jobs passed | Re-run only if migration 012, product admin validation or test/workflow changes. Exact-SHA browser E2E was cancelled and is not claimed |
