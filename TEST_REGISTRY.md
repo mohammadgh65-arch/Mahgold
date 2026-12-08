@@ -148,3 +148,14 @@ Latest parent-commit evidence:
 | CATEGORY-PUBLIC-FOUR-VS-INTERNAL-ELEVEN | Preserve four storefront/admin categories and 11 internal repricing categories | PG13 run `48038229051` + run #886 | Passed | 11-category internal repricing remains unchanged and is not public/admin-visible. |
 
 - Chromium admin/payment-safety E2E run #271 / `48042208378` passed on exact SHA `b3c5695731c8b379486ce9fb9c3657e56d3b9a67`.
+
+
+## 2026-12-08 — Admin catalog read projection
+
+| Test ID | Area | Evidence | Status | Notes |
+|---|---|---|---|---|
+| ADMIN-PRODUCT-LIST | Protected admin product listing | `admin-business.js` + tests; exact SHA `4da499cb7b05b9257519abe88bcee39a6484748f`, PG13 run `48045123530` | Passed | Admin session + CSRF; four-category filter; active state; bounded pagination; sensitive columns excluded. |
+| ADMIN-CATEGORY-LIST | Protected admin category listing | Same exact SHA and PG13 run | Passed | Includes inactive rows on request; four-category boundary; bounded pagination. |
+| ADMIN-CATALOG-OPENAPI | OpenAPI covers admin product/category GET routes | `openapi.yaml` + contract tests; same exact SHA | Passed | `GET /api/admin/products` and `GET /api/admin/categories` are documented. |
+| ADMIN-CATALOG-E2E | Browser/admin/payment-safety regression | E2E run `48045123455` on exact SHA | Passed | Payment safety remains unchanged. |
+
