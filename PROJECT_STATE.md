@@ -188,3 +188,19 @@ Proceed with synthetic PostgreSQL 13 tests for quote-field changes (`price_toman
 - Found and fixed a second legacy allow-list in draft migration 012: admin product writes now accept only the four approved categories. Regression test rejects seven historical-only repricing categories plus `نیم ست`.
 - Code: `bbafaabb0d08ddb1f1b58e50dc61328cdf23f65b` (migration), `f1c3a2da73418c45f449a06dc834a77c9a05a279` (test).
 - PG13 run #48038718198 completed success on exact test SHA `f1c3a2da73418c45f449a06dc834a77c9a05a279`; both PG13 jobs passed, including Stage 41 product mutation category rejection. Prior CATEGORY-BOUNDARY-11v4 result remains passed for migration 013 and internal repricing. Exact-SHA browser E2E was cancelled and is not claimed.
+
+
+## 2026-12-08 — Stage 65 category API boundary audit and canonical slug hardening
+
+- Audited mounted route declarations and database mutation boundaries on the active migration branch.
+- Public read routes: `GET /api/categories` and `GET /api/products`; both constrain results/filters to انگشتر، گردنبند، دستبند، النگو. Invalid public product category filters return 400 before database access.
+- Admin write routes: `POST/PATCH /api/admin/products` and `POST/PATCH /api/admin/categories`; products are manual-only and require scoped step-up MFA plus CSRF. API role has no direct product/category table DML and can only call the SECURITY DEFINER mutation functions.
+- Found and fixed a DB-function bypass gap: `admin_save_category` previously accepted any syntactically valid slug for an allowed category name. The function now enforces the exact pairs انگشتر/rings, گردنبند/necklaces, دستبند/bracelets, النگو/bangles even when Express validation is bypassed. PG13 regression rejects a mismatched slug under `mahgoldi_mahgold_api`; rename fixture uses the canonical destination slug.
+- OpenAPI product/category schemas and public category query now declare the exact four-category enums; product write schema explicitly requires manual pricing mode.
+- Exact-SHA validation: PostgreSQL 13 run #886 / ID `48042208432` passed both `pg13-and-node-tests` and `pg13-non-superuser-migration` on code SHA `b3c5695731c8b379486ce9fb9c3657e56d3b9a67`. Browser E2E #271 / ID `48042208378` passed on the same SHA.
+- Existing internal repricing allow-list of 11 historical categories remains separate and unchanged; its prior PG13 evidence is run `48038229051`. No historical category was added to public/admin catalog.
+- Route audit found no mounted `GET /api/admin/products` or `GET /api/admin/categories` endpoints. Admin products/categories are not yet a complete browse/edit UI; the independent admin entry currently routes to site-content editor. Do not treat write endpoints as a complete admin catalog workflow.
+- No live database, Stage host, Supabase, Cloudflare, DNS, production, payment, checkout, or storefront visual code was changed. All SQL execution was disposable PostgreSQL 13.23 CI only.
+
+### Next checkpoint
+Define and test the protected admin catalog read projection (active/inactive products and the four categories only), including private-field exclusion, cursor/limit behavior, session + CSRF requirements, and OpenAPI route coverage. Then align the admin UI with these exact endpoints. Do not use the public catalog projection as a substitute for admin reads; do not enable automatic pricing or checkout.

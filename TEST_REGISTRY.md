@@ -136,3 +136,15 @@ Latest parent-commit evidence:
 | Test ID | Area | Code checkpoint | Status | Retest trigger / note |
 |---|---|---|---|---|
 | PRODUCT-CATEGORY-4 | Admin product create/update category validation | Migration 012 `bbafaabb0d08ddb1f1b58e50dc61328cdf23f65b`; PG13 test `f1c3a2da73418c45f449a06dc834a77c9a05a279` | **Pass in disposable PG13.23 CI** — run #48038718198 success on exact SHA; both PG13 jobs passed | Re-run only if migration 012, product admin validation or test/workflow changes. Exact-SHA browser E2E was cancelled and is not claimed |
+
+
+## 2026-12-08 — Category canonical slug and OpenAPI boundary
+
+| Test ID | Area | Evidence | Status | Notes |
+|---|---|---|---|---|
+| CATEGORY-CANONICAL-SLUG-DB | Ensure runtime DB function cannot create allowed category with a noncanonical slug | Migration 013 + `pg13-admin-category-mutations.test.js`; run #886 / `48042208432`, exact SHA `b3c5695731c8b379486ce9fb9c3657e56d3b9a67` | Passed | Tested under `mahgoldi_mahgold_api`; mismatch rejected with SQLSTATE 22023. |
+| CATEGORY-OPENAPI-ENUM | Keep OpenAPI aligned with four public/admin category names and canonical slugs | `openapi.yaml` + `openapi-contract.test.js`; run #886 | Passed | Product write requires explicit `manual` pricing mode. |
+| CATEGORY-API-BOUNDARY-AUDIT | No alternate public/customer/guest category mutation path; API role cannot directly write catalog tables | `app.js`, routers, migrations 003/012/013, API inventory; PG13 run #886 | Passed for inspected mounted routes and DB grants | No admin GET product/category list route is currently mounted; this remains a frontend integration prerequisite, not a passing feature. |
+| CATEGORY-PUBLIC-FOUR-VS-INTERNAL-ELEVEN | Preserve four storefront/admin categories and 11 internal repricing categories | PG13 run `48038229051` + run #886 | Passed | 11-category internal repricing remains unchanged and is not public/admin-visible. |
+
+- Chromium admin/payment-safety E2E run #271 / `48042208378` passed on exact SHA `b3c5695731c8b379486ce9fb9c3657e56d3b9a67`.

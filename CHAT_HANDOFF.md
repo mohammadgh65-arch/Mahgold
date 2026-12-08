@@ -106,3 +106,15 @@ No need to re-explain the hosting, database, project history or constraints.
 - PG13 run #48038718198 completed success on exact test SHA `f1c3a2da73418c45f449a06dc834a77c9a05a279`; both jobs passed. Browser E2E run #48038718196 was cancelled and is not claimed.
 - Together with PG13 run #48038229051, this verifies public catalog + admin category + admin product boundary of four categories, while repricing still processes all 11 historic internal categories.
 - Continue from latest branch HEAD; next audit should inspect API/admin category response contracts and any alternate category mutation paths before frontend integration. No production/Stage migration or deployment.
+
+
+## Latest continuation point — 2026-12-08 Stage 65 category API boundary
+
+- Latest code/test SHA: `b3c5695731c8b379486ce9fb9c3657e56d3b9a67` before this documentation-only checkpoint; fetch branch HEAD before the next change.
+- Category slug validation is now enforced in both Express and SQL function: انگشتر/rings, گردنبند/necklaces, دستبند/bracelets, النگو/bangles. Regression calls SECURITY DEFINER function as runtime API role and rejects mismatched slug.
+- OpenAPI now constrains product/category request schemas and public product category filter to the four approved categories. Product write requires explicit manual mode.
+- Exact PG13 run #886 / `48042208432` passed both jobs; exact-SHA browser E2E #271 / `48042208378` passed.
+- Public GET category/product endpoints constrain results to four approved categories. Admin POST/PATCH product/category writes require session + CSRF + scoped MFA; API role has no direct catalog DML.
+- Important uncovered gap: no `GET /api/admin/products` or `GET /api/admin/categories` routes are mounted. Admin catalog read/list workflow is not complete; do not claim product/category admin UI is ready. Next: define protected admin read projection and tests, then frontend contract.
+- Historical 11-category internal repricing remains separate and verified in PG13 run `48038229051`.
+- No real database/migration, Stage host, Production, DNS, Supabase, Cloudflare, payments, checkout, or storefront visuals were changed. No live secrets used. Keep checkout/payment disabled and automatic pricing fail-closed.

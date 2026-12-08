@@ -351,3 +351,16 @@ This is an append-only operational record. Record only actions supported by repo
 - The updated Stage 41 product mutation regression executed after applying draft migration 012 and passed, including rejection of historical-only category values. Migration 012 and migration 013 now both enforce the four-category admin allow-list; public catalog already did so. The 11-category internal repricing allow-list remains unchanged and verified by PG13 run #48038229051.
 - Browser E2E run #48038718196 was cancelled by a newer push; no exact-SHA E2E pass is claimed. This category contract is verified by PG13 integration tests.
 - No real Stage/production database was changed; all draft migrations were applied only in disposable PG13.23 CI.
+
+
+## 2026-12-08 — Stage 65 category API boundary audit and canonical slug hardening
+
+- Reviewed `app.js`, `catalog.js`, `admin-business.js`, customer/guest business routers, migrations 001/003/012/013, category/product PG13 tests, API inventory and OpenAPI contract.
+- Confirmed only public category/product read routes are `GET /api/categories` and `GET /api/products`; both filter to the four approved names. Cart/checkout and guest checkout routes do not accept category writes; they resolve products by ID. The API catch-all remains 501 for unimplemented routes.
+- Confirmed admin catalog writes are only `POST/PATCH /api/admin/products` and `POST/PATCH /api/admin/categories`. They require admin session, CSRF, scoped MFA proof; product writes require `pricing_mode=manual`. Runtime API role has no direct DML on products/categories; only SECURITY DEFINER mutation functions are executable.
+- Found DB-level category slug mismatch gap: SQL function checked allowed names and slug syntax but did not enforce canonical name-to-slug mapping. Hardened migration 013 with explicit pairs and added PG13 regression that calls the function as `mahgoldi_mahgold_api` and rejects `انگشتر/ring-products`. Adjusted rename regression to use canonical `گردنبند/necklaces`.
+- Updated OpenAPI schemas: four-category enums for admin product/category names and public product category filter; slug enum; product write requires explicit manual mode.
+- Exact validation: PG13 run #886 / `48042208432` succeeded on SHA `b3c5695731c8b379486ce9fb9c3657e56d3b9a67`, both PostgreSQL jobs passed; browser E2E #271 / `48042208378` succeeded on same SHA. Prior all-11 historical repricing evidence remains run `48038229051`.
+- Intermediate CI attempts caught malformed SQL during iterative editing; rebuilt migration 013 cleanly from its pre-change branch version and reran the full exact-SHA workflow. Final SHA above is the passing result. No draft SQL ran outside disposable PG13 CI.
+- Gap retained explicitly: no admin GET list endpoints for products/categories are mounted. OpenAPI and router inventory currently cover write operations only. The next task is to design/test a protected admin read projection before frontend catalog integration.
+- No live/Stage database, deployment, DNS, Supabase, Cloudflare, Production, payment, checkout, or visual changes.
