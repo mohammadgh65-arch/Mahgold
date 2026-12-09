@@ -21,9 +21,32 @@
   function showTab(which){const products=which==='products';$('productsPanel').hidden=!products;$('categoriesPanel').hidden=products;$('productsTab').className=products?'selected':'quiet';$('categoriesTab').className=products?'quiet':'selected';}
   function resetCategoryForm(){editingCategoryId=null;$('categoryForm').reset();$('categoryName').value='انگشتر';$('categorySlug').value=slugs['انگشتر'];$('categorySort').value='0';$('categoryActive').checked=true;$('categoryEditorTitle').textContent='دسته جدید';}
   function editCategory(c){editingCategoryId=c.id;$('categoryName').value=c.name;$('categorySlug').value=c.slug;$('categoryDescription').value=c.description||'';$('categoryIcon').value=c.icon||'';$('categorySort').value=c.sort_order;$('categoryActive').checked=c.is_active===true;$('categoryEditorTitle').textContent='ویرایش دسته';$('categoryEditor').hidden=false;$('categoryEditor').scrollIntoView({behavior:'smooth',block:'start'});}
-  $('emailOtpRequestForm').addEventListener('submit',async e=>{e.preventDefault();pendingEmail=$('adminEmail').value.trim().toLowerCase();try{await api('/api/admin-auth/login/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:pendingEmail})});$('emailOtpVerifyForm').hidden=false;message('اگر ایمیل متعلق به مدیر فعال باشد، کد ارسال می‌شود.','success');}catch(err){message('ارسال کد ناموفق بود: '+err.message,'error');}});
-  $('resendEmailOtpButton').addEventListener('click',async()=>{try{await api('/api/admin-auth/login/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:pendingEmail})});message('درخواست ارسال مجدد ثبت شد.','success');}catch(e){message(e.message,'error');}});
-  $('emailOtpVerifyForm').addEventListener('submit',async e=>{e.preventDefault();try{const data=await api('/api/admin-auth/login/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:pendingEmail,code:$('emailOtp').value.trim(),totp:$('loginTotp').value.trim()})});csrfToken=data.csrfToken;$('emailOtp').value='';$('loginTotp').value='';showWorkspace();await Promise.all([loadProducts(),loadCategories()]);}catch(err){message('ورود ناموفق بود: '+err.message,'error');}});
+  $('adminPasswordLoginForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const factor = $('loginTotp').value.trim();
+    const payload = {
+      username: $('adminUsername').value.trim().toLowerCase(),
+      password: $('adminPassword').value
+    };
+    if (/^\d{6}$/.test(factor)) payload.totp = factor;
+    else payload.recoveryCode = factor;
+    try {
+      const data = await api('/api/admin-auth/login/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      csrfToken = data.csrfToken;
+      $('adminPassword').value = '';
+      $('loginTotp').value = '';
+      showWorkspace();
+      await Promise.all([loadProducts(), loadCategories()]);
+    } catch (error) {
+      $('adminPassword').value = '';
+      $('loginTotp').value = '';
+      message('ورود ناموفق بود؛ نام کاربری، رمز عبور یا کد احراز هویت را بررسی کنید. ' + error.message, 'error');
+    }
+  });
   $('productsTab').addEventListener('click',()=>showTab('products'));$('categoriesTab').addEventListener('click',()=>showTab('categories'));
   $('reloadProducts').addEventListener('click',loadProducts);$('reloadCategories').addEventListener('click',loadCategories);
   $('productActiveFilter').addEventListener('change',()=>{productOffset=0;loadProducts();});$('productCategoryFilter').addEventListener('change',()=>{productOffset=0;loadProducts();});
