@@ -194,11 +194,9 @@ if (process.env.MAHGOLD_MEDIA_STORAGE_DIR && process.env.MAHGOLD_MEDIA_PUBLIC_RE
 
 app.use('/api/admin-auth', createAdminAuthRouter({
   pool,
-  otpHmacSecret: process.env.OTP_HMAC_SECRET,
   rateHmacSecret: process.env.RATE_HMAC_SECRET,
   recoveryHmacSecret: process.env.RECOVERY_HMAC_SECRET,
-  mfaEncryptionKey: encryptionKeyFromBase64(process.env.MFA_ENCRYPTION_KEY),
-  sendAdminOtp: emailMailer ? emailMailer.sendAdminOtp : undefined
+  mfaEncryptionKey: encryptionKeyFromBase64(process.env.MFA_ENCRYPTION_KEY)
 }));
 
 // Business routes intentionally remain unavailable until schema review,
