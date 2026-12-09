@@ -114,6 +114,21 @@ jobs:
           await get('/admin/catalog.js');
           await get('/admin/catalog.css');
 
-          console.log('Stage read-only smoke passed: health, public catalog shapes, admin redirect, HTML, JS and CSS.');
+          const mediaGallery = await get('/admin/media-gallery');
+          if (!(mediaGallery.headers.get('content-type') || '').includes('text/html')) {
+            throw new Error('Stage media gallery content type mismatch');
+          }
+          await get('/admin/media-gallery.js');
+          await get('/admin/media-gallery.css');
+
+          const mediaList = await fetch(new URL('/api/admin/media', origin), {
+            headers: { accept: 'application/json' },
+            signal: AbortSignal.timeout(15000)
+          });
+          if (mediaList.status !== 401) {
+            throw new Error(`Stage private media route should reject anonymous access with HTTP 401, got ${mediaList.status}`);
+          }
+
+          console.log('Stage read-only smoke passed: health, public catalog, admin shell and private media gallery/auth boundary.');
           console.log(`Public category rows: ${categories.categories.length}; public product rows returned: ${products.products.length} (values intentionally not logged).`);
           NODE
