@@ -15,7 +15,8 @@
     "test:e2e:browser": "node --test e2e/browser-admin.cjs",
     "stage:manifest": "node stage-deploy-manifest.js",
     "stage:package": "node stage-package.js . ../mahgold-stage-deploy.tar",
-    "stage:rehearse": "node stage-install-rehearsal.js ."
+    "stage:rehearse": "node stage-install-rehearsal.js .",
+    "stage:doctor": "node stage-doctor.js"
   },
   "engines": {
     "node": ">=22.23.0"
