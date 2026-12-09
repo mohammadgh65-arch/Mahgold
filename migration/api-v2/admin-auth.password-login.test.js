@@ -43,6 +43,7 @@ async function fixture(t, options = {}) {
         return { rowCount: 1, rows: [{ id: 'factor-1', secret_ciphertext: state.ciphertext, last_used_step: null }] };
       }
       if (sql.includes('UPDATE mahgold_private.admin_mfa_factors SET last_used_step')) return { rowCount: 1, rows: [] };
+      if (sql.includes('UPDATE mahgold_private.admin_recovery_codes SET used_at')) return { rowCount: 1, rows: [{ id: 'recovery-1' }] };
       if (sql.includes('UPDATE mahgold_private.admin_login_credentials SET failed_attempts = $2')) {
         state.failedAttempts = args[1];
         return { rowCount: 1, rows: [] };
@@ -134,4 +135,35 @@ test('malformed login input is rejected before database access', async t => {
   });
   assert.equal(response.status, 400);
   assert.equal(f.state.calls.length, 0);
+});
+
+
+test('administrator can use a single-use recovery code instead of TOTP', async t => {
+  const f = await fixture(t);
+  const response = await fetch(f.base + '/api/admin-auth/login/password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: 'stage-admin',
+      password: f.password,
+      recoveryCode: 'ABCDE-12345-ABCDE-12345'
+    })
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.ok(f.state.calls.some(call => call.sql.includes('UPDATE mahgold_private.admin_recovery_codes SET used_at')));
+  assert.ok(f.state.calls.some(call => call.sql.includes('INSERT INTO mahgold_private.auth_sessions')));
+});
+
+test('legacy administrator email OTP endpoints are no longer mounted', async t => {
+  const f = await fixture(t);
+  for (const route of ['/api/admin-auth/login/request', '/api/admin-auth/login/verify']) {
+    const response = await fetch(f.base + route, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'admin@example.test', code: '123456' })
+    });
+    assert.equal(response.status, 404, route);
+  }
 });
