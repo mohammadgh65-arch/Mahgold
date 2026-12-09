@@ -112,3 +112,8 @@ The staging API now includes `migration/api-v2/admin-auth.js`:
 - The allowed scopes are explicit: product pricing, market quote writes, financial store settings, order status, admin membership, and order archive.
 
 Initial admin TOTP enrollment is intentionally an owner-operated CLI task (`migration/api-v2/bootstrap-admin-mfa.js`) because there is no public admin bootstrap endpoint. It refuses to proceed unless the admin identity and `store_admins` allow-list entry already exist. Admin email OTP delivery remains disabled until an approved provider adapter is wired. No administrator account or factor has been created by this implementation.
+
+
+## Current administrator login decision (December 2026)
+
+The administrator login is username + scrypt-verified password + one fresh six-digit Google Authenticator TOTP. A single-use recovery code may replace the TOTP when the authenticator device is unavailable. The admin email OTP request/verify endpoints are not mounted. Customer email OTP remains exclusively under /api/auth/otp/request and /api/auth/otp/verify; customer authentication is unchanged. Public administrator registration remains disabled.
