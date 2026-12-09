@@ -28,6 +28,16 @@ function normalizeCode(value) {
   return value.replace(/-/g, '').trim().toUpperCase();
 }
 
+async function revokePendingFactor(pool, factorId) {
+  if (!factorId) return false;
+  const result = await pool.query(
+    'UPDATE mahgold_private.admin_mfa_factors SET revoked_at = now() ' +
+    'WHERE id = $1 AND confirmed_at IS NULL AND revoked_at IS NULL RETURNING id',
+    [factorId]
+  );
+  return result.rowCount === 1;
+}
+
 async function main() {
   const databaseUrl = required('DATABASE_URL');
   const email = required('ADMIN_EMAIL').trim().toLowerCase();
@@ -45,6 +55,9 @@ async function main() {
   }
   const rl = readline.createInterface({ input: stdin, output: stdout });
   let factorId;
+  let factorConfirmed = false;
+  const abortController = new AbortController();
+  rl.on('SIGINT', () => abortController.abort());
   try {
     const user = await pool.query(
       'SELECT u.id, u.email FROM public.app_users u ' +
@@ -86,7 +99,10 @@ async function main() {
     stdout.write('Key type: Time based\n');
     stdout.write('Do not enter the otpauth URI or the 6-digit code as the key.\n');
     stdout.write('This seed is displayed once. Keep it private; do not share it.\n\n');
-    const code = (await rl.question('Enter the current 6-digit authenticator code to confirm enrollment: ')).trim();
+    const code = (await rl.question(
+      'Enter the current 6-digit authenticator code to confirm enrollment: ',
+      { signal: abortController.signal }
+    )).trim();
     const step = verifyTotp(secret, code, Date.now(), 1);
     if (step === null) {
       await pool.query(
@@ -118,6 +134,7 @@ async function main() {
         );
       }
       await client.query('COMMIT');
+      factorConfirmed = true;
     } catch (error) {
       try { await client.query('ROLLBACK'); } catch (_) {}
       throw error;
@@ -129,12 +146,25 @@ async function main() {
     for (const codeValue of codes) stdout.write(codeValue + '\n');
     stdout.write('\nRemove the temporary shell environment values from your session when finished.\n');
   } finally {
-    rl.close();
-    await pool.end();
+    try {
+      if (factorId && !factorConfirmed) {
+        const revoked = await revokePendingFactor(pool, factorId);
+        if (revoked) stdout.write('Interrupted enrollment detected; the pending MFA factor was revoked.\\n');
+      }
+    } catch (cleanupError) {
+      console.error('Could not revoke the pending MFA factor automatically:', cleanupError.message);
+    } finally {
+      rl.close();
+      await pool.end();
+    }
   }
 }
 
-main().catch((error) => {
-  console.error('Admin MFA bootstrap failed:', error.message);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch((error) => {
+    console.error('Admin MFA bootstrap failed:', error.message);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { revokePendingFactor };
