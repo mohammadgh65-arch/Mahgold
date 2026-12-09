@@ -248,10 +248,12 @@ function createAdminAuthRouter({
       ? req.body.username.trim().toLowerCase() : '';
     const password = req.body && req.body.password;
     const totp = req.body && req.body.totp;
+    const recoveryCode = normalizeRecoveryCode(req.body && req.body.recoveryCode);
+    const totpValid = typeof totp === 'string' && /^\d{6}$/.test(totp);
+    const recoveryValid = /^[A-F0-9]{20}$/.test(recoveryCode);
     if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username) ||
         typeof password !== 'string' || Buffer.byteLength(password, 'utf8') < 12 ||
-        Buffer.byteLength(password, 'utf8') > 256 ||
-        typeof totp !== 'string' || !/^\d{6}$/.test(totp)) {
+        Buffer.byteLength(password, 'utf8') > 256 || totpValid === recoveryValid) {
       return res.status(400).json({ ok: false, error: 'invalid_login_request' });
     }
 
@@ -290,9 +292,30 @@ function createAdminAuthRouter({
       const mfaRateOk = passwordOk
         ? await enforceMfaRateLimit(client, credential.user_id, 'password-login', 10, 300)
         : true;
-      const totpOk = passwordOk && mfaRateOk
-        ? await verifyAndConsumeTotp(client, credential.user_id, totp)
-        : false;
+      let mfaOk = false;
+      if (passwordOk && mfaRateOk) {
+        if (totpValid) {
+          mfaOk = await verifyAndConsumeTotp(client, credential.user_id, totp);
+        } else if (recoveryValid) {
+          const activeFactor = await client.query(
+            'SELECT id FROM mahgold_private.admin_mfa_factors ' +
+            'WHERE user_id = $1 AND factor_type = \'totp\' AND confirmed_at IS NOT NULL ' +
+            'AND revoked_at IS NULL FOR UPDATE',
+            [credential.user_id]
+          );
+          if (activeFactor.rowCount === 1) {
+            const recoveryDigest = mac(recoveryHmacSecret, credential.user_id + ':' + recoveryCode);
+            const used = await client.query(
+              'UPDATE mahgold_private.admin_recovery_codes SET used_at = now() ' +
+              'WHERE user_id = $1 AND code_digest = $2 AND used_at IS NULL AND revoked_at IS NULL RETURNING id',
+              [credential.user_id, recoveryDigest]
+            );
+            mfaOk = used.rowCount === 1;
+          }
+        }
+      }
+
+      if (!passwordOk || !mfaRateOk || !mfaOk) {
 
       if (!passwordOk || !mfaRateOk || !totpOk) {
         if (!mfaRateOk) {
