@@ -4,11 +4,13 @@ Stage Doctor is a read-only diagnostic for the isolated cPanel Stage API. It nev
 
 ## Run
 
-From the Stage application root, with the Stage Node.js 22 environment activated:
+After the Stage package has been updated from the current branch revision, run this single command in the cPanel Terminal:
 
 ```bash
-npm run stage:doctor
+source /home/mahgoldi/nodevenv/mahgold-api-stage/22/bin/activate && cd /home/mahgoldi/mahgold-api-stage && npm run stage:doctor
 ```
+
+This activates the existing Node.js 22 environment, enters the Stage app root, and runs the read-only diagnostic. It does not install packages or restart the app. Do not run it until `stage-doctor.js` and the matching `package.json` script are present in that Stage app directory.
 
 The command checks:
 - presence and minimum length of the three independent HMAC secrets;
