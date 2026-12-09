@@ -90,3 +90,11 @@ These tests have been authored but **have not been executed** in this environmen
 - Admin session must be rejected immediately after membership removal, role downgrade, account suspension, or session revocation.
 
 The test files cover pure scope/recovery-code helpers, but full database and route integration tests remain outstanding and have not been executed.
+
+
+## Current administrator login acceptance criteria (December 2026)
+
+- Admin login accepts username + password + one fresh six-digit TOTP, or username + password + one unused recovery code.
+- A recovery code is consumed atomically and cannot be replayed.
+- Administrator email OTP endpoints are absent; customer OTP request/verify routes remain available and unchanged.
+- Wrong password, wrong TOTP, unknown username and used recovery code fail without issuing a session.
