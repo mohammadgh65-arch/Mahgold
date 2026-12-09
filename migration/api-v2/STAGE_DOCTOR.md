@@ -4,13 +4,15 @@ Stage Doctor is a read-only diagnostic for the isolated cPanel Stage API. It nev
 
 ## Run
 
-After the Stage package has been updated from the current branch revision, run this single command in the cPanel Terminal:
+Stage deployment archives intentionally contain runtime files only; the Doctor is published as a separate GitHub Actions artifact named `mahgold-stage-doctor`. Extract that artifact and copy only `stage-doctor.js` into `/home/mahgoldi/mahgold-api-stage/` using the cPanel File Manager. Do not replace the runtime `package.json` or `package-lock.json`.
+
+Then run this single command in the cPanel Terminal:
 
 ```bash
-source /home/mahgoldi/nodevenv/mahgold-api-stage/22/bin/activate && cd /home/mahgoldi/mahgold-api-stage && npm run stage:doctor
+source /home/mahgoldi/nodevenv/mahgold-api-stage/22/bin/activate && cd /home/mahgoldi/mahgold-api-stage && node stage-doctor.js
 ```
 
-This activates the existing Node.js 22 environment, enters the Stage app root, and runs the read-only diagnostic. It does not install packages or restart the app. Do not run it until `stage-doctor.js` and the matching `package.json` script are present in that Stage app directory.
+This activates the existing Node.js 22 environment, enters the Stage app root, and runs the read-only diagnostic. It does not install packages or restart the app. Do not run it until the separate Doctor artifact has been copied into that Stage app directory.
 
 The command checks:
 - presence and minimum length of the three independent HMAC secrets;
