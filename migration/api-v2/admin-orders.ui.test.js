@@ -11,7 +11,7 @@ test('independent admin order page is mounted and serves its assets',()=>{
 });
 test('order page exposes filter, queue, pagination, login and MFA controls',()=>{
  const html=fs.readFileSync(path.join(root,'admin-orders.html'),'utf8');
- for(const id of ['authPanel','emailOtpRequestForm','adminEmail','emailOtpVerifyForm','emailOtp','loginTotp','workspace','statusFilter','orders','moreButton','actionTotp','logoutButton'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ['authPanel','adminPasswordLoginForm','adminUsername','adminPassword','loginTotp','workspace','statusFilter','orders','moreButton','actionTotp','logoutButton'])assert.match(html,new RegExp('id="'+id+'"'));
 });
 test('order UI uses protected list endpoint, cursor pagination and scoped MFA status mutation',()=>{
  const js=fs.readFileSync(path.join(root,'admin-orders.js'),'utf8');
@@ -24,19 +24,15 @@ test('order UI uses protected list endpoint, cursor pagination and scoped MFA st
  assert.ok(!js.includes("status:'paid'"));
 });
 
-test('order login requests an email OTP and verifies it together with TOTP',()=>{
+test('order page uses username, password and TOTP or recovery code for administrator login',()=>{
  const html=fs.readFileSync(path.join(root,'admin-orders.html'),'utf8');
  const js=fs.readFileSync(path.join(root,'admin-orders.js'),'utf8');
- assert.ok(html.includes('id="emailOtpRequestForm"'));
- assert.ok(html.includes('id="adminEmail"'));
- assert.ok(html.includes('id="emailOtpVerifyForm"'));
- assert.ok(html.includes('id="emailOtp"'));
- assert.ok(html.includes('id="loginTotp"'));
- assert.ok(js.includes("'/api/admin-auth/login/request'"));
- assert.ok(js.includes("'/api/admin-auth/login/verify'"));
- assert.ok(!js.includes("'/api/admin-auth/login/password'"));
+ for(const id of ['adminPasswordLoginForm','adminUsername','adminPassword','loginTotp'])assert.ok(html.includes('id="'+id+'"'));
+ assert.ok(html.includes('کد بازیابی'));
+ assert.ok(js.includes("'/api/admin-auth/login/password'"));
+ assert.ok(!js.includes('/login/request'));
+ assert.ok(!js.includes('/login/verify'));
 });
-
 
 test('order status actions stay within the PostgreSQL state machine and never mark an order paid',()=>{
  const js=fs.readFileSync(path.join(root,'admin-orders.js'),'utf8');
