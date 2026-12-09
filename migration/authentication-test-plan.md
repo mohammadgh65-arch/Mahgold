@@ -78,9 +78,9 @@ These tests have been authored but **have not been executed** in this environmen
 
 ## Administrator MFA and step-up tests
 
-- Admin OTP must be distinct from customer login and must not create an admin identity.
+- Administrator login must not use the customer OTP flow or create an admin identity.
 - Admin login must fail unless the identity is active, role is `admin`, and the user is in `store_admins`.
-- Admin login requires OTP plus TOTP, or OTP plus one valid recovery code.
+- Admin login requires username + password + TOTP, or username + password + one valid recovery code.
 - TOTP replay must fail, including concurrent reuse of the same time-step.
 - Recovery codes must be one-time, revoked on regeneration, and never returned after issuance.
 - TOTP seed must remain encrypted at rest; ciphertext tampering or wrong key must fail closed.
