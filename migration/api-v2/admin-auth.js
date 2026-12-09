@@ -21,7 +21,6 @@ const {
 const COOKIE = 'mahgold_session';
 const SESSION_SECONDS = 8 * 60 * 60;
 const STEP_UP_SECONDS = 120;
-const OTP_SECONDS = 300;
 const MAX_ATTEMPTS = 5;
 const SCOPES = new Set([
   'product.pricing',
@@ -124,14 +123,12 @@ async function verifyAdminPassword(password, encoded) {
 
 function createAdminAuthRouter({
   pool,
-  otpHmacSecret,
   rateHmacSecret,
   recoveryHmacSecret,
   mfaEncryptionKey,
-  sendAdminOtp
+  mfaEncryptionKey
 }) {
   if (!pool || typeof pool.connect !== 'function') throw new Error('pool is required');
-  requireSecret(otpHmacSecret, 'OTP_HMAC_SECRET');
   requireSecret(rateHmacSecret, 'RATE_HMAC_SECRET');
   requireSecret(recoveryHmacSecret, 'RECOVERY_HMAC_SECRET');
   if (!Buffer.isBuffer(mfaEncryptionKey) || mfaEncryptionKey.length !== 32) {
@@ -338,212 +335,6 @@ function createAdminAuthRouter({
         ok: true,
         csrfToken,
         user: { id: credential.user_id, email: credential.email, fullName: credential.full_name, role: 'admin' }
-      });
-    } catch (error) {
-      try { if (client) await client.query('ROLLBACK'); } catch (_) {}
-      next(error);
-    } finally { if (client) client.release(); }
-  });
-
-  router.post('/login/request', async (req, res, next) => {
-    const email = typeof (req.body && req.body.email) === 'string'
-      ? req.body.email.trim().toLowerCase() : '';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-      return res.status(400).json({ ok: false, error: 'invalid_request' });
-    }
-    if (typeof sendAdminOtp !== 'function') {
-      return res.status(503).json({ ok: false, error: 'admin_otp_delivery_not_configured' });
-    }
-
-    let client;
-    let challengeId;
-    let userId;
-    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
-    const ip = getClientIp(req);
-    try {
-      client = await pool.connect();
-      await client.query('BEGIN');
-      await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', ['mahgold-admin-otp:' + email]);
-
-      const admin = await client.query(
-        'SELECT u.id FROM public.app_users u JOIN public.store_admins a ON a.user_id = u.id ' +
-        'WHERE u.email = $1 AND u.role = \'admin\' AND u.is_active = true',
-        [email]
-      );
-      if (admin.rowCount !== 1) {
-        await client.query('ROLLBACK');
-        return res.status(202).json({ ok: true, message: 'If eligible, an administrator code will be sent.' });
-      }
-      userId = admin.rows[0].id;
-
-      const rateKey = mac(rateHmacSecret, 'admin-login:' + email);
-      const ipKey = mac(rateHmacSecret, 'admin-login-ip:' + ip);
-      const windowStart = new Date(Math.floor(Date.now() / 3600000) * 3600000);
-      const rate = await client.query(
-        'INSERT INTO mahgold_private.auth_rate_limits (scope_digest, window_started_at, request_count, updated_at) ' +
-        'VALUES ($1, $2, 1, now()), ($3, $2, 1, now()) ' +
-        'ON CONFLICT (scope_digest, window_started_at) DO UPDATE ' +
-        'SET request_count = mahgold_private.auth_rate_limits.request_count + 1, updated_at = now() ' +
-        'WHERE mahgold_private.auth_rate_limits.request_count < CASE ' +
-        'WHEN mahgold_private.auth_rate_limits.scope_digest = $1 THEN 3 ELSE 10 END ' +
-        'RETURNING scope_digest',
-        [rateKey, windowStart, ipKey]
-      );
-      if (rate.rowCount !== 2) {
-        await client.query('ROLLBACK');
-        return res.status(429).json({ ok: false, error: 'rate_limit_exceeded' });
-      }
-
-      const recent = await client.query(
-        'SELECT 1 FROM mahgold_private.auth_otps WHERE destination = $1 AND purpose = $2 ' +
-        'AND created_at > now() - interval \'60 seconds\' LIMIT 1',
-        [email, 'admin_login']
-      );
-      if (recent.rowCount) {
-        await client.query('ROLLBACK');
-        return res.status(429).json({ ok: false, error: 'resend_cooldown' });
-      }
-
-      await client.query(
-        'UPDATE mahgold_private.auth_otps SET consumed_at = now() ' +
-        'WHERE destination = $1 AND purpose = $2 AND consumed_at IS NULL',
-        [email, 'admin_login']
-      );
-      const inserted = await client.query(
-        'INSERT INTO mahgold_private.auth_otps ' +
-        '(user_id, destination, channel, purpose, code_digest, expires_at, request_ip_digest) ' +
-        'VALUES ($1, $2, \'email\', \'admin_login\', $3, now() + ($4 * interval \'1 second\'), $5) RETURNING id',
-        [userId, email, mac(otpHmacSecret, email + ':admin_login:' + code), OTP_SECONDS,
-          mac(rateHmacSecret, 'ip:' + ip)]
-      );
-      challengeId = inserted.rows[0].id;
-      await client.query('COMMIT');
-    } catch (error) {
-      try { if (client) await client.query('ROLLBACK'); } catch (_) {}
-      return next(error);
-    } finally { if (client) client.release(); }
-
-    try {
-      await sendAdminOtp({ email, code, expiresInSeconds: OTP_SECONDS });
-      return res.status(202).json({ ok: true, message: 'If eligible, an administrator code will be sent.' });
-    } catch (error) {
-      try {
-        await pool.query(
-          'UPDATE mahgold_private.auth_otps SET consumed_at = now() WHERE id = $1 AND consumed_at IS NULL',
-          [challengeId]
-        );
-      } catch (dbError) { console.error('Could not invalidate failed admin OTP:', dbError.message); }
-      console.error('Admin OTP delivery failed:', error.message);
-      return res.status(503).json({ ok: false, error: 'admin_otp_delivery_failed' });
-    }
-  });
-
-  router.post('/login/verify', async (req, res, next) => {
-    const email = typeof (req.body && req.body.email) === 'string'
-      ? req.body.email.trim().toLowerCase() : '';
-    const otp = req.body && req.body.code;
-    const totp = req.body && req.body.totp;
-    const recoveryCode = normalizeRecoveryCode(req.body && req.body.recoveryCode);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof otp !== 'string' ||
-        !/^\d{6}$/.test(otp) || ((!totp || typeof totp !== 'string') && !recoveryCode)) {
-      return res.status(400).json({ ok: false, error: 'invalid_verification' });
-    }
-
-    let client;
-    try {
-      client = await pool.connect();
-      await client.query('BEGIN');
-      const challengeResult = await client.query(
-        'SELECT id, user_id, code_digest, attempts, expires_at FROM mahgold_private.auth_otps ' +
-        'WHERE destination = $1 AND channel = \'email\' AND purpose = \'admin_login\' ' +
-        'AND consumed_at IS NULL ORDER BY created_at DESC LIMIT 1 FOR UPDATE',
-        [email]
-      );
-      if (challengeResult.rowCount !== 1) {
-        await client.query('ROLLBACK');
-        return res.status(400).json({ ok: false, error: 'invalid_or_expired_code' });
-      }
-      const challenge = challengeResult.rows[0];
-      const challengeExpired = new Date(challenge.expires_at).getTime() <= Date.now();
-      const challengeLocked = challenge.attempts >= MAX_ATTEMPTS;
-      const otpMatches = equalHex(mac(otpHmacSecret, email + ':admin_login:' + otp), challenge.code_digest);
-      if (challengeExpired || challengeLocked || !otpMatches) {
-        if (challengeExpired || challengeLocked) {
-          await client.query(
-            'UPDATE mahgold_private.auth_otps SET consumed_at = now() WHERE id = $1',
-            [challenge.id]
-          );
-        } else {
-          await client.query(
-            'UPDATE mahgold_private.auth_otps SET attempts = attempts + 1, ' +
-            'consumed_at = CASE WHEN attempts + 1 >= $2 THEN now() ELSE consumed_at END WHERE id = $1',
-            [challenge.id, MAX_ATTEMPTS]
-          );
-        }
-        await client.query('COMMIT');
-        return res.status(400).json({ ok: false, error: 'invalid_or_expired_code' });
-      }
-
-      const adminResult = await client.query(
-        'SELECT u.id, u.email, u.full_name FROM public.app_users u ' +
-        'JOIN public.store_admins a ON a.user_id = u.id ' +
-        'WHERE u.id = $1 AND u.email = $2 AND u.role = \'admin\' AND u.is_active = true FOR UPDATE',
-        [challenge.user_id, email]
-      );
-      if (adminResult.rowCount !== 1) {
-        await client.query('ROLLBACK');
-        return res.status(403).json({ ok: false, error: 'admin_access_denied' });
-      }
-
-      let secondFactorOk = false;
-      if (typeof totp === 'string' && /^\d{6}$/.test(totp)) {
-        secondFactorOk = await verifyAndConsumeTotp(client, challenge.user_id, totp);
-      }
-      if (!secondFactorOk && recoveryCode.length >= 16 && recoveryCode.length <= 40) {
-        const activeFactor = await client.query(
-          'SELECT id FROM mahgold_private.admin_mfa_factors ' +
-          'WHERE user_id = $1 AND confirmed_at IS NOT NULL AND revoked_at IS NULL FOR UPDATE',
-          [challenge.user_id]
-        );
-        const recoveryDigest = mac(recoveryHmacSecret, challenge.user_id + ':' + recoveryCode);
-        const used = activeFactor.rowCount === 1 ? await client.query(
-          'UPDATE mahgold_private.admin_recovery_codes SET used_at = now() ' +
-          'WHERE user_id = $1 AND code_digest = $2 AND used_at IS NULL AND revoked_at IS NULL RETURNING id',
-          [challenge.user_id, recoveryDigest]
-        ) : { rowCount: 0 };
-        secondFactorOk = used.rowCount === 1;
-      }
-      if (!secondFactorOk) {
-        await client.query(
-          'UPDATE mahgold_private.auth_otps SET attempts = attempts + 1, ' +
-          'consumed_at = CASE WHEN attempts + 1 >= $2 THEN now() ELSE consumed_at END WHERE id = $1',
-          [challenge.id, MAX_ATTEMPTS]
-        );
-        await client.query('COMMIT');
-        return res.status(400).json({ ok: false, error: 'invalid_or_expired_code' });
-      }
-
-      await client.query('UPDATE mahgold_private.auth_otps SET consumed_at = now() WHERE id = $1', [challenge.id]);
-      await client.query(
-        'UPDATE mahgold_private.auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL',
-        [challenge.user_id]
-      );
-      const rawSession = randomToken();
-      const csrfToken = randomToken();
-      const created = await client.query(
-        'INSERT INTO mahgold_private.auth_sessions ' +
-        '(user_id, token_digest, csrf_digest, expires_at, ip_digest, user_agent) ' +
-        'VALUES ($1, $2, $3, now() + ($4 * interval \'1 second\'), $5, $6) RETURNING expires_at',
-        [challenge.user_id, digest(rawSession), mac(rateHmacSecret, 'csrf:' + csrfToken),
-          SESSION_SECONDS, mac(rateHmacSecret, 'ip:' + (getClientIp(req))),
-          String(req.get('User-Agent') || '').slice(0, 512)]
-      );
-      await client.query('COMMIT');
-      setCookie(res, rawSession, new Date(created.rows[0].expires_at));
-      return res.json({
-        ok: true,
-        csrfToken,
-        user: { id: adminResult.rows[0].id, email, fullName: adminResult.rows[0].full_name, role: 'admin' }
       });
     } catch (error) {
       try { if (client) await client.query('ROLLBACK'); } catch (_) {}
