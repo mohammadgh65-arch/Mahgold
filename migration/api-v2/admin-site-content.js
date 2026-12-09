@@ -27,73 +27,31 @@
     $('actionTotp').value='';
     return data.proof;
   }
-  let pendingEmail = '';
-  let otpCooldownTimer = null;
-  let otpCooldownUntil = 0;
-  const otpRequestButton = $('emailOtpRequestForm').querySelector('button[type="submit"]');
-  const resendOtpButton = $('resendEmailOtpButton');
-
-  function startOtpCooldown(seconds = 60) {
-    otpCooldownUntil = Date.now() + seconds * 1000;
-    if (otpCooldownTimer) clearInterval(otpCooldownTimer);
-    const tick = () => {
-      const remaining = Math.max(0, Math.ceil((otpCooldownUntil - Date.now()) / 1000));
-      otpRequestButton.disabled = remaining > 0;
-      resendOtpButton.disabled = remaining > 0;
-      otpRequestButton.textContent = remaining > 0 ? 'ارسال مجدد تا ' + remaining + ' ثانیه' : 'ارسال کد ورود به ایمیل';
-      resendOtpButton.textContent = remaining > 0 ? 'ارسال مجدد تا ' + remaining + ' ثانیه' : 'ارسال مجدد کد ایمیل';
-      if (!remaining && otpCooldownTimer) {
-        clearInterval(otpCooldownTimer);
-        otpCooldownTimer = null;
-      }
+  $('adminPasswordLoginForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const factor = $('loginTotp').value.trim();
+    const payload = {
+      username: $('adminUsername').value.trim().toLowerCase(),
+      password: $('adminPassword').value
     };
-    tick();
-    otpCooldownTimer = setInterval(tick, 1000);
-  }
-
-  async function requestEmailOtp() {
-    const email = $('adminEmail').value.trim().toLowerCase();
-    if (!email) return message('ایمیل مدیر را وارد کنید.', 'error');
-    if (Date.now() < otpCooldownUntil) return;
-    otpRequestButton.disabled = true;
-    resendOtpButton.disabled = true;
-    message('در حال ارسال درخواست کد ورود...', '');
+    if (/^\d{6}$/.test(factor)) payload.totp = factor;
+    else payload.recoveryCode = factor;
     try {
-      await api('/api/admin-auth/login/request', {
+      const data = await api('/api/admin-auth/login/password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
+        body: JSON.stringify(payload)
       });
-      pendingEmail = email;
-      $('emailOtpVerifyForm').hidden = false;
-      message('درخواست ثبت شد؛ اگر ایمیل متعلق به مدیر فعال باشد، کد ارسال می‌شود. کد تا ۵ دقیقه اعتبار دارد.', 'success');
-      startOtpCooldown(60);
+      csrfToken = data.csrfToken;
+      $('adminPassword').value = '';
+      $('loginTotp').value = '';
+      showWorkspace();
+      await loadContent();
     } catch (error) {
-      if (error.message === 'resend_cooldown') {
-        message('برای ارسال دوباره باید ۶۰ ثانیه از درخواست قبلی بگذرد.', 'error');
-        startOtpCooldown(60);
-      } else {
-        otpRequestButton.disabled = false;
-        resendOtpButton.disabled = false;
-        message('ارسال درخواست ناموفق بود: ' + error.message, 'error');
-      }
+      $('adminPassword').value = '';
+      $('loginTotp').value = '';
+      message('ورود ناموفق بود؛ نام کاربری، رمز عبور یا کد احراز هویت را بررسی کنید. ' + error.message, 'error');
     }
-  }
-
-  $('emailOtpRequestForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    await requestEmailOtp();
-  });
-  resendOtpButton.addEventListener('click', requestEmailOtp);
-  message('پنل ورود آماده است؛ برای دریافت کد روی دکمه ارسال بزنید.', 'success');
-  $('emailOtpVerifyForm').addEventListener('submit',async e=>{
-    e.preventDefault();
-    try{
-      const data=await api('/api/admin-auth/login/verify',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({email:pendingEmail,code:$('emailOtp').value.trim(),totp:$('loginTotp').value.trim()})});
-      csrfToken=data.csrfToken;$('emailOtp').value='';$('loginTotp').value='';
-      showWorkspace();await loadContent();
-    }catch(error){$('emailOtp').value='';$('loginTotp').value='';message('ورود ناموفق بود؛ کد ایمیل یا Google Authenticator را بررسی کنید. '+error.message,'error');}
   });
   $('reloadButton').addEventListener('click',async()=>{try{await loadContent();}catch(error){message(error.message,'error');}});
   $('saveButton').addEventListener('click',async()=>{
