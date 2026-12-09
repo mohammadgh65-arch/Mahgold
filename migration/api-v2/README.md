@@ -74,7 +74,7 @@ Customer email OTP uses the authenticated SMTP adapter when `SMTP_HOST`, `SMTP_U
 - `POST /api/admin-auth/mfa/enroll/start` and `/confirm`: authenticated enrollment, encrypted TOTP seed, confirmation and ten one-time recovery codes.
 - `POST /api/admin-auth/mfa/step-up`: verifies a fresh TOTP and issues a two-minute proof bound to one whitelisted action scope.
 - Password verifiers use Node.js scrypt; failed attempts are bounded and temporarily lock the credential. Passwords and TOTP seeds are never stored in plaintext.
-- Admin login UI for orders, site content and media gallery uses the same username/password/TOTP route. Customer OTP login remains separate.
+- Admin login UI for catalog, orders, site content and media gallery uses the same username/password/TOTP-or-recovery-code route. Customer OTP login remains separate.
 
 The first Stage administrator is provisioned only through owner-operated one-time scripts; there is no public admin registration:
 1. `npm run bootstrap:admin-identity` creates the first admin identity and allow-list entry in an empty `*_stage` database. It refuses to promote an existing customer or add a second admin.
