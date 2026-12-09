@@ -125,7 +125,6 @@ function createAdminAuthRouter({
   pool,
   rateHmacSecret,
   recoveryHmacSecret,
-  mfaEncryptionKey,
   mfaEncryptionKey
 }) {
   if (!pool || typeof pool.connect !== 'function') throw new Error('pool is required');
