@@ -7,7 +7,19 @@
 </head>
 <body><main class="shell">
   <header class="topbar"><div><p class="eyebrow">MAHGOLD · INDEPENDENT ADMIN</p><h1>مدیریت سفارش‌ها</h1><p class="muted">صف سفارش‌ها از API مستقل؛ مشاهده جزئیات و تغییر وضعیت با تأیید MFA</p></div><nav><a href="/admin/site-content-editor">مدیریت محتوا</a> <a href="/admin/media-gallery">گالری تصاویر</a></nav></header>
-  <section class="panel" id="authPanel"><h2>ورود مدیر</h2><p class="muted">ابتدا کد یک‌بارمصرف به ایمیل مدیر ارسال می‌شود؛ سپس کد Google Authenticator را وارد کنید.</p><form id="emailOtpRequestForm" class="stack"><label for="adminEmail">ایمیل مدیر</label><input id="adminEmail" type="email" required maxlength="254" autocomplete="username" value="admin@mah-gold.ir"><button type="submit">ارسال کد ورود به ایمیل</button></form><form id="emailOtpVerifyForm" class="stack" hidden><label for="emailOtp">کد شش‌رقمی ارسال‌شده به ایمیل</label><input id="emailOtp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"><label for="loginTotp">کد شش‌رقمی Google Authenticator</label><input id="loginTotp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"><button type="submit">تأیید کدها و ورود</button><button id="resendEmailOtpButton" class="quiet" type="button">ارسال مجدد کد ایمیل</button></form></section>
+  <section class="panel" id="authPanel">
+      <h2>ورود مدیر</h2>
+      <p class="muted">برای ورود، نام کاربری، رمز عبور و کد شش‌رقمی Google Authenticator را وارد کنید.</p>
+      <form id="adminPasswordLoginForm" class="stack">
+        <label for="adminUsername">نام کاربری مدیر</label>
+        <input id="adminUsername" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <label for="adminPassword">رمز عبور</label>
+        <input id="adminPassword" type="password" required minlength="12" maxlength="256" autocomplete="current-password">
+        <label for="loginTotp">کد شش‌رقمی Google Authenticator</label>
+        <input id="loginTotp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
+        <button type="submit">ورود امن</button>
+      </form>
+    </section>
   <section id="workspace" hidden><div class="toolbar"><div><h2>صف سفارش‌ها</h2><p class="muted">اطلاعات مشتری و اقلام سفارش فقط برای مدیر احراز هویت‌شده نمایش داده می‌شود.</p></div><button id="logoutButton" class="quiet" type="button">خروج</button></div>
     <section class="panel filters"><label for="statusFilter">فیلتر وضعیت</label><select id="statusFilter"><option value="">همه وضعیت‌ها</option><option value="pending">در انتظار</option><option value="awaiting_payment">در انتظار پرداخت</option><option value="paid">پرداخت‌شده</option><option value="processing">در حال آماده‌سازی</option><option value="shipped">ارسال‌شده</option><option value="completed">تحویل‌شده</option><option value="cancelled">لغوشده</option><option value="payment_failed">پرداخت ناموفق</option></select><button id="reloadButton" class="quiet" type="button">بارگذاری مجدد</button></section>
     <section id="orders" class="orders" aria-live="polite"></section><div class="actions"><button id="moreButton" class="quiet" type="button" hidden>سفارش‌های بعدی</button></div>
