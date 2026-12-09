@@ -316,8 +316,6 @@ function createAdminAuthRouter({
       }
 
       if (!passwordOk || !mfaRateOk || !mfaOk) {
-
-      if (!passwordOk || !mfaRateOk || !totpOk) {
         if (!mfaRateOk) {
           await client.query('ROLLBACK');
           return res.status(429).json({ ok: false, error: 'rate_limit_exceeded' });
