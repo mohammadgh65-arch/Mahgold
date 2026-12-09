@@ -149,7 +149,7 @@ async function main() {
     try {
       if (factorId && !factorConfirmed) {
         const revoked = await revokePendingFactor(pool, factorId);
-        if (revoked) stdout.write('Interrupted enrollment detected; the pending MFA factor was revoked.\\n');
+        if (revoked) stdout.write('Interrupted enrollment detected; the pending MFA factor was revoked.\n');
       }
     } catch (cleanupError) {
       console.error('Could not revoke the pending MFA factor automatically:', cleanupError.message);
