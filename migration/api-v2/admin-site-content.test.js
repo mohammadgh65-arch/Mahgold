@@ -15,11 +15,12 @@ test('independent content editor is mounted on the API origin',()=>{
 });
 
 test('editor uses independent administrator authentication and scoped MFA',()=>{
-  assert.match(js,/\/api\/admin-auth\/login\/request/);
-  assert.match(js,/\/api\/admin-auth\/login\/verify/);
-  assert.doesNotMatch(js,/\/api\/admin-auth\/login\/password/);
-  assert.match(html,/id="adminEmail"/);
-  assert.match(html,/id="emailOtp"/);
+  assert.match(js,/\/api\/admin-auth\/login\/password/);
+  assert.doesNotMatch(js,/\/api\/admin-auth\/login\/(?:request|verify)/);
+  assert.match(html,/id="adminPasswordLoginForm"/);
+  assert.match(html,/id="adminUsername"/);
+  assert.match(html,/id="adminPassword"/);
+  assert.match(html,/کد بازیابی/);
   assert.match(html,/id="loginTotp"/);
   assert.match(js,/\/api\/admin-auth\/mfa\/step-up/);
   assert.match(js,/store_content\.write/);
