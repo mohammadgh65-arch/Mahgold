@@ -103,15 +103,15 @@ The API requires two different environment-only secrets (`OTP_HMAC_SECRET`, `RAT
 
 The staging API now includes `migration/api-v2/admin-auth.js`:
 
-- Admin OTP challenge is distinct from customer login (`admin_login` purpose) and is accepted only for an active `app_users.role='admin'` identity that also exists in `store_admins`.
-- Admin session issuance requires both the email OTP and a fresh TOTP, or a single-use recovery code. Admin sessions last eight hours and prior sessions are revoked at login.
+- Admin login uses a unique username, scrypt password verifier and either a fresh TOTP code or a one-time recovery code; it is accepted only for an active `app_users.role='admin'` identity that also exists in `store_admins`.
+- Admin session issuance requires the password plus either TOTP or a single-use recovery code. Admin sessions last eight hours and prior sessions are revoked at login.
 - TOTP enrollment stores only AES-256-GCM ciphertext. Enrollment confirmation sets `last_used_step` immediately to prevent replay of the enrollment code.
 - Ten random recovery codes are shown once and stored only as keyed HMAC digests.
 - MFA enrollment and step-up attempts have database-backed rate limits.
 - Step-up proofs are random, short-lived (two minutes), bound to one explicit scope, and atomically consumed once. The helper is exported for future business routes, along with reusable admin-session middleware.
 - The allowed scopes are explicit: product pricing, market quote writes, financial store settings, order status, admin membership, and order archive.
 
-Initial admin TOTP enrollment is intentionally an owner-operated CLI task (`migration/api-v2/bootstrap-admin-mfa.js`) because there is no public admin bootstrap endpoint. It refuses to proceed unless the admin identity and `store_admins` allow-list entry already exist. Admin email OTP delivery remains disabled until an approved provider adapter is wired. No administrator account or factor has been created by this implementation.
+Initial admin TOTP enrollment is intentionally an owner-operated CLI task (`migration/api-v2/bootstrap-admin-mfa.js`) because there is no public admin bootstrap endpoint. It refuses to proceed unless the admin identity and `store_admins` allow-list entry already exist. Administrator email OTP login is not implemented; customer email OTP remains a separate flow. No administrator account or factor has been created by this implementation.
 
 
 ## Current administrator login decision (December 2026)
