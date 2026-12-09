@@ -51,6 +51,9 @@ test('OpenAPI request contracts include source-enforced fields and headers', () 
     'ManualGoldQuoteRequest', 'ProviderHandoffRequest', 'StoreNameUpdateRequest'
   ]) assert.ok(spec.includes('    ' + name + ':'), 'Missing schema: ' + name);
   assert.ok(spec.includes('name: X-Admin-Step-Up'));
+  assert.ok(spec.includes('recoveryCode'));
+  assert.ok(!spec.includes('/api/admin-auth/login/request'));
+  assert.ok(!spec.includes('/api/admin-auth/login/verify'));
   assert.ok(spec.includes("#/components/schemas/CustomerOtpRequest"));
   assert.ok(spec.includes("#/components/schemas/AdminOrderStatusRequest"));
   assert.ok(spec.includes("#/components/schemas/ManualGoldQuoteRequest"));
@@ -60,7 +63,7 @@ test('OpenAPI request contracts include source-enforced fields and headers', () 
   assert.ok(statusSchema.includes('enum: [pending, awaiting_payment, processing, shipped, completed, cancelled, payment_failed]'));
   assert.ok(!statusSchema.includes('paid'));
   for (const name of [
-    'AdminPasswordLoginRequest', 'AdminOtpRequest', 'AdminOtpVerifyRequest',
+    'AdminPasswordLoginRequest',
     'AdminMfaEnrollConfirmRequest', 'AdminMfaStepUpRequest',
     'AdminSiteContentUpdateRequest', 'AdminProductSaveRequest',
     'AdminCategorySaveRequest', 'AdminInventoryReconcileRequest'
@@ -68,6 +71,9 @@ test('OpenAPI request contracts include source-enforced fields and headers', () 
     assert.ok(spec.includes('    ' + name + ':'), 'Missing schema: ' + name);
     assert.ok(spec.includes('#/components/schemas/' + name), 'Schema is not referenced: ' + name);
   }
+  assert.ok(spec.includes('recoveryCode'));
+  assert.ok(!spec.includes('/api/admin-auth/login/request'));
+  assert.ok(!spec.includes('/api/admin-auth/login/verify'));
   assert.match(spec, /multipart\/form-data/);
   assert.match(spec, /AdminMfaEnrollmentConfirm/);
 });
