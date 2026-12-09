@@ -129,6 +129,14 @@ jobs:
             throw new Error(`Stage private media route should reject anonymous access with HTTP 401, got ${mediaList.status}`);
           }
 
+          const mediaStatus = await fetch(new URL('/api/admin/media/storage-status', origin), {
+            headers: { accept: 'application/json' },
+            signal: AbortSignal.timeout(15000)
+          });
+          if (mediaStatus.status !== 401) {
+            throw new Error(`Stage private media storage diagnostic should reject anonymous access with HTTP 401, got ${mediaStatus.status}`);
+          }
+
           console.log('Stage read-only smoke passed: health, public catalog, admin shell and private media gallery/auth boundary.');
           console.log(`Public category rows: ${categories.categories.length}; public product rows returned: ${products.products.length} (values intentionally not logged).`);
           NODE
