@@ -5,6 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const express = require('express');
 const { createRequireAdmin } = require('./admin-auth');
+const { inspectMediaStorage } = require('./media-storage-diagnostic');
 
 const KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/i;
 function digest(value) {
@@ -15,7 +16,7 @@ function safeEqualHex(a, b) {
       !/^[a-f0-9]{64}$/i.test(a) || !/^[a-f0-9]{64}$/i.test(b)) return false;
   return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
 }
-function createMediaAdminRouter({ pool, rateHmacSecret, storageDir }) {
+function createMediaAdminRouter({ pool, rateHmacSecret, storageDir, webRoot, publicReadEnabled = false }) {
   if (!pool || typeof pool.query !== 'function') throw new Error('pool is required');
   if (typeof rateHmacSecret !== 'string' || Buffer.byteLength(rateHmacSecret, 'utf8') < 32) {
     throw new Error('RATE_HMAC_SECRET must be at least 32 bytes');
@@ -43,6 +44,14 @@ function createMediaAdminRouter({ pool, rateHmacSecret, storageDir }) {
     if (error.code === '23503') return res.status(409).json({ ok: false, error: 'media_in_use' });
     return next(error);
   }
+
+  // Read-only filesystem status; admin-session protected and never returns paths or secrets.
+  router.get('/admin/media/storage-status', requireAdmin, async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const status = await inspectMediaStorage({ storageDir, webRoot, publicReadEnabled });
+    const ready = Object.values(status).every(value => value === true);
+    return res.status(200).json({ ok: true, ready, storage: status });
+  });
 
   router.get('/admin/media', requireAdmin, async (req, res, next) => {
     const limit = req.query.limit === undefined ? 50 : Number(req.query.limit);
