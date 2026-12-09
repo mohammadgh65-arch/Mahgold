@@ -169,7 +169,9 @@ if (process.env.MAHGOLD_MEDIA_STORAGE_DIR) {
   app.use('/api', createMediaAdminRouter({
     pool,
     rateHmacSecret: process.env.RATE_HMAC_SECRET,
-    storageDir: process.env.MAHGOLD_MEDIA_STORAGE_DIR
+    storageDir: process.env.MAHGOLD_MEDIA_STORAGE_DIR,
+    webRoot: process.env.MAHGOLD_WEB_ROOT,
+    publicReadEnabled: process.env.MAHGOLD_MEDIA_PUBLIC_READ_ENABLED === '1'
   }));
   app.get('/admin/media-gallery', (_req, res) => res.sendFile(path.join(__dirname, 'media-admin-gallery.html')));
   app.get('/admin/media-gallery.css', (_req, res) => res.sendFile(path.join(__dirname, 'media-admin-gallery.css')));
