@@ -64,6 +64,13 @@ after(async () => {
   }
 });
 
+async function loginAsAdmin(page) {
+  await page.getByLabel('نام کاربری مدیر').fill('stage-admin');
+  await page.getByLabel('رمز عبور').fill('test-only-admin-passphrase');
+  await page.getByLabel('کد شش‌رقمی Google Authenticator یا کد بازیابی').fill('123456');
+  await page.getByRole('button', { name: 'ورود امن' }).click();
+}
+
 test('admin entry redirects to the independent RTL catalog workspace', async () => {
   const page = await browser.newPage();
   const response = await page.goto(BASE_URL + '/admin');
@@ -71,11 +78,11 @@ test('admin entry redirects to the independent RTL catalog workspace', async () 
   assert.match(page.url(), /\/admin\/catalog$/);
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
   await page.getByRole('heading', { name: 'مدیریت محصولات و دسته‌بندی‌ها' }).waitFor();
-  await page.getByLabel('ایمیل مدیر').waitFor();
-  await page.getByRole('button', { name: 'ارسال کد ورود' }).waitFor();
-  await page.getByLabel('کد ایمیل').waitFor({ state: 'attached' });
-  await page.getByLabel('کد Google Authenticator').waitFor({ state: 'attached' });
-  assert.equal(await page.locator('#emailOtpVerifyForm').isVisible(), false);
+  await page.getByLabel('نام کاربری مدیر').waitFor();
+  await page.getByLabel('رمز عبور').waitFor();
+  await page.getByLabel('کد شش‌رقمی Google Authenticator یا کد بازیابی').waitFor();
+  await page.getByRole('button', { name: 'ورود امن' }).waitFor();
+  assert.equal(await page.locator('#adminPasswordLoginForm').isVisible(), true);
   await page.close();
 });
 
@@ -104,17 +111,14 @@ test('content editor rejects failed login and requires a fresh scoped MFA proof 
   });
 
   await page.goto(BASE_URL + '/admin/site-content-editor');
-  await page.getByLabel('ایمیل مدیر').fill('admin@mah-gold.ir');
-  await page.getByRole('button', { name: 'ارسال کد ورود به ایمیل' }).click();
-  await page.getByLabel('کد شش‌رقمی ارسال‌شده به ایمیل').fill('000000');
-  await page.getByLabel('کد شش‌رقمی Google Authenticator').fill('000000');
-  await page.getByRole('button', { name: 'تأیید کدها و ورود' }).click();
+  await page.getByLabel('نام کاربری مدیر').fill('invalid-user');
+  await page.getByLabel('رمز عبور').fill('test-only-admin-passphrase');
+  await page.getByLabel('کد شش‌رقمی Google Authenticator یا کد بازیابی').fill('000000');
+  await page.getByRole('button', { name: 'ورود امن' }).click();
   await page.getByRole('status').getByText(/ورود ناموفق بود/).waitFor();
   assert.equal(await page.locator('#workspace').isVisible(), false);
 
-  await page.getByLabel('کد شش‌رقمی ارسال‌شده به ایمیل').fill('123456');
-  await page.getByLabel('کد شش‌رقمی Google Authenticator').fill('654321');
-  await page.getByRole('button', { name: 'تأیید کدها و ورود' }).click();
+  await loginAsAdmin(page);
   await page.locator('#workspace').waitFor({ state: 'visible' });
   await page.locator('#contentJson').fill(JSON.stringify({ slides: [], tiles: [], special_offers: [] }));
   await page.getByLabel('کد MFA برای ذخیره یا بارگذاری تصویر').fill('654321');
@@ -168,11 +172,7 @@ test('order queue renders a controlled state transition with scoped MFA and CSRF
   });
 
   await page.goto(BASE_URL + '/admin/orders');
-  await page.getByLabel('ایمیل مدیر').fill('admin@mah-gold.ir');
-  await page.getByRole('button', { name: 'ارسال کد ورود به ایمیل' }).click();
-  await page.getByLabel('کد شش‌رقمی ارسال‌شده به ایمیل').fill('123456');
-  await page.getByLabel('کد شش‌رقمی Google Authenticator').fill('123456');
-  await page.getByRole('button', { name: 'تأیید کدها و ورود' }).click();
+  await loginAsAdmin(page);
   await page.getByText('E2E-001').waitFor();
   assert.equal(await page.locator('#orders').getByText('مشتری آزمایشی').count(), 1);
   const transition = page.locator('select[aria-label="وضعیت جدید سفارش"]');
@@ -235,11 +235,7 @@ test('catalog workspace loads protected projections and saves products with manu
 
   await page.goto(BASE_URL + '/admin');
   assert.match(page.url(), /\/admin\/catalog$/);
-  await page.getByLabel('ایمیل مدیر').fill('admin@mah-gold.ir');
-  await page.getByRole('button', { name: 'ارسال کد ورود' }).click();
-  await page.getByLabel('کد ایمیل').fill('123456');
-  await page.getByLabel('کد Google Authenticator').fill('123456');
-  await page.getByRole('button', { name: 'تأیید و ورود' }).click();
+  await loginAsAdmin(page);
   await page.getByText('گردنبند آزمایشی').waitFor();
   await page.getByRole('button', { name: 'دسته‌بندی‌ها' }).click();
   await page.getByText('necklaces').waitFor();
@@ -311,11 +307,7 @@ test('catalog workspace edits an existing product using manual pricing and scope
   });
 
   await page.goto(BASE_URL + '/admin');
-  await page.getByLabel('ایمیل مدیر').fill('admin@mah-gold.ir');
-  await page.getByRole('button', { name: 'ارسال کد ورود' }).click();
-  await page.getByLabel('کد ایمیل').fill('123456');
-  await page.getByLabel('کد Google Authenticator').fill('123456');
-  await page.getByRole('button', { name: 'تأیید و ورود' }).click();
+  await loginAsAdmin(page);
   await page.getByText('انگشتر موجود').waitFor();
   await page.getByRole('button', { name: 'ویرایش' }).click();
   await page.locator('#productName').fill('انگشتر ویرایش‌شده');
@@ -383,11 +375,7 @@ test('category workspace updates an existing approved category with CSRF and sco
   });
 
   await page.goto(BASE_URL + '/admin');
-  await page.getByLabel('ایمیل مدیر').fill('admin@mah-gold.ir');
-  await page.getByRole('button', { name: 'ارسال کد ورود' }).click();
-  await page.getByLabel('کد ایمیل').fill('123456');
-  await page.getByLabel('کد Google Authenticator').fill('123456');
-  await page.getByRole('button', { name: 'تأیید و ورود' }).click();
+  await loginAsAdmin(page);
   await page.getByRole('button', { name: 'دسته‌بندی‌ها' }).click();
   await page.getByText('necklaces').waitFor();
   await page.getByRole('button', { name: 'ویرایش' }).click();
@@ -421,6 +409,6 @@ test('legacy content editor URL redirects to the canonical independent editor wi
   assert.ok(page.url().endsWith('/admin/site-content-editor'));
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
   await page.getByRole('heading', { name: 'مدیریت محتوای فروشگاه' }).waitFor();
-  await page.getByLabel('ایمیل مدیر').waitFor();
+  await page.getByLabel('نام کاربری مدیر').waitFor();
   await page.close();
 });
