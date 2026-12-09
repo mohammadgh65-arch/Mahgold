@@ -26,7 +26,7 @@ async function inspectMediaStorage({ storageDir, webRoot, publicReadEnabled = fa
   let realRoot;
   try {
     storageStat = await fs.lstat(storageDir);
-    result.directory_exists = storageStat.isDirectory();
+    result.directory_exists = true;
     result.directory_is_real = storageStat.isDirectory() && !storageStat.isSymbolicLink();
     if (!result.directory_is_real) return result;
     realStorage = await fs.realpath(storageDir);
