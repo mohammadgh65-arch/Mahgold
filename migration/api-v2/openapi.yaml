@@ -170,27 +170,13 @@ components:
     AdminPasswordLoginRequest:
       type: object
       additionalProperties: false
-      required: [username, password, totp]
-      properties:
-        username: { type: string, pattern: '^[a-z0-9][a-z0-9._-]{2,31}$' }
-        password: { type: string, minLength: 12, maxLength: 256 }
-        totp: { type: string, pattern: '^[0-9]{6}$' }
-    AdminOtpRequest:
-      type: object
-      additionalProperties: false
-      required: [email]
-      properties:
-        email: { type: string, format: email, maxLength: 254 }
-    AdminOtpVerifyRequest:
-      type: object
-      additionalProperties: false
-      required: [email, code]
+      required: [username, password]
       oneOf:
         - required: [totp]
         - required: [recoveryCode]
       properties:
-        email: { type: string, format: email, maxLength: 254 }
-        code: { type: string, pattern: '^[0-9]{6}$' }
+        username: { type: string, pattern: '^[a-z0-9][a-z0-9._-]{2,31}$' }
+        password: { type: string, minLength: 12, maxLength: 256 }
         totp: { type: string, pattern: '^[0-9]{6}$' }
         recoveryCode: { type: string, minLength: 16, maxLength: 40 }
     AdminMfaEnrollConfirmRequest:
@@ -546,7 +532,7 @@ paths:
     post:
       tags: [Administrator]
       operationId: adminPasswordLogin
-      summary: Password and TOTP administrator login
+      summary: Password and TOTP or recovery-code administrator login
       requestBody:
         required: true
         content:
@@ -556,32 +542,7 @@ paths:
         '200': { $ref: '#/components/responses/AdminSession' }
         '400': { $ref: '#/components/responses/Error' }
         '401': { $ref: '#/components/responses/Error' }
-  /api/admin-auth/login/request:
-    post:
-      tags: [Administrator]
-      operationId: requestAdminOtp
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/AdminOtpRequest' }
-      responses:
-        '202': { description: Generic accepted response; provider-dependent. }
-        '400': { $ref: '#/components/responses/Error' }
-        '503': { $ref: '#/components/responses/Error' }
-  /api/admin-auth/login/verify:
-    post:
-      tags: [Administrator]
-      operationId: verifyAdminOtp
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/AdminOtpVerifyRequest' }
-      responses:
-        '200': { $ref: '#/components/responses/AdminSession' }
-        '400': { $ref: '#/components/responses/Error' }
-        '403': { $ref: '#/components/responses/Error' }
+
   /api/admin-auth/smtp-tls-diagnostic:
     get:
       tags: [Administrator]
