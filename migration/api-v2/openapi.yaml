@@ -880,6 +880,15 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '403': { $ref: '#/components/responses/Error' }
+  /api/admin/media/storage-status:
+    get:
+      tags: [Media]
+      operationId: inspectAdminMediaStorage
+      summary: Read-only administrator-only storage health flags; filesystem paths and secrets are never returned.
+      security: [{ administratorSession: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
   /api/admin/media:
     post:
       tags: [Media]
