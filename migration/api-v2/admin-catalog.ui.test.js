@@ -14,7 +14,7 @@ test('independent catalog workspace is mounted and serves its three assets',()=>
 
 test('catalog page exposes independent admin login, product/category editors and navigation',()=>{
  const html=fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8');
- for(const id of ['authPanel','emailOtpRequestForm','adminEmail','emailOtpVerifyForm','emailOtp','loginTotp','workspace','productsPanel','categoriesPanel','productList','categoryList','productEditor','categoryEditor','actionTotp','logoutButton'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ['authPanel','adminPasswordLoginForm','adminUsername','adminPassword','loginTotp','workspace','productsPanel','categoriesPanel','productList','categoryList','productEditor','categoryEditor','actionTotp','logoutButton'])assert.match(html,new RegExp('id="'+id+'"'));
  for(const link of ['/admin/site-content-editor','/admin/orders','/admin/media-gallery'])assert.ok(html.includes(link));
 });
 
