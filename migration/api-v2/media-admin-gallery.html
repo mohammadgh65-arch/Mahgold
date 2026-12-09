@@ -27,8 +27,8 @@
         <input id="adminUsername" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" autocomplete="username" autocapitalize="none" spellcheck="false">
         <label for="adminPassword">رمز عبور</label>
         <input id="adminPassword" type="password" required minlength="12" maxlength="256" autocomplete="current-password">
-        <label for="loginTotp">کد شش‌رقمی Google Authenticator</label>
-        <input id="loginTotp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
+        <label for="loginTotp">کد شش‌رقمی Google Authenticator یا کد بازیابی</label>
+        <input id="loginTotp" type="text" inputmode="text" maxlength="23" required autocomplete="one-time-code" spellcheck="false">
         <button type="submit">ورود امن</button>
       </form>
     </section>
