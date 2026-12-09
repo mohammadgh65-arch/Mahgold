@@ -97,7 +97,11 @@ jobs:
             throw new Error('Stage public products contract mismatch');
           }
 
-          const adminEntry = await get('/admin', { redirect: 'manual' });
+          const adminEntry = await fetch(new URL('/admin', origin), {
+            headers: { accept: '*/*' },
+            redirect: 'manual',
+            signal: AbortSignal.timeout(15000)
+          });
           if (adminEntry.status !== 302 || adminEntry.headers.get('location') !== '/admin/catalog') {
             throw new Error('Stage admin entry redirect mismatch');
           }
