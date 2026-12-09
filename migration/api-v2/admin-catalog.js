@@ -2,7 +2,7 @@
 (() => {
   const $=id=>document.getElementById(id);
   const slugs={'انگشتر':'rings','گردنبند':'necklaces','دستبند':'bracelets','النگو':'bangles'};
-  let csrfToken='',pendingEmail='',productOffset=0,productHasMore=false,editingProductId=null,editingCategoryId=null;
+  let csrfToken='',productOffset=0,productHasMore=false,editingProductId=null,editingCategoryId=null;
   const limit=25;
   function message(text,kind=''){ $('notice').textContent=text;$('notice').className='notice'+(kind?' '+kind:''); }
   async function api(url,options={}){const response=await fetch(url,{credentials:'same-origin',...options,headers:{...(options.headers||{})}});let body={};try{body=await response.json();}catch(_){}if(!response.ok){const e=new Error(body.error||'request_failed');e.status=response.status;throw e;}return body;}
