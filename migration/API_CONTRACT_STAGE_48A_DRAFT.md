@@ -32,7 +32,7 @@
 
 | Method | Path | Contract / gate |
 |---|---|---|
-| POST | `/api/admin-auth/login/password` | Username/password + TOTP; creates admin session |
+| POST | `/api/admin-auth/login/password` | Username/password + TOTP or one-time recovery code; creates admin session |
 | POST | `/api/admin-auth/login/request` | Email OTP request; delivery requires configured email provider |
 | POST | `/api/admin-auth/login/verify` | Verifies admin email OTP and completes the configured login flow |
 | GET | `/api/admin-auth/client-ip-diagnostic` | Admin-only diagnostic; returns resolved client IP metadata, not credentials |
