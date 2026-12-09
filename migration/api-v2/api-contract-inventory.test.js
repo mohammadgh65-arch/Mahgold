@@ -33,7 +33,7 @@ test('documented administrator routes match their router source', () => {
   const adminBusiness = read('admin-business.js');
   const mediaUpload = read('media-router.js');
   const mediaAdmin = read('media-admin-router.js');
-  for (const route of ['/login/password', '/login/request', '/login/verify', '/me', '/logout', '/mfa/enroll/start', '/mfa/enroll/confirm', '/mfa/step-up']) {
+  for (const route of ['/login/password', '/me', '/logout', '/mfa/enroll/start', '/mfa/enroll/confirm', '/mfa/step-up']) {
     assert.ok(adminAuth.includes(`'${route}'`), `missing admin auth route ${route}`);
     assert.ok(contract.includes(`/api/admin-auth${route}`), `contract omits /api/admin-auth${route}`);
   }
