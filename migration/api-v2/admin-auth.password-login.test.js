@@ -23,6 +23,7 @@ async function fixture(t, options = {}) {
     failedAttempts: 0,
     lockedUntil: null,
     userExists: options.userExists !== false,
+    recoveryCodeUsed: options.recoveryCodeUsed === true,
     calls: []
   };
   const client = {
@@ -43,7 +44,7 @@ async function fixture(t, options = {}) {
         return { rowCount: 1, rows: [{ id: 'factor-1', secret_ciphertext: state.ciphertext, last_used_step: null }] };
       }
       if (sql.includes('UPDATE mahgold_private.admin_mfa_factors SET last_used_step')) return { rowCount: 1, rows: [] };
-      if (sql.includes('UPDATE mahgold_private.admin_recovery_codes SET used_at')) return { rowCount: 1, rows: [{ id: 'recovery-1' }] };
+      if (sql.includes('UPDATE mahgold_private.admin_recovery_codes SET used_at')) return state.recoveryCodeUsed ? { rowCount: 0, rows: [] } : { rowCount: 1, rows: [{ id: 'recovery-1' }] };
       if (sql.includes('UPDATE mahgold_private.admin_login_credentials SET failed_attempts = $2')) {
         state.failedAttempts = args[1];
         return { rowCount: 1, rows: [] };
@@ -166,4 +167,21 @@ test('legacy administrator email OTP endpoints are no longer mounted', async t =
     });
     assert.equal(response.status, 404, route);
   }
+});
+
+
+test('a previously used recovery code cannot create another administrator session', async t => {
+  const f = await fixture(t, { recoveryCodeUsed: true });
+  const response = await fetch(f.base + '/api/admin-auth/login/password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      username: 'stage-admin',
+      password: f.password,
+      recoveryCode: 'ABCDE-12345-ABCDE-12345'
+    })
+  });
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { ok: false, error: 'invalid_credentials_or_mfa' });
+  assert.equal(f.state.calls.some(call => call.sql.includes('INSERT INTO mahgold_private.auth_sessions')), false);
 });
