@@ -65,11 +65,11 @@ The output is a verification manifest, **not an archive**. It does not install d
 - `GET /api/auth/me`: returns the minimal authenticated customer profile.
 - `POST /api/auth/logout`: requires the session cookie and matching `X-CSRF-Token`, then revokes the session.
 
-Customer and administrator email OTP use the authenticated SMTP adapter when `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAHGOLD_EMAIL_FROM`, `SMTP_PORT=465` and `SMTP_SECURE=true` are configured. If SMTP is not fully configured, the server may use the Resend adapter when `RESEND_API_KEY` and `MAHGOLD_EMAIL_FROM` are present. Both adapters fail closed on provider errors and do not log OTPs or credentials. SMS remains disabled. A verified sender and valid provider credentials are prerequisites; CI uses mocks and does not send live email.
+Customer email OTP uses the authenticated SMTP adapter when `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAHGOLD_EMAIL_FROM`, `SMTP_PORT=465` and `SMTP_SECURE=true` are configured. If SMTP is not fully configured, the server may use the Resend adapter when `RESEND_API_KEY` and `MAHGOLD_EMAIL_FROM` are present. Both adapters fail closed on provider errors and do not log OTPs or credentials. SMS remains disabled. A verified sender and valid provider credentials are prerequisites; CI uses mocks and does not send live email.
 
 ### Administrator authentication (Stage-only password + MFA login)
 
-- `POST /api/admin-auth/login/password`: verifies a normalized username, scrypt password verifier and a fresh, single-use TOTP code; creates an eight-hour Secure/HttpOnly admin session and revokes older sessions.
+- `POST /api/admin-auth/login/password`: verifies a normalized username, scrypt password verifier and either a fresh, single-use TOTP code or a one-time recovery code; creates an eight-hour Secure/HttpOnly admin session and revokes older sessions. Administrator email OTP endpoints are not mounted.
 - `GET /api/admin-auth/me` and `POST /api/admin-auth/logout`: admin session inspection and CSRF-protected session revocation.
 - `POST /api/admin-auth/mfa/enroll/start` and `/confirm`: authenticated enrollment, encrypted TOTP seed, confirmation and ten one-time recovery codes.
 - `POST /api/admin-auth/mfa/step-up`: verifies a fresh TOTP and issues a two-minute proof bound to one whitelisted action scope.
@@ -136,11 +136,11 @@ The older "Remaining work" note below previously overstated the missing API surf
 - Optional guest scope: `POST /api/guest-scope`, `POST /api/guest-scope/revoke`, `POST /api/guest-checkout`; mounted only when `GUEST_SCOPE_HMAC_SECRET` is configured
 
 ### Administrator
-- Admin OTP/TOTP login, logout, MFA enrollment and scoped step-up under `/api/admin-auth`
+- Admin password + TOTP/recovery-code login, logout, MFA enrollment and scoped step-up under `/api/admin-auth`
 - `PATCH /api/admin/site-content`
 - `GET /api/admin/orders` (admin session + CSRF; status filter, bounded page size, opaque keyset cursor, order line items)
 - `PATCH /api/admin/orders/:orderId/status` (admin session + CSRF + one-use MFA proof scoped to `orders.status`)
-- Independent order queue UI: `/admin/orders` (email OTP + TOTP login, order details, status transitions, cursor pagination). This page is staging-only and does not alter the published storefront.
+- Independent order queue UI: `/admin/orders` (username/password + TOTP or recovery-code login, order details, status transitions, cursor pagination). This page is staging-only and does not alter the published storefront.
 - `POST /api/admin/products`, `PATCH /api/admin/products/:productId`
 - `POST /api/admin/categories`, `PATCH /api/admin/categories/:categoryId`
 - `POST /api/admin/inventory/reconcile`
@@ -377,7 +377,7 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 - `DELETE /api/admin/media/:key` requires administrator session, CSRF and a fresh one-use MFA proof created with scope `media.delete`. The database function consumes the proof, locks the audit row, and refuses deletion with HTTP 409 when the key is referenced anywhere in product rows, category icon data or site-content JSON.
 - Deletion is a database tombstone, not an audit-row erasure. A separate private `media_delete_audit` row records the deleting administrator and object key in the same transaction. Public metadata lookup excludes tombstoned objects immediately. The API then unlinks the exact generated object key from the configured private media directory; a failed unlink returns 202 and leaves a private, non-public orphan for operational cleanup.
 - Migration `019_media_admin_lifecycle_pg13_DRAFT.sql` is PostgreSQL 13 compatible and grants only EXECUTE on narrowly scoped SECURITY DEFINER functions to `mahgold_api`. No direct audit-table DML or SELECT privilege is granted.
-- The API mounts the gallery routes and serves a standalone Persian RTL admin page at `/admin/media-gallery` only when `MAHGOLD_MEDIA_STORAGE_DIR` is configured. The page uses the existing email OTP + TOTP login, keeps CSRF state in memory, and requests a fresh scoped MFA proof for upload/delete. Upload still additionally requires `MAHGOLD_WEB_ROOT`; public reads remain independently gated by `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED=1`. Open the page on the API origin over HTTPS.
+- The API mounts the gallery routes and serves a standalone Persian RTL admin page at `/admin/media-gallery` only when `MAHGOLD_MEDIA_STORAGE_DIR` is configured. The page uses username/password + TOTP or recovery-code login, keeps CSRF state in memory, and requests a fresh scoped MFA proof for upload/delete. Upload still additionally requires `MAHGOLD_WEB_ROOT`; public reads remain independently gated by `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED=1`. Open the page on the API origin over HTTPS.
 - HTTP tests cover authenticated listing/detail, pagination validation, CSRF/MFA, tombstone/unlink behavior and refusal to delete referenced media. CI applies migration 019, reruns it for idempotency, and runs the HTTP tests.
 - The isolated admin gallery page is connected to the new API and can upload, list, copy URLs and safely delete unused images. The existing monolithic storefront/admin HTML has not been edited; slider, category and special-offer content wiring is still pending a separately reviewed UI integration that preserves the approved published storefront.
 - No production storage, hosting runtime, Supabase project, live customer data, domain, `main`, or published storefront was changed.
@@ -385,7 +385,7 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 
 ## Stage 46D — independent content editor UI (development branch)
 
-- Added `/admin/site-content-editor`, served by the independent API process. It uses the independent email OTP + TOTP administrator authentication and never reads or forwards the legacy storefront/Supabase session.
+- Added `/admin/site-content-editor`, served by the independent API process. It uses the independent username/password + TOTP or recovery-code administrator authentication and never reads or forwards the legacy storefront/Supabase session.
 - The editor reads the public content projection from `GET /api/site-content` and saves a validated JSON object through `PATCH /api/admin/site-content`, protected by CSRF and a one-use `store_content.write` MFA proof.
 - The editor can upload JPEG/PNG/WebP through the audited media pipeline, then returns an absolute HTTPS media URL based on the API origin for use in content JSON.
 - Supported content contract keys documented in the editor: `slides`, `tiles`, and `special_offers`. Unknown existing keys are preserved because the editor updates the complete JSON object rather than replacing selected fields.
