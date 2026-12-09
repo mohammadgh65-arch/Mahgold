@@ -91,7 +91,7 @@ test('OpenAPI request schemas and sensitive headers are defined and referenced',
     'ManualGoldQuoteRequest', 'ProviderHandoffRequest', 'StoreNameUpdateRequest'
   ]) assert.ok(spec.includes('#/components/schemas/' + name), 'Schema is not referenced: ' + name);
   for (const name of [
-    'AdminPasswordLoginRequest', 'AdminOtpRequest', 'AdminOtpVerifyRequest',
+    'AdminPasswordLoginRequest',
     'AdminMfaEnrollConfirmRequest', 'AdminMfaStepUpRequest',
     'AdminSiteContentUpdateRequest', 'AdminProductSaveRequest',
     'AdminCategorySaveRequest', 'AdminInventoryReconcileRequest'
@@ -102,6 +102,9 @@ test('OpenAPI request schemas and sensitive headers are defined and referenced',
   assert.ok(spec.includes('#/components/responses/AdminOrders'));
   assert.ok(spec.includes('#/components/responses/AdminSession'));
   assert.ok(spec.includes('name: X-Admin-Step-Up'));
+  assert.ok(spec.includes('recoveryCode'));
+  assert.ok(!spec.includes('/api/admin-auth/login/request'));
+  assert.ok(!spec.includes('/api/admin-auth/login/verify'));
   assert.ok(spec.includes('payment_failed'));
   const statusSchema = spec.split('    AdminOrderStatusRequest:')[1].split('    ManualGoldQuoteRequest:')[0];
   assert.ok(statusSchema.includes('enum: [pending, awaiting_payment, processing, shipped, completed, cancelled, payment_failed]'));
