@@ -78,9 +78,14 @@ async function main() {
     );
     factorId = inserted.rows[0].id;
 
-    stdout.write('\nScan or manually enter this TOTP URI in the administrator authenticator:\n');
-    stdout.write(provisioningUri({ secret, account: email, issuer: 'Mahgold' }) + '\n\n');
-    stdout.write('This seed is displayed once. Keep it private.\n');
+    stdout.write('\n=== GOOGLE AUTHENTICATOR SETUP ===\n');
+    stdout.write('Choose: Enter a setup key (NOT scan barcode).\n');
+    stdout.write('Account name: ' + email + '\n');
+    stdout.write('Your key (copy ONLY this 32-character value):\n');
+    stdout.write(secret + '\n');
+    stdout.write('Key type: Time based\n');
+    stdout.write('Do not enter the otpauth URI or the 6-digit code as the key.\n');
+    stdout.write('This seed is displayed once. Keep it private; do not share it.\n\n');
     const code = (await rl.question('Enter the current 6-digit authenticator code to confirm enrollment: ')).trim();
     const step = verifyTotp(secret, code, Date.now(), 1);
     if (step === null) {
