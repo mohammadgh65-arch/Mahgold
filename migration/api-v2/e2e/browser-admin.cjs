@@ -83,15 +83,12 @@ test('content editor rejects failed login and requires a fresh scoped MFA proof 
   const page = await browser.newPage();
   let saveRequest = null;
   let stepUpRequest = null;
-  await page.route('**/api/admin-auth/login/request', route => route.fulfill({
-    status: 202, contentType: 'application/json', body: JSON.stringify({ ok: true })
-  }));
-  await page.route('**/api/admin-auth/login/verify', async route => {
+  await page.route('**/api/admin-auth/login/password', async route => {
     const body = route.request().postDataJSON();
-    if (body.code === '000000') {
-      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'invalid_or_expired_code' }) });
+    if (body.username === 'invalid-user') {
+      return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'invalid_credentials_or_mfa' }) });
     }
-    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Set-Cookie': 'mahgold_session=e2e-session; Path=/; HttpOnly; Secure; SameSite=Lax' }, body: JSON.stringify({ ok: true, csrfToken: 'e2e-csrf-token' }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, csrfToken: 'e2e-csrf-token' }) });
   });
   await page.route('**/api/site-content', route => route.fulfill({
     status: 200, contentType: 'application/json',
@@ -136,13 +133,13 @@ test('order queue renders a controlled state transition with scoped MFA and CSRF
   const page = await browser.newPage();
   let currentStatus = 'paid';
   let statusPatch = null;
-  await page.route('**/api/admin-auth/login/request', route => route.fulfill({
-    status: 202, contentType: 'application/json', body: JSON.stringify({ ok: true })
-  }));
-  await page.route('**/api/admin-auth/login/verify', route => route.fulfill({
-    status: 200, contentType: 'application/json',
-    body: JSON.stringify({ ok: true, csrfToken: 'orders-csrf-token' })
-  }));
+  await page.route('**/api/admin-auth/login/password', async route => {
+    const body = route.request().postDataJSON();
+    if (body.username === 'invalid-user') {
+      return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'invalid_credentials_or_mfa' }) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, csrfToken: 'orders-csrf-token' }) });
+  });
   await page.route('**/api/admin-auth/mfa/step-up', async route => {
     assert.equal(route.request().postDataJSON().scope, 'orders.status');
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proof: 'B'.repeat(43), scope: 'orders.status', expiresInSeconds: 120 }) });
@@ -202,12 +199,13 @@ test('payment endpoints remain unimplemented in the isolated API process', async
 test('catalog workspace loads protected projections and saves products with manual pricing plus scoped MFA', async () => {
   const page = await browser.newPage();
   let productWrite = null;
-  await page.route('**/api/admin-auth/login/request', route => route.fulfill({
-    status: 202, contentType: 'application/json', body: JSON.stringify({ ok: true })
-  }));
-  await page.route('**/api/admin-auth/login/verify', route => route.fulfill({
-    status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, csrfToken: 'catalog-csrf-token' })
-  }));
+  await page.route('**/api/admin-auth/login/password', async route => {
+    const body = route.request().postDataJSON();
+    if (body.username === 'invalid-user') {
+      return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'invalid_credentials_or_mfa' }) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, csrfToken: 'catalog-csrf-token' }) });
+  });
   await page.route('**/api/admin-auth/mfa/step-up', async route => {
     assert.equal(route.request().postDataJSON().scope, 'product.catalog');
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proof: 'C'.repeat(43), scope: 'product.catalog', expiresInSeconds: 120 }) });
@@ -272,13 +270,13 @@ test('catalog workspace edits an existing product using manual pricing and scope
   const page = await browser.newPage();
   let productPatch = null;
   let currentPrice = '2500000';
-  await page.route('**/api/admin-auth/login/request', route => route.fulfill({
-    status: 202, contentType: 'application/json', body: JSON.stringify({ ok: true })
-  }));
-  await page.route('**/api/admin-auth/login/verify', route => route.fulfill({
-    status: 200, contentType: 'application/json',
-    body: JSON.stringify({ ok: true, csrfToken: 'product-edit-csrf-token' })
-  }));
+  await page.route('**/api/admin-auth/login/password', async route => {
+    const body = route.request().postDataJSON();
+    if (body.username === 'invalid-user') {
+      return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'invalid_credentials_or_mfa' }) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, csrfToken: 'product-edit-csrf-token' }) });
+  });
   await page.route('**/api/admin-auth/mfa/step-up', async route => {
     assert.equal(route.request().postDataJSON().scope, 'product.catalog');
     return route.fulfill({
@@ -347,13 +345,13 @@ test('category workspace updates an existing approved category with CSRF and sco
   const page = await browser.newPage();
   let categoryPatch = null;
   let categoryDescription = 'توضیح اولیه';
-  await page.route('**/api/admin-auth/login/request', route => route.fulfill({
-    status: 202, contentType: 'application/json', body: JSON.stringify({ ok: true })
-  }));
-  await page.route('**/api/admin-auth/login/verify', route => route.fulfill({
-    status: 200, contentType: 'application/json',
-    body: JSON.stringify({ ok: true, csrfToken: 'category-csrf-token' })
-  }));
+  await page.route('**/api/admin-auth/login/password', async route => {
+    const body = route.request().postDataJSON();
+    if (body.username === 'invalid-user') {
+      return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'invalid_credentials_or_mfa' }) });
+    }
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, csrfToken: 'category-csrf-token' }) });
+  });
   await page.route('**/api/admin-auth/mfa/step-up', async route => {
     assert.equal(route.request().postDataJSON().scope, 'category.catalog');
     return route.fulfill({
