@@ -64,3 +64,52 @@ jobs:
           }
           console.log('Stage API and PostgreSQL readiness confirmed.');
           NODE
+
+      - name: Verify live Stage public API and admin shell contracts (read-only)
+        env:
+          MAHGOLD_STAGE_API_ORIGIN: https://stage.mah-gold.ir
+        run: |
+          node --input-type=module <<'NODE'
+          const origin = process.env.MAHGOLD_STAGE_API_ORIGIN;
+          const timeout = { signal: AbortSignal.timeout(15000) };
+          async function get(path, options = {}) {
+            const response = await fetch(new URL(path, origin), {
+              headers: { accept: '*/*' },
+              ...timeout,
+              ...options
+            });
+            if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}`);
+            return response;
+          }
+
+          const health = await (await get('/api/health')).json();
+          if (health.ok !== true || health.service !== 'mahgold-api') {
+            throw new Error('Stage health contract mismatch');
+          }
+
+          const categories = await (await get('/api/categories')).json();
+          if (categories.ok !== true || !Array.isArray(categories.categories)) {
+            throw new Error('Stage public categories contract mismatch');
+          }
+
+          const products = await (await get('/api/products?limit=1')).json();
+          if (products.ok !== true || !Array.isArray(products.products) || products.limit !== 1) {
+            throw new Error('Stage public products contract mismatch');
+          }
+
+          const adminEntry = await get('/admin', { redirect: 'manual' });
+          if (adminEntry.status !== 302 || adminEntry.headers.get('location') !== '/admin/catalog') {
+            throw new Error('Stage admin entry redirect mismatch');
+          }
+
+          const adminPage = await get('/admin/catalog');
+          if (!(adminPage.headers.get('content-type') || '').includes('text/html')) {
+            throw new Error('Stage admin catalog content type mismatch');
+          }
+
+          await get('/admin/catalog.js');
+          await get('/admin/catalog.css');
+
+          console.log('Stage read-only smoke passed: health, public catalog shapes, admin redirect, HTML, JS and CSS.');
+          console.log(`Public category rows: ${categories.categories.length}; public product rows returned: ${products.products.length} (values intentionally not logged).`);
+          NODE
