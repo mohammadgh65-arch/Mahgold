@@ -183,6 +183,15 @@ jobs:
           path: /tmp/mahgold-stage-deploy.tar
           if-no-files-found: error
           retention-days: 7
+      - name: Upload separate read-only Stage Doctor utility
+        uses: actions/upload-artifact@v4
+        with:
+          name: mahgold-stage-doctor
+          path: |
+            migration/api-v2/stage-doctor.js
+            migration/api-v2/STAGE_DOCTOR.md
+          if-no-files-found: error
+          retention-days: 7
       - name: Run Stage 55 synthetic paired database and private-media restore rehearsal
         working-directory: migration/api-v2
         run: node restore-rehearsal-stage55.js
