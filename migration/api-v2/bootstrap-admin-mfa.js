@@ -166,10 +166,10 @@ async function main() {
     // written, no factor or recovery-code change is committed; if the process
     // is interrupted after commit, the user still has the codes in this file.
     writePrivateFile(secretFile,
-      'MAHGOLD ADMIN MFA RECOVERY CODES — CONFIDENTIAL\\n' +
-      'Account: ' + email + '\\n' +
-      'Each code can be used once. Store offline, then delete this file.\\n\\n' +
-      codes.join('\\n') + '\\n'
+      'MAHGOLD ADMIN MFA RECOVERY CODES — CONFIDENTIAL\n' +
+      'Account: ' + email + '\n' +
+      'Each code can be used once. Store offline, then delete this file.\n\n' +
+      codes.join('\n') + '\n'
     );
     const client = await pool.connect();
     try {
