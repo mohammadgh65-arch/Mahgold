@@ -71,18 +71,20 @@ async function loginAsAdmin(page) {
   await page.getByRole('button', { name: 'ورود امن' }).click();
 }
 
-test('admin entry redirects to the independent RTL catalog workspace', async () => {
+test('admin entry serves the unified RTL dashboard with a single login', async () => {
   const page = await browser.newPage();
   const response = await page.goto(BASE_URL + '/admin');
   assert.equal(response.status(), 200);
-  assert.match(page.url(), /\/admin\/catalog$/);
+  assert.equal(page.url(), BASE_URL + '/admin');
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
-  await page.getByRole('heading', { name: 'مدیریت محصولات و دسته‌بندی‌ها' }).waitFor();
-  await page.getByLabel('نام کاربری مدیر').waitFor();
+  await page.getByRole('heading', { name: 'ورود به پنل مدیریت' }).waitFor();
+  await page.getByLabel('نام کاربری').waitFor();
   await page.getByLabel('رمز عبور').waitFor();
-  await page.getByLabel('کد شش‌رقمی Google Authenticator یا کد بازیابی').waitFor();
-  await page.getByRole('button', { name: 'ورود امن' }).waitFor();
-  assert.equal(await page.locator('#adminPasswordLoginForm').isVisible(), true);
+  await page.getByLabel('کد Google Authenticator').waitFor();
+  await page.getByRole('button', { name: 'ورود به پنل' }).waitFor();
+  assert.equal(await page.locator('#loginForm').isVisible(), true);
+  await page.getByRole('link', { name: 'محصولات و دسته‌ها' }).waitFor();
+  await page.getByText('مشتریان').waitFor();
   await page.close();
 });
 
@@ -233,8 +235,7 @@ test('catalog workspace loads protected projections and saves products with manu
     ], limit: 100, offset: 0, has_more: false } })
   }));
 
-  await page.goto(BASE_URL + '/admin');
-  assert.match(page.url(), /\/admin\/catalog$/);
+  await page.goto(BASE_URL + '/admin/catalog');
   await loginAsAdmin(page);
   await page.getByText('گردنبند آزمایشی').waitFor();
   await page.getByRole('button', { name: 'دسته‌بندی‌ها' }).click();
