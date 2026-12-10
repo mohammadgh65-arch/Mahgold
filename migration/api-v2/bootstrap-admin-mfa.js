@@ -80,9 +80,10 @@ function parseSetupMaterial(content) {
 function parseRecoveryMaterial(content) {
   const factorId = content.match(/^Factor ID:\s*([0-9a-f-]{36})\s*$/im);
   const account = content.match(/^Account:\s*([^\r\n]+)\s*$/im);
+  const step = content.match(/^Verified TOTP step:\s*(\d+)\s*$/im);
   const codes = content.split(/\r?\n/).filter((line) => /^[A-F0-9]{5}(?:-[A-F0-9]{5}){3}$/.test(line.trim()));
-  if (!factorId || !account || codes.length !== 10) throw new Error('Recovery file is incomplete or invalid');
-  return { factorId: factorId[1], account: account[1].trim().toLowerCase(), codes };
+  if (!factorId || !account || !step || codes.length !== 10) throw new Error('Recovery file is incomplete or invalid');
+  return { factorId: factorId[1], account: account[1].trim().toLowerCase(), verifiedStep: Number(step[1]), codes };
 }
 async function revokePendingFactor(pool, factorId) {
   if (!factorId) return false;
@@ -201,12 +202,14 @@ async function confirm(pool, config) {
   }
 
   let codes;
+  let verifiedStep;
   if (fs.existsSync(recoveryFile)) {
     const saved = parseRecoveryMaterial(readPrivateFile(recoveryFile));
     if (saved.factorId !== setup.factorId || saved.account !== config.email) {
       throw new Error('An unrelated recovery file exists; refusing to overwrite it');
     }
     codes = saved.codes;
+    verifiedStep = saved.verifiedStep;
     stdout.write('A previous confirmation attempt was interrupted; resuming with its protected recovery-code file.\n');
   } else {
     const rl = readline.createInterface({ input: stdin, output: stdout });
@@ -224,8 +227,8 @@ async function confirm(pool, config) {
     } finally {
       rl.close();
     }
-    const step = verifyTotp(setup.secret, code, Date.now(), 1);
-    if (step === null) {
+    verifiedStep = verifyTotp(setup.secret, code, Date.now(), 1);
+    if (verifiedStep === null) {
       throw new Error('TOTP verification failed. The pending factor and setup file are retained; retry --confirm with a fresh code.');
     }
     codes = recoveryCodes();
@@ -233,6 +236,7 @@ async function confirm(pool, config) {
       'MAHGOLD ADMIN MFA RECOVERY CODES — CONFIDENTIAL\n' +
       'Factor ID: ' + setup.factorId + '\n' +
       'Account: ' + config.email + '\n' +
+      'Verified TOTP step: ' + verifiedStep + '\n' +
       'Each code can be used once. Store offline, then delete this file.\n\n' +
       codes.join('\n') + '\n'
     );
@@ -252,7 +256,7 @@ async function confirm(pool, config) {
     const confirmation = await client.query(
       'UPDATE mahgold_private.admin_mfa_factors SET confirmed_at = now(), last_used_step = $2 ' +
       'WHERE id = $1 AND confirmed_at IS NULL AND revoked_at IS NULL RETURNING id',
-      [setup.factorId, Math.floor(Date.now() / 30000)]
+      [setup.factorId, verifiedStep]
     );
     if (confirmation.rowCount !== 1) throw new Error('Could not confirm the pending MFA factor');
     await client.query(
