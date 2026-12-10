@@ -228,4 +228,5 @@
   totpHint.textContent = 'برای هر عملیات حساس، کد جدید MFA را پس از تغییر بازه ۳۰ ثانیه‌ای وارد کنید.';
   totp.append(label, input, totpHint);
   workspace.insertBefore(totp, workspace.querySelector('.upload-panel'));
+  window.MahgoldAdminSession.bootstrap().then(data=>{csrfToken=data.csrfToken;showWorkspace();return loadGallery();}).catch(error=>{if(error.status!==401)message('بازیابی نشست مدیر ناموفق بود: '+error.message,'error');});
 })();
