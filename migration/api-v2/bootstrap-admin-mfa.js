@@ -92,7 +92,10 @@ async function main() {
   let factorConfirmed = false;
   let secretFile;
   const abortController = new AbortController();
-  rl.on('SIGINT', () => abortController.abort());
+  const abortEnrollment = () => abortController.abort();
+  rl.on('SIGINT', abortEnrollment);
+  process.once('SIGTERM', abortEnrollment);
+  process.once('SIGHUP', abortEnrollment);
   try {
     const user = await pool.query(
       'SELECT u.id, u.email FROM public.app_users u ' +
@@ -159,6 +162,15 @@ async function main() {
     }
 
     const codes = recoveryCodes();
+    // Persist recovery codes before the database commit. If the file cannot be
+    // written, no factor or recovery-code change is committed; if the process
+    // is interrupted after commit, the user still has the codes in this file.
+    writePrivateFile(secretFile,
+      'MAHGOLD ADMIN MFA RECOVERY CODES — CONFIDENTIAL\\n' +
+      'Account: ' + email + '\\n' +
+      'Each code can be used once. Store offline, then delete this file.\\n\\n' +
+      codes.join('\\n') + '\\n'
+    );
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
@@ -188,12 +200,6 @@ async function main() {
       client.release();
     }
 
-    writePrivateFile(secretFile,
-      'MAHGOLD ADMIN MFA RECOVERY CODES — CONFIDENTIAL\n' +
-      'Account: ' + email + '\n' +
-      'Each code can be used once. Store offline, then delete this file.\n\n' +
-      codes.join('\n') + '\n'
-    );
     stdout.write('\nMFA enrollment confirmed. The private file now contains your one-time recovery codes.\n');
     stdout.write('Open it in cPanel File Manager, save the codes offline, then permanently delete the file.\n');
     stdout.write('Do not paste the codes or file contents into this chat.\n');
