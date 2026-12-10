@@ -153,18 +153,33 @@ async function main() {
     const health = await waitForHttp(base + '/api/health', child, 200, '"service":"mahgold-api"');
     const ready = await waitForHttp(base + '/api/ready', child, 200, '"database":"available"');
 
-    const redirect = await fetch(base + '/admin', { redirect: 'manual' });
-    if (redirect.status !== 302 || redirect.headers.get('location') !== '/admin/catalog') {
-      throw new Error('stage_admin_redirect_check_failed');
+    const adminPage = await fetch(base + '/admin');
+    const adminHtml = await adminPage.text();
+    if (adminPage.status !== 200 || !adminHtml.includes('ورود به پنل مدیریت') || !adminHtml.includes('محصولات و دسته‌ها')) {
+      throw new Error('stage_admin_dashboard_page_check_failed');
     }
-    const adminPage = await fetch(base + '/admin/catalog');
-    if (adminPage.status !== 200 || !/^<!doctype html/i.test(await adminPage.text())) {
-      throw new Error('stage_admin_static_page_check_failed');
+    const dashboardAssets = await Promise.all([
+      fetch(base + '/admin/dashboard.js'),
+      fetch(base + '/admin/dashboard.css'),
+      fetch(base + '/admin/admin-session.js')
+    ]);
+    if (dashboardAssets.some(response => response.status !== 200)) {
+      throw new Error('stage_admin_dashboard_asset_check_failed');
     }
-    const adminScript = await fetch(base + '/admin/catalog.js');
-    const adminStyle = await fetch(base + '/admin/catalog.css');
-    if (adminScript.status !== 200 || adminStyle.status !== 200) {
-      throw new Error('stage_admin_static_asset_check_failed');
+    const catalogPage = await fetch(base + '/admin/catalog');
+    if (catalogPage.status !== 200 || !/^<!doctype html/i.test(await catalogPage.text())) {
+      throw new Error('stage_admin_catalog_page_check_failed');
+    }
+    const catalogAssets = await Promise.all([
+      fetch(base + '/admin/catalog.js'),
+      fetch(base + '/admin/catalog.css')
+    ]);
+    if (catalogAssets.some(response => response.status !== 200)) {
+      throw new Error('stage_admin_catalog_asset_check_failed');
+    }
+    const csrfGuard = await fetch(base + '/api/admin-auth/csrf', { method: 'POST' });
+    if (csrfGuard.status !== 401) {
+      throw new Error('stage_admin_csrf_auth_guard_check_failed');
     }
     const contentPage = await fetch(base + '/admin/site-content-editor');
     if (contentPage.status !== 200 || !/^<!doctype html/i.test(await contentPage.text())) {
