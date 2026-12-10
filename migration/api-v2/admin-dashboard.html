@@ -8,7 +8,7 @@
 <section class="login-panel" id="authPanel"><p class="eyebrow">MAHGOLD ADMIN</p><h1>ورود به پنل مدیریت</h1><p class="muted">با یک بار ورود، به بخش‌های مدیریتی دسترسی خواهید داشت.</p>
 <form id="loginForm" class="login-form"><label for="adminUsername">نام کاربری</label><input id="adminUsername" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" autocomplete="username" autocapitalize="none" spellcheck="false">
 <label for="adminPassword">رمز عبور</label><input id="adminPassword" type="password" required minlength="12" maxlength="256" autocomplete="current-password">
-<label for="loginTotp">کد Google Authenticator</label><input id="loginTotp" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"><button id="loginButton" type="submit">ورود به پنل</button></form></section>
+<label for="loginTotp">کد Google Authenticator</label><input id="loginTotp" required inputmode="text" maxlength="23" autocomplete="one-time-code"><button id="loginButton" type="submit">ورود به پنل</button></form></section>
 <section id="workspace" hidden><div class="welcome"><div><p class="eyebrow">مدیریت یکپارچه</p><h1>خوش آمدید</h1><p class="muted">ابزارهای فعلی فروشگاه از این صفحه در دسترس هستند.</p></div><button class="button-quiet" id="logoutButton" type="button">خروج از حساب</button></div>
 <div class="section-heading"><h2>بخش‌های مدیریت فروشگاه</h2><p>برای ورود به هر بخش، کارت آن را انتخاب کنید.</p></div>
 <div class="module-grid">

@@ -37,6 +37,7 @@
 | POST | `/api/admin-auth/login/verify` | Verifies admin email OTP and completes the configured login flow |
 | GET | `/api/admin-auth/client-ip-diagnostic` | Admin-only diagnostic; returns resolved client IP metadata, not credentials |
 | GET | `/api/admin-auth/me` | Admin session profile |
+| POST | `/api/admin-auth/csrf` | Authenticated admin session; issues a fresh CSRF token for same-origin page navigation; no business mutation |
 | POST | `/api/admin-auth/logout` | Admin session + CSRF |
 | POST | `/api/admin-auth/mfa/enroll/start` | Authenticated admin MFA enrollment |
 | POST | `/api/admin-auth/mfa/enroll/confirm` | Confirms MFA; recovery codes are one-time |
