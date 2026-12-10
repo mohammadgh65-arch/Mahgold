@@ -369,6 +369,19 @@ function createAdminAuthRouter({
     });
   });
 
+  router.post('/csrf', requireAdmin, async (req, res, next) => {
+    const csrfToken = randomToken();
+    try {
+      const result = await pool.query(
+        'UPDATE mahgold_private.auth_sessions SET csrf_digest = $1 WHERE id = $2 AND user_id = $3 AND revoked_at IS NULL AND expires_at > now()',
+        [mac(rateHmacSecret, 'csrf:' + csrfToken), req.admin.session_id, req.admin.user_id]
+      );
+      if (result.rowCount !== 1) return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
+      res.set('Cache-Control', 'no-store');
+      return res.json({ ok: true, csrfToken });
+    } catch (error) { return next(error); }
+  });
+
   router.post('/logout', requireAdmin, requireCsrf, async (req, res, next) => {
     try {
       await pool.query(

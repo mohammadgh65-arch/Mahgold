@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><meta name="theme-color" content="#090909">
+<title>مه‌گلد | پنل مدیریت</title><link rel="stylesheet" href="/admin/dashboard.css">
+<script src="/admin/admin-session.js" defer></script><script src="/admin/dashboard.js" defer></script></head>
+<body><main class="admin-shell">
+<header class="topbar"><a class="brand" href="/admin"><span class="brand-mark">م</span><span><strong>مه‌گلد</strong><small>پنل مدیریت فروشگاه</small></span></a><span class="secure-label">مدیریت مستقل · Stage</span></header>
+<section class="login-panel" id="authPanel"><p class="eyebrow">MAHGOLD ADMIN</p><h1>ورود به پنل مدیریت</h1><p class="muted">با یک بار ورود، به بخش‌های مدیریتی دسترسی خواهید داشت.</p>
+<form id="loginForm" class="login-form"><label for="adminUsername">نام کاربری</label><input id="adminUsername" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" autocomplete="username" autocapitalize="none" spellcheck="false">
+<label for="adminPassword">رمز عبور</label><input id="adminPassword" type="password" required minlength="12" maxlength="256" autocomplete="current-password">
+<label for="loginTotp">کد Google Authenticator</label><input id="loginTotp" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"><button id="loginButton" type="submit">ورود به پنل</button></form></section>
+<section id="workspace" hidden><div class="welcome"><div><p class="eyebrow">مدیریت یکپارچه</p><h1>خوش آمدید</h1><p class="muted">ابزارهای فعلی فروشگاه از این صفحه در دسترس هستند.</p></div><button class="button-quiet" id="logoutButton" type="button">خروج از حساب</button></div>
+<div class="section-heading"><h2>بخش‌های مدیریت فروشگاه</h2><p>برای ورود به هر بخش، کارت آن را انتخاب کنید.</p></div>
+<div class="module-grid">
+<a class="module-card" href="/admin/catalog"><span class="module-icon">◇</span><strong>محصولات و دسته‌ها</strong><span>افزودن و ویرایش، قیمت دستی و موجودی</span><em>قابل استفاده</em></a>
+<a class="module-card" href="/admin/orders"><span class="module-icon">▤</span><strong>سفارش‌ها</strong><span>مشاهده جزئیات و پیگیری وضعیت</span><em>قابل استفاده</em></a>
+<a class="module-card" href="/admin/site-content-editor"><span class="module-icon">✧</span><strong>محتوای سایت</strong><span>اسلایدر، تصاویر دسته‌ها و پیشنهادهای ویژه</span><em>قابل استفاده</em></a>
+<a class="module-card" href="/admin/media-gallery"><span class="module-icon">▧</span><strong>گالری تصاویر</strong><span>بارگذاری و مدیریت تصاویر فروشگاه</span><em>قابل استفاده</em></a>
+<div class="module-card pending" aria-disabled="true"><span class="module-icon">◎</span><strong>مشتریان</strong><span>فهرست، پروفایل و سوابق خرید</span><em>در حال تکمیل</em></div>
+<div class="module-card pending" aria-disabled="true"><span class="module-icon">◈</span><strong>قیمت طلا و قیمت‌گذاری</strong><span>نرخ بازار و تنظیمات قیمت نهایی</span><em>در حال تکمیل</em></div>
+<div class="module-card pending" aria-disabled="true"><span class="module-icon">⚙</span><strong>تنظیمات فروشگاه</strong><span>اطلاعات فروشگاه و تنظیمات عمومی</span><em>در حال تکمیل</em></div></div>
+<p class="notice" id="notice" role="status" aria-live="polite"></p><p class="footnote">نشست مدیر بین بخش‌ها مشترک است. برای پایان‌دادن به نشست از دکمه خروج استفاده کنید.</p></section>
+<p class="notice" id="loginNotice" role="status" aria-live="polite"></p><footer>مه‌گلد · پنل مدیریت مستقل</footer></main></body></html>
