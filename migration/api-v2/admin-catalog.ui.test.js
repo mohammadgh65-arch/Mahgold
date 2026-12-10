@@ -8,14 +8,15 @@ const root=__dirname;
 test('independent catalog workspace is mounted and serves its three assets',()=>{
  const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
  for(const route of ["'/admin/catalog'","'/admin/catalog.css'","'/admin/catalog.js'"])assert.ok(app.includes(route),route);
- assert.ok(app.includes("res.redirect(302, '/admin/catalog')"));
+ assert.ok(app.includes("res.sendFile(path.join(__dirname, 'admin-dashboard.html'))"));
+ assert.ok(fs.existsSync(path.join(root,'admin-dashboard.html')));
  for(const file of ['admin-catalog.html','admin-catalog.css','admin-catalog.js'])assert.ok(fs.existsSync(path.join(root,file)),file);
 });
 
 test('catalog page exposes independent admin login, product/category editors and navigation',()=>{
  const html=fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8');
  for(const id of ['authPanel','adminPasswordLoginForm','adminUsername','adminPassword','loginTotp','workspace','productsPanel','categoriesPanel','productList','categoryList','productEditor','categoryEditor','actionTotp','logoutButton'])assert.match(html,new RegExp('id="'+id+'"'));
- for(const link of ['/admin/site-content-editor','/admin/orders','/admin/media-gallery'])assert.ok(html.includes(link));
+ for(const link of ['/admin','/admin/site-content-editor','/admin/orders','/admin/media-gallery'])assert.ok(html.includes(link));
 });
 
 test('catalog UI uses protected admin list and MFA-gated manual-only write endpoints',()=>{

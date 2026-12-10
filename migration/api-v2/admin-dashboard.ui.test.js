@@ -1,0 +1,25 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const root=__dirname;
+const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+
+test('admin root serves the unified dashboard and shared session asset',()=>{
+ const app=read('app.js');
+ assert.match(app,/app\.get\(\['\/admin', '\/admin\/'\].*admin-dashboard\.html/);
+ for(const route of ["'/admin/dashboard.css'","'/admin/dashboard.js'","'/admin/admin-session.js'"])assert.ok(app.includes(route));
+ for(const file of ['admin-dashboard.html','admin-dashboard.css','admin-dashboard.js','admin-session.js'])assert.ok(fs.existsSync(path.join(root,file)));
+});
+test('dashboard exposes one login and labels unfinished business areas honestly',()=>{
+ const html=read('admin-dashboard.html');
+ for(const id of ['authPanel','loginForm','adminUsername','adminPassword','loginTotp','workspace','logoutButton'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const route of ['/admin/catalog','/admin/orders','/admin/site-content-editor','/admin/media-gallery'])assert.ok(html.includes(route));
+ assert.match(html,/مشتریان/);assert.match(html,/در حال تکمیل/);
+});
+test('existing admin modules reuse the authenticated session after navigation',()=>{
+ assert.ok(read('admin-session.js').includes("'/api/admin-auth/csrf'"));
+ for(const file of ['admin-catalog.js','admin-orders.js','admin-site-content.js','media-admin-gallery.js'])assert.ok(read(file).includes('MahgoldAdminSession.bootstrap()'),file);
+ for(const file of ['admin-catalog.html','admin-orders.html','admin-site-content.html','media-admin-gallery.html'])assert.ok(read(file).includes('/admin/admin-session.js'),file);
+});

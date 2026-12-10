@@ -584,6 +584,15 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '401': { $ref: '#/components/responses/Error' }
+  /api/admin-auth/csrf:
+    post:
+      tags: [Administrator]
+      operationId: refreshAdminCsrfToken
+      description: Issues a fresh CSRF token to an authenticated administrator page; it performs no business mutation.
+      security: [{ administratorSession: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
   /api/admin-auth/logout:
     post:
       tags: [Administrator]
