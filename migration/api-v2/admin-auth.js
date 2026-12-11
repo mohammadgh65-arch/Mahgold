@@ -30,6 +30,7 @@ const SCOPES = new Set([
   'admin.membership',
   'orders.archive',
   'inventory.reconcile',
+  'inventory.adjust',
   'product.catalog',
   'category.catalog',
   'store_content.write',
