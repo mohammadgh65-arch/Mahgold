@@ -33,8 +33,8 @@ async function manual(c, sessionDigest, proofDigest, price, reason) {
 }
 async function authorize(c, sessionDigest, proofDigest, reason) {
   return c.query(
-    'SELECT mahgold_private.admin_authorize_talasanj_gold18_handoff($1,NULL,$3) AS data',
-    [sessionDigest,proofDigest,reason]
+    'SELECT mahgold_private.admin_authorize_talasanj_gold18_handoff($1,NULL,$2) AS data',
+    [sessionDigest,reason]
   );
 }
 async function ingest(c, price, observedAt) {
