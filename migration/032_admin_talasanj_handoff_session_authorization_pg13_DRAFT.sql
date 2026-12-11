@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS mahgold_private.provider_handoff_authorizations (
   CHECK (expires_at > created_at AND expires_at <= created_at + interval '5 minutes'),
   CHECK (consumed_at IS NULL OR revoked_at IS NULL)
 );
+ALTER TABLE mahgold_private.provider_handoff_authorizations ADD COLUMN IF NOT EXISTS session_id uuid REFERENCES mahgold_private.auth_sessions(id) ON DELETE RESTRICT;
+ALTER TABLE mahgold_private.provider_handoff_authorizations ALTER COLUMN step_up_id DROP NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS provider_handoff_one_pending_per_symbol_idx
   ON mahgold_private.provider_handoff_authorizations(symbol)
   WHERE consumed_at IS NULL AND revoked_at IS NULL;
