@@ -64,7 +64,7 @@
   async function updateStatus(orderId,status,button){
     button.disabled=true;
     try{
-      await api('/api/admin/orders/'+encodeURIComponent(orderId)+'/status',{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken,'X-Admin-Step-Up':proof},body:JSON.stringify({status})});
+      await api('/api/admin/orders/'+encodeURIComponent(orderId)+'/status',{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({status})});
       message('وضعیت سفارش به‌روزرسانی شد.','success');await loadOrders(false);
     }catch(error){message('تغییر وضعیت انجام نشد: '+error.message,'error');}
     finally{button.disabled=false;}
