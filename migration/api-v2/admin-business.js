@@ -456,20 +456,18 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
 
   router.post('/admin/market-quotes/gold-18k/provider-handoff', requireAdmin, csrf, async (req, res, next) => {
     const body = req.body;
-    const proof = req.get('X-Admin-Step-Up') || '';
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).length !== 1 ||
         !Object.prototype.hasOwnProperty.call(body, 'reason') ||
         typeof body.reason !== 'string' ||
         body.reason.trim().length < 1 || body.reason.trim().length > 500 ||
-        /[\u0000-\u001f\u007f]/.test(body.reason) ||
-        !STEP_UP_TOKEN.test(proof)) {
+        /[\u0000-\u001f\u007f]/.test(body.reason)) {
       return res.status(400).json({ ok: false, error: 'invalid_provider_handoff_request' });
     }
     try {
       const result = await pool.query(
-        'SELECT mahgold_private.admin_authorize_talasanj_gold18_handoff($1,$2,$3) AS data',
-        [digest(req.rawSessionToken), digest(proof), body.reason.trim()]
+        'SELECT mahgold_private.admin_authorize_talasanj_gold18_handoff($1,NULL,$2) AS data',
+        [digest(req.rawSessionToken), body.reason.trim()]
       );
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
