@@ -7,10 +7,10 @@ const root=__dirname;
 
 test('independent catalog workspace is mounted and serves its three assets',()=>{
  const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
- for(const route of ["'/admin/catalog'","'/admin/catalog.css'","'/admin/catalog.js'"])assert.ok(app.includes(route),route);
+ for(const route of ["'/admin/catalog'","'/admin/catalog.css'","'/admin/catalog.js'","'/admin/store-theme.css'"])assert.ok(app.includes(route),route);
  assert.ok(app.includes("res.sendFile(path.join(__dirname, 'admin-dashboard.html'))"));
  assert.ok(fs.existsSync(path.join(root,'admin-dashboard.html')));
- for(const file of ['admin-catalog.html','admin-catalog.css','admin-catalog.js'])assert.ok(fs.existsSync(path.join(root,file)),file);
+ for(const file of ['admin-catalog.html','admin-catalog.css','admin-catalog.js','admin-store-theme.css'])assert.ok(fs.existsSync(path.join(root,file)),file);
 });
 
 test('catalog page exposes independent admin login, product/category editors and navigation',()=>{
@@ -32,4 +32,16 @@ test('catalog UI uses protected admin list and session-authenticated manual-only
  assert.ok(html.includes('ذخیره با تأیید MFA'));
  assert.ok(!js.includes('innerHTML'));
  assert.ok(!js.includes('/api/payments'));
+});
+
+test('all admin workspaces use the approved storefront logo and shared warm palette',()=>{
+ const pages=['admin-dashboard.html','admin-catalog.html','admin-orders.html','admin-site-content.html','media-admin-gallery.html'];
+ for(const file of pages){
+  const html=fs.readFileSync(path.join(root,file),'utf8');
+  assert.ok(html.includes('/admin/store-theme.css'),file+' shared theme');
+  assert.ok(html.includes('store-brand')||html.includes('brand-mark'),file+' brand');
+ }
+ const theme=fs.readFileSync(path.join(root,'admin-store-theme.css'),'utf8');
+ for(const token of ['--mg-bg:#f5f3ee','--mg-rose:#b98291','--mg-gold:#b99a55','Shabnam'])assert.ok(theme.includes(token),token);
+ assert.ok(theme.includes('data:image/png;base64,'));
 });
