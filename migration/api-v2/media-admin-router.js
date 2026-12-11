@@ -83,14 +83,10 @@ function createMediaAdminRouter({ pool, rateHmacSecret, storageDir, webRoot, pub
 
   router.delete('/admin/media/:key', requireAdmin, csrf, async (req, res, next) => {
     if (!KEY.test(req.params.key)) return res.status(404).json({ ok: false, error: 'media_not_found' });
-    const proof = req.get('X-Admin-Step-Up') || '';
-    if (!/^[A-Za-z0-9_-]{43}$/.test(proof)) {
-      return res.status(403).json({ ok: false, error: 'step_up_required' });
-    }
     try {
       const result = await pool.query(
         'SELECT mahgold_private.admin_delete_media($1,$2,$3) AS data',
-        [digest(req.rawSessionToken), digest(proof), req.params.key]
+        [digest(req.rawSessionToken), null, req.params.key]
       );
       const data = result.rows[0].data;
       // The DB tombstone blocks public reads immediately. A failed unlink leaves only a private orphan.
