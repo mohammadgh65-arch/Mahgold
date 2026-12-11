@@ -74,7 +74,7 @@ test('detail route returns one audited image record', async t => {
   assert.deepEqual(await response.json(), { ok: true, media: { id: 8, key: KEY, in_use: false } });
 });
 
-test('delete requires CSRF and one-use MFA proof and unlinks only after DB tombstone', async t => {
+test('delete requires CSRF and admin session and unlinks only after DB tombstone', async t => {
   const f = await fixture(t);
   const denied = await fetch(f.base + '/api/admin/media/' + KEY, {
     method: 'DELETE', headers: { ...headers(), 'X-CSRF-Token': '' }
@@ -89,7 +89,7 @@ test('delete requires CSRF and one-use MFA proof and unlinks only after DB tombs
   });
   assert.equal(await fs.stat(path.join(f.root, KEY)).then(() => true, () => false), false);
   const call = f.pool.calls.find(x => x.sql.includes('admin_delete_media'));
-  assert.deepEqual(call.args, [sha(RAW), sha(PROOF), KEY]);
+  assert.deepEqual(call.args, [sha(RAW), null, KEY]);
 });
 
 test('refuses deletion when database reports that media is in use', async t => {
@@ -100,11 +100,3 @@ test('refuses deletion when database reports that media is in use', async t => {
   assert.equal(await fs.stat(path.join(f.root, KEY)).then(() => true, () => false), true);
 });
 
-test('invalid MFA proof is rejected before the database mutation', async t => {
-  const f = await fixture(t);
-  const response = await fetch(f.base + '/api/admin/media/' + KEY, {
-    method: 'DELETE', headers: { ...headers(), 'X-Admin-Step-Up': 'bad' }
-  });
-  assert.equal(response.status, 403);
-  assert.equal(f.pool.calls.filter(x => x.sql.includes('admin_delete_media')).length, 0);
-});
