@@ -19,7 +19,7 @@ const {
 } = require('./mfa');
 
 const COOKIE = 'mahgold_session';
-const SESSION_SECONDS = 8 * 60 * 60;
+const SESSION_SECONDS = 60 * 60;
 const STEP_UP_SECONDS = 120;
 const MAX_ATTEMPTS = 5;
 const SCOPES = new Set([
