@@ -14,7 +14,7 @@
   function showLogin(){ csrfToken=''; $('workspace').hidden=true; $('authPanel').hidden=false; }
   async function getStepUpProof(scope){
     const code=$('actionTotp').value.trim();
-    if(!/^\\d{6}$/.test(code))throw new Error('کد شش‌رقمی MFA را وارد کنید.');
+    if(!/^\d{6}$/.test(code))throw new Error('کد شش‌رقمی MFA را وارد کنید.');
     try{
       const data=await api('/api/admin-auth/mfa/step-up',{method:'POST',
         headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
