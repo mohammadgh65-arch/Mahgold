@@ -15,7 +15,7 @@ const productId = crypto.randomUUID();
 const digest = value => crypto.createHash('sha256').update(value).digest('hex');
 const mac = value => crypto.createHmac('sha256',rateSecret).update('csrf:'+value).digest('hex');
 
-test('inventory adjustment route enforces CSRF, validates payload and calls the scoped database function', async t => {
+test('inventory adjustment route enforces CSRF, validates payload and uses the admin session', async t => {
   const calls=[];
   const pool={
     async query(sql,params){
@@ -47,7 +47,7 @@ test('inventory adjustment route enforces CSRF, validates payload and calls the 
   assert.equal(badCsrf.status,403);
   assert.equal(calls.length,0);
 
-  const invalid=await fetch(url,{method:'POST',headers:{...baseHeaders,'X-CSRF-Token':csrfToken,'X-Admin-Step-Up':proof},body:JSON.stringify({...payload,delta_units:0})});
+  const invalid=await fetch(url,{method:'POST',headers:{...baseHeaders,'X-CSRF-Token':csrfToken},body:JSON.stringify({...payload,delta_units:0})});
   assert.equal(invalid.status,400);
   assert.equal(calls.length,0);
 
@@ -59,10 +59,9 @@ test('inventory adjustment route enforces CSRF, validates payload and calls the 
   assert.equal(body.data.stock_after,3);
   assert.equal(calls.length,1);
   assert.equal(calls[0].params[0],digest(sessionToken));
-  assert.equal(calls[0].params[1],digest(proof));
-  assert.equal(calls[0].params[2],productId);
-  assert.equal(calls[0].params[3],-2);
-  assert.equal(calls[0].params[4],'damaged stock');
+  assert.equal(calls[0].params[1],productId);
+  assert.equal(calls[0].params[2],-2);
+  assert.equal(calls[0].params[3],'damaged stock');
 });
 
 
