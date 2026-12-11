@@ -418,3 +418,52 @@ test('legacy content editor URL redirects to the canonical independent editor wi
   await page.getByLabel('نام کاربری مدیر').waitFor();
   await page.close();
 });
+
+test('dashboard records a manual 18k quote with scoped MFA, CSRF and string price', async () => {
+  const page = await browser.newPage();
+  let stepUp = null, quoteWrite = null;
+  await page.route('**/api/admin-auth/login/password', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, csrfToken: 'dashboard-csrf-token' })
+  }));
+  await page.route('**/api/admin/dashboard/summary', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, data: {
+      today_sales_toman: '0', month_sales_toman: '0',
+      today_weight_grams: '0', month_weight_grams: '0',
+      new_orders: '0', out_of_stock_products: '0',
+      available_units: '0', available_weight_grams: '0',
+      gold18k: { price_toman: '7500000', observed_at: '2026-12-11T12:00:00.000Z', is_live: false, source: 'manual' }
+    } })
+  }));
+  await page.route('**/api/admin-auth/mfa/step-up', async route => {
+    stepUp = route.request();
+    return route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, proof: 'Q'.repeat(43), scope: 'market_quotes.write', expiresInSeconds: 120 }) });
+  });
+  await page.route('**/api/admin/market-quotes/gold-18k/manual', async route => {
+    quoteWrite = route.request();
+    return route.fulfill({ status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, data: { price_toman: '7500000', repriced_products: 2 } }) });
+  });
+
+  await page.goto(BASE_URL + '/admin');
+  await page.locator('#adminUsername').fill('stage-admin');
+  await page.locator('#adminPassword').fill('test-only-admin-passphrase');
+  await page.locator('#loginTotp').fill('123456');
+  await page.locator('#loginForm button[type="submit"]').click();
+  await page.locator('#manualQuoteForm').waitFor({ state: 'visible' });
+  await page.locator('#manualQuotePrice').fill('7500000');
+  await page.locator('#manualQuoteReason').fill('تأیید نرخ مرجع آزمایشی');
+  await page.locator('#manualQuoteTotp').fill('654321');
+  await page.locator('#manualQuoteSubmit').click();
+  await page.getByText(/2 محصول خودکار به‌روزرسانی شد/).waitFor();
+
+  assert.equal(stepUp.method(), 'POST');
+  assert.deepEqual(stepUp.postDataJSON(), { scope: 'market_quotes.write', totp: '654321' });
+  assert.equal(quoteWrite.method(), 'POST');
+  assert.equal(quoteWrite.headers()['x-csrf-token'], 'dashboard-csrf-token');
+  assert.equal(quoteWrite.headers()['x-admin-step-up'], 'Q'.repeat(43));
+  assert.deepEqual(quoteWrite.postDataJSON(), { price_toman: '7500000', reason: 'تأیید نرخ مرجع آزمایشی' });
+  await page.close();
+});
