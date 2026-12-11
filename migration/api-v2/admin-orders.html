@@ -22,11 +22,6 @@
       </form>
     </section>
   <section id="workspace" hidden>
-    <section class="panel stack">
-      <label for="actionTotp">کد MFA برای ذخیره یا بارگذاری تصویر</label>
-      <input id="actionTotp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" aria-label="کد MFA برای ذخیره یا بارگذاری تصویر">
-      <p class="muted">برای هر تغییر حساس، کد شش‌رقمی تازه وارد کنید.</p>
-    </section>
     <div class="toolbar"><div><h2>صف سفارش‌ها</h2><p class="muted">اطلاعات مشتری و اقلام سفارش فقط برای مدیر احراز هویت‌شده نمایش داده می‌شود.</p></div><button id="logoutButton" class="quiet" type="button">خروج</button></div>
     <section class="panel filters"><label for="statusFilter">فیلتر وضعیت</label><select id="statusFilter"><option value="">همه وضعیت‌ها</option><option value="pending">در انتظار</option><option value="awaiting_payment">در انتظار پرداخت</option><option value="paid">پرداخت‌شده</option><option value="processing">در حال آماده‌سازی</option><option value="shipped">ارسال‌شده</option><option value="completed">تحویل‌شده</option><option value="cancelled">لغوشده</option><option value="payment_failed">پرداخت ناموفق</option></select><button id="reloadButton" class="quiet" type="button">بارگذاری مجدد</button></section>
     <section id="orders" class="orders" aria-live="polite"></section><div class="actions"><button id="moreButton" class="quiet" type="button" hidden>سفارش‌های بعدی</button></div>
