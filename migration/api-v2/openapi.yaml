@@ -192,7 +192,7 @@ components:
       properties:
         scope:
           type: string
-          enum: [product.pricing, market_quotes.write, store_settings.financial, orders.status, admin.membership, orders.archive, inventory.reconcile, product.catalog, category.catalog, store_content.write, media.upload, media.delete, store_settings.public]
+          enum: [product.pricing, market_quotes.write, store_settings.financial, orders.status, admin.membership, orders.archive, inventory.reconcile, inventory.adjust, product.catalog, category.catalog, store_content.write, media.upload, media.delete, store_settings.public]
         totp: { type: string, pattern: '^[0-9]{6}$' }
     AdminSiteContentUpdateRequest:
       type: object
@@ -234,6 +234,18 @@ components:
       properties:
         apply: { type: boolean, default: false }
         batchSize: { type: integer, minimum: 1, maximum: 500, default: 100 }
+    AdminInventoryAdjustmentRequest:
+      type: object
+      additionalProperties: false
+      required: [product_id, delta_units, reason]
+      properties:
+        product_id: { type: string, format: uuid }
+        delta_units:
+          type: integer
+          minimum: -2147483648
+          maximum: 2147483647
+          not: { const: 0 }
+        reason: { type: string, minLength: 1, maxLength: 500 }
     AdminOrderListResponse:
       type: object
       required: [ok, data]
@@ -797,6 +809,27 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '403': { $ref: '#/components/responses/Error' }
+  /api/admin/inventory/adjust:
+    post:
+      tags: [Administrator]
+      operationId: adjustAdminInventory
+      summary: Record an audited stock increase or decrease
+      description: Requires an administrator session, CSRF token and one-time MFA proof scoped to inventory.adjust. Stock is locked and updated atomically with the private audit record.
+      security: [{ administratorSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+        - { $ref: '#/components/parameters/AdminStepUp' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminInventoryAdjustmentRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /api/admin/market-quotes/gold-18k/manual:
     post:
       tags: [Administrator]
