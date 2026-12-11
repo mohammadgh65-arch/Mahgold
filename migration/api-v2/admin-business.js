@@ -366,8 +366,8 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     const rawLimit = req.query.limit === undefined ? '50' : req.query.limit;
     const rawOffset = req.query.offset === undefined ? '0' : req.query.offset;
     if ((productId !== null && (typeof productId !== 'string' || !UUID.test(productId))) ||
-        typeof rawLimit !== 'string' || !/^(?:[1-9]\\d?|100)$/.test(rawLimit) ||
-        typeof rawOffset !== 'string' || !/^(?:0|[1-9]\\d{0,5})$/.test(rawOffset) ||
+        typeof rawLimit !== 'string' || !/^(?:[1-9]\d?|100)$/.test(rawLimit) ||
+        typeof rawOffset !== 'string' || !/^(?:0|[1-9]\d{0,5})$/.test(rawOffset) ||
         Number(rawOffset) > 100000)
       return res.status(400).json({ ok:false,error:'invalid_inventory_history_request' });
     try {
