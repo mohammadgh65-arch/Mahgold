@@ -172,7 +172,7 @@
       form.append('file', file, file.name);
       await api('/api/admin/media', {
         method: 'POST',
-        headers: { 'X-CSRF-Token': csrfToken, 'X-Admin-Step-Up': proof },
+        headers: { 'X-CSRF-Token': csrfToken },
         body: form
       });
       $('uploadForm').reset();
