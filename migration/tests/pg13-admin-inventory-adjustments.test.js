@@ -91,6 +91,30 @@ async function main() {
       throw new Error('inventory ledger actor or before/after chain mismatch');
     }
 
+
+    const history=await asApi(a,()=>a.query(
+      'SELECT mahgold_private.admin_list_inventory_adjustments($1,$2::uuid,$3::integer,$4::integer) AS data',
+      [sessionDigest,productId,1,0]
+    ));
+    const historyData=history.rows[0].data;
+    if(historyData.total!==2 || historyData.items.length!==1 || historyData.has_more!==true ||
+       historyData.items[0].admin_user_id!==undefined ||
+       historyData.items[0].product_name!=='Inventory adjustment fixture' ||
+       historyData.items[0].admin_email!==adminId+'@example.test' ||
+       historyData.items[0].stock_before!==8 || historyData.items[0].stock_after!==6) {
+      throw new Error('admin inventory history pagination/filter/result mismatch');
+    }
+    const emptyHistory=await asApi(a,()=>a.query(
+      'SELECT mahgold_private.admin_list_inventory_adjustments($1,$2::uuid,$3::integer,$4::integer) AS data',
+      [sessionDigest,randomUUID(),50,0]
+    ));
+    if(emptyHistory.rows[0].data.total!==0 || emptyHistory.rows[0].data.items.length!==0)
+      throw new Error('empty inventory history filter mismatch');
+    await asApi(a,async()=>{
+      await expectCode(a.query('SELECT mahgold_private.admin_list_inventory_adjustments($1,NULL,101,0)',[sessionDigest]),'22023','history limit validation');
+      await expectCode(a.query('SELECT mahgold_private.admin_list_inventory_adjustments($1,NULL,50,100001)',[sessionDigest]),'22023','history offset validation');
+    });
+
     // Concurrent removals of four units from five must yield one winner only.
     let ready=0, release;
     const gate=new Promise(resolve=>{release=resolve;});
@@ -123,7 +147,7 @@ async function main() {
       await expectCode(a.query('INSERT INTO mahgold_private.inventory_adjustment_audit(admin_user_id,product_id,step_up_id,delta_units,stock_before,stock_after,reason) VALUES($1,$2,$3,1,1,2,\'bypass\')',[adminId,productId,randomUUID()]),'42501','direct ledger INSERT');
     });
 
-    console.log('PASS: Stage 44 MFA scope and one-time proof; positive/negative adjustments; validation; immutable audit; no-negative-stock concurrency; API direct DML denied');
+    console.log('PASS: Stage 45 read-only inventory history filtering/pagination and bounds; Stage 44 MFA scope and one-time proof; positive/negative adjustments; validation; immutable audit; no-negative-stock concurrency; API direct DML denied');
   } finally {
     await a.query('RESET ROLE').catch(()=>{});
     await a.query('DELETE FROM mahgold_private.inventory_adjustment_audit WHERE product_id=ANY($1::uuid[])',[[productId,raceProductId]]).catch(()=>{});
