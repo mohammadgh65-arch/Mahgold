@@ -93,10 +93,10 @@ test('admin entry serves the unified RTL dashboard with a single login', async (
   await page.close();
 });
 
-test('content editor rejects failed login and requires a fresh scoped MFA proof to save', async () => {
+test('content editor rejects failed login and saves with the authenticated session and CSRF', async () => {
   const page = await browser.newPage();
   let saveRequest = null;
-  let stepUpRequest = null;
+  let stepUpRequests = 0;
   await page.route('**/api/admin-auth/login/password', async route => {
     const body = route.request().postDataJSON();
     if (body.username === 'invalid-user') {
@@ -109,8 +109,8 @@ test('content editor rejects failed login and requires a fresh scoped MFA proof 
     body: JSON.stringify({ ok: true, content: { slides: [], tiles: [], special_offers: [] } })
   }));
   await page.route('**/api/admin-auth/mfa/step-up', async route => {
-    stepUpRequest = route.request();
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proof: 'A'.repeat(43), scope: 'store_content.write', expiresInSeconds: 120 }) });
+    stepUpRequests++;
+    return route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ ok: false }) });
   });
   await page.route('**/api/admin/site-content', async route => {
     saveRequest = route.request();
@@ -128,19 +128,17 @@ test('content editor rejects failed login and requires a fresh scoped MFA proof 
   await loginAsAdmin(page);
   await page.locator('#workspace').waitFor({ state: 'visible' });
   await page.locator('#contentJson').fill(JSON.stringify({ slides: [], tiles: [], special_offers: [] }));
-  await page.getByLabel('کد MFA برای ذخیره یا بارگذاری تصویر').fill('654321');
-  await page.getByRole('button', { name: 'ذخیره با تأیید MFA' }).click();
+  await page.getByRole('button', { name: 'ذخیره' }).click();
   await page.getByRole('status').getByText(/با موفقیت/).waitFor();
-  assert.equal(stepUpRequest.method(), 'POST');
-  assert.equal(stepUpRequest.postDataJSON().scope, 'store_content.write');
+  assert.equal(stepUpRequests, 0);
   assert.equal(saveRequest.method(), 'PATCH');
   assert.equal(saveRequest.headers()['x-csrf-token'], 'e2e-csrf-token');
-  assert.equal(saveRequest.headers()['x-admin-step-up'], 'A'.repeat(43));
+  assert.equal(saveRequest.headers()['x-admin-step-up'], undefined);
   assert.deepEqual(saveRequest.postDataJSON(), { content: { slides: [], tiles: [], special_offers: [] } });
   await page.close();
 });
 
-test('order queue renders a controlled state transition with scoped MFA and CSRF', async () => {
+test('order queue updates a controlled state transition with session authorization and CSRF', async () => {
   const page = await browser.newPage();
   let currentStatus = 'paid';
   let statusPatch = null;
@@ -151,9 +149,10 @@ test('order queue renders a controlled state transition with scoped MFA and CSRF
     }
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, csrfToken: 'orders-csrf-token' }) });
   });
+  let stepUpRequests = 0;
   await page.route('**/api/admin-auth/mfa/step-up', async route => {
-    assert.equal(route.request().postDataJSON().scope, 'orders.status');
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proof: 'B'.repeat(43), scope: 'orders.status', expiresInSeconds: 120 }) });
+    stepUpRequests++;
+    return route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ ok: false }) });
   });
   await page.route('**/api/admin/orders**', async route => {
     const request = route.request();
@@ -186,12 +185,12 @@ test('order queue renders a controlled state transition with scoped MFA and CSRF
   assert.equal(await transition.locator('option').count(), 1);
   assert.equal(await transition.inputValue(), 'processing');
   await transition.selectOption('processing');
-  await page.locator('#actionTotp').fill('654321');
   await page.getByRole('button', { name: 'ثبت وضعیت' }).click();
   await page.locator('#orders').getByText('در حال آماده‌سازی').waitFor();
   assert.equal(statusPatch.method(), 'PATCH');
   assert.equal(statusPatch.headers()['x-csrf-token'], 'orders-csrf-token');
-  assert.equal(statusPatch.headers()['x-admin-step-up'], 'B'.repeat(43));
+  assert.equal(statusPatch.headers()['x-admin-step-up'], undefined);
+  assert.equal(stepUpRequests, 0);
   assert.deepEqual(statusPatch.postDataJSON(), { status: 'processing' });
   await page.close();
 });
