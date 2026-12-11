@@ -1,5 +1,5 @@
 'use strict';
-// Stage 46A PostgreSQL 13 integration: site content MFA, audit and least privilege.
+// Stage 46A PostgreSQL 13 integration: session-authenticated site content, audit and least privilege.
 const { Client } = require('../api-v2/node_modules/pg');
 const { randomUUID,randomBytes,createHash }=require('node:crypto');
 const cs=process.env.PG_TEST_URL||process.env.DATABASE_URL;
@@ -32,20 +32,25 @@ async function main(){
     const result=await save(c,sessionDigest,proof,content);
     await c.query('RESET ROLE');
     if(result.rows[0].data.updated!==true) throw new Error('content save result mismatch');
+    const sessionOnlyContent={...content,hero:{...content.hero,subtitle:'ویرایش در نشست معتبر'}};
+    await c.query('SET ROLE mahgoldi_mahgold_api');
+    const sessionOnly=await save(c,sessionDigest,null,sessionOnlyContent);
+    await c.query('RESET ROLE');
+    if(sessionOnly.rows[0].data.updated!==true) throw new Error('session-only site content save failed');
     await expectCode(save(c,sessionDigest,proof,content),'42501','MFA proof replay');
     await expectCode(save(c,sha(token()),sha(token()),content),'28000','invalid session');
     await expectCode(save(c,sessionDigest,replayProof,{x:'<script>alert(1)</script>'}),'22023','HTML payload');
     await expectCode(save(c,sessionDigest,replayProof,{x:'javascript:alert(1)'}),'22023','javascript URL');
 
     const stored=await c.query('SELECT content,updated_by FROM public.site_content WHERE id=1');
-    if(stored.rowCount!==1||stored.rows[0].content.hero?.title!==content.hero.title||stored.rows[0].content.slides?.[0]?.image!==content.slides[0].image||stored.rows[0].updated_by!==adminId) throw new Error('site content persistence mismatch');
+    if(stored.rowCount!==1||stored.rows[0].content.hero?.subtitle!==sessionOnlyContent.hero.subtitle||stored.rows[0].content.slides?.[0]?.image!==content.slides[0].image||stored.rows[0].updated_by!==adminId) throw new Error('site content persistence mismatch');
     const audit=await c.query('SELECT count(*)::int AS n FROM mahgold_private.site_content_admin_audit WHERE admin_user_id=$1',[adminId]);
-    if(audit.rows[0].n!==1) throw new Error('site content audit missing');
+    if(audit.rows[0].n!==2) throw new Error('site content audit missing session-only write');
     await c.query('SET ROLE mahgoldi_mahgold_api');
     let directDenied=false; try{await c.query("UPDATE public.site_content SET content='{}'::jsonb WHERE id=1");}catch(error){directDenied=error.code==='42501';}
     if(!directDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct site_content UPDATE');
     await c.query('RESET ROLE');
-    console.log('PASS: Stage 46A public content storage, scoped MFA/replay, session validation, unsafe HTML/script rejection, audit and direct DML denial');
+    console.log('PASS: Stage 46A public content storage, session-only write, optional legacy proof replay, session validation, unsafe HTML/script rejection, audit and direct DML denial');
   }finally{
     await c.query('RESET ROLE').catch(()=>{});
     await c.query('DELETE FROM mahgold_private.site_content_admin_audit WHERE admin_user_id=$1',[adminId]).catch(()=>{});
