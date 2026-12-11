@@ -10,6 +10,18 @@
 <label for="adminPassword">رمز عبور</label><input id="adminPassword" type="password" required minlength="12" maxlength="256" autocomplete="current-password">
 <label for="loginTotp">کد Google Authenticator</label><input id="loginTotp" required inputmode="text" maxlength="23" autocomplete="one-time-code"><button id="loginButton" type="submit">ورود به پنل</button></form></section>
 <section id="workspace" hidden><div class="welcome"><div><p class="eyebrow">مدیریت یکپارچه</p><h1>خوش آمدید</h1><p class="muted">ابزارهای فعلی فروشگاه از این صفحه در دسترس هستند.</p></div><button class="button-quiet" id="logoutButton" type="button">خروج از حساب</button></div>
+
+<section class="dashboard-summary" id="dashboardSummary" aria-live="polite">
+  <div class="section-heading"><h2>خلاصه عملکرد فروشگاه</h2><p id="summaryUpdated">در حال دریافت آمار…</p></div>
+  <div class="summary-grid">
+    <article class="summary-card"><span>فروش امروز</span><strong id="todaySales">—</strong><small id="todayWeight">وزن: —</small></article>
+    <article class="summary-card"><span>فروش این ماه</span><strong id="monthSales">—</strong><small id="monthWeight">وزن: —</small></article>
+    <article class="summary-card"><span>سفارش‌های جدید</span><strong id="newOrders">—</strong><small>در انتظار اقدام</small></article>
+    <article class="summary-card"><span>محصولات ناموجود</span><strong id="outOfStock">—</strong><small>محصول فعال با موجودی صفر</small></article>
+    <article class="summary-card"><span>نرخ هر گرم طلای ۱۸ عیار</span><strong id="gold18k">—</strong><small id="gold18kStatus">وضعیت نرخ: —</small></article>
+  </div>
+  <p class="notice" id="summaryNotice" role="status"></p>
+</section>
 <div class="section-heading"><h2>بخش‌های مدیریت فروشگاه</h2><p>برای ورود به هر بخش، کارت آن را انتخاب کنید.</p></div>
 <div class="module-grid">
 <a class="module-card" href="/admin/catalog"><span class="module-icon">◇</span><strong>محصولات و دسته‌ها</strong><span>افزودن و ویرایش، قیمت دستی و موجودی</span><em>قابل استفاده</em></a>
