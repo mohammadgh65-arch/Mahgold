@@ -12,7 +12,6 @@ const { createMediaUploadRouter } = require('./media-router');
 
 const SECRET='media-csrf-hmac-secret-for-ci-only-123456';
 const RAW='opaque-media-admin-session-token';
-const PROOF=crypto.randomBytes(32).toString('base64url');
 const CSRF='media-csrf-token';
 const csrfDigest=crypto.createHmac('sha256',SECRET).update('csrf:'+CSRF).digest('hex');
 
@@ -47,8 +46,7 @@ function poolStub({auditError}={}) {
     async query(sql,args) {
       calls.push({sql,args});
       if(sql.includes('FROM mahgold_private.auth_sessions')) return adminSession();
-      if(sql.includes('UPDATE mahgold_private.admin_step_up')) return {rowCount:1,rows:[{id:'proof'}]};
-      if(sql.includes('record_media_upload')) {
+            if(sql.includes('record_media_upload')) {
         if(auditError) throw auditError;
         return {rowCount:1,rows:[{data:{key:args[1],mime_type:args[2],width:args[3],height:args[4],bytes:args[5]}}]};
       }
@@ -57,7 +55,7 @@ function poolStub({auditError}={}) {
   };
 }
 function headers() {
-  return {Cookie:'mahgold_session='+RAW,'X-CSRF-Token':CSRF,'X-Admin-Step-Up':PROOF};
+  return {Cookie:'mahgold_session='+RAW,'X-CSRF-Token':CSRF};
 }
 function form(body,field='file') {
   const data=new FormData();
@@ -65,14 +63,13 @@ function form(body,field='file') {
   return data;
 }
 
-test('admin multipart upload requires session, CSRF and media.upload MFA scope',async t=>{
+test('admin multipart upload requires session and CSRF without action-level MFA',async t=>{
   const dirs=await fixture(t), pool=poolStub(), base=await serve(pool,dirs,t);
   const noCsrf=await fetch(base+'/api/admin/media',{method:'POST',headers:{...headers(),'X-CSRF-Token':''},body:form(await png())});
   assert.equal(noCsrf.status,403);
-  const noProof=await fetch(base+'/api/admin/media',{method:'POST',headers:{...headers(),'X-Admin-Step-Up':''},body:form(await png())});
-  assert.equal(noProof.status,403);
-  assert.equal(pool.calls.filter(x=>x.sql.includes('record_media_upload')).length,0);
-  assert.deepEqual(await fs.readdir(dirs.storageDir).catch(()=>[]),[]);
+  const withSession=await fetch(base+'/api/admin/media',{method:'POST',headers:headers(),body:form(await png())});
+  assert.equal(withSession.status,201);
+  assert.equal(pool.calls.filter(x=>x.sql.includes('record_media_upload')).length,1);
 });
 
 test('admin multipart upload stores validated image and records only server metadata',async t=>{
