@@ -644,7 +644,7 @@ paths:
     get:
       tags: [Administrator]
       operationId: getAdminDashboardSummary
-      summary: Read aggregate sales, order queue, zero-stock and gold quote indicators without customer details.
+      summary: Read aggregate sales, order queue, available stock units/weight, zero-stock and gold quote indicators without customer details.
       security: [{ administratorSession: [] }]
       parameters:
         - { $ref: '#/components/parameters/CsrfToken' }

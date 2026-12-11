@@ -479,9 +479,12 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
             AND status IN ('pending','awaiting_payment')
         ),
         inventory AS (
-          SELECT COUNT(*)::text AS out_of_stock_products
+          SELECT
+            COUNT(*) FILTER (WHERE stock = 0)::text AS out_of_stock_products,
+            COALESCE(SUM(stock), 0)::text AS available_units,
+            COALESCE(SUM(weight_grams * stock), 0)::text AS available_weight_grams
           FROM public.products
-          WHERE is_active = true AND stock = 0
+          WHERE is_active = true
         ),
         quote AS (
           SELECT symbol, price_toman::text AS price_toman, observed_at,
@@ -494,6 +497,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         )
         SELECT sales_amount.*, sales_weight.today_weight_grams, sales_weight.month_weight_grams,
           pending.new_orders, inventory.out_of_stock_products,
+          inventory.available_units, inventory.available_weight_grams,
           quote.price_toman AS gold18k_price_toman,
           quote.observed_at AS gold18k_observed_at,
           quote.is_live AS gold18k_is_live,
@@ -509,6 +513,8 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         month_weight_grams: row.month_weight_grams,
         new_orders: row.new_orders,
         out_of_stock_products: row.out_of_stock_products,
+        available_units: row.available_units,
+        available_weight_grams: row.available_weight_grams,
         gold18k: row.gold18k_price_toman === null ? null : {
           price_toman: row.gold18k_price_toman,
           observed_at: row.gold18k_observed_at,

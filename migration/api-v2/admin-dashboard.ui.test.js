@@ -44,3 +44,12 @@ test('dashboard inventory check is dry-run only and displays aggregate issue cou
  assert.match(js,/هیچ تغییری در موجودی یا سفارش‌ها اعمال نشده است/);
  assert.match(css,/\.inventory-check/);
 });
+
+test('dashboard exposes available inventory count and weight as read-only aggregates',()=>{
+ const html=read('admin-dashboard.html'),js=read('admin-dashboard.js'),business=read('admin-business.js');
+ for(const id of ['availableUnits','availableWeight'])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.match(js,/d\.available_units/);
+ assert.match(js,/d\.available_weight_grams/);
+ assert.match(business,/SUM\(weight_grams \* stock\)/);
+ assert.match(business,/SUM\(stock\)/);
+});
