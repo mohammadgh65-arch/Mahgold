@@ -65,11 +65,11 @@ after(async () => {
 });
 
 async function loginAsAdmin(page) {
-  await page.getByLabel('نام کاربری', { exact: true }).fill('stage-admin');
-  await page.getByLabel('رمز عبور', { exact: true }).fill('test-only-admin-passphrase');
-  await page.getByLabel('کد Google Authenticator', { exact: true }).fill('123456');
-  await page.getByRole('button', { name: 'ورود به پنل' }).click();
-  await page.getByRole('heading', { name: 'خوش آمدید' }).waitFor();
+  await page.locator('#adminUsername').fill('stage-admin');
+  await page.locator('#adminPassword').fill('test-only-admin-passphrase');
+  await page.locator('#loginTotp').fill('123456');
+  await page.locator('#authPanel form button[type="submit"]').click();
+  await page.locator('#workspace').waitFor({ state: 'visible' });
   if (new URL(page.url()).pathname === '/admin') {
     await page.locator('a.module-card[href="/admin/catalog"]').click();
   }
