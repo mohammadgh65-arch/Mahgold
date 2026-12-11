@@ -148,6 +148,7 @@ app.use('/api', createMediaUploadRouter({
 // Route the legacy admin entry to the independent admin session; never mount the Supabase admin UI.
 app.get(['/admin', '/admin/'], (_req, res) => res.sendFile(path.join(__dirname, 'admin-dashboard.html')));
 app.get('/admin/dashboard.css', (_req, res) => res.sendFile(path.join(__dirname, 'admin-dashboard.css')));
+app.get('/admin/store-theme.css', (_req, res) => res.sendFile(path.join(__dirname, 'admin-store-theme.css')));
 app.get('/admin/dashboard.js', (_req, res) => res.sendFile(path.join(__dirname, 'admin-dashboard.js')));
 app.get('/admin/admin-session.js', (_req, res) => res.sendFile(path.join(__dirname, 'admin-session.js')));
 app.get('/admin/catalog', (_req, res) => res.sendFile(path.join(__dirname, 'admin-catalog.html')));
