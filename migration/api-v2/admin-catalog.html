@@ -24,6 +24,11 @@
       </form>
     </section>
   <section id="workspace" hidden>
+    <section class="panel stack">
+      <label for="actionTotp">کد MFA برای ذخیره یا بارگذاری تصویر</label>
+      <input id="actionTotp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" aria-label="کد MFA برای ذخیره یا بارگذاری تصویر">
+      <p class="muted">برای هر عملیات حساس، کد شش‌رقمی تازه وارد کنید.</p>
+    </section>
     <div class="toolbar"><div><h2>کاتالوگ</h2><p class="muted">فقط چهار دسته مجاز فروشگاه نمایش داده می‌شوند. قیمت‌گذاری خودکار فعال نیست.</p></div><button id="logoutButton" class="quiet" type="button">خروج</button></div>
     <div class="tabs"><button id="productsTab" type="button" class="selected">محصولات</button><button id="categoriesTab" type="button" class="quiet">دسته‌بندی‌ها</button></div>
     <section id="productsPanel">
@@ -42,7 +47,7 @@
           <label>برچسب<input id="productTag" maxlength="100"></label>
           <label>ویژگی‌ها (JSON)<textarea id="productAttributes" rows="2">{}</textarea></label>
           <label class="check"><input id="productActive" type="checkbox" checked> محصول فعال باشد</label>
-          <div class="actions wide"><button type="submit">ذخیره</button><button id="cancelProduct" class="quiet" type="button">انصراف</button></div>
+          <div class="actions wide"><button type="submit">ذخیره با تأیید MFA</button><button id="cancelProduct" class="quiet" type="button">انصراف</button></div>
         </form>
       </section>
     </section>
