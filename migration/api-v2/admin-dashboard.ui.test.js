@@ -35,3 +35,12 @@ test('dashboard renders aggregate sales, pending orders, stock and gold quote ca
  assert.match(business,/oi\.weight_grams \* oi\.quantity/);
  assert.match(business,/stock = 0/);
 });
+
+test('dashboard inventory check is dry-run only and displays aggregate issue count',()=>{
+ const html=read('admin-dashboard.html'),js=read('admin-dashboard.js'),css=read('admin-dashboard.css');
+ for(const id of ['inventoryCheckTitle','inventoryCheckButton','inventoryCheckResult'])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.match(js,/\/api\/admin\/inventory\/reconcile/);
+ assert.match(js,/apply:false/);
+ assert.match(js,/هیچ تغییری در موجودی یا سفارش‌ها اعمال نشده است/);
+ assert.match(css,/\.inventory-check/);
+});
