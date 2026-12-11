@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light"><title>مه‌گلد | مدیریت محصولات و دسته‌ها</title>
+  <link rel="stylesheet" href="/admin/catalog.css"><link rel="stylesheet" href="/admin/store-theme.css"><script src="/admin/admin-session.js" defer></script>
+  <script src="/admin/catalog.js" defer></script>
+</head>
+<body><main class="shell">
+  <header class="topbar"><a class="store-brand" href="/admin" aria-label="مه‌گلد، پنل مدیریت"><span class="store-logo" aria-hidden="true"></span><span>مه‌گلد<small>مدیریت فروشگاه</small></span></a><div><p class="eyebrow">MAHGOLD · INDEPENDENT ADMIN</p><h1>مدیریت محصولات و دسته‌بندی‌ها</h1><p class="muted">کاتالوگ مستقل · قیمت‌گذاری دستی · کنترل دسترسی مدیر</p></div>
+    <nav><a href="/admin">داشبورد</a><a href="/admin/site-content-editor">محتوای فروشگاه</a><a href="/admin/orders">سفارش‌ها</a><a href="/admin/media-gallery">گالری تصاویر</a></nav>
+  </header>
+  <section class="panel" id="authPanel">
+      <h2>ورود مدیر</h2>
+      <p class="muted">برای ورود، نام کاربری، رمز عبور و کد شش‌رقمی Google Authenticator را وارد کنید.</p>
+      <form id="adminPasswordLoginForm" class="stack">
+        <label for="adminUsername">نام کاربری مدیر</label>
+        <input id="adminUsername" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <label for="adminPassword">رمز عبور</label>
+        <input id="adminPassword" type="password" required minlength="12" maxlength="256" autocomplete="current-password">
+        <label for="loginTotp">کد شش‌رقمی Google Authenticator یا کد بازیابی</label>
+        <input id="loginTotp" type="text" inputmode="text" maxlength="23" required autocomplete="one-time-code" spellcheck="false">
+        <button type="submit">ورود امن</button>
+      </form>
+    </section>
+  <section id="workspace" hidden>
+    <section class="panel stack">
+      <label for="actionTotp">کد MFA برای ذخیره یا بارگذاری تصویر</label>
+      <input id="actionTotp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" aria-label="کد MFA برای ذخیره یا بارگذاری تصویر">
+      <p class="muted">برای هر عملیات حساس، کد شش‌رقمی تازه وارد کنید.</p>
+    </section>
+    <div class="toolbar"><div><h2>کاتالوگ</h2><p class="muted">فقط چهار دسته مجاز فروشگاه نمایش داده می‌شوند. قیمت‌گذاری خودکار فعال نیست.</p></div><button id="logoutButton" class="quiet" type="button">خروج</button></div>
+    <div class="tabs"><button id="productsTab" type="button" class="selected">محصولات</button><button id="categoriesTab" type="button" class="quiet">دسته‌بندی‌ها</button><button id="inventoryTab" type="button" class="quiet">ثبت گردش</button><button id="inventoryHistoryTab" type="button" class="quiet">سوابق گردش</button></div>
+    <section id="productsPanel">
+      <div class="panel filters"><label for="productActiveFilter">وضعیت</label><select id="productActiveFilter"><option value="all">همه</option><option value="active">فعال</option><option value="inactive">غیرفعال</option></select><label for="productCategoryFilter">دسته</label><select id="productCategoryFilter"><option value="">همه دسته‌ها</option><option>انگشتر</option><option>گردنبند</option><option>دستبند</option><option>النگو</option></select><button id="reloadProducts" class="quiet" type="button">بارگذاری مجدد</button><button id="newProduct" type="button">محصول جدید</button></div>
+      <div id="productList" class="cards" aria-live="polite"></div><div class="pager"><button id="previousProducts" class="quiet" type="button" disabled>قبلی</button><span id="productPage">صفحه ۱</span><button id="nextProducts" class="quiet" type="button" disabled>بعدی</button></div>
+      <section id="productEditor" class="panel editor" hidden><h3 id="productEditorTitle">محصول جدید</h3>
+        <form id="productForm" class="form-grid">
+          <label>نام محصول<input id="productName" required maxlength="180"></label>
+          <label>دسته<select id="productCategory" required><option>انگشتر</option><option>گردنبند</option><option>دستبند</option><option>النگو</option></select></label>
+          <label class="wide">توضیحات<textarea id="productDescription" rows="3" maxlength="5000"></textarea></label>
+          <label class="wide">نشانی تصویر<input id="productImage" maxlength="2048" placeholder="/media/..."></label>
+          <label>وزن (گرم)<input id="productWeight" type="number" min="0" max="999999999" step="0.001" required></label>
+          <label>عیار<input id="productKarat" type="number" min="0.01" max="24" step="0.01" value="18" required></label>
+          <label>قیمت (تومان)<input id="productPrice" type="number" min="0" max="9007199254740991" step="1" required></label>
+          <label>موجودی<input id="productStock" type="number" min="0" max="2147483647" step="1" required></label>
+          <label>برچسب<input id="productTag" maxlength="100"></label>
+          <label>ویژگی‌ها (JSON)<textarea id="productAttributes" rows="2">{}</textarea></label>
+          <label class="check"><input id="productActive" type="checkbox" checked> محصول فعال باشد</label>
+          <div class="actions wide"><button type="submit">ذخیره با تأیید MFA</button><button id="cancelProduct" class="quiet" type="button">انصراف</button></div>
+        </form>
+      </section>
+    </section>
+    <section id="categoriesPanel" hidden>
+      <div class="panel filters"><span>چهار دسته اصلی فروشگاه</span><button id="newCategory" type="button">دسته جدید</button><button id="reloadCategories" class="quiet" type="button">بارگذاری مجدد</button></div>
+      <div id="categoryList" class="cards"></div>
+      <section id="categoryEditor" class="panel editor" hidden><h3 id="categoryEditorTitle">دسته جدید</h3>
+        <form id="categoryForm" class="form-grid">
+          <label>نام دسته<select id="categoryName"><option>انگشتر</option><option>گردنبند</option><option>دستبند</option><option>النگو</option></select></label>
+          <label>شناسه لاتین<input id="categorySlug" readonly></label>
+          <label class="wide">توضیحات<input id="categoryDescription" maxlength="1000"></label>
+          <label>آیکون (اختیاری)<input id="categoryIcon" maxlength="100"></label>
+          <label>ترتیب نمایش<input id="categorySort" type="number" min="-100000" max="100000" step="1" value="0"></label>
+          <label class="check"><input id="categoryActive" type="checkbox" checked> دسته فعال باشد</label>
+          <div class="actions wide"><button type="submit">ذخیره با تأیید MFA</button><button id="cancelCategory" class="quiet" type="button">انصراف</button></div>
+        </form>
+      </section>
+    </section>
+
+    <section id="inventoryPanel" hidden>
+      <section class="panel stack">
+        <h2>ثبت ورود و خروج موجودی</h2>
+        <p class="muted">هر تغییر با ثبت مدیر، دلیل عملیات و تأیید MFA در دفتر گردش موجودی ثبت می‌شود. خروج بیش از موجودی فعلی مجاز نیست.</p>
+        <form id="inventoryAdjustmentForm" class="form-grid">
+          <label class="wide">محصول
+            <select id="inventoryProduct" required><option value="">در حال دریافت محصولات...</option></select>
+          </label>
+          <label>نوع عملیات
+            <select id="inventoryDirection"><option value="in">ورود موجودی</option><option value="out">خروج موجودی</option></select>
+          </label>
+          <label>تعداد واحد
+            <input id="inventoryUnits" type="number" min="1" max="2147483647" step="1" required>
+          </label>
+          <label class="wide">دلیل تغییر
+            <textarea id="inventoryReason" rows="3" minlength="1" maxlength="500" required placeholder="مثلاً ثبت کالای خریداری‌شده یا اصلاح شمارش انبار"></textarea>
+          </label>
+          <div class="actions wide"><button type="submit">ثبت گردش با تأیید MFA</button></div>
+        </form>
+        <div id="inventoryResult" class="notice" role="status" aria-live="polite"></div>
+      </section>
+    </section>
+  </section>
+  <div id="notice" class="notice" role="status" aria-live="polite"></div><footer>مه‌گلد · مدیریت کاتالوگ مستقل · بدون تغییر ظاهر فروشگاه</footer>
+</main></body></html>
