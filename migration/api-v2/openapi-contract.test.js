@@ -66,7 +66,7 @@ test('OpenAPI request contracts include source-enforced fields and headers', () 
     'AdminPasswordLoginRequest',
     'AdminMfaEnrollConfirmRequest', 'AdminMfaStepUpRequest',
     'AdminSiteContentUpdateRequest', 'AdminProductSaveRequest',
-    'AdminCategorySaveRequest', 'AdminInventoryReconcileRequest'
+    'AdminCategorySaveRequest', 'AdminInventoryReconcileRequest', 'AdminInventoryAdjustmentRequest'
   ]) {
     assert.ok(spec.includes('    ' + name + ':'), 'Missing schema: ' + name);
     assert.ok(spec.includes('#/components/schemas/' + name), 'Schema is not referenced: ' + name);
