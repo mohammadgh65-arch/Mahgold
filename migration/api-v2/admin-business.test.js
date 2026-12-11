@@ -581,8 +581,8 @@ test('dashboard summary is authenticated, CSRF-protected and returns aggregates 
   assert.match(summarySql, /sales_weight AS/);
    assert.match(summarySql, /COALESCE\(o\.paid_at, o\.created_at\)/);
    assert.match(summarySql, /observed_at >= now\(\) - interval '5 minutes'/);
-  assert.match(summarySql, /SUM\\(stock\\)/);
-  assert.match(summarySql, /SUM\\(weight_grams \\* stock\\)/);
+  assert.match(summarySql, /SUM\(stock\)/);
+  assert.match(summarySql, /SUM\(weight_grams \* stock\)/);
   assert.match(summarySql, /stock = 0/);
   const body = await response.json();
   assert.deepEqual(body.data, {
