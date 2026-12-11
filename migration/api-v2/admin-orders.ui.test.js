@@ -39,13 +39,13 @@ test('order page uses username, password and TOTP or recovery code for administr
 test('order status actions stay within the PostgreSQL state machine and never mark an order paid',()=>{
  const js=fs.readFileSync(path.join(root,'admin-orders.js'),'utf8');
  const api=fs.readFileSync(path.join(root,'admin-business.js'),'utf8');
- const sql=fs.readFileSync(path.join(root,'..','007_admin_order_status_pg13_DRAFT.sql'),'utf8');
+ const sql=fs.readFileSync(path.join(root,'..','028_admin_order_shipments_pg13_DRAFT.sql'),'utf8');
  const html=fs.readFileSync(path.join(root,'admin-orders.html'),'utf8');
  const transitions=[
   ['pending',['awaiting_payment','cancelled']],
   ['awaiting_payment',['cancelled','payment_failed']],
   ['paid',['processing']],
-  ['processing',['shipped']],
+  ['processing',[]],
   ['shipped',['completed']]
  ];
  for(const [from,to] of transitions){
