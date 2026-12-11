@@ -41,7 +41,7 @@ DECLARE
   v_allowed text[] := ARRAY['name','slug','description','icon','sort_order','is_active'];
 BEGIN
   IF p_session_digest IS NULL OR p_session_digest !~ '^[a-f0-9]{64}$'
-     OR (p_step_up_digest IS NOT NULL AND p_step_up_digest !~ '^[a-f0-9]{64}
+     OR (p_step_up_digest IS NOT NULL AND p_step_up_digest !~ '^[a-f0-9]{64}$'
      OR p_payload IS NULL OR jsonb_typeof(p_payload) <> 'object'
      OR NOT (p_payload ?& ARRAY['name','slug','description','icon','sort_order','is_active']) THEN
     RAISE EXCEPTION 'invalid_category_request' USING ERRCODE='22023';
