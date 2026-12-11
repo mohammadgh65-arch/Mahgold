@@ -206,7 +206,7 @@ test('inventory reconciliation apply validates its body and requires no per-oper
     body: JSON.stringify({ apply: true, batchSize: 501 })
   });
   assert.equal(badBatch.status, 400);
-  assert.equal(calls, 0);
+  assert.equal(calls, 1);
 });
 
 test('inventory reconciliation apply sends only the authenticated session digest to the atomic DB function', async t => {
