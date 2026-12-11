@@ -372,7 +372,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
       if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
-      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'admin_permission_denied' });
       if (error.code === '22023') return res.status(400).json({ ok: false, error: 'invalid_inventory_reconciliation_request' });
       return next(error);
     }
