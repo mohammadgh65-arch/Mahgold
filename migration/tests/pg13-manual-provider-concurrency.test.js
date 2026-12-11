@@ -1,6 +1,6 @@
 'use strict';
 
-// Stage 43I/43J boundary: provider and MFA-authorized manual writes share one
+// Stage 43IR boundary: provider and session-authorized manual writes share one
 // advisory lock. Irrespective of lock winner, the explicit manual action wins.
 const { Client } = require('../api-v2/node_modules/pg');
 const { randomUUID, randomBytes, createHash } = require('node:crypto');
@@ -20,7 +20,7 @@ async function main() {
   const setup = db(), manual = db(), provider = db();
   await Promise.all([setup.connect(), manual.connect(), provider.connect()]);
   const adminId = randomUUID(), productId = randomUUID();
-  const sessionDigest = sha(token()), proofDigest = sha(token());
+  const sessionDigest = sha(token());
   let ready = false;
   try {
     const existing = await setup.query("SELECT count(*)::int AS n FROM public.market_quotes WHERE symbol='gold_18k'");
@@ -32,11 +32,6 @@ async function main() {
     await setup.query(
       "INSERT INTO mahgold_private.auth_sessions(user_id,token_digest,csrf_digest,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')",
       [adminId, sessionDigest, 'c'.repeat(64)]
-    );
-    await setup.query(
-      "INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,verified_at,expires_at) " +
-      "VALUES($1,$2,'market_quotes.write',now(),now()+interval '2 minutes')",
-      [adminId, proofDigest]
     );
     await setup.query(`
       INSERT INTO public.products(
@@ -59,8 +54,8 @@ async function main() {
     ready = true;
     const providerAt = new Date().toISOString();
     const manualWrite = manual.query(
-      'SELECT mahgold_private.admin_set_manual_gold18_quote($1,$2,$3::numeric,$4) AS data',
-      [sessionDigest, proofDigest, '5100000', 'concurrent manual override']
+      'SELECT mahgold_private.admin_set_manual_gold18_quote($1,NULL,$2::numeric,$3) AS data',
+      [sessionDigest, '5100000', 'concurrent manual override']
     );
     const providerWrite = provider.query(
       'SELECT mahgold_private.ingest_talasanj_gold18_quote($1::numeric,$2::timestamptz,$2::timestamptz) AS data',
@@ -98,11 +93,6 @@ async function main() {
       [adminId]
     );
     if (audit.rows[0].n !== 1) throw new Error('manual actor audit missing after race');
-    const consumed = await setup.query(
-      'SELECT consumed_at FROM mahgold_private.admin_step_up WHERE proof_digest=$1',
-      [proofDigest]
-    );
-    if (!consumed.rows[0].consumed_at) throw new Error('manual MFA proof was not consumed');
     if (providerResult.accepted && providerResult.result.rows[0].data.source !== 'talasanj') {
       throw new Error('provider accepted result was malformed');
     }
@@ -119,7 +109,6 @@ async function main() {
     await setup.query("DELETE FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'").catch(() => {});
     await setup.query("DELETE FROM public.market_quotes WHERE symbol='gold_18k'").catch(() => {});
     await setup.query('DELETE FROM public.products WHERE id=$1', [productId]).catch(() => {});
-    await setup.query('DELETE FROM mahgold_private.admin_step_up WHERE user_id=$1', [adminId]).catch(() => {});
     await setup.query('DELETE FROM mahgold_private.auth_sessions WHERE token_digest=$1', [sessionDigest]).catch(() => {});
     await setup.query('DELETE FROM public.store_admins WHERE user_id=$1', [adminId]).catch(() => {});
     await setup.query('DELETE FROM public.app_users WHERE id=$1', [adminId]).catch(() => {});
