@@ -40,11 +40,11 @@ async function main() {
     // unpaid pending -> processing transition. These disposable fixtures
     // need the pre-shipment state, so bypass only that guard for this seed
     // statement and immediately restore it before exercising application APIs.
-    await c.query('ALTER TABLE public.orders DISABLE TRIGGER reject_paid_while_payment_disabled');
+    await c.query('ALTER TABLE public.orders DISABLE TRIGGER mahgold_orders_payment_and_transition_guard');
     try {
       await c.query("UPDATE public.orders SET status='processing' WHERE id=ANY($1::uuid[])",[[orderId,legacyOrderId]]);
     } finally {
-      await c.query('ALTER TABLE public.orders ENABLE TRIGGER reject_paid_while_payment_disabled');
+      await c.query('ALTER TABLE public.orders ENABLE TRIGGER mahgold_orders_payment_and_transition_guard');
     }
     await c.query('SET ROLE mahgoldi_mahgold_api');
     const result=await c.query(
