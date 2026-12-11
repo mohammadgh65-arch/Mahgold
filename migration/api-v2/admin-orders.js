@@ -45,11 +45,9 @@
     finally{loading=false;$('reloadButton').disabled=false;$('moreButton').disabled=false;}
   }
   async function updateStatus(orderId,status,button){
-    const totp=$('actionTotp').value.trim();if(!/^\d{6}$/.test(totp))return message('کد شش‌رقمی MFA را وارد کنید.','error');
     button.disabled=true;
-    try{const proofData=await api('/api/admin-auth/mfa/step-up',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({scope:'orders.status',totp})});
-      $('actionTotp').value='';
-      await api('/api/admin/orders/'+encodeURIComponent(orderId)+'/status',{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken,'X-Admin-Step-Up':proofData.proof},body:JSON.stringify({status})});
+    try{
+      await api('/api/admin/orders/'+encodeURIComponent(orderId)+'/status',{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({status})});
       message('وضعیت سفارش به‌روزرسانی شد.','success');await loadOrders(false);
     }catch(error){message('تغییر وضعیت انجام نشد: '+error.message,'error');}
     finally{button.disabled=false;}
