@@ -102,7 +102,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-numeric-capacity-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-order-arithmetic-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-shipping-contract.sql
-          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-shipping-contract.sql
       - name: Verify migrations are re-runnable in the isolated database
         run: |
           psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
@@ -132,6 +131,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/027_admin_inventory_history_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/028_admin_order_shipments_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
@@ -405,6 +405,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/027_admin_inventory_history_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/028_admin_order_shipments_pg13_DRAFT.sql
       - name: Assert least privilege and owner transfer after non-superuser migrations
         env:
           PGUSER: mahgold_migrator
