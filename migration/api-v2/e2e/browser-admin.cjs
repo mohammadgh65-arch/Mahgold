@@ -416,8 +416,14 @@ test('dashboard records a manual 18k quote with session-only authorization, CSRF
   await page.locator('#manualQuoteForm').waitFor({ state: 'visible' });
   await page.locator('#manualQuotePrice').fill('7500000');
   await page.locator('#manualQuoteReason').fill('تأیید نرخ مرجع آزمایشی');
+  const quoteResponse = page.waitForResponse(response =>
+    response.request().method() === 'POST' &&
+    response.url().includes('/api/admin/market-quotes/gold-18k/manual')
+  );
   await page.locator('#manualQuoteSubmit').click();
-  await page.getByText(/محصول خودکار به‌روزرسانی شد/).waitFor();
+  const quoteResult = await quoteResponse;
+  assert.equal(quoteResult.status(), 200);
+  await page.waitForFunction(() => document.getElementById('manualQuoteResult').textContent.includes('نرخ دستی ثبت شد'));
 
   assert.equal(quoteWrite.method(), 'POST');
   assert.equal(quoteWrite.headers()['x-csrf-token'], 'dashboard-csrf-token');
