@@ -70,7 +70,9 @@ async function loginAsAdmin(page) {
   await page.getByLabel('کد Google Authenticator', { exact: true }).fill('123456');
   await page.getByRole('button', { name: 'ورود به پنل' }).click();
   await page.getByRole('heading', { name: 'خوش آمدید' }).waitFor();
-  await page.locator('a.module-card[href="/admin/catalog"]').click();
+  if (new URL(page.url()).pathname === '/admin') {
+    await page.locator('a.module-card[href="/admin/catalog"]').click();
+  }
 }
 
 test('admin entry serves the unified RTL dashboard with a single login', async () => {
@@ -86,7 +88,8 @@ test('admin entry serves the unified RTL dashboard with a single login', async (
   await page.getByRole('button', { name: 'ورود به پنل' }).waitFor();
   assert.equal(await page.locator('#loginForm').isVisible(), true);
   assert.equal(await page.locator('a.module-card[href="/admin/catalog"]').count(), 1);
-  await page.getByText('مشتریان').waitFor();
+  await page.locator('#workspace').waitFor({ state: 'hidden' });
+  assert.equal(await page.getByText('مشتریان').count(), 1);
   await page.close();
 });
 
