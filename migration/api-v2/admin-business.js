@@ -145,19 +145,18 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
   router.post('/admin/orders/:orderId/shipment', requireAdmin, csrf, async (req, res, next) => {
     const orderId = req.params.orderId;
     const body = req.body || {};
-    const proof = req.get('X-Admin-Step-Up') || '';
     if (!UUID.test(orderId) || !body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).some(name => !['carrier','tracking_code','note'].includes(name)) ||
         typeof body.carrier !== 'string' || body.carrier.trim().length < 2 || body.carrier.trim().length > 80 ||
         typeof body.tracking_code !== 'string' || body.tracking_code.trim().length < 4 || body.tracking_code.trim().length > 100 ||
         (body.note !== undefined && (typeof body.note !== 'string' || body.note.trim().length > 500)) ||
-        !STEP_UP_TOKEN.test(proof)) {
+        false) {
       return res.status(400).json({ ok:false,error:'invalid_order_shipment_request' });
     }
     try {
       const result = await pool.query(
         'SELECT mahgold_private.admin_create_order_shipment($1,$2,$3::uuid,$4,$5,$6) AS data',
-        [digest(req.rawSessionToken),digest(proof),orderId,body.carrier.trim(),body.tracking_code.trim(),(body.note||'').trim()]
+        [digest(req.rawSessionToken),null,orderId,body.carrier.trim(),body.tracking_code.trim(),(body.note||'').trim()]
       );
       return res.json({ok:true,data:result.rows[0].data});
     } catch (error) {
@@ -184,11 +183,9 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     if (note.length > 500) return res.status(400).json({ ok: false, error: 'invalid_order_status_note' });
 
     try {
-      const proof = req.get('X-Admin-Step-Up') || '';
-      if (!STEP_UP_TOKEN.test(proof)) return res.status(403).json({ ok:false,error:'step_up_required' });
       const result = await pool.query(
         'SELECT mahgold_private.admin_update_order_status($1, $2, $3::uuid, $4, $5) AS data',
-        [digest(req.rawSessionToken), digest(proof), orderId, body.status, note]
+        [digest(req.rawSessionToken), null, orderId, body.status, note]
       );
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
@@ -458,7 +455,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
       if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
-      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'admin_permission_denied' });
       if (error.code === '22023' || error.code === '22003') return res.status(400).json({ ok: false, error: 'invalid_manual_quote_request' });
       return next(error);
     }
