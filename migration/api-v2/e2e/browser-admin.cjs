@@ -467,3 +467,62 @@ test('dashboard records a manual 18k quote with scoped MFA, CSRF and string pric
   assert.deepEqual(quoteWrite.postDataJSON(), { price_toman: '7500000', reason: 'تأیید نرخ مرجع آزمایشی' });
   await page.close();
 });
+
+
+test('catalog workspace creates an approved category with CSRF and one-time scoped MFA', async () => {
+  const page = await browser.newPage();
+  let categoryPost = null;
+  await page.route('**/api/admin-auth/login/password', async route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, csrfToken: 'category-create-csrf-token' })
+  }));
+  await page.route('**/api/admin-auth/mfa/step-up', async route => {
+    assert.equal(route.request().postDataJSON().scope, 'category.catalog');
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, proof: 'F'.repeat(43), scope: 'category.catalog', expiresInSeconds: 120 })
+    });
+  });
+  await page.route('**/api/admin/products**', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, data: { items: [], limit: 25, offset: 0, has_more: false } })
+  }));
+  await page.route('**/api/admin/categories**', async route => {
+    if (route.request().method() === 'POST') {
+      categoryPost = route.request();
+      return route.fulfill({
+        status: 201, contentType: 'application/json',
+        body: JSON.stringify({ ok: true, data: { action: 'created' } })
+      });
+    }
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, data: { items: [], limit: 100, offset: 0, has_more: false } })
+    });
+  });
+
+  await page.goto(BASE_URL + '/admin/catalog');
+  await loginAsAdmin(page);
+  await page.getByRole('button', { name: 'دسته‌بندی‌ها' }).click();
+  await page.getByRole('button', { name: 'دسته جدید' }).click();
+  await page.locator('#categoryName').selectOption({ label: 'گردنبند' });
+  await page.locator('#categoryDescription').fill('دسته آزمایشی برای آزمون رابط مدیریت');
+  await page.locator('#categorySort').fill('2');
+  await page.locator('#actionTotp').fill('654321');
+  const response = page.waitForResponse(r =>
+    r.request().method() === 'POST' && r.url().includes('/api/admin/categories')
+  );
+  await page.getByRole('button', { name: 'ذخیره با تأیید MFA' }).click();
+  await response;
+
+  assert.ok(categoryPost);
+  assert.equal(categoryPost.method(), 'POST');
+  assert.equal(categoryPost.headers()['x-csrf-token'], 'category-create-csrf-token');
+  assert.equal(categoryPost.headers()['x-admin-step-up'], 'F'.repeat(43));
+  assert.deepEqual(categoryPost.postDataJSON(), {
+    name: 'گردنبند', slug: 'necklaces',
+    description: 'دسته آزمایشی برای آزمون رابط مدیریت',
+    icon: null, sort_order: 2, is_active: true
+  });
+  await page.close();
+});
