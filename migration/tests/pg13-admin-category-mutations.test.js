@@ -114,11 +114,16 @@ async function main() {
     await expectCode(save(c, sessionDigest, proofDeactivate, categoryId, deactivatedPayload), '42501',
       'replayed category proof');
 
+    await c.query('SET ROLE mahgoldi_mahgold_api');
+    const sessionOnly = await save(c, sessionDigest, null, categoryId, deactivatedPayload);
+    await c.query('RESET ROLE');
+    if (sessionOnly.rows[0].data.action !== 'updated') throw new Error('session-only category edit failed');
+
     const audit = await c.query(
       'SELECT count(*)::int AS count FROM mahgold_private.category_admin_audit WHERE category_id=$1',
       [categoryId]
     );
-    if (audit.rows[0].count !== 3) throw new Error('category audit did not record create/update/deactivate');
+    if (audit.rows[0].count !== 4) throw new Error('category audit did not record all mutations');
 
     await c.query('SET ROLE mahgoldi_mahgold_api');
     let directDenied = false;
@@ -127,7 +132,7 @@ async function main() {
     if (!directDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct category UPDATE');
     await c.query('RESET ROLE');
 
-    console.log('PASS: Stage 42A category create/update/soft-deactivate, jewelry allow-list, product reference rename guard, MFA scope/replay, audit trail and direct DML denial');
+    console.log('PASS: Stage 42A category create/update/soft-deactivate, jewelry allow-list, product reference rename guard, session-only mutation, optional legacy proof replay, audit trail and direct DML denial');
   } finally {
     await c.query('RESET ROLE').catch(() => {});
     if (categoryId) {
