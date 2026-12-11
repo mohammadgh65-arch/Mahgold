@@ -325,6 +325,8 @@ jobs:
         run: node migration/tests/pg13-guest-checkout.test.js
       - name: Run PostgreSQL MFA-gated admin order status integration regression
         run: node migration/tests/pg13-admin-order-status.test.js
+      - name: Run Stage 52 PostgreSQL atomic admin shipment integration regression
+        run: node migration/tests/pg13-admin-order-shipments.test.js
       - name: Run Stage 45C media upload audit integration regression
         run: node migration/tests/pg13-media-upload-audit.test.js
       - name: Run Stage 45D public media read integration regression
