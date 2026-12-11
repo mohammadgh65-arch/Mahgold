@@ -64,3 +64,23 @@ test('inventory adjustment route enforces CSRF, validates payload and calls the 
   assert.equal(calls[0].params[3],-2);
   assert.equal(calls[0].params[4],'damaged stock');
 });
+
+\ntest('inventory history route validates filters and calls the private read function',async t=>{
+ const calls=[];
+ const pool={
+  async query(sql,params){
+   if(sql.includes('FROM mahgold_private.auth_sessions s'))return {rowCount:1,rows:[{session_id:crypto.randomUUID(),user_id:crypto.randomUUID(),csrf_digest:mac(csrfToken),expires_at:new Date(Date.now()+3600000),email:'admin@example.test',full_name:'CI Admin',role:'admin'}]};
+   if(sql.includes('admin_list_inventory_adjustments')){calls.push({sql,params});return {rowCount:1,rows:[{data:{items:[],total:0,limit:50,offset:0,has_more:false}}]};}
+   throw new Error('unexpected SQL in history test');
+  }
+ };
+ const app=express();app.use(express.json());app.use('/api',createAdminBusinessRouter({pool,rateHmacSecret:rateSecret}));
+ const server=createServer(app);await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const url='http://127.0.0.1:'+server.address().port+'/api/admin/inventory/adjustments';
+ const headers={'Cookie':'mahgold_session='+sessionToken,'X-CSRF-Token':csrfToken};
+ const bad=await fetch(url+'?limit=101',{headers});assert.equal(bad.status,400);assert.equal(calls.length,0);
+ const filtered=await fetch(url+'?product_id='+productId+'&limit=25&offset=50',{headers});assert.equal(filtered.status,200);
+ const body=await filtered.json();assert.equal(body.data.total,0);assert.equal(calls.length,1);
+ assert.equal(calls[0].params[0],digest(sessionToken));assert.equal(calls[0].params[1],productId);
+ assert.equal(calls[0].params[2],25);assert.equal(calls[0].params[3],50);
+});
