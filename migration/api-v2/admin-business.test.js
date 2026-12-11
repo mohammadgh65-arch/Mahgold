@@ -61,7 +61,7 @@ test('admin order status requires authenticated admin, CSRF and valid allow-list
   assert.equal(mutations, 0);
 });
 
-test('admin order status calls atomic DB function with session and scoped step-up digests', async t => {
+test('admin order status calls atomic DB function with authenticated session only', async t => {
   let sql, args;
   const base = await serve({ async query(statement, values) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
@@ -81,16 +81,16 @@ test('admin order status calls atomic DB function with session and scoped step-u
   assert.equal(response.status, 200);
   assert.match(sql, /admin_update_order_status/);
   assert.deepEqual(args, [
-    digest(RAW_SESSION), digest(PROOF), ORDER_ID, 'cancelled',
+    digest(RAW_SESSION), null, ORDER_ID, 'cancelled',
     'Customer requested cancellation'
   ]);
 });
 
-test('admin order status maps expired/consumed proof and invalid DB transitions safely', async t => {
+test('admin order status maps session permission failures and invalid DB transitions safely', async t => {
   const base = await serve({ async query(sql, values) {
     if (sql.includes('FROM mahgold_private.auth_sessions')) return adminSession();
     const isCancelled = values[3] === 'cancelled';
-    const error = new Error(isCancelled ? 'admin_step_up_required' : 'invalid_order_status_transition');
+    const error = new Error(isCancelled ? 'admin_permission_denied' : 'invalid_order_status_transition');
     error.code = isCancelled ? '42501' : '23514';
     throw error;
   } }, t);
@@ -132,7 +132,7 @@ test('admin category creation requires admin session, CSRF and scoped MFA', asyn
   });
   assert.equal(response.status, 201);
   assert.match(sql, /admin_save_category/);
-  assert.deepEqual(args, [digest(RAW_SESSION), digest(PROOF), null, JSON.stringify(CATEGORY_PAYLOAD)]);
+  assert.deepEqual(args, [digest(RAW_SESSION), null, null, JSON.stringify(CATEGORY_PAYLOAD)]);
 });
 
 test('admin category update validates UUID and rejects unknown fields before database mutation', async t => {
@@ -180,7 +180,7 @@ test('inventory reconciliation dry-run is admin/CSRF protected and never applies
   assert.deepEqual((await response.json()).data, { applied: false, issue_count: 3 });
 });
 
-test('inventory reconciliation apply requires a scoped step-up proof and validates its body', async t => {
+test('inventory reconciliation apply validates its body and requires no per-operation proof', async t => {
   let calls = 0;
   const base = await serve({ async query(statement) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
@@ -197,7 +197,7 @@ test('inventory reconciliation apply requires a scoped step-up proof and validat
   });
   assert.equal(missingProof.status, 403);
   const unknownField = await fetch(base + '/api/admin/inventory/reconcile', {
-    method: 'POST', headers: { ...headers, 'X-Admin-Step-Up': PROOF },
+    method: 'POST', headers,
     body: JSON.stringify({ apply: true, admin_id: 'attacker' })
   });
   assert.equal(unknownField.status, 400);
@@ -209,7 +209,7 @@ test('inventory reconciliation apply requires a scoped step-up proof and validat
   assert.equal(calls, 0);
 });
 
-test('inventory reconciliation apply sends only session and proof digests to the atomic DB function', async t => {
+test('inventory reconciliation apply sends only the authenticated session digest to the atomic DB function', async t => {
   let sql, args;
   const base = await serve({ async query(statement, values) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
@@ -228,13 +228,13 @@ test('inventory reconciliation apply sends only session and proof digests to the
   });
   assert.equal(response.status, 200);
   assert.match(sql, /admin_reconcile_inventory/);
-  assert.deepEqual(args, [digest(RAW_SESSION), digest(PROOF), true, 7]);
+  assert.deepEqual(args, [digest(RAW_SESSION), null, true, 7]);
 });
 
-test('inventory reconciliation maps consumed or invalid step-up proofs safely', async t => {
+test('inventory reconciliation maps invalid session permissions safely', async t => {
   const base = await serve({ async query(statement) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
-    const error = new Error('admin_step_up_required');
+    const error = new Error('admin_permission_denied');
     error.code = '42501';
     throw error;
   } }, t);
@@ -249,7 +249,7 @@ test('inventory reconciliation maps consumed or invalid step-up proofs safely', 
     body: JSON.stringify({ apply: true })
   });
   assert.equal(response.status, 403);
-  assert.deepEqual(await response.json(), { ok: false, error: 'step_up_invalid_expired_or_consumed' });
+  assert.deepEqual(await response.json(), { ok: false, error: 'admin_permission_denied' });
 });
 
 
@@ -439,7 +439,7 @@ test('public store name update requires admin session, CSRF, exact fields and sc
     headers,body:JSON.stringify({store_name:'مه گلد'})});
   assert.equal(ok.status,200);
   assert.match(sql,/admin_save_public_store_name/);
-  assert.deepEqual(args,[digest(RAW_SESSION),digest(PROOF),'مه گلد']);
+  assert.deepEqual(args,[digest(RAW_SESSION),null,'مه گلد']);
   assert.equal(mutations,1);
 });
 
