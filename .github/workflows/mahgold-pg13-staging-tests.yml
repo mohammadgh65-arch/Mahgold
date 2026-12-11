@@ -245,7 +245,9 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/010_reservation_terminal_semantics_pg13_DRAFT.sql
       - name: Apply Stage 40 inventory reconciliation
         run: psql -v ON_ERROR_STOP=1 -f migration/011_inventory_reconciliation_pg13_DRAFT.sql
-      - name: Run Stage 40 inventory reconciliation regression
+      - name: Apply Stage 40R session-only inventory reconciliation authorization
+        run: psql -v ON_ERROR_STOP=1 -f migration/034_admin_inventory_reconciliation_session_authorization_pg13_DRAFT.sql
+      - name: Run Stage 40R session-only inventory reconciliation regression
         run: node migration/tests/pg13-inventory-reconciliation.test.js
       - name: Apply Stage 41 administrator product mutations
         run: psql -v ON_ERROR_STOP=1 -f migration/012_admin_product_mutations_pg13_DRAFT.sql
@@ -384,7 +386,7 @@ jobs:
           psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "ALTER ROLE mahgoldi_mahgold_api PASSWORD 'mahgold_api_ci_only'"
           psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "GRANT mahgoldi_mahgold_stage TO mahgold_migrator"
           psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "GRANT CONNECT ON DATABASE mahgold_ci TO mahgold_migrator"
-      - name: Apply migrations 001-033 as non-superuser owner member
+      - name: Apply migrations 001-034 as non-superuser owner member
         env:
           PGUSER: mahgold_migrator
           PGPASSWORD: mahgold_migrator_ci_only
@@ -423,6 +425,9 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/029_admin_inventory_session_authorization_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/030_admin_manual_quote_session_authorization_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/031_admin_order_session_authorization_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/032_admin_talasanj_handoff_session_authorization_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/033_admin_public_store_settings_session_authorization_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/034_admin_inventory_reconciliation_session_authorization_pg13_DRAFT.sql
       - name: Assert least privilege and owner transfer after non-superuser migrations
         env:
           PGUSER: mahgold_migrator
