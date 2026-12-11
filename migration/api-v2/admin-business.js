@@ -158,9 +158,11 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     if (note.length > 500) return res.status(400).json({ ok: false, error: 'invalid_order_status_note' });
 
     try {
+      const proof = req.get('X-Admin-Step-Up') || '';
+      if (!STEP_UP_TOKEN.test(proof)) return res.status(403).json({ ok:false,error:'step_up_required' });
       const result = await pool.query(
         'SELECT mahgold_private.admin_update_order_status($1, $2, $3::uuid, $4, $5) AS data',
-        [digest(req.rawSessionToken), null, orderId, body.status, note]
+        [digest(req.rawSessionToken), digest(proof), orderId, body.status, note]
       );
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
@@ -252,10 +254,12 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         !isExactNumericTypmodInput(String(body.karat), 5, 2)) {
       return res.status(400).json({ ok: false, error: 'invalid_product_request_or_missing_step_up' });
     }
+    const proof = req.get('X-Admin-Step-Up') || '';
+    if (!STEP_UP_TOKEN.test(proof)) return res.status(403).json({ ok:false,error:'step_up_required' });
     try {
       const result = await pool.query(
         'SELECT mahgold_private.admin_save_product($1, $2, $3::uuid, $4::jsonb) AS data',
-        [digest(req.rawSessionToken), null, productId, JSON.stringify(body)]
+        [digest(req.rawSessionToken), digest(proof), productId, JSON.stringify(body)]
       );
       return res.status(productId ? 200 : 201).json({ ok: true, data: result.rows[0].data });
     } catch (error) {
@@ -292,10 +296,12 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         typeof body.is_active !== 'boolean') {
       return res.status(400).json({ ok: false, error: 'invalid_category_request' });
     }
+    const proof = req.get('X-Admin-Step-Up') || '';
+    if (!STEP_UP_TOKEN.test(proof)) return res.status(403).json({ ok:false,error:'step_up_required' });
     try {
       const result = await pool.query(
         'SELECT mahgold_private.admin_save_category($1, $2, $3::uuid, $4::jsonb) AS data',
-        [digest(req.rawSessionToken), null, categoryId, JSON.stringify(body)]
+        [digest(req.rawSessionToken), digest(proof), categoryId, JSON.stringify(body)]
       );
       return res.status(categoryId ? 200 : 201).json({ ok: true, data: result.rows[0].data });
     } catch (error) {
