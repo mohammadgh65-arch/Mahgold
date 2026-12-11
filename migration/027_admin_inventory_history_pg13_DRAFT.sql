@@ -46,7 +46,7 @@ BEGIN
   INTO v_items
   FROM (
     SELECT x.id AS adjustment_id,x.product_id,p.name AS product_name,
-      x.admin_user_id,u.email AS admin_email,x.delta_units,
+      u.email AS admin_email,x.delta_units,
       x.stock_before,x.stock_after,x.reason,x.created_at
     FROM mahgold_private.inventory_adjustment_audit x
     JOIN public.products p ON p.id=x.product_id
