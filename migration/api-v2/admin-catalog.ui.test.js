@@ -45,3 +45,13 @@ test('all admin workspaces use the approved storefront logo and shared warm pale
  for(const token of ['--mg-bg:#f5f3ee','--mg-rose:#b98291','--mg-gold:#b99a55','Shabnam'])assert.ok(theme.includes(token),token);
  assert.ok(theme.includes('data:image/png;base64,'));
 });
+
+\ntest('catalog inventory workspace exposes adjustment history filters, pagination and read-only table',()=>{
+ const html=fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8');
+ const js=fs.readFileSync(path.join(root,'admin-catalog.js'),'utf8');
+ for(const id of ['inventoryHistoryTab','inventoryHistoryPanel','inventoryHistoryProduct','reloadInventoryHistory','inventoryHistoryRows','previousInventoryHistory','nextInventoryHistory'])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.ok(js.includes('/api/admin/inventory/adjustments?'));
+ assert.ok(js.includes('inventoryHistoryOffset'));
+ assert.ok(js.includes('textContent=String(value'));
+ assert.ok(!js.includes('innerHTML'));
+});
