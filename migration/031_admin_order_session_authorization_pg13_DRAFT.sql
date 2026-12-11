@@ -45,7 +45,7 @@ DECLARE
   v_released integer := 0;
   v_restored bigint := 0;
 BEGIN
-  IF p_session_digest IS NULL OR p_session_digest !~ '^[a-f0-9]{64}
+  IF p_session_digest IS NULL OR p_session_digest !~ '^[a-f0-9]{64}$' OR p_order_id IS NULL THEN
     RAISE EXCEPTION 'invalid_admin_order_status_request' USING ERRCODE = '22023';
   END IF;
 
@@ -796,7 +796,7 @@ BEGIN
     RAISE EXCEPTION 'invalid_order_shipment_request' USING ERRCODE='22023';
   END IF;
 
-  SELECT u.id INTO v_admin
+  SELECT u.id, s.id INTO v_admin, v_session_id
   FROM mahgold_private.auth_sessions s
   JOIN public.app_users u ON u.id=s.user_id
   JOIN public.store_admins a ON a.user_id=u.id
