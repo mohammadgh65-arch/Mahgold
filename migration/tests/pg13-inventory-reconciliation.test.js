@@ -1,6 +1,6 @@
 'use strict';
 
-// Stage 40: isolated PostgreSQL 13 reconciliation report and MFA-gated repair.
+// Stage 40R: isolated PostgreSQL 13 reconciliation report and session-authorized repair.
 const { Client } = require('../api-v2/node_modules/pg');
 const { randomUUID, createHash } = require('node:crypto');
 const cs=process.env.PG_TEST_URL||process.env.DATABASE_URL;
@@ -12,9 +12,9 @@ const digest=s=>createHash('sha256').update(s).digest('hex');
 async function main(){
  const c=client(); await c.connect();
  const product=randomUUID(), terminalOrder=randomUUID(), expiredOrder=randomUUID();
- const admin=randomUUID(), sessionId=randomUUID(), proofId=randomUUID();
- const sessionToken='stage40-session-token', proofToken='stage40-step-up-token';
- const sd=digest(sessionToken), pd=digest(proofToken);
+ const admin=randomUUID(), sessionId=randomUUID();
+ const sessionToken='stage40-session-token';
+ const sd=digest(sessionToken);
  try{
   await c.query('BEGIN');
   await c.query("INSERT INTO public.products(id,name,category,stock,price_toman) VALUES($1,'Stage40 reconciliation','انگشتر',6,1000)",[product]);
@@ -26,7 +26,6 @@ async function main(){
   await c.query("INSERT INTO public.app_users(id,email,role,is_active) VALUES($1,'stage40-admin@example.invalid','admin',true)",[admin]);
   await c.query('INSERT INTO public.store_admins(user_id) VALUES($1)',[admin]);
   await c.query("INSERT INTO mahgold_private.auth_sessions(id,user_id,token_digest,csrf_digest,expires_at) VALUES($1,$2,$3,$4,now()+interval '1 hour')",[sessionId,admin,sd,digest('csrf')]);
-  await c.query("INSERT INTO mahgold_private.admin_step_up(id,user_id,proof_digest,action_scope,expires_at) VALUES($1,$2,$3,'inventory.reconcile',now()+interval '2 minutes')",[proofId,admin,pd]);
   await c.query('COMMIT');
 
   let q=await c.query("SELECT issue_code,recommended_action,count(*)::int AS n FROM mahgold_private.inventory_reconciliation_report GROUP BY issue_code,recommended_action ORDER BY issue_code");
@@ -37,8 +36,8 @@ async function main(){
   q=await c.query('SELECT mahgold_private.admin_reconcile_inventory($1,NULL,false,50) AS result',[sd]);
   if(q.rows[0].result.applied!==false)throw new Error('dry-run unexpectedly applied changes');
 
-  q=await c.query('SELECT mahgold_private.admin_reconcile_inventory($1,$2,true,50) AS result',[sd,pd]);
-  if(q.rows[0].result.applied!==true)throw new Error('MFA-gated reconciliation did not apply');
+  q=await c.query('SELECT mahgold_private.admin_reconcile_inventory($1,NULL,true,50) AS result',[sd]);
+  if(q.rows[0].result.applied!==true)throw new Error('session-authorized reconciliation did not apply');
   await c.query('RESET ROLE');
 
   q=await c.query('SELECT status FROM public.inventory_reservations WHERE order_id=$1',[terminalOrder]);
@@ -47,16 +46,13 @@ async function main(){
   if(q.rows[0].status!=='expired')throw new Error('overdue reservation was not marked expired');
   q=await c.query('SELECT stock FROM public.products WHERE id=$1',[product]);
   if(q.rows[0].stock!==6)throw new Error('reconciliation did not restore exactly three reserved units');
-  q=await c.query('SELECT count(*)::int AS n FROM mahgold_private.inventory_reconciliation_audit WHERE admin_user_id=$1 AND applied',[admin]);
-  if(q.rows[0].n!==1)throw new Error('applied reconciliation was not audited');
-  q=await c.query('SELECT count(*)::int AS n FROM mahgold_private.admin_step_up WHERE id=$1 AND consumed_at IS NOT NULL',[proofId]);
-  if(q.rows[0].n!==1)throw new Error('step-up proof was not consumed exactly once');
+  q=await c.query('SELECT count(*)::int AS n, count(session_id)::int AS sessions FROM mahgold_private.inventory_reconciliation_audit WHERE admin_user_id=$1 AND applied',[admin]);
+  if(q.rows[0].n!==1||q.rows[0].sessions!==1)throw new Error('applied reconciliation session audit missing');
 
-  console.log('PASS: Stage40 report flags terminal/overdue reservations; dry-run is non-mutating; MFA-gated repair releases only worker-eligible reservations, restores stock once, consumes proof and writes audit');
+  console.log('PASS: Stage40 report flags terminal/overdue reservations; dry-run is non-mutating; session-authorized repair releases only worker-eligible reservations, restores stock once and writes session-linked audit');
  }finally{
   await c.query('RESET ROLE').catch(()=>{});
   await c.query('DELETE FROM mahgold_private.inventory_reconciliation_audit WHERE admin_user_id=$1',[admin]).catch(()=>{});
-  await c.query('DELETE FROM mahgold_private.admin_step_up WHERE user_id=$1',[admin]).catch(()=>{});
   await c.query('DELETE FROM mahgold_private.auth_sessions WHERE user_id=$1',[admin]).catch(()=>{});
   await c.query('DELETE FROM public.store_admins WHERE user_id=$1',[admin]).catch(()=>{});
   await c.query('DELETE FROM public.app_users WHERE id=$1',[admin]).catch(()=>{});
