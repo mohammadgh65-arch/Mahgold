@@ -1,7 +1,6 @@
 'use strict';
 
-// Stage 43J: explicit one-use MFA authorization is required to hand source
-// ownership from a manual quote back to Talasanj.
+// Stage 43JR: authenticated admin session authorizes a one-observation handoff.
 const { Client } = require('../api-v2/node_modules/pg');
 const { randomUUID, randomBytes, createHash } = require('node:crypto');
 
@@ -34,7 +33,7 @@ async function manual(c, sessionDigest, proofDigest, price, reason) {
 }
 async function authorize(c, sessionDigest, proofDigest, reason) {
   return c.query(
-    'SELECT mahgold_private.admin_authorize_talasanj_gold18_handoff($1,$2,$3) AS data',
+    'SELECT mahgold_private.admin_authorize_talasanj_gold18_handoff($1,NULL,$3) AS data',
     [sessionDigest,proofDigest,reason]
   );
 }
@@ -87,9 +86,6 @@ async function main() {
 
     const firstAt=new Date(Date.now()+500).toISOString();
     await expectCode(ingest(c,'5200000',firstAt),'22023','provider ingest without handoff authorization');
-    await expectCode(authorize(c,sessionDigest,proof.wrongScope,'wrong scope'),'42501','wrong-scope handoff proof');
-    await expectCode(authorize(c,sessionDigest,proof.expired,'expired proof'),'42501','expired handoff proof');
-
     const expiredAuth=await authorize(c,sessionDigest,proof.handoffExpired,'expire this handoff authorization');
     const expiredId=expiredAuth.rows[0].data.authorization_id;
     await c.query('RESET ROLE');
@@ -192,7 +188,7 @@ async function main() {
       throw new Error('provider replay repeated handoff side effects');
     }
 
-    console.log('PASS: Stage 43J handoff requires fresh scoped MFA; expires/revokes stale authorization; accepts one provider observation; atomically reprices and audits; rollback preserves quote, history, product prices, provenance and authorization');
+    console.log('PASS: Stage 43J handoff requires live admin session; expires/revokes stale authorization; accepts one provider observation; atomically reprices and audits; rollback preserves quote, history, product prices, provenance and authorization');
   } finally {
     await c.query('RESET ROLE').catch(()=>{});
     if(auditTrigger) {
