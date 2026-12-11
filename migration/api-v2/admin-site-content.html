@@ -35,12 +35,11 @@
       <div class="toolbar"><div><h2>محتوای فعلی</h2><p class="muted">فقط JSON معتبر و داده متنی مجاز است؛ HTML و اسکریپت پذیرفته نمی‌شود.</p></div>
         <button id="logoutButton" class="quiet" type="button">خروج</button></div>
       <section class="panel stack">
-        <label for="actionTotp">کد MFA برای ذخیره یا بارگذاری تصویر</label><input id="actionTotp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="کد شش‌رقمی جدید">
         <label for="contentJson">ساختار محتوای سایت (JSON)</label>
         <textarea id="contentJson" spellcheck="false" rows="22"></textarea>
         <div class="actions">
           <button id="reloadButton" class="quiet" type="button">بارگذاری مجدد</button>
-          <button id="saveButton" type="button">ذخیره با تأیید MFA</button>
+          <button id="saveButton" type="button">ذخیره محتوا</button>
         </div>
       </section>
       <section class="panel stack">
