@@ -1,6 +1,6 @@
 'use strict';
 
-// Stage 44: isolated PostgreSQL 13 integration and two-session race regression.
+// Stage 44R: session-only PostgreSQL 13 integration and two-session race regression.
 const { Client } = require('../api-v2/node_modules/pg');
 const { randomUUID, randomBytes, createHash } = require('node:crypto');
 const cs = process.env.PG_TEST_URL || process.env.DATABASE_URL;
@@ -35,7 +35,7 @@ async function main() {
   await Promise.all([a.connect(),b.connect()]);
   const adminId=randomUUID(), customerId=randomUUID(), productId=randomUUID(), raceProductId=randomUUID();
   const rawSession=token(), sessionDigest=sha(rawSession);
-  const proofValues=Array.from({length:7},token), proofDigests=proofValues.map(sha);
+  
   try {
     await a.query(
       "INSERT INTO public.app_users(id,email,role) VALUES($1,$2,'admin'),($3,$4,'customer')",
@@ -47,38 +47,25 @@ async function main() {
       [adminId,sessionDigest,'b'.repeat(64)]
     );
     await a.query(
-      "INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,expires_at) VALUES " +
-      "($1,$2,'inventory.adjust',now()+interval '2 minutes')," +
-      "($1,$3,'inventory.adjust',now()+interval '2 minutes')," +
-      "($1,$4,'inventory.adjust',now()+interval '2 minutes')," +
-      "($1,$5,'inventory.adjust',now()+interval '2 minutes')," +
-      "($1,$6,'orders.status',now()+interval '2 minutes')," +
-      "($1,$7,'inventory.adjust',now()+interval '2 minutes')," +
-      "($1,$8,'inventory.adjust',now()+interval '2 minutes')",
-      [adminId,...proofDigests]
-    );
-    await a.query(
       "INSERT INTO public.products(id,name,category,stock,price_toman) VALUES " +
       "($1,'Inventory adjustment fixture','انگشتر',5,1000),($2,'Inventory race fixture','دستبند',5,1000)",
       [productId,raceProductId]
     );
 
-    const plus=await asApi(a,()=>adjust(a,sessionDigest,proofDigests[0],productId,3,'physical count +3'));
+    const plus=await asApi(a,()=>adjust(a,sessionDigest,null,productId,3,'physical count +3'));
     if (plus.rows[0].data.stock_before!==5 || plus.rows[0].data.stock_after!==8 ||
         plus.rows[0].data.delta_units!==3) throw new Error('stock addition result mismatch');
 
-    const minus=await asApi(a,()=>adjust(a,sessionDigest,proofDigests[1],productId,-2,'damaged item -2'));
+    const minus=await asApi(a,()=>adjust(a,sessionDigest,null,productId,-2,'damaged item -2'));
     if (minus.rows[0].data.stock_before!==8 || minus.rows[0].data.stock_after!==6) {
       throw new Error('stock removal result mismatch');
     }
 
     await asApi(a,async()=>{
-      await expectCode(adjust(a,sessionDigest,proofDigests[2],productId,0), '22023','zero adjustment');
-      await expectCode(adjust(a,sessionDigest,proofDigests[2],productId,1,'   '), '22023','blank reason');
+      await expectCode(adjust(a,sessionDigest,null,productId,0), '22023','zero adjustment');
+      await expectCode(adjust(a,sessionDigest,null,productId,1,'   '), '22023','blank reason');
       await expectCode(adjust(a,sessionDigest,proofDigests[2],productId,1,'x'.repeat(501)), '22023','oversized reason');
-      await expectCode(adjust(a,sessionDigest,proofDigests[2],productId,-7,'excess removal'), '22023','removal below zero');
-      await expectCode(adjust(a,sessionDigest,proofDigests[4],productId,1,'wrong scope'), '42501','wrong-scope proof');
-      await expectCode(adjust(a,sessionDigest,proofDigests[0],productId,1,'proof replay'), '42501','proof replay');
+      await expectCode(adjust(a,sessionDigest,null,productId,-7,'excess removal'), '22023','removal below zero');
     });
 
     const ledger=await a.query(
@@ -126,7 +113,7 @@ async function main() {
       } finally { await c.query('RESET ROLE'); }
     }
     const raceResults=await Promise.allSettled([
-      race(a,proofDigests[5]),race(b,proofDigests[6])
+      race(a,null),race(b,null)
     ]);
     const winners=raceResults.filter(x=>x.status==='fulfilled').length;
     const rejected=raceResults.filter(x=>x.status==='rejected');
@@ -147,12 +134,11 @@ async function main() {
       await expectCode(a.query('INSERT INTO mahgold_private.inventory_adjustment_audit(admin_user_id,product_id,step_up_id,delta_units,stock_before,stock_after,reason) VALUES($1,$2,$3,1,1,2,\'bypass\')',[adminId,productId,randomUUID()]),'42501','direct ledger INSERT');
     });
 
-    console.log('PASS: Stage 45 read-only inventory history filtering/pagination and bounds; Stage 44 MFA scope and one-time proof; positive/negative adjustments; validation; immutable audit; no-negative-stock concurrency; API direct DML denied');
+    console.log('PASS: session-only inventory adjustments; history filtering/pagination; validation; immutable session-linked audit; no-negative-stock concurrency; API direct DML denied');
   } finally {
     await a.query('RESET ROLE').catch(()=>{});
     await a.query('DELETE FROM mahgold_private.inventory_adjustment_audit WHERE product_id=ANY($1::uuid[])',[[productId,raceProductId]]).catch(()=>{});
     await a.query('DELETE FROM public.products WHERE id=ANY($1::uuid[])',[[productId,raceProductId]]).catch(()=>{});
-    await a.query('DELETE FROM mahgold_private.admin_step_up WHERE user_id=$1',[adminId]).catch(()=>{});
     await a.query('DELETE FROM mahgold_private.auth_sessions WHERE token_digest=$1',[sessionDigest]).catch(()=>{});
     await a.query('DELETE FROM public.store_admins WHERE user_id=$1',[adminId]).catch(()=>{});
     await a.query('DELETE FROM public.app_users WHERE id=ANY($1::uuid[])',[[adminId,customerId]]).catch(()=>{});
