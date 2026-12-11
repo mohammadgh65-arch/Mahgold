@@ -105,7 +105,7 @@ AS $$
 DECLARE v_admin uuid; v_proof uuid; v_id bigint; v_in_use boolean;
 BEGIN
   IF p_session_digest IS NULL OR p_session_digest !~ '^[a-f0-9]{64}$'
-     OR (p_step_up_digest IS NOT NULL AND p_step_up_digest !~ '^[a-f0-9]{64}$'
+     OR (p_step_up_digest IS NOT NULL AND p_step_up_digest !~ '^[a-f0-9]{64}$')
      OR p_object_key IS NULL OR p_object_key !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.]webp$' THEN
     RAISE EXCEPTION 'invalid_media_delete_request' USING ERRCODE='22023';
   END IF;
