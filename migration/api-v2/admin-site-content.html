@@ -43,6 +43,11 @@
         </div>
       </section>
       <section class="panel stack">
+        <label for="actionTotp">کد MFA برای ذخیره یا بارگذاری تصویر</label>
+        <input id="actionTotp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" aria-label="کد MFA برای ذخیره یا بارگذاری تصویر">
+        <p class="muted">برای هر عملیات حساس، کد شش‌رقمی تازه وارد کنید.</p>
+      </section>
+      <section class="panel stack">
         <h3>بارگذاری تصویر برای اسلایدر، دسته‌بندی یا پیشنهاد ویژه</h3>
         <p class="muted">تصویر پس از پاک‌سازی با Sharp به WebP تبدیل می‌شود. نشانی تولیدشده را در فیلد image یا image_url محتوای JSON قرار دهید.</p>
         <label for="imageFile">انتخاب تصویر</label><input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
