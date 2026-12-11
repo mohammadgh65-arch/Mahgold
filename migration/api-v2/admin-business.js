@@ -355,14 +355,10 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
 
     const apply = body.apply === true;
     const batchSize = body.batchSize === undefined ? 100 : body.batchSize;
-    if (apply && !STEP_UP_TOKEN.test(proof)) {
-      return res.status(403).json({ ok: false, error: 'step_up_required' });
-    }
-
     try {
       const result = await pool.query(
         'SELECT mahgold_private.admin_reconcile_inventory($1, $2, $3, $4) AS data',
-        [digest(req.rawSessionToken), apply ? digest(proof) : null, apply, batchSize]
+        [digest(req.rawSessionToken), null, apply, batchSize]
       );
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
