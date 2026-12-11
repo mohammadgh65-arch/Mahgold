@@ -565,6 +565,7 @@ test('dashboard summary is authenticated, CSRF-protected and returns aggregates 
       today_sales_toman: '1200000', month_sales_toman: '8500000',
       today_weight_grams: '1.250', month_weight_grams: '8.750',
       new_orders: '3', out_of_stock_products: '2',
+      available_units: '27', available_weight_grams: '18.375',
       gold18k_price_toman: '7500000.00',
       gold18k_observed_at: '2026-12-11T12:00:00.000Z',
       gold18k_is_live: true, gold18k_source: 'talasanj'
@@ -580,12 +581,15 @@ test('dashboard summary is authenticated, CSRF-protected and returns aggregates 
   assert.match(summarySql, /sales_weight AS/);
    assert.match(summarySql, /COALESCE\(o\.paid_at, o\.created_at\)/);
    assert.match(summarySql, /observed_at >= now\(\) - interval '5 minutes'/);
+  assert.match(summarySql, /SUM\\(stock\\)/);
+  assert.match(summarySql, /SUM\\(weight_grams \\* stock\\)/);
   assert.match(summarySql, /stock = 0/);
   const body = await response.json();
   assert.deepEqual(body.data, {
     today_sales_toman: '1200000', month_sales_toman: '8500000',
     today_weight_grams: '1.250', month_weight_grams: '8.750',
     new_orders: '3', out_of_stock_products: '2',
+    available_units: '27', available_weight_grams: '18.375',
     gold18k: {
       price_toman: '7500000.00',
       observed_at: '2026-12-11T12:00:00.000Z',
