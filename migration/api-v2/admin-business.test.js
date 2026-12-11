@@ -555,3 +555,40 @@ test('admin category catalog read includes inactive rows and enforces the four-c
   assert.match(sql,/name IN/);
   assert.equal(body.data.items[0].is_active,false);
 });
+
+test('dashboard summary is authenticated, CSRF-protected and returns aggregates only', async t => {
+  let summaryCalls = 0, summarySql = '';
+  const base = await serve({ async query(statement) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    summaryCalls++; summarySql = statement;
+    return { rows: [{
+      today_sales_toman: '1200000', month_sales_toman: '8500000',
+      today_weight_grams: '1.250', month_weight_grams: '8.750',
+      new_orders: '3', out_of_stock_products: '2',
+      gold18k_price_toman: '7500000.00',
+      gold18k_observed_at: '2026-12-11T12:00:00.000Z',
+      gold18k_is_live: true, gold18k_source: 'talasanj'
+    }] };
+  } }, t);
+  const headers = { Cookie: 'mahgold_session=' + RAW_SESSION, 'X-CSRF-Token': CSRF };
+  const denied = await fetch(base + '/api/admin/dashboard/summary', { headers: { Cookie: headers.Cookie } });
+  assert.equal(denied.status, 403);
+  assert.equal(summaryCalls, 0);
+  const response = await fetch(base + '/api/admin/dashboard/summary', { headers });
+  assert.equal(response.status, 200);
+  assert.match(summarySql, /sales_amount AS/);
+  assert.match(summarySql, /sales_weight AS/);
+  assert.match(summarySql, /stock = 0/);
+  const body = await response.json();
+  assert.deepEqual(body.data, {
+    today_sales_toman: '1200000', month_sales_toman: '8500000',
+    today_weight_grams: '1.250', month_weight_grams: '8.750',
+    new_orders: '3', out_of_stock_products: '2',
+    gold18k: {
+      price_toman: '7500000.00',
+      observed_at: '2026-12-11T12:00:00.000Z',
+      is_live: true, source: 'talasanj'
+    }
+  });
+  assert.equal(summaryCalls, 1);
+});
