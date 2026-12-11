@@ -446,12 +446,12 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         WITH sales_amount AS (
           SELECT
             COALESCE(SUM(o.total_toman) FILTER (
-              WHERE o.created_at >= date_trunc('day', now())
-                AND o.created_at < date_trunc('day', now()) + interval '1 day'
+              WHERE COALESCE(o.paid_at, o.created_at) >= date_trunc('day', now())
+                AND COALESCE(o.paid_at, o.created_at) < date_trunc('day', now()) + interval '1 day'
             ), 0)::text AS today_sales_toman,
             COALESCE(SUM(o.total_toman) FILTER (
-              WHERE o.created_at >= date_trunc('month', now())
-                AND o.created_at < date_trunc('month', now()) + interval '1 month'
+              WHERE COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
+                AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month'
             ), 0)::text AS month_sales_toman
           FROM public.orders o
           WHERE o.archived_at IS NULL AND o.deleted_at IS NULL
@@ -460,12 +460,12 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         sales_weight AS (
           SELECT
             COALESCE(SUM(oi.weight_grams * oi.quantity) FILTER (
-              WHERE o.created_at >= date_trunc('day', now())
-                AND o.created_at < date_trunc('day', now()) + interval '1 day'
+              WHERE COALESCE(o.paid_at, o.created_at) >= date_trunc('day', now())
+                AND COALESCE(o.paid_at, o.created_at) < date_trunc('day', now()) + interval '1 day'
             ), 0)::text AS today_weight_grams,
             COALESCE(SUM(oi.weight_grams * oi.quantity) FILTER (
-              WHERE o.created_at >= date_trunc('month', now())
-                AND o.created_at < date_trunc('month', now()) + interval '1 month'
+              WHERE COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
+                AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month'
             ), 0)::text AS month_weight_grams
           FROM public.orders o
           JOIN public.order_items oi ON oi.order_id = o.id
@@ -485,7 +485,8 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         ),
         quote AS (
           SELECT symbol, price_toman::text AS price_toman, observed_at,
-                 is_live, source
+                 (is_live AND observed_at >= now() - interval '5 minutes'
+                   AND observed_at <= now() + interval '1 minute') AS is_live, source
           FROM public.market_quotes
           WHERE symbol = 'gold_18k'
           ORDER BY observed_at DESC, id DESC
