@@ -33,9 +33,13 @@ async function main() {
     );
     await c.query(
       "INSERT INTO public.orders(id,customer_name,customer_phone,subtotal_toman,total_toman,status) VALUES " +
-      "($1,'Shipment CI','+989121234581',1000,1000,'processing'),($2,'Legacy shipment CI','+989121234582',1000,1000,'processing')",
+      "($1,'Shipment CI','+989121234581',1000,1000,'pending'),($2,'Legacy shipment CI','+989121234582',1000,1000,'pending')",
       [orderId,legacyOrderId]
     );
+    // The production invariant requires every new order to begin as pending.
+    // Seed these isolated fixtures through that invariant, then advance them
+    // to the processing state needed by the shipment contract.
+    await c.query("UPDATE public.orders SET status='processing' WHERE id=ANY($1::uuid[])",[[orderId,legacyOrderId]]);
     await c.query('SET ROLE mahgoldi_mahgold_api');
     const result=await c.query(
       'SELECT mahgold_private.admin_create_order_shipment($1,$2,$3::uuid,$4,$5,$6) AS data',
