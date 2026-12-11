@@ -9,8 +9,8 @@ const read=file=>fs.readFileSync(path.join(root,file),'utf8');
 test('admin root serves the unified dashboard and shared session asset',()=>{
  const app=read('app.js');
  assert.match(app,/app\.get\(\['\/admin', '\/admin\/'\].*admin-dashboard\.html/);
- for(const route of ["'/admin/dashboard.css'","'/admin/dashboard.js'","'/admin/admin-session.js'"])assert.ok(app.includes(route));
- for(const file of ['admin-dashboard.html','admin-dashboard.css','admin-dashboard.js','admin-session.js'])assert.ok(fs.existsSync(path.join(root,file)));
+ for(const route of ["'/admin/dashboard.css'","'/admin/dashboard.js'","'/admin/admin-session.js'","'/admin/store-theme.css'"])assert.ok(app.includes(route));
+ for(const file of ['admin-dashboard.html','admin-dashboard.css','admin-dashboard.js','admin-session.js','admin-store-theme.css'])assert.ok(fs.existsSync(path.join(root,file)));
 });
 test('dashboard exposes one login and labels unfinished business areas honestly',()=>{
  const html=read('admin-dashboard.html');
@@ -62,4 +62,12 @@ test('dashboard exposes manual 18k quote form with scoped MFA and string-safe pr
  assert.match(js,/\/api\/admin\/market-quotes\/gold-18k\/manual/);
  assert.match(js,/X-Admin-Step-Up/);
  assert.match(business,/admin_set_manual_gold18_quote/);
+});
+
+test('dashboard brand uses the same shared storefront theme as every admin module',()=>{
+ const html=read('admin-dashboard.html'),theme=read('admin-store-theme.css');
+ assert.ok(html.includes('/admin/store-theme.css'));
+ assert.ok(html.includes('brand-mark'));
+ assert.ok(theme.includes('--mg-bg:#f5f3ee'));
+ assert.ok(theme.includes('--mg-rose:#b98291'));
 });
