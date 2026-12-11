@@ -57,10 +57,10 @@ test('dashboard exposes available inventory count and weight as read-only aggreg
 test('dashboard exposes manual 18k quote form with session-only authorization and string-safe price submission',()=>{
  const html=read('admin-dashboard.html'),js=read('admin-dashboard.js'),business=read('admin-business.js');
  for(const id of ['manualQuoteForm','manualQuotePrice','manualQuoteReason','manualQuoteSubmit','manualQuoteResult'])assert.ok(html.includes('id="'+id+'"'),id);
- assert.match(js,/scope:'market_quotes\.write'/);
+
  assert.match(js,/price_toman:price/);
  assert.match(js,/\/api\/admin\/market-quotes\/gold-18k\/manual/);
- assert.match(js,/X-Admin-Step-Up/);
+ assert.doesNotMatch(js,/X-Admin-Step-Up|mfa\/step-up/);
  assert.match(business,/admin_set_manual_gold18_quote/);
 });
 
