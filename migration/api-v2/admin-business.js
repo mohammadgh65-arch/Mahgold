@@ -491,7 +491,8 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
           ORDER BY observed_at DESC, id DESC
           LIMIT 1
         )
-        SELECT sales_amount.*, sales_weight.today_weight_grams, sales_weight.month_weight_grams,\n          pending.new_orders, inventory.out_of_stock_products,
+        SELECT sales_amount.*, sales_weight.today_weight_grams, sales_weight.month_weight_grams,
+          pending.new_orders, inventory.out_of_stock_products,
           quote.price_toman AS gold18k_price_toman,
           quote.observed_at AS gold18k_observed_at,
           quote.is_live AS gold18k_is_live,
