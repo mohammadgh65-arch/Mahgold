@@ -25,8 +25,10 @@ test('catalog UI uses protected admin list and session-authenticated manual-only
  assert.ok(js.includes("'/api/admin/categories?active=all&limit=100&offset=0'"));
  assert.ok(js.includes("pricing_mode:'manual'"));
  assert.ok(js.includes("'X-CSRF-Token':csrfToken"));
- assert.ok(!js.includes('stepUp('));
- assert.ok(!js.includes('X-Admin-Step-Up'));
+ assert.ok(js.includes('/api/admin-auth/mfa/step-up'));
+ assert.ok(js.includes('X-Admin-Step-Up'));
+ assert.match(html,/id="actionTotp"/);
+ assert.ok(html.includes('ذخیره با تأیید MFA'));
  assert.ok(!js.includes('innerHTML'));
  assert.ok(!js.includes('/api/payments'));
 });
