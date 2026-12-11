@@ -432,7 +432,6 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
 
   router.post('/admin/market-quotes/gold-18k/manual', requireAdmin, csrf, async (req, res, next) => {
     const body = req.body;
-    const proof = req.get('X-Admin-Step-Up') || '';
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).length !== 2 ||
         !Object.prototype.hasOwnProperty.call(body, 'price_toman') ||
@@ -499,12 +498,12 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     try {
       const result = await pool.query(
         'SELECT mahgold_private.admin_save_public_store_name($1,$2,$3) AS data',
-        [digest(req.rawSessionToken), digest(proof), body.store_name.trim()]
+        [digest(req.rawSessionToken), null, body.store_name.trim()]
       );
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
       if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
-      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'admin_permission_denied' });
       if (error.code === '22023') return res.status(400).json({ ok: false, error: 'invalid_public_store_settings_request' });
       return next(error);
     }
