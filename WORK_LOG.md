@@ -402,3 +402,16 @@ This is an append-only operational record. Record only actions supported by repo
 - Final code commit at verification: `49ca582702f361da90bade283236030142268c30`.
 - No Stage or Production deployment; no live database, DNS, Cloudflare Production, Supabase, customer/order data, or payment configuration changed. The new migration remains draft-only and was applied only to disposable PostgreSQL 13 CI.
 - Visual matching of the admin UI against the live approved storefront reference remains a separate review item; the public storefront was not changed.
+
+
+## 2026-12-11 — Storefront-aligned admin visual system (reference screenshot)
+
+- Used the user-provided current Mahgold storefront screenshot as the visual source of truth; did not change storefront/public CSS or assets.
+- Added shared `migration/api-v2/admin-store-theme.css` with warm ivory/off-white surfaces, restrained gold accents, dusty-rose highlights, dark charcoal text, fine warm borders, compact RTL navigation and Shabnam typography.
+- Reused the visible crescent/calligraphy Mahgold mark from the supplied storefront screenshot as a transparent, compact PNG data asset embedded in the shared stylesheet; it is a screenshot-derived crop, not a replacement for the original high-resolution source logo.
+- Applied the shared stylesheet and matching brand header to admin dashboard, catalog, orders, site-content editor and media gallery.
+- Added `GET /admin/store-theme.css` route in `migration/api-v2/app.js`; the stage deployment manifest's static-asset closure should include the new CSS because the route uses `path.join(__dirname, 'admin-store-theme.css')`.
+- Extended dashboard/catalog UI tests to assert the shared theme route, file, logo hook and visual tokens.
+- No deployment was performed. No Stage/Production site, database, DNS, Cloudflare Production, Supabase, customer/order records or payment configuration changed.
+- CI status for this visual-only change: no workflow run was returned for the latest commit at the time of this log update; do not treat these UI changes as CI-verified until the workflow is observed passing.
+- Follow-up: compare a rendered Stage admin screenshot with the supplied storefront reference after an explicitly authorized Stage deployment; replace the screenshot-derived logo crop with the original high-resolution transparent logo asset if it can be obtained from the approved storefront source.
