@@ -18,15 +18,6 @@
     $('contentJson').value=JSON.stringify(content,null,2);
     message('محتوای ذخیره‌شده دریافت شد.','success');
   }
-  async function stepUp(scope){
-    const totp=$('actionTotp').value.trim();
-    if(!/^\d{6}$/.test(totp)) throw new Error('کد شش‌رقمی MFA معتبر نیست.');
-    const data=await api('/api/admin-auth/mfa/step-up',{method:'POST',
-      headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
-      body:JSON.stringify({scope,totp})});
-    $('actionTotp').value='';
-    return data.proof;
-  }
   $('adminPasswordLoginForm').addEventListener('submit', async event => {
     event.preventDefault();
     const factor = $('loginTotp').value.trim();
@@ -58,9 +49,8 @@
     let content;try{content=JSON.parse($('contentJson').value);}catch(_){return message('JSON معتبر نیست.','error');}
     if(!content||typeof content!=='object'||Array.isArray(content))return message('ریشه محتوا باید یک شیء JSON باشد.','error');
     try{
-      const proof=await stepUp('store_content.write');
       await api('/api/admin/site-content',{method:'PATCH',
-        headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken,'X-Admin-Step-Up':proof},
+        headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
         body:JSON.stringify({content})});
       message('محتوا با موفقیت در بک‌اند مستقل ذخیره شد.','success');
     }catch(error){message('ذخیره ناموفق بود: '+error.message,'error');}
@@ -68,9 +58,9 @@
   $('uploadButton').addEventListener('click',async()=>{
     const file=$('imageFile').files[0];if(!file)return message('ابتدا یک تصویر انتخاب کنید.','error');
     try{
-      const proof=await stepUp('media.upload');const form=new FormData();form.append('file',file,file.name);
+      const form=new FormData();form.append('file',file,file.name);
       const data=await api('/api/admin/media',{method:'POST',
-        headers:{'X-CSRF-Token':csrfToken,'X-Admin-Step-Up':proof},body:form});
+        headers:{'X-CSRF-Token':csrfToken},body:form});
       if(!data.media||!data.media.key)throw new Error('پاسخ بارگذاری فاقد کلید رسانه است.');
       lastUploadedUrl=new URL('/media/'+data.media.key,window.location.origin).href;$('uploadedUrl').textContent=lastUploadedUrl;
       $('copyUrlButton').disabled=false;message('تصویر پاک‌سازی و به WebP تبدیل شد؛ نشانی را در JSON قرار دهید.','success');
