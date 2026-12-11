@@ -42,7 +42,7 @@ BEGIN
   FROM mahgold_private.inventory_adjustment_audit x
   WHERE p_product_id IS NULL OR x.product_id=p_product_id;
 
-  SELECT COALESCE(jsonb_agg(to_jsonb(q) ORDER BY q.created_at DESC,q.id DESC),'[]'::jsonb)
+  SELECT COALESCE(jsonb_agg(to_jsonb(q) ORDER BY q.created_at DESC,q.adjustment_id DESC),'[]'::jsonb)
   INTO v_items
   FROM (
     SELECT x.id AS adjustment_id,x.product_id,p.name AS product_name,
