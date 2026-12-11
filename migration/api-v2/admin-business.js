@@ -358,6 +358,31 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
 
 
 
+  router.get('/admin/inventory/adjustments', requireAdmin, csrf, async (req, res, next) => {
+    const allowed = new Set(['product_id','limit','offset']);
+    if (Object.keys(req.query).some(key => !allowed.has(key)))
+      return res.status(400).json({ ok:false,error:'invalid_inventory_history_request' });
+    const productId = req.query.product_id === undefined ? null : req.query.product_id;
+    const rawLimit = req.query.limit === undefined ? '50' : req.query.limit;
+    const rawOffset = req.query.offset === undefined ? '0' : req.query.offset;
+    if ((productId !== null && (typeof productId !== 'string' || !UUID.test(productId))) ||
+        typeof rawLimit !== 'string' || !/^(?:[1-9]\\d?|100)$/.test(rawLimit) ||
+        typeof rawOffset !== 'string' || !/^(?:0|[1-9]\\d{0,5})$/.test(rawOffset) ||
+        Number(rawOffset) > 100000)
+      return res.status(400).json({ ok:false,error:'invalid_inventory_history_request' });
+    try {
+      const result = await pool.query(
+        'SELECT mahgold_private.admin_list_inventory_adjustments($1,$2::uuid,$3::integer,$4::integer) AS data',
+        [digest(req.rawSessionToken), productId, Number(rawLimit), Number(rawOffset)]
+      );
+      return res.json({ ok:true,data:result.rows[0].data });
+    } catch (error) {
+      if (error.code === '28000') return res.status(401).json({ ok:false,error:'admin_authentication_required' });
+      if (error.code === '22023') return res.status(400).json({ ok:false,error:'invalid_inventory_history_request' });
+      return next(error);
+    }
+  });
+
   router.post('/admin/inventory/adjust', requireAdmin, csrf, async (req, res, next) => {
     const body = req.body;
     const proof = req.get('X-Admin-Step-Up') || '';
