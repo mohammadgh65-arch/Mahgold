@@ -49,6 +49,8 @@ test('PATCH admin site content requires session, CSRF, MFA-shaped proof and forw
   const headers={Cookie:'mahgold_session='+RAW,'Content-Type':'application/json','X-CSRF-Token':CSRF,'X-Admin-Step-Up':PROOF};
   const noCsrf=await fetch(base+'/api/admin/site-content',{method:'PATCH',headers:{...headers,'X-CSRF-Token':''},body:JSON.stringify({content:{hero:{title:'سلام'}}})});
   assert.equal(noCsrf.status,403);
+  const noProof=await fetch(base+'/api/admin/site-content',{method:'PATCH',headers:{Cookie:'mahgold_session='+RAW,'Content-Type':'application/json','X-CSRF-Token':CSRF},body:JSON.stringify({content:{hero:{title:'سلام'}}})});
+  assert.equal(noProof.status,403);
   const unsafe=await fetch(base+'/api/admin/site-content',{method:'PATCH',headers,body:JSON.stringify({content:{html:'<script>x</script>'}})});
   assert.equal(unsafe.status,400);
   const extra=await fetch(base+'/api/admin/site-content',{method:'PATCH',headers,body:JSON.stringify({content:{hero:{}},admin_id:'attacker'})});
