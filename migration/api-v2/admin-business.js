@@ -288,7 +288,9 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         typeof body.is_active !== 'boolean') {
       return res.status(400).json({ ok: false, error: 'invalid_category_request' });
     }
-($1,$2,$3::uuid,$4::jsonb) AS data',
+    try {
+      const result = await pool.query(
+        'SELECT mahgold_private.admin_save_category($1, $2, $3::uuid, $4::jsonb) AS data',
         [digest(req.rawSessionToken), null, categoryId, JSON.stringify(body)]
       );
       return res.status(categoryId ? 200 : 201).json({ ok: true, data: result.rows[0].data });
