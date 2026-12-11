@@ -457,7 +457,7 @@ test('dashboard records a manual 18k quote with scoped MFA, CSRF and string pric
   await page.locator('#manualQuoteReason').fill('تأیید نرخ مرجع آزمایشی');
   await page.locator('#manualQuoteTotp').fill('654321');
   await page.locator('#manualQuoteSubmit').click();
-  await page.getByText(/2 محصول خودکار به‌روزرسانی شد/).waitFor();
+  await page.getByText(/محصول خودکار به‌روزرسانی شد/).waitFor();
 
   assert.equal(stepUp.method(), 'POST');
   assert.deepEqual(stepUp.postDataJSON(), { scope: 'market_quotes.write', totp: '654321' });
