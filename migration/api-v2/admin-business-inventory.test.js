@@ -65,7 +65,8 @@ test('inventory adjustment route enforces CSRF, validates payload and calls the 
   assert.equal(calls[0].params[4],'damaged stock');
 });
 
-\ntest('inventory history route validates filters and calls the private read function',async t=>{
+
+test('inventory history route validates filters and calls the private read function',async t=>{
  const calls=[];
  const pool={
   async query(sql,params){
