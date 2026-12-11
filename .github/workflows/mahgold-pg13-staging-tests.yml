@@ -247,6 +247,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
       - name: Apply Stage 45 read-only inventory history function
         run: psql -v ON_ERROR_STOP=1 -f migration/027_admin_inventory_history_pg13_DRAFT.sql
+      - name: Apply Stage 44R session-only inventory authorization
+        run: psql -v ON_ERROR_STOP=1 -f migration/029_admin_inventory_session_authorization_pg13_DRAFT.sql
       - name: Run Stage 44-45 inventory adjustment and history regression
         run: node migration/tests/pg13-admin-inventory-adjustments.test.js
       - name: Run Stage 41 administrator product mutation regression
