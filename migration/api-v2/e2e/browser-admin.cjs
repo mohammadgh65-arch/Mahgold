@@ -96,7 +96,6 @@ test('admin entry serves the unified RTL dashboard with a single login', async (
 test('content editor rejects failed login and saves with the authenticated session and CSRF', async () => {
   const page = await browser.newPage();
   let saveRequest = null;
-  let stepUpRequests = 0;
   await page.route('**/api/admin-auth/login/password', async route => {
     const body = route.request().postDataJSON();
     if (body.username === 'invalid-user') {
@@ -108,10 +107,6 @@ test('content editor rejects failed login and saves with the authenticated sessi
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ ok: true, content: { slides: [], tiles: [], special_offers: [] } })
   }));
-  await page.route('**/api/admin-auth/mfa/step-up', async route => {
-    stepUpRequests++;
-    return route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ ok: false }) });
-  });
   await page.route('**/api/admin/site-content', async route => {
     saveRequest = route.request();
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: {} }) });
@@ -130,7 +125,6 @@ test('content editor rejects failed login and saves with the authenticated sessi
   await page.locator('#contentJson').fill(JSON.stringify({ slides: [], tiles: [], special_offers: [] }));
   await page.getByRole('button', { name: 'ذخیره' }).click();
   await page.getByRole('status').getByText(/با موفقیت/).waitFor();
-  assert.equal(stepUpRequests, 0);
   assert.equal(saveRequest.method(), 'PATCH');
   assert.equal(saveRequest.headers()['x-csrf-token'], 'e2e-csrf-token');
   assert.equal(saveRequest.headers()['x-admin-step-up'], undefined);
@@ -148,11 +142,6 @@ test('order queue updates a controlled state transition with session authorizati
       return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'invalid_credentials_or_mfa' }) });
     }
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, csrfToken: 'orders-csrf-token' }) });
-  });
-  let stepUpRequests = 0;
-  await page.route('**/api/admin-auth/mfa/step-up', async route => {
-    stepUpRequests++;
-    return route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ ok: false }) });
   });
   await page.route('**/api/admin/orders**', async route => {
     const request = route.request();
@@ -190,7 +179,6 @@ test('order queue updates a controlled state transition with session authorizati
   assert.equal(statusPatch.method(), 'PATCH');
   assert.equal(statusPatch.headers()['x-csrf-token'], 'orders-csrf-token');
   assert.equal(statusPatch.headers()['x-admin-step-up'], undefined);
-  assert.equal(stepUpRequests, 0);
   assert.deepEqual(statusPatch.postDataJSON(), { status: 'processing' });
   await page.close();
 });
@@ -202,7 +190,7 @@ test('payment endpoints remain unimplemented in the isolated API process', async
 });
 
 
-test('catalog workspace loads protected projections and saves products with manual pricing plus scoped MFA', async () => {
+test('catalog workspace loads protected projections and saves products with manual pricing plus session-only authorization', async () => {
   const page = await browser.newPage();
   let productWrite = null;
   await page.route('**/api/admin-auth/login/password', async route => {
@@ -211,10 +199,6 @@ test('catalog workspace loads protected projections and saves products with manu
       return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'invalid_credentials_or_mfa' }) });
     }
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, csrfToken: 'catalog-csrf-token' }) });
-  });
-  await page.route('**/api/admin-auth/mfa/step-up', async route => {
-    assert.equal(route.request().postDataJSON().scope, 'product.catalog');
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proof: 'C'.repeat(43), scope: 'product.catalog', expiresInSeconds: 120 }) });
   });
   await page.route('**/api/admin/products**', async route => {
     const request = route.request();
@@ -254,12 +238,11 @@ test('catalog workspace loads protected projections and saves products with manu
   await page.locator('#productPrice').fill('1250000');
   await page.locator('#productStock').fill('2');
   await page.locator('#productAttributes').fill('{}');
-  await page.locator('#actionTotp').fill('654321');
-  await page.getByRole('button', { name: 'ذخیره با تأیید MFA' }).click();
+  await page.getByRole('button', { name: 'ذخیره' }).click();
   await page.waitForFunction(() => document.getElementById('notice').textContent.includes('محصول دریافت شد'));
   assert.equal(productWrite.method(), 'POST');
   assert.equal(productWrite.headers()['x-csrf-token'], 'catalog-csrf-token');
-  assert.equal(productWrite.headers()['x-admin-step-up'], 'C'.repeat(43));
+  assert.equal(productWrite.headers()['x-admin-step-up'], undefined);
   assert.equal(productWrite.postDataJSON().pricing_mode, 'manual');
   assert.equal(productWrite.postDataJSON().category, 'انگشتر');
   await page.close();
@@ -267,7 +250,7 @@ test('catalog workspace loads protected projections and saves products with manu
 
 
 
-test('catalog workspace edits an existing product using manual pricing and scoped MFA', async () => {
+test('catalog workspace edits an existing product using manual pricing and session-only authorization', async () => {
   const page = await browser.newPage();
   let productPatch = null;
   let currentPrice = '2500000';
@@ -277,13 +260,6 @@ test('catalog workspace edits an existing product using manual pricing and scope
       return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'invalid_credentials_or_mfa' }) });
     }
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, csrfToken: 'product-edit-csrf-token' }) });
-  });
-  await page.route('**/api/admin-auth/mfa/step-up', async route => {
-    assert.equal(route.request().postDataJSON().scope, 'product.catalog');
-    return route.fulfill({
-      status: 200, contentType: 'application/json',
-      body: JSON.stringify({ ok: true, proof: 'E'.repeat(43), scope: 'product.catalog', expiresInSeconds: 120 })
-    });
   });
   await page.route('**/api/admin/categories**', route => route.fulfill({
     status: 200, contentType: 'application/json',
@@ -318,18 +294,17 @@ test('catalog workspace edits an existing product using manual pricing and scope
   await page.locator('#productName').fill('انگشتر ویرایش‌شده');
   await page.locator('#productPrice').fill('2750000');
   await page.locator('#productStock').fill('5');
-  await page.locator('#actionTotp').fill('654321');
   const productPatchResponse = page.waitForResponse(response =>
     response.request().method() === 'PATCH' &&
     response.url().includes('/api/admin/products/00000000-0000-4000-8000-000000000044')
   );
-  await page.getByRole('button', { name: 'ذخیره با تأیید MFA' }).click();
+  await page.getByRole('button', { name: 'ذخیره' }).click();
   await productPatchResponse;
 
   assert.ok(productPatch);
   assert.equal(productPatch.method(), 'PATCH');
   assert.equal(productPatch.headers()['x-csrf-token'], 'product-edit-csrf-token');
-  assert.equal(productPatch.headers()['x-admin-step-up'], 'E'.repeat(43));
+  assert.equal(productPatch.headers()['x-admin-step-up'], undefined);
   assert.deepEqual(productPatch.postDataJSON(), {
     name: 'انگشتر ویرایش‌شده', category: 'انگشتر', description: 'توضیح قبلی',
     image_url: null, weight_grams: 2.5, karat: 18, price_toman: 2750000,
@@ -338,7 +313,7 @@ test('catalog workspace edits an existing product using manual pricing and scope
   await page.close();
 });
 
-test('category workspace updates an existing approved category with CSRF and scoped MFA', async () => {
+test('category workspace updates an existing approved category with CSRF and session-only authorization', async () => {
   const page = await browser.newPage();
   let categoryPatch = null;
   let categoryDescription = 'توضیح اولیه';
@@ -348,13 +323,6 @@ test('category workspace updates an existing approved category with CSRF and sco
       return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'invalid_credentials_or_mfa' }) });
     }
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, csrfToken: 'category-csrf-token' }) });
-  });
-  await page.route('**/api/admin-auth/mfa/step-up', async route => {
-    assert.equal(route.request().postDataJSON().scope, 'category.catalog');
-    return route.fulfill({
-      status: 200, contentType: 'application/json',
-      body: JSON.stringify({ ok: true, proof: 'D'.repeat(43), scope: 'category.catalog', expiresInSeconds: 120 })
-    });
   });
   await page.route('**/api/admin/products**', route => route.fulfill({
     status: 200, contentType: 'application/json',
@@ -387,19 +355,18 @@ test('category workspace updates an existing approved category with CSRF and sco
   await page.locator('#categoryDescription').fill('توضیح به‌روزشده');
   await page.locator('#categoryIcon').fill('necklace');
   await page.locator('#categorySort').fill('7');
-  await page.locator('#actionTotp').fill('654321');
   const categoryPatchResponse = page.waitForResponse(response =>
     response.request().method() === 'PATCH' &&
     response.url().includes('/api/admin/categories/00000000-0000-4000-8000-000000000033')
   );
-  await page.getByRole('button', { name: 'ذخیره با تأیید MFA' }).click();
+  await page.getByRole('button', { name: 'ذخیره' }).click();
   await categoryPatchResponse;
 
   assert.ok(categoryPatch);
   assert.equal(categoryPatch.method(), 'PATCH');
   assert.match(categoryPatch.url(), /\/api\/admin\/categories\/00000000-0000-4000-8000-000000000033$/);
   assert.equal(categoryPatch.headers()['x-csrf-token'], 'category-csrf-token');
-  assert.equal(categoryPatch.headers()['x-admin-step-up'], 'D'.repeat(43));
+  assert.equal(categoryPatch.headers()['x-admin-step-up'], undefined);
   assert.deepEqual(categoryPatch.postDataJSON(), {
     name: 'گردنبند', slug: 'necklaces', description: 'توضیح به‌روزشده',
     icon: 'necklace', sort_order: 7, is_active: true
@@ -418,9 +385,9 @@ test('legacy content editor URL redirects to the canonical independent editor wi
   await page.close();
 });
 
-test('dashboard records a manual 18k quote with scoped MFA, CSRF and string price', async () => {
+test('dashboard records a manual 18k quote with session-only authorization, CSRF and string price', async () => {
   const page = await browser.newPage();
-  let stepUp = null, quoteWrite = null;
+  let quoteWrite = null;
   await page.route('**/api/admin-auth/login/password', route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ ok: true, csrfToken: 'dashboard-csrf-token' })
@@ -435,11 +402,6 @@ test('dashboard records a manual 18k quote with scoped MFA, CSRF and string pric
       gold18k: { price_toman: '7500000', observed_at: '2026-12-11T12:00:00.000Z', is_live: false, source: 'manual' }
     } })
   }));
-  await page.route('**/api/admin-auth/mfa/step-up', async route => {
-    stepUp = route.request();
-    return route.fulfill({ status: 200, contentType: 'application/json',
-      body: JSON.stringify({ ok: true, proof: 'Q'.repeat(43), scope: 'market_quotes.write', expiresInSeconds: 120 }) });
-  });
   await page.route('**/api/admin/market-quotes/gold-18k/manual', async route => {
     quoteWrite = route.request();
     return route.fulfill({ status: 200, contentType: 'application/json',
@@ -454,34 +416,24 @@ test('dashboard records a manual 18k quote with scoped MFA, CSRF and string pric
   await page.locator('#manualQuoteForm').waitFor({ state: 'visible' });
   await page.locator('#manualQuotePrice').fill('7500000');
   await page.locator('#manualQuoteReason').fill('تأیید نرخ مرجع آزمایشی');
-  await page.locator('#manualQuoteTotp').fill('654321');
   await page.locator('#manualQuoteSubmit').click();
   await page.getByText(/محصول خودکار به‌روزرسانی شد/).waitFor();
 
-  assert.equal(stepUp.method(), 'POST');
-  assert.deepEqual(stepUp.postDataJSON(), { scope: 'market_quotes.write', totp: '654321' });
   assert.equal(quoteWrite.method(), 'POST');
   assert.equal(quoteWrite.headers()['x-csrf-token'], 'dashboard-csrf-token');
-  assert.equal(quoteWrite.headers()['x-admin-step-up'], 'Q'.repeat(43));
+  assert.equal(quoteWrite.headers()['x-admin-step-up'], undefined);
   assert.deepEqual(quoteWrite.postDataJSON(), { price_toman: '7500000', reason: 'تأیید نرخ مرجع آزمایشی' });
   await page.close();
 });
 
 
-test('catalog workspace creates an approved category with CSRF and one-time scoped MFA', async () => {
+test('catalog workspace creates an approved category with CSRF and session-only authorization', async () => {
   const page = await browser.newPage();
   let categoryPost = null;
   await page.route('**/api/admin-auth/login/password', async route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ ok: true, csrfToken: 'category-create-csrf-token' })
   }));
-  await page.route('**/api/admin-auth/mfa/step-up', async route => {
-    assert.equal(route.request().postDataJSON().scope, 'category.catalog');
-    return route.fulfill({
-      status: 200, contentType: 'application/json',
-      body: JSON.stringify({ ok: true, proof: 'F'.repeat(43), scope: 'category.catalog', expiresInSeconds: 120 })
-    });
-  });
   await page.route('**/api/admin/products**', route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ ok: true, data: { items: [], limit: 25, offset: 0, has_more: false } })
@@ -507,17 +459,16 @@ test('catalog workspace creates an approved category with CSRF and one-time scop
   await page.locator('#categoryName').selectOption({ label: 'گردنبند' });
   await page.locator('#categoryDescription').fill('دسته آزمایشی برای آزمون رابط مدیریت');
   await page.locator('#categorySort').fill('2');
-  await page.locator('#actionTotp').fill('654321');
   const response = page.waitForResponse(r =>
     r.request().method() === 'POST' && r.url().includes('/api/admin/categories')
   );
-  await page.getByRole('button', { name: 'ذخیره با تأیید MFA' }).click();
+  await page.getByRole('button', { name: 'ذخیره' }).click();
   await response;
 
   assert.ok(categoryPost);
   assert.equal(categoryPost.method(), 'POST');
   assert.equal(categoryPost.headers()['x-csrf-token'], 'category-create-csrf-token');
-  assert.equal(categoryPost.headers()['x-admin-step-up'], 'F'.repeat(43));
+  assert.equal(categoryPost.headers()['x-admin-step-up'], undefined);
   assert.deepEqual(categoryPost.postDataJSON(), {
     name: 'گردنبند', slug: 'necklaces',
     description: 'دسته آزمایشی برای آزمون رابط مدیریت',
