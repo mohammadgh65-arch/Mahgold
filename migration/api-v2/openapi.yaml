@@ -640,6 +640,18 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/AdminStepUp' }
         '403': { $ref: '#/components/responses/Error' }
+  /api/admin/dashboard/summary:
+    get:
+      tags: [Administrator]
+      operationId: getAdminDashboardSummary
+      summary: Read aggregate sales, order queue, zero-stock and gold quote indicators without customer details.
+      security: [{ administratorSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /api/admin/orders:
     get:
       parameters:
