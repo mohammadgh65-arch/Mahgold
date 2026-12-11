@@ -30,7 +30,7 @@
       <p class="muted">برای هر عملیات حساس، کد شش‌رقمی تازه وارد کنید.</p>
     </section>
     <div class="toolbar"><div><h2>کاتالوگ</h2><p class="muted">فقط چهار دسته مجاز فروشگاه نمایش داده می‌شوند. قیمت‌گذاری خودکار فعال نیست.</p></div><button id="logoutButton" class="quiet" type="button">خروج</button></div>
-    <div class="tabs"><button id="productsTab" type="button" class="selected">محصولات</button><button id="categoriesTab" type="button" class="quiet">دسته‌بندی‌ها</button></div>
+    <div class="tabs"><button id="productsTab" type="button" class="selected">محصولات</button><button id="categoriesTab" type="button" class="quiet">دسته‌بندی‌ها</button><button id="inventoryTab" type="button" class="quiet">گردش موجودی</button></div>
     <section id="productsPanel">
       <div class="panel filters"><label for="productActiveFilter">وضعیت</label><select id="productActiveFilter"><option value="all">همه</option><option value="active">فعال</option><option value="inactive">غیرفعال</option></select><label for="productCategoryFilter">دسته</label><select id="productCategoryFilter"><option value="">همه دسته‌ها</option><option>انگشتر</option><option>گردنبند</option><option>دستبند</option><option>النگو</option></select><button id="reloadProducts" class="quiet" type="button">بارگذاری مجدد</button><button id="newProduct" type="button">محصول جدید</button></div>
       <div id="productList" class="cards" aria-live="polite"></div><div class="pager"><button id="previousProducts" class="quiet" type="button" disabled>قبلی</button><span id="productPage">صفحه ۱</span><button id="nextProducts" class="quiet" type="button" disabled>بعدی</button></div>
@@ -64,6 +64,29 @@
           <label class="check"><input id="categoryActive" type="checkbox" checked> دسته فعال باشد</label>
           <div class="actions wide"><button type="submit">ذخیره با تأیید MFA</button><button id="cancelCategory" class="quiet" type="button">انصراف</button></div>
         </form>
+      </section>
+    </section>
+
+    <section id="inventoryPanel" hidden>
+      <section class="panel stack">
+        <h2>ثبت ورود و خروج موجودی</h2>
+        <p class="muted">هر تغییر با ثبت مدیر، دلیل عملیات و تأیید MFA در دفتر گردش موجودی ثبت می‌شود. خروج بیش از موجودی فعلی مجاز نیست.</p>
+        <form id="inventoryAdjustmentForm" class="form-grid">
+          <label class="wide">محصول
+            <select id="inventoryProduct" required><option value="">در حال دریافت محصولات...</option></select>
+          </label>
+          <label>نوع عملیات
+            <select id="inventoryDirection"><option value="in">ورود موجودی</option><option value="out">خروج موجودی</option></select>
+          </label>
+          <label>تعداد واحد
+            <input id="inventoryUnits" type="number" min="1" max="2147483647" step="1" required>
+          </label>
+          <label class="wide">دلیل تغییر
+            <textarea id="inventoryReason" rows="3" minlength="1" maxlength="500" required placeholder="مثلاً ثبت کالای خریداری‌شده یا اصلاح شمارش انبار"></textarea>
+          </label>
+          <div class="actions wide"><button type="submit">ثبت گردش با تأیید MFA</button></div>
+        </form>
+        <div id="inventoryResult" class="notice" role="status" aria-live="polite"></div>
       </section>
     </section>
   </section>
