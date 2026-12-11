@@ -135,6 +135,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/029_admin_inventory_session_authorization_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/030_admin_manual_quote_session_authorization_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/031_admin_order_session_authorization_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/032_admin_talasanj_handoff_session_authorization_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
