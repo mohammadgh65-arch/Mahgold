@@ -15,6 +15,7 @@ test('order page exposes filter, queue, pagination, login and status controls',(
 });
 test('order UI uses protected list endpoint, cursor pagination and session-authenticated status mutation',()=>{
  const js=fs.readFileSync(path.join(root,'admin-orders.js'),'utf8');
+ const html=fs.readFileSync(path.join(root,'admin-orders.html'),'utf8');
  assert.ok(js.includes("'/api/admin/orders?'"));
  assert.ok(js.includes("'X-CSRF-Token':csrfToken"));
  assert.ok(js.includes("'/api/admin/orders/'+encodeURIComponent(orderId)+'/status'"));
