@@ -130,6 +130,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
@@ -238,6 +239,10 @@ jobs:
         run: node migration/tests/pg13-inventory-reconciliation.test.js
       - name: Apply Stage 41 administrator product mutations
         run: psql -v ON_ERROR_STOP=1 -f migration/012_admin_product_mutations_pg13_DRAFT.sql
+      - name: Apply Stage 44 MFA-gated inventory adjustment ledger
+        run: psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
+      - name: Run Stage 44 inventory adjustment and concurrency regression
+        run: node migration/tests/pg13-admin-inventory-adjustments.test.js
       - name: Run Stage 41 administrator product mutation regression
         run: node migration/tests/pg13-admin-product-mutations.test.js
       - name: Apply Stage 42A administrator category mutations
@@ -392,6 +397,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
       - name: Assert least privilege and owner transfer after non-superuser migrations
         env:
           PGUSER: mahgold_migrator
