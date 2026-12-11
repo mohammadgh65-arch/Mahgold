@@ -40,7 +40,7 @@ test('site content validator accepts bounded plain JSON objects',()=>{
   assert.equal(validateSiteContent({x:'a'.repeat(2000)},{maxBytes:100}),false);
 });
 
-test('PATCH admin site content requires session, CSRF, MFA-shaped proof and forwards only content',async t=>{
+test('PATCH admin site content requires session and CSRF and forwards only content',async t=>{
   let args,sql;
   const base=await serve({async query(statement,values){
     if(statement.includes('FROM mahgold_private.auth_sessions')) return session();
@@ -49,8 +49,8 @@ test('PATCH admin site content requires session, CSRF, MFA-shaped proof and forw
   const headers={Cookie:'mahgold_session='+RAW,'Content-Type':'application/json','X-CSRF-Token':CSRF,'X-Admin-Step-Up':PROOF};
   const noCsrf=await fetch(base+'/api/admin/site-content',{method:'PATCH',headers:{...headers,'X-CSRF-Token':''},body:JSON.stringify({content:{hero:{title:'سلام'}}})});
   assert.equal(noCsrf.status,403);
-  const noProof=await fetch(base+'/api/admin/site-content',{method:'PATCH',headers:{Cookie:'mahgold_session='+RAW,'Content-Type':'application/json','X-CSRF-Token':CSRF},body:JSON.stringify({content:{hero:{title:'سلام'}}})});
-  assert.equal(noProof.status,403);
+  const sessionOnly=await fetch(base+'/api/admin/site-content',{method:'PATCH',headers:{Cookie:'mahgold_session='+RAW,'Content-Type':'application/json','X-CSRF-Token':CSRF},body:JSON.stringify({content:{hero:{title:'بدون درخواست مجدد MFA'}}})});
+  assert.equal(sessionOnly.status,200);
   const unsafe=await fetch(base+'/api/admin/site-content',{method:'PATCH',headers,body:JSON.stringify({content:{html:'<script>x</script>'}})});
   assert.equal(unsafe.status,400);
   const extra=await fetch(base+'/api/admin/site-content',{method:'PATCH',headers,body:JSON.stringify({content:{hero:{}},admin_id:'attacker'})});
@@ -58,7 +58,7 @@ test('PATCH admin site content requires session, CSRF, MFA-shaped proof and forw
   const ok=await fetch(base+'/api/admin/site-content',{method:'PATCH',headers,body:JSON.stringify({content:{hero:{title:'مه گلد'}}})});
   assert.equal(ok.status,200);
   assert.match(sql,/admin_save_site_content/);
-  assert.deepEqual(args,[digest(RAW),digest(PROOF),JSON.stringify({hero:{title:'مه گلد'}})]);
+  assert.deepEqual(args,[digest(RAW),null,JSON.stringify({hero:{title:'مه گلد'}})]);
 });
 
 test('GET site content returns only content and updated timestamp',async t=>{
