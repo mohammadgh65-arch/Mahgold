@@ -27,7 +27,7 @@
 
 
 <section class="quote-editor" aria-labelledby="manualQuoteTitle">
-  <div class="section-heading"><h2 id="manualQuoteTitle">ثبت دستی نرخ طلای ۱۸ عیار</h2><p>ثبت با تأیید دوباره مدیر</p></div>
+  <div class="section-heading"><h2 id="manualQuoteTitle">ثبت دستی نرخ طلای ۱۸ عیار</h2><p>ثبت در نشست معتبر مدیر</p></div>
   <p class="quote-warning">ثبت نرخ دستی، محصولات دارای قیمت‌گذاری خودکار و تنظیمات معتبر را در همان تراکنش به‌روزرسانی می‌کند. اگر محاسبه هر محصول واجد شرایط نامعتبر باشد، کل عملیات لغو می‌شود.</p>
   <form id="manualQuoteForm" class="quote-form">
     <label for="manualQuotePrice">نرخ هر گرم (تومان)</label>
@@ -36,9 +36,9 @@
     <textarea id="manualQuoteReason" rows="2" maxlength="500" required placeholder="منبع نرخ یا دلیل اصلاح را بنویسید"></textarea>
     <label for="manualQuoteTotp">کد شش‌رقمی Google Authenticator</label>
     <input id="manualQuoteTotp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" dir="ltr">
-    <button id="manualQuoteSubmit" type="submit">ثبت نرخ با تأیید MFA</button>
+    <button id="manualQuoteSubmit" type="submit">ثبت نرخ</button>
   </form>
-  <p id="manualQuoteResult" class="notice" role="status" aria-live="polite">این عملیات فقط با نشست معتبر مدیر و کد MFA تازه انجام می‌شود.</p>
+  <p id="manualQuoteResult" class="notice" role="status" aria-live="polite">این عملیات با نشست معتبر مدیر و تأیید CSRF انجام می‌شود.</p>
 </section>
 <section class="inventory-check" aria-labelledby="inventoryCheckTitle">
   <div class="section-heading"><h2 id="inventoryCheckTitle">کنترل سلامت موجودی</h2><p>گزارش مغایرت رزروها؛ بدون تغییر موجودی یا سفارش</p></div>
