@@ -1,6 +1,6 @@
 'use strict';
 
-// Stage 41 integration test: MFA-gated product mutations under the restricted API role.
+// Stage 41 integration test: session-authenticated product mutations under the restricted API role.
 const { Client } = require('../api-v2/node_modules/pg');
 const { randomUUID, randomBytes, createHash } = require('node:crypto');
 const cs = process.env.PG_TEST_URL || process.env.DATABASE_URL;
@@ -88,11 +88,17 @@ async function main() {
     await c.query('RESET ROLE');
     if (updated.rows[0].data.action !== 'updated') throw new Error('product update action mismatch');
 
+    await c.query('SET ROLE mahgoldi_mahgold_api');
+    const sessionOnly = await save(c, sessionDigest, null, productId,
+      { ...updatedPayload, name: 'Session-only product edit', price_toman: 13100000 });
+    await c.query('RESET ROLE');
+    if (sessionOnly.rows[0].data.action !== 'updated') throw new Error('session-only product edit failed');
+
     q = await c.query(
       'SELECT count(*)::int AS count FROM mahgold_private.product_admin_audit WHERE product_id=$1',
       [productId]
     );
-    if (q.rows[0].count !== 2) throw new Error('product audit did not record both mutations');
+    if (q.rows[0].count !== 3) throw new Error('product audit did not record all session mutations');
     q = await c.query(
       'SELECT consumed_at FROM mahgold_private.admin_step_up WHERE proof_digest=ANY($1::text[])',
       [[proofCreateDigest, proofUpdateDigest]]
@@ -178,7 +184,7 @@ async function main() {
     if (!directDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct product UPDATE');
     await c.query('RESET ROLE');
 
-    console.log('PASS: Stage 41 product create/update through SECURITY DEFINER under mahgoldi_mahgold_api; jewelry-only/manual pricing guard; MFA scope/replay; audit trail; direct product DML denied');
+    console.log('PASS: Stage 41 product create/update through SECURITY DEFINER under mahgoldi_mahgold_api; jewelry-only/manual pricing guard; optional legacy proof compatibility; session-only edit; audit trail; direct product DML denied');
   } finally {
     await c.query('RESET ROLE').catch(() => {});
     if (productId) {
