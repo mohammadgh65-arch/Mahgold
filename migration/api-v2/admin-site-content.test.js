@@ -14,7 +14,7 @@ test('independent content editor is mounted on the API origin',()=>{
   assert.match(html,/\/admin\/site-content-editor\.js/);
 });
 
-test('editor uses independent administrator authentication and scoped MFA',()=>{
+test('editor uses independent administrator authentication and session-only content writes',()=>{
   assert.match(js,/\/api\/admin-auth\/login\/password/);
   assert.doesNotMatch(js,/\/api\/admin-auth\/login\/(?:request|verify)/);
   assert.match(html,/id="adminPasswordLoginForm"/);
@@ -22,10 +22,8 @@ test('editor uses independent administrator authentication and scoped MFA',()=>{
   assert.match(html,/id="adminPassword"/);
   assert.match(html,/کد بازیابی/);
   assert.match(html,/id="loginTotp"/);
-  assert.match(js,/\/api\/admin-auth\/mfa\/step-up/);
-  assert.match(js,/store_content\.write/);
   assert.match(js,/X-CSRF-Token/);
-  assert.match(js,/X-Admin-Step-Up/);
+  assert.doesNotMatch(js,/X-Admin-Step-Up|stepUp\(/);
 });
 
 test('editor reads and writes the independent content API and uses audited media upload',()=>{
