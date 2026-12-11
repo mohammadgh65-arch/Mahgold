@@ -92,19 +92,16 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         !Object.prototype.hasOwnProperty.call(body, 'content') || !validateSiteContent(body.content)) {
       return res.status(400).json({ ok: false, error: 'invalid_site_content_request' });
     }
-    const proof = req.get('X-Admin-Step-Up') || '';
-    if (!STEP_UP_TOKEN.test(proof)) {
-      return res.status(403).json({ ok: false, error: 'step_up_required' });
-    }
+    // A valid one-hour administrator session authorizes routine business changes.
     try {
       const result = await pool.query(
         'SELECT mahgold_private.admin_save_site_content($1,$2,$3::jsonb) AS data',
-        [digest(req.rawSessionToken), digest(proof), JSON.stringify(body.content)]
+        [digest(req.rawSessionToken), null, JSON.stringify(body.content)]
       );
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
       if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
-      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'admin_permission_denied' });
       if (error.code === '22023') return res.status(400).json({ ok: false, error: 'invalid_site_content_request' });
       return next(error);
     }
@@ -283,17 +280,15 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         !isExactNumericTypmodInput(String(body.karat), 5, 2)) {
       return res.status(400).json({ ok: false, error: 'invalid_product_request_or_missing_step_up' });
     }
-    const proof = req.get('X-Admin-Step-Up') || '';
-    if (!STEP_UP_TOKEN.test(proof)) return res.status(403).json({ ok:false,error:'step_up_required' });
     try {
       const result = await pool.query(
         'SELECT mahgold_private.admin_save_product($1, $2, $3::uuid, $4::jsonb) AS data',
-        [digest(req.rawSessionToken), digest(proof), productId, JSON.stringify(body)]
+        [digest(req.rawSessionToken), null, productId, JSON.stringify(body)]
       );
       return res.status(productId ? 200 : 201).json({ ok: true, data: result.rows[0].data });
     } catch (error) {
       if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
-      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'admin_permission_denied' });
       if (error.code === '22023' || error.code === '23514') return res.status(400).json({ ok: false, error: 'invalid_product_request' });
       if (error.code === 'P0002') return res.status(404).json({ ok: false, error: 'product_not_found' });
       return next(error);
@@ -325,17 +320,15 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         typeof body.is_active !== 'boolean') {
       return res.status(400).json({ ok: false, error: 'invalid_category_request' });
     }
-    const proof = req.get('X-Admin-Step-Up') || '';
-    if (!STEP_UP_TOKEN.test(proof)) return res.status(403).json({ ok:false,error:'step_up_required' });
     try {
       const result = await pool.query(
         'SELECT mahgold_private.admin_save_category($1, $2, $3::uuid, $4::jsonb) AS data',
-        [digest(req.rawSessionToken), digest(proof), categoryId, JSON.stringify(body)]
+        [digest(req.rawSessionToken), null, categoryId, JSON.stringify(body)]
       );
       return res.status(categoryId ? 200 : 201).json({ ok: true, data: result.rows[0].data });
     } catch (error) {
       if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
-      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'admin_permission_denied' });
       if (error.code === '22023' || error.code === '23505') return res.status(400).json({ ok: false, error: 'invalid_category_request' });
       if (error.code === '23514') return res.status(409).json({ ok: false, error: 'category_in_use_or_invalid_transition' });
       if (error.code === 'P0002') return res.status(404).json({ ok: false, error: 'category_not_found' });
