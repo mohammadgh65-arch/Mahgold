@@ -51,6 +51,7 @@
 | POST | `/api/admin/inventory/reconcile` | Admin session + CSRF + action-scoped MFA; dry-run/apply and audit |
 | POST | `/api/admin/inventory/adjust` | Admin session + CSRF + one-use `inventory.adjust` MFA proof; atomic stock update and private before/after ledger |
 | GET | `/api/admin/inventory/adjustments` | Admin session + CSRF; read-only paginated history, optional product filter; private ledger access through SECURITY DEFINER function |
+| GET | `/api/admin/inventory/adjustments` | Admin session + CSRF; read-only paginated history, optional product filter; private ledger access through SECURITY DEFINER function |
 | POST | `/api/admin/market-quotes/gold-18k/manual` | Admin session + CSRF + fresh scoped MFA; audited manual quote |
 | POST | `/api/admin/market-quotes/gold-18k/provider-handoff` | Admin session + CSRF + fresh scoped MFA; one-use handoff authorization |
 | PATCH | `/api/admin/site-content` | Admin session + CSRF + `store_content.write` proof |
