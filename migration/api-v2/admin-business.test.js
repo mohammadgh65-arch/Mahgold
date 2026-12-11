@@ -31,7 +31,7 @@ function adminSession() {
   }] };
 }
 
-test('admin order status requires authenticated admin, CSRF, valid order and one-use proof shape', async t => {
+test('admin order status requires authenticated admin, CSRF and valid allow-listed body', async t => {
   let mutations = 0;
   const base = await serve({ async query(sql) {
     if (sql.includes('FROM mahgold_private.auth_sessions')) return adminSession();
@@ -47,12 +47,11 @@ test('admin order status requires authenticated admin, CSRF, valid order and one
     method: 'PATCH', headers, body: JSON.stringify({ status: 'cancelled' })
   });
   assert.equal(noCsrf.status, 403);
-  const badProof = await fetch(base + '/api/admin/orders/' + ORDER_ID + '/status', {
-    method: 'PATCH',
-    headers: { ...headers, 'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': 'short' },
+  const invalidOrder = await fetch(base + '/api/admin/orders/not-a-uuid/status', {
+    method: 'PATCH', headers: { ...headers, 'X-CSRF-Token': CSRF },
     body: JSON.stringify({ status: 'cancelled' })
   });
-  assert.equal(badProof.status, 400);
+  assert.equal(invalidOrder.status, 400);
   const spoofed = await fetch(base + '/api/admin/orders/' + ORDER_ID + '/status', {
     method: 'PATCH',
     headers: { ...headers, 'X-CSRF-Token': CSRF },
@@ -62,7 +61,7 @@ test('admin order status requires authenticated admin, CSRF, valid order and one
   assert.equal(mutations, 0);
 });
 
-test('admin order status calls atomic DB function with server session/proof digests and allow-listed fields', async t => {
+test('admin order status calls atomic DB function with session digest and allow-listed fields', async t => {
   let sql, args;
   const base = await serve({ async query(statement, values) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
@@ -82,7 +81,7 @@ test('admin order status calls atomic DB function with server session/proof dige
   assert.equal(response.status, 200);
   assert.match(sql, /admin_update_order_status/);
   assert.deepEqual(args, [
-    digest(RAW_SESSION), digest(PROOF), ORDER_ID, 'cancelled',
+    digest(RAW_SESSION), null, ORDER_ID, 'cancelled',
     'Customer requested cancellation'
   ]);
 });
@@ -117,7 +116,7 @@ const CATEGORY_PAYLOAD = {
   icon: 'ring', sort_order: 10, is_active: true
 };
 
-test('admin category creation requires admin session, CSRF and scoped MFA', async t => {
+test('admin category creation requires admin session and CSRF without action-level MFA', async t => {
   let sql, args;
   const base = await serve({ async query(statement, values) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
@@ -128,17 +127,12 @@ test('admin category creation requires admin session, CSRF and scoped MFA', asyn
     Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
     'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
   };
-  const noProof = await fetch(base + '/api/admin/categories', {
-    method: 'POST', headers: { ...headers, 'X-Admin-Step-Up': '' },
-    body: JSON.stringify(CATEGORY_PAYLOAD)
-  });
-  assert.equal(noProof.status, 403);
   const response = await fetch(base + '/api/admin/categories', {
-    method: 'POST', headers, body: JSON.stringify(CATEGORY_PAYLOAD)
+    method: 'POST', headers: { ...headers, 'X-Admin-Step-Up': '' }, body: JSON.stringify(CATEGORY_PAYLOAD)
   });
   assert.equal(response.status, 201);
   assert.match(sql, /admin_save_category/);
-  assert.deepEqual(args, [digest(RAW_SESSION), digest(PROOF), null, JSON.stringify(CATEGORY_PAYLOAD)]);
+  assert.deepEqual(args, [digest(RAW_SESSION), null, null, JSON.stringify(CATEGORY_PAYLOAD)]);
 });
 
 test('admin category update validates UUID and rejects unknown fields before database mutation', async t => {
@@ -266,7 +260,7 @@ const PRODUCT_PAYLOAD = {
   is_active: true, pricing_mode: 'manual'
 };
 
-test('admin jewelry product creation requires CSRF and a one-use step-up proof', async t => {
+test('admin jewelry product creation requires CSRF and the authenticated admin session', async t => {
   let sql, args;
   const base = await serve({ async query(statement, values) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
@@ -276,15 +270,14 @@ test('admin jewelry product creation requires CSRF and a one-use step-up proof',
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION,
     'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF,
-    'X-Admin-Step-Up': PROOF
+    'X-CSRF-Token': CSRF
   };
   const response = await fetch(base + '/api/admin/products', {
     method: 'POST', headers, body: JSON.stringify(PRODUCT_PAYLOAD)
   });
   assert.equal(response.status, 201);
   assert.match(sql, /admin_save_product/);
-  assert.deepEqual(args, [digest(RAW_SESSION), digest(PROOF), null, JSON.stringify(PRODUCT_PAYLOAD)]);
+  assert.deepEqual(args, [digest(RAW_SESSION), null, null, JSON.stringify(PRODUCT_PAYLOAD)]);
 });
 
 test('admin jewelry product update validates identifier and rejects unapproved fields', async t => {
