@@ -15,19 +15,18 @@ test('independent catalog workspace is mounted and serves its three assets',()=>
 
 test('catalog page exposes independent admin login, product/category editors and navigation',()=>{
  const html=fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8');
- for(const id of ['authPanel','adminPasswordLoginForm','adminUsername','adminPassword','loginTotp','workspace','productsPanel','categoriesPanel','productList','categoryList','productEditor','categoryEditor','actionTotp','logoutButton'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ['authPanel','adminPasswordLoginForm','adminUsername','adminPassword','loginTotp','workspace','productsPanel','categoriesPanel','productList','categoryList','productEditor','categoryEditor','logoutButton'])assert.match(html,new RegExp('id="'+id+'"'));
  for(const link of ['/admin','/admin/site-content-editor','/admin/orders','/admin/media-gallery'])assert.ok(html.includes(link));
 });
 
-test('catalog UI uses protected admin list and MFA-gated manual-only write endpoints',()=>{
+test('catalog UI uses protected admin list and session-authenticated manual-only write endpoints',()=>{
  const js=fs.readFileSync(path.join(root,'admin-catalog.js'),'utf8');
  assert.ok(js.includes("'/api/admin/products?'"));
  assert.ok(js.includes("'/api/admin/categories?active=all&limit=100&offset=0'"));
- assert.ok(js.includes("stepUp('product.catalog')"));
- assert.ok(js.includes("stepUp('category.catalog')"));
  assert.ok(js.includes("pricing_mode:'manual'"));
- assert.ok(js.includes("'X-Admin-Step-Up':proof"));
  assert.ok(js.includes("'X-CSRF-Token':csrfToken"));
+ assert.ok(!js.includes('stepUp('));
+ assert.ok(!js.includes('X-Admin-Step-Up'));
  assert.ok(!js.includes('innerHTML'));
  assert.ok(!js.includes('/api/payments'));
 });
