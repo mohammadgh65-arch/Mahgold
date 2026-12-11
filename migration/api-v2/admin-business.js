@@ -355,7 +355,6 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
 
     const apply = body.apply === true;
     const batchSize = body.batchSize === undefined ? 100 : body.batchSize;
-    const proof = req.get('X-Admin-Step-Up') || '';
     if (apply && !STEP_UP_TOKEN.test(proof)) {
       return res.status(403).json({ ok: false, error: 'step_up_required' });
     }
