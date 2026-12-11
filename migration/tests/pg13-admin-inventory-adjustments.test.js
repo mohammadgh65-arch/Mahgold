@@ -64,7 +64,7 @@ async function main() {
     await asApi(a,async()=>{
       await expectCode(adjust(a,sessionDigest,null,productId,0), '22023','zero adjustment');
       await expectCode(adjust(a,sessionDigest,null,productId,1,'   '), '22023','blank reason');
-      await expectCode(adjust(a,sessionDigest,proofDigests[2],productId,1,'x'.repeat(501)), '22023','oversized reason');
+      await expectCode(adjust(a,sessionDigest,null,productId,1,'x'.repeat(501)), '22023','oversized reason');
       await expectCode(adjust(a,sessionDigest,null,productId,-7,'excess removal'), '22023','removal below zero');
     });
 
