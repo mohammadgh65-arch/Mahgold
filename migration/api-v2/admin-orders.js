@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   let csrfToken = '', cursor = null, loading = false;
   const labels = {pending:'در انتظار',awaiting_payment:'در انتظار پرداخت',paid:'پرداخت‌شده',processing:'در حال آماده‌سازی',shipped:'ارسال‌شده',completed:'تحویل‌شده',cancelled:'لغوشده',payment_failed:'پرداخت ناموفق'};
-  const transitions = {pending:['awaiting_payment','cancelled'],awaiting_payment:['cancelled','payment_failed'],paid:['processing'],processing:['shipped'],shipped:['completed']};
+  const transitions = {pending:['awaiting_payment','cancelled'],awaiting_payment:['cancelled','payment_failed'],paid:['processing'],processing:[],shipped:['completed']};
   function message(text,kind=''){ $('notice').textContent=text; $('notice').className='notice'+(kind?' '+kind:''); }
   async function api(url,options={}) {
     const response=await fetch(url,{credentials:'same-origin',...options,headers:{...(options.headers||{})}});
@@ -27,6 +27,7 @@
     if(order.shipping_address)addText(card,'p','نشانی ارسال: '+order.shipping_address);
     if(order.customer_note)addText(card,'p','یادداشت مشتری: '+order.customer_note);
     const allowed=transitions[order.status]||[];
+    if(order.status==='processing'){const shipmentButton=document.createElement('button');shipmentButton.type='button';shipmentButton.textContent='ثبت مرسوله و ارسال';shipmentButton.addEventListener('click',()=>createShipment(order.id,shipmentButton));card.append(shipmentButton);}
     if(allowed.length){const controls=document.createElement('div');controls.className='order-controls';const select=document.createElement('select');select.setAttribute('aria-label','وضعیت جدید سفارش');
       allowed.forEach(status=>{const option=document.createElement('option');option.value=status;option.textContent=labels[status]||status;select.append(option);});
       const button=document.createElement('button');button.type='button';button.textContent='ثبت وضعیت';button.addEventListener('click',()=>updateStatus(order.id,select.value,button));controls.append(select,button);card.append(controls);}
@@ -53,6 +54,23 @@
         body:JSON.stringify({scope,totp:code})});
       return data.proof;
     }finally{$('actionTotp').value='';}
+  }
+  async function createShipment(orderId,button){
+    const carrier=window.prompt('نام شرکت حمل‌ونقل را وارد کنید:');
+    if(carrier===null)return;
+    const tracking_code=window.prompt('کد رهگیری مرسوله را وارد کنید:');
+    if(tracking_code===null)return;
+    if(carrier.trim().length<2||tracking_code.trim().length<4){message('نام شرکت حمل‌ونقل یا کد رهگیری معتبر نیست.','error');return;}
+    const note=window.prompt('توضیح ارسال (اختیاری):')||'';
+    button.disabled=true;
+    try{
+      const proof=await getStepUpProof('orders.shipment');
+      await api('/api/admin/orders/'+encodeURIComponent(orderId)+'/shipment',{method:'POST',
+        headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken,'X-Admin-Step-Up':proof},
+        body:JSON.stringify({carrier:carrier.trim(),tracking_code:tracking_code.trim(),note:note.trim()})});
+      message('اطلاعات مرسوله ثبت و وضعیت سفارش ارسال‌شده شد.','success');await loadOrders(false);
+    }catch(error){message('ثبت مرسوله انجام نشد: '+error.message,'error');}
+    finally{button.disabled=false;}
   }
   async function updateStatus(orderId,status,button){
     button.disabled=true;
