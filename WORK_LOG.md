@@ -385,3 +385,20 @@ This is an append-only operational record. Record only actions supported by repo
 - The PostgreSQL/Node workflow run `48073952555` also passed on the preceding test-only SHA `bb96c79e20e554fa7d58fe063edcf529f8773d8f`; no SQL or migration files changed after that run.
 - This remains source + isolated CI evidence only. No cPanel deployment, Stage/Production database, DNS, Cloudflare settings, Supabase, payments, checkout, customer/order data, or approved storefront visuals were changed.
 - Next: add equivalent browser coverage for product editing and category creation, then audit the end-to-end catalog UI contract and regenerate the Stage artifact only after the code checkpoint is stable. Keep all live deployment and configuration changes blocked pending explicit approval and a verified Stage-only API origin.
+
+
+## 2026-12-11 — Stage 44: MFA-gated inventory adjustment ledger
+
+- Added `migration/026_admin_inventory_adjustments_pg13_DRAFT.sql`.
+- Added private `mahgold_private.inventory_adjustment_audit` with administrator, product, one-use MFA proof, signed unit delta, before/after stock, required reason, and timestamp.
+- Added SECURITY DEFINER function `mahgold_private.admin_adjust_inventory`; validates the active administrator session, locks the product row with `FOR UPDATE`, consumes a proof scoped to `inventory.adjust` in the same transaction, rejects zero/out-of-range/negative resulting stock, updates stock and appends the audit record atomically.
+- Runtime API role receives EXECUTE on the function only; direct DML/SELECT on the audit ledger and direct product UPDATE remain denied.
+- Added `POST /api/admin/inventory/adjust` with administrator session, CSRF, one-time step-up proof and strict payload validation.
+- Registered the `inventory.adjust` MFA scope.
+- Added inventory adjustment tab/form to the admin catalog UI. It loads products, accepts increase/decrease quantities and a reason, requests fresh MFA, and displays the saved before/after values and audit ID.
+- Added PostgreSQL integration/concurrency regression, HTTP/CSRF route test, OpenAPI 3.1 request schema/path, and API route inventory documentation.
+- CI workflow now applies the draft migration in disposable PostgreSQL 13, includes it in re-run and non-superuser migration checks, and executes the regression.
+- Verification: PostgreSQL 13 + Node workflow run `48838906593` SUCCESS; non-superuser migration job SUCCESS; Node suite `287/287` passed; Stage 44 database regression passed; HTTP router tests `3/3` passed; OpenAPI contract passed; browser admin/payment-safety E2E run `48838906273` SUCCESS (`9/9`).
+- Final code commit at verification: `49ca582702f361da90bade283236030142268c30`.
+- No Stage or Production deployment; no live database, DNS, Cloudflare Production, Supabase, customer/order data, or payment configuration changed. The new migration remains draft-only and was applied only to disposable PostgreSQL 13 CI.
+- Visual matching of the admin UI against the live approved storefront reference remains a separate review item; the public storefront was not changed.
