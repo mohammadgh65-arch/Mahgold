@@ -211,6 +211,8 @@ jobs:
         run: |
           node --check app.js
           node --check admin-auth.js
+          node --check admin-business.js
+          node --check admin-catalog.js
           node --check bootstrap-admin-identity.js
           node --check bootstrap-admin-mfa.js
           node --check bootstrap-admin-password.js
@@ -221,6 +223,7 @@ jobs:
           node --check admin-orders.ui.test.js
           node --check api-contract-inventory.test.js
           node --check ../tests/pg13-admin-login-credentials.test.js
+          node --check ../tests/pg13-admin-inventory-adjustments.test.js
       - name: Run two-session PostgreSQL inventory concurrency regression
         run: node migration/tests/pg13-inventory-concurrency.test.js
       - name: Run two-session PostgreSQL idempotency contract regression
