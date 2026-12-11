@@ -12,6 +12,16 @@
   }
   function showWorkspace(){ $('authPanel').hidden=true; $('workspace').hidden=false; }
   function showLogin(){ csrfToken=''; $('workspace').hidden=true; $('authPanel').hidden=false; }
+  async function getStepUpProof(scope){
+    const code=$('actionTotp').value.trim();
+    if(!/^\\d{6}$/.test(code))throw new Error('کد شش‌رقمی MFA را وارد کنید.');
+    try{
+      const data=await api('/api/admin-auth/mfa/step-up',{method:'POST',
+        headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
+        body:JSON.stringify({scope,totp:code})});
+      return data.proof;
+    }finally{$('actionTotp').value='';}
+  }
   async function loadContent(){
     const data=await api('/api/site-content');
     const content=data.content&&typeof data.content==='object'&&!Array.isArray(data.content)?data.content:{};
@@ -49,8 +59,9 @@
     let content;try{content=JSON.parse($('contentJson').value);}catch(_){return message('JSON معتبر نیست.','error');}
     if(!content||typeof content!=='object'||Array.isArray(content))return message('ریشه محتوا باید یک شیء JSON باشد.','error');
     try{
+      const proof=await getStepUpProof('store_content.write');
       await api('/api/admin/site-content',{method:'PATCH',
-        headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
+        headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken,'X-Admin-Step-Up':proof},
         body:JSON.stringify({content})});
       message('محتوا با موفقیت در بک‌اند مستقل ذخیره شد.','success');
     }catch(error){message('ذخیره ناموفق بود: '+error.message,'error');}
@@ -58,9 +69,10 @@
   $('uploadButton').addEventListener('click',async()=>{
     const file=$('imageFile').files[0];if(!file)return message('ابتدا یک تصویر انتخاب کنید.','error');
     try{
+      const proof=await getStepUpProof('media.upload');
       const form=new FormData();form.append('file',file,file.name);
       const data=await api('/api/admin/media',{method:'POST',
-        headers:{'X-CSRF-Token':csrfToken},body:form});
+        headers:{'X-CSRF-Token':csrfToken,'X-Admin-Step-Up':proof},body:form});
       if(!data.media||!data.media.key)throw new Error('پاسخ بارگذاری فاقد کلید رسانه است.');
       lastUploadedUrl=new URL('/media/'+data.media.key,window.location.origin).href;$('uploadedUrl').textContent=lastUploadedUrl;
       $('copyUrlButton').disabled=false;message('تصویر پاک‌سازی و به WebP تبدیل شد؛ نشانی را در JSON قرار دهید.','success');
