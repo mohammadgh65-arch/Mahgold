@@ -9,7 +9,7 @@ CREATE OR REPLACE FUNCTION mahgold_private.admin_list_inventory_adjustments(
   p_offset integer DEFAULT 0
 ) RETURNS jsonb
 LANGUAGE plpgsql
-STABLE
+VOLATILE
 SECURITY DEFINER
 SET search_path = pg_catalog, public, mahgold_private
 AS $$
