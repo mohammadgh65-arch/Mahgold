@@ -38,7 +38,7 @@ function createMediaAdminRouter({ pool, rateHmacSecret, storageDir, webRoot, pub
   }
   function mapError(error, res, next) {
     if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
-    if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+    if (error.code === '42501') return res.status(403).json({ ok: false, error: 'admin_permission_denied' });
     if (error.code === '22023') return res.status(400).json({ ok: false, error: 'invalid_media_request' });
     if (error.code === 'P0002') return res.status(404).json({ ok: false, error: 'media_not_found' });
     if (error.code === '23503') return res.status(409).json({ ok: false, error: 'media_in_use' });
