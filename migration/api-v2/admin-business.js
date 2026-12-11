@@ -428,7 +428,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
       if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
-      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'admin_permission_denied' });
       if (error.code === 'P0002') return res.status(404).json({ ok: false, error: 'product_not_found' });
       if (error.code === '22023' || error.code === '22003') return res.status(400).json({ ok: false, error: 'invalid_inventory_adjustment_request' });
       return next(error);
@@ -447,14 +447,13 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         BigInt(body.price_toman) > BigInt(Number.MAX_SAFE_INTEGER) ||
         typeof body.reason !== 'string' ||
         body.reason.trim().length < 1 || body.reason.trim().length > 500 ||
-        /[\u0000-\u001f\u007f]/.test(body.reason) ||
-        !STEP_UP_TOKEN.test(proof)) {
+        /[\u0000-\u001f\u007f]/.test(body.reason)) {
       return res.status(400).json({ ok: false, error: 'invalid_manual_quote_request' });
     }
     try {
       const result = await pool.query(
-        'SELECT mahgold_private.admin_set_manual_gold18_quote($1,$2,$3::numeric,$4) AS data',
-        [digest(req.rawSessionToken), digest(proof), body.price_toman, body.reason.trim()]
+        'SELECT mahgold_private.admin_set_manual_gold18_quote($1,NULL,$2::numeric,$3) AS data',
+        [digest(req.rawSessionToken), body.price_toman, body.reason.trim()]
       );
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
