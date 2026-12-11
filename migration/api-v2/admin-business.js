@@ -92,10 +92,14 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         !Object.prototype.hasOwnProperty.call(body, 'content') || !validateSiteContent(body.content)) {
       return res.status(400).json({ ok: false, error: 'invalid_site_content_request' });
     }
+    const proof = req.get('X-Admin-Step-Up') || '';
+    if (!STEP_UP_TOKEN.test(proof)) {
+      return res.status(403).json({ ok: false, error: 'step_up_required' });
+    }
     try {
       const result = await pool.query(
         'SELECT mahgold_private.admin_save_site_content($1,$2,$3::jsonb) AS data',
-        [digest(req.rawSessionToken), null, JSON.stringify(body.content)]
+        [digest(req.rawSessionToken), digest(proof), JSON.stringify(body.content)]
       );
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
