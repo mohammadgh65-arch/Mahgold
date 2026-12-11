@@ -59,9 +59,8 @@
     let content;try{content=JSON.parse($('contentJson').value);}catch(_){return message('JSON معتبر نیست.','error');}
     if(!content||typeof content!=='object'||Array.isArray(content))return message('ریشه محتوا باید یک شیء JSON باشد.','error');
     try{
-      const proof=await getStepUpProof('store_content.write');
       await api('/api/admin/site-content',{method:'PATCH',
-        headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken,'X-Admin-Step-Up':proof},
+        headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
         body:JSON.stringify({content})});
       message('محتوا با موفقیت در بک‌اند مستقل ذخیره شد.','success');
     }catch(error){message('ذخیره ناموفق بود: '+error.message,'error');}
