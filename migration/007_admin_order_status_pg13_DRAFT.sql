@@ -23,7 +23,7 @@ DECLARE
   v_proof_id uuid;
 BEGIN
   IF p_session_digest IS NULL OR p_session_digest !~ '^[a-f0-9]{64}$'
-     OR (p_step_up_digest IS NOT NULL AND p_step_up_digest !~ '^[a-f0-9]{64}
+     OR (p_step_up_digest IS NOT NULL AND p_step_up_digest !~ '^[a-f0-9]{64}$'
      OR p_order_id IS NULL THEN
     RAISE EXCEPTION 'invalid_admin_order_status_request' USING ERRCODE = '22023';
   END IF;
