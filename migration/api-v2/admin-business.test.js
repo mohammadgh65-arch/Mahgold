@@ -370,10 +370,9 @@ test('manual gold quote API accepts only positive safe-integer Toman strings', a
     body: JSON.stringify({ price_toman: '5000000', reason: 'manual correction' })
   });
   assert.equal(response.status, 200);
-  assert.match(args[2], /^5000000$/);
-  assert.equal(args[3], 'manual correction');
+  assert.equal(args[1], '5000000');
+  assert.equal(args[2], 'manual correction');
   assert.match(args[0], /^[a-f0-9]{64}$/);
-  assert.match(args[1], /^[a-f0-9]{64}$/);
 });
 
 test('provider handoff API requires exact reason body and forwards only session/proof digests', async t => {
@@ -405,8 +404,7 @@ test('provider handoff API requires exact reason body and forwards only session/
   assert.equal(response.status, 200);
   assert.match(sql, /admin_authorize_talasanj_gold18_handoff/);
   assert.match(args[0], /^[a-f0-9]{64}$/);
-  assert.match(args[1], /^[a-f0-9]{64}$/);
-  assert.equal(args[2], 'restore Talasanj after manual review');
+  assert.equal(args[1], 'restore Talasanj after manual review');
 });
 
 test('admin router rejects short CSRF secret at construction', () => {
