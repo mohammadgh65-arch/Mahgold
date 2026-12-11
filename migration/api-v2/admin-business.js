@@ -443,7 +443,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
   router.get('/admin/dashboard/summary', requireAdmin, csrf, async (_req, res, next) => {
     try {
       const result = await pool.query(`
-        WITH sales AS (
+        WITH sales_amount AS (
           SELECT
             COALESCE(SUM(o.total_toman) FILTER (
               WHERE o.created_at >= date_trunc('day', now())
@@ -452,7 +452,13 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
             COALESCE(SUM(o.total_toman) FILTER (
               WHERE o.created_at >= date_trunc('month', now())
                 AND o.created_at < date_trunc('month', now()) + interval '1 month'
-            ), 0)::text AS month_sales_toman,
+            ), 0)::text AS month_sales_toman
+          FROM public.orders o
+          WHERE o.archived_at IS NULL AND o.deleted_at IS NULL
+            AND o.status IN ('paid','processing','shipped','completed')
+        ),
+        sales_weight AS (
+          SELECT
             COALESCE(SUM(oi.weight_grams * oi.quantity) FILTER (
               WHERE o.created_at >= date_trunc('day', now())
                 AND o.created_at < date_trunc('day', now()) + interval '1 day'
@@ -462,7 +468,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
                 AND o.created_at < date_trunc('month', now()) + interval '1 month'
             ), 0)::text AS month_weight_grams
           FROM public.orders o
-          LEFT JOIN public.order_items oi ON oi.order_id = o.id
+          JOIN public.order_items oi ON oi.order_id = o.id
           WHERE o.archived_at IS NULL AND o.deleted_at IS NULL
             AND o.status IN ('paid','processing','shipped','completed')
         ),
@@ -485,12 +491,12 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
           ORDER BY observed_at DESC, id DESC
           LIMIT 1
         )
-        SELECT sales.*, pending.new_orders, inventory.out_of_stock_products,
+        SELECT sales_amount.*, sales_weight.today_weight_grams, sales_weight.month_weight_grams,\n          pending.new_orders, inventory.out_of_stock_products,
           quote.price_toman AS gold18k_price_toman,
           quote.observed_at AS gold18k_observed_at,
           quote.is_live AS gold18k_is_live,
           quote.source AS gold18k_source
-        FROM sales CROSS JOIN pending CROSS JOIN inventory
+        FROM sales_amount CROSS JOIN sales_weight CROSS JOIN pending CROSS JOIN inventory
         LEFT JOIN quote ON true
       `);
       const row = result.rows[0];
