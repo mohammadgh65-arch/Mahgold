@@ -1,0 +1,471 @@
+name: Mahgold isolated PostgreSQL 13 tests
+
+on:
+  push:
+    branches:
+      - mahgold-independent-backend-migration
+    paths:
+      - "migration/**"
+      - ".github/workflows/mahgold-pg13-staging-tests.yml"
+  pull_request:
+    branches:
+      - mahgold-independent-backend-migration
+    paths:
+      - "migration/**"
+      - ".github/workflows/mahgold-pg13-staging-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pg13-and-node-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:13.23
+        env:
+          POSTGRES_USER: mahgold_ci
+          POSTGRES_PASSWORD: mahgold_ci_ephemeral_only
+          POSTGRES_DB: mahgold_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mahgold_ci -d mahgold_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: mahgold_ci
+      PGPASSWORD: mahgold_ci_ephemeral_only
+      PGDATABASE: mahgold_ci
+    steps:
+      - name: Check out migration branch
+        uses: actions/checkout@v4
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.0
+      - name: Confirm PostgreSQL server version
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "SELECT version();"
+          psql -v ON_ERROR_STOP=1 -Atc "SHOW server_version_num" | awk '$1 >= 130000 && $1 < 140000 { ok=1 } END { exit !ok }'
+      - name: Verify PostgreSQL 13 core UUID and SHA-256 without pgcrypto
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $mahgold$
+          BEGIN
+            IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pgcrypto') THEN
+              RAISE EXCEPTION 'pgcrypto must not be preinstalled for this regression';
+            END IF;
+            IF encode(sha256(convert_to('abc', 'UTF8')), 'hex') <>
+               'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad' THEN
+              RAISE EXCEPTION 'PostgreSQL core SHA-256 self-test failed';
+            END IF;
+            PERFORM gen_random_uuid();
+          END
+          $mahgold$;
+          SQL
+      - name: Validate read-only PostgreSQL 13 core crypto preflight query
+        run: psql -v ON_ERROR_STOP=1 -f migration/000_stage_core_crypto_preflight_read_only.sql
+      - name: Apply draft schema to disposable database
+        run: psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
+      - name: Apply draft security triggers
+        run: psql -v ON_ERROR_STOP=1 -f migration/002_security_triggers_pg13_DRAFT.sql
+      - name: Create isolated runtime roles
+        run: psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-role-fixture.sql
+      - name: Apply draft runtime privileges
+        run: psql -v ON_ERROR_STOP=1 -f migration/003_runtime_privileges_pg13_DRAFT.sql
+      - name: Validate read-only Stage preflight query
+        run: psql -v ON_ERROR_STOP=1 -f migration/000_stage_preflight_read_only.sql
+      - name: Apply scoped customer business functions
+        run: psql -v ON_ERROR_STOP=1 -f migration/004_customer_business_functions_pg13_DRAFT.sql
+      - name: Apply atomic customer checkout function
+        run: psql -v ON_ERROR_STOP=1 -f migration/005_customer_checkout_pg13_DRAFT.sql
+      - name: Apply guest-scope checkout function
+        run: psql -v ON_ERROR_STOP=1 -f migration/006_guest_checkout_pg13_DRAFT.sql
+      - name: Apply MFA-gated admin order status function
+        run: psql -v ON_ERROR_STOP=1 -f migration/007_admin_order_status_pg13_DRAFT.sql
+      - name: Run database regression tests
+        run: |
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-checkout-privileges.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-guest-checkout-privileges.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-admin-order-status-privileges.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-idempotency-retention.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-pricing-regression.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-numeric-capacity-regression.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-order-arithmetic-regression.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-shipping-contract.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-shipping-contract.sql
+      - name: Verify migrations are re-runnable in the isolated database
+        run: |
+          psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/002_security_triggers_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/003_runtime_privileges_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/004_customer_business_functions_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/005_customer_checkout_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/006_guest_checkout_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/007_admin_order_status_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/008_reservation_expiry_worker_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/009_admin_reservation_release_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/010_reservation_terminal_semantics_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/011_inventory_reconciliation_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/012_admin_product_mutations_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/013_admin_category_mutations_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/014_talasanj_quote_persistence_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/016_media_upload_audit_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/017_admin_public_store_settings_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/018_public_media_read_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/019_media_admin_lifecycle_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/020_admin_order_list_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/027_admin_inventory_history_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-pricing-regression.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-numeric-capacity-regression.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-order-arithmetic-regression.sql
+      - name: Generate npm lockfile when absent
+        working-directory: migration/api-v2
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
+      - name: Commit generated lockfile on the migration branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/mahgold-independent-backend-migration'
+        working-directory: migration/api-v2
+        run: |
+          git add package-lock.json
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "build: add reproducible API dependency lockfile"
+            git push origin HEAD:mahgold-independent-backend-migration
+          fi
+      - name: Install API dependencies from lockfile
+        working-directory: migration/api-v2
+        run: npm ci --no-audit --no-fund
+
+      - name: Run isolated Sharp image pipeline smoke test
+        working-directory: migration/api-v2
+        run: npm run diagnose:sharp-host
+      - name: Verify packaged site-content bridge matches canonical source
+        working-directory: migration/api-v2
+        run: |
+          cmp site-content-bridge.js ../../site-content-bridge.js
+          node --check site-content-bridge.js
+      - name: Run Node.js pricing, money and numeric typmod unit tests
+        working-directory: migration/api-v2
+        run: npm test
+      - name: Generate and validate Stage deployment manifest
+        working-directory: migration/api-v2
+        run: npm run stage:manifest > /tmp/mahgold-stage-deploy-manifest.json
+      - name: Rehearse clean install and runtime from isolated Stage archive
+        working-directory: migration/api-v2
+        env:
+          DATABASE_URL: postgresql://mahgold_ci:mahgold_ci_ephemeral_only@127.0.0.1:5432/mahgold_ci
+        run: node stage-install-rehearsal.js . /tmp/mahgold-stage-deploy.tar
+      - name: Upload Stage deployment archive artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mahgold-stage-deployment
+          path: /tmp/mahgold-stage-deploy.tar
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload separate read-only Stage Doctor utility
+        uses: actions/upload-artifact@v4
+        with:
+          name: mahgold-stage-doctor
+          path: |
+            migration/api-v2/stage-doctor.js
+            migration/api-v2/STAGE_DOCTOR.md
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload separate owner-operated Stage MFA bootstrap utility
+        uses: actions/upload-artifact@v4
+        with:
+          name: mahgold-stage-admin-mfa-bootstrap
+          path: migration/api-v2/bootstrap-admin-mfa.js
+          if-no-files-found: error
+          retention-days: 7
+      - name: Run Stage 55 synthetic paired database and private-media restore rehearsal
+        working-directory: migration/api-v2
+        run: node restore-rehearsal-stage55.js
+      - name: Verify Stage 48 API contract inventory against router mounts
+        working-directory: migration/api-v2
+        run: node --test api-contract-inventory.test.js
+      - name: Syntax-check API entrypoint and independent admin UI scripts
+        working-directory: migration/api-v2
+        run: |
+          node --check app.js
+          node --check admin-auth.js
+          node --check admin-business.js
+          node --check admin-catalog.js
+          node --check bootstrap-admin-identity.js
+          node --check bootstrap-admin-mfa.js
+          node --check bootstrap-admin-password.js
+          node --check media-admin-gallery.js
+          node --check admin-site-content.js
+          node --check admin-site-content.test.js
+          node --check admin-orders.js
+          node --check admin-orders.ui.test.js
+          node --check api-contract-inventory.test.js
+          node --check ../tests/pg13-admin-login-credentials.test.js
+          node --check ../tests/pg13-admin-inventory-adjustments.test.js
+      - name: Run two-session PostgreSQL inventory concurrency regression
+        run: node migration/tests/pg13-inventory-concurrency.test.js
+      - name: Run two-session PostgreSQL idempotency contract regression
+        run: node migration/tests/pg13-idempotency-contract.test.js
+      - name: Run two-session PostgreSQL reservation lifecycle contract regression
+        run: node migration/tests/pg13-reservation-lifecycle.test.js
+      - name: Apply reservation expiry worker function
+        run: psql -v ON_ERROR_STOP=1 -f migration/008_reservation_expiry_worker_pg13_DRAFT.sql
+      - name: Apply atomic administrator reservation release function
+        run: psql -v ON_ERROR_STOP=1 -f migration/009_admin_reservation_release_pg13_DRAFT.sql
+      - name: Apply reservation terminal-state semantics
+        run: psql -v ON_ERROR_STOP=1 -f migration/010_reservation_terminal_semantics_pg13_DRAFT.sql
+      - name: Apply Stage 40 inventory reconciliation
+        run: psql -v ON_ERROR_STOP=1 -f migration/011_inventory_reconciliation_pg13_DRAFT.sql
+      - name: Run Stage 40 inventory reconciliation regression
+        run: node migration/tests/pg13-inventory-reconciliation.test.js
+      - name: Apply Stage 41 administrator product mutations
+        run: psql -v ON_ERROR_STOP=1 -f migration/012_admin_product_mutations_pg13_DRAFT.sql
+      - name: Apply Stage 44 MFA-gated inventory adjustment ledger
+        run: psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
+      - name: Apply Stage 45 read-only inventory history function
+        run: psql -v ON_ERROR_STOP=1 -f migration/027_admin_inventory_history_pg13_DRAFT.sql
+      - name: Run Stage 44-45 inventory adjustment and history regression
+        run: node migration/tests/pg13-admin-inventory-adjustments.test.js
+      - name: Run Stage 41 administrator product mutation regression
+        run: node migration/tests/pg13-admin-product-mutations.test.js
+      - name: Apply Stage 42A administrator category mutations
+        run: psql -v ON_ERROR_STOP=1 -f migration/013_admin_category_mutations_pg13_DRAFT.sql
+      - name: Run Stage 42A administrator category mutation regression
+        run: node migration/tests/pg13-admin-category-mutations.test.js
+      - name: Apply Stage 43A Talasanj quote persistence
+        run: psql -v ON_ERROR_STOP=1 -f migration/014_talasanj_quote_persistence_pg13_DRAFT.sql
+      - name: Apply Stage 43B Talasanj observation deduplication draft
+        run: psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
+      - name: Run Stage 43B Talasanj observation deduplication regression
+        run: node migration/tests/pg13-talasanj-quote-persistence.test.js
+      - name: Apply Stage 43C atomic Talasanj product repricing draft
+        run: psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
+      - name: Apply Stage 43I MFA-gated manual quote function
+        run: psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
+      - name: Apply Stage 43J explicit provider handoff authorization
+        run: psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
+      - name: Verify quote mutation function-only runtime privileges
+        run: node migration/tests/pg13-quote-mutation-privileges.test.js
+      - name: Run Stage 43C atomic repricing and rollback regression
+        run: node migration/tests/pg13-atomic-talasanj-repricing.test.js
+      - name: Run Stage 43D concurrent distinct Talasanj observation regression
+        run: node migration/tests/pg13-talasanj-concurrent-observations.test.js
+      - name: Run Stage 43H HTTP-to-PostgreSQL Talasanj sync integration regression
+        run: node migration/tests/pg13-talasanj-sync-http-integration.test.js
+      - name: Run Stage 43I MFA-gated manual quote integration regression
+        run: node migration/tests/pg13-manual-quote-admin.test.js
+      - name: Run Stage 43I concurrent provider/manual quote regression
+        run: node migration/tests/pg13-manual-provider-concurrency.test.js
+      - name: Run Stage 43J explicit MFA-gated provider handoff regression
+        run: node migration/tests/pg13-provider-handoff.test.js
+      - name: Apply Stage 46A site content administration
+        run: psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
+      - name: Apply Stage 45C media upload audit
+        run: psql -v ON_ERROR_STOP=1 -f migration/016_media_upload_audit_pg13_DRAFT.sql
+      - name: Apply Stage 46C public store settings
+        run: psql -v ON_ERROR_STOP=1 -f migration/017_admin_public_store_settings_pg13_DRAFT.sql
+      - name: Apply Stage 45D public media read projection
+        run: psql -v ON_ERROR_STOP=1 -f migration/018_public_media_read_pg13_DRAFT.sql
+      - name: Apply Stage 45F/45G media gallery lifecycle
+        run: psql -v ON_ERROR_STOP=1 -f migration/019_media_admin_lifecycle_pg13_DRAFT.sql
+      - name: Apply Stage 47 administrator order queue projection
+        run: psql -v ON_ERROR_STOP=1 -f migration/020_admin_order_list_pg13_DRAFT.sql
+      - name: Run Stage 47 administrator order queue regression
+        run: node migration/tests/pg13-admin-order-list.test.js
+      - name: Apply Stage 48 administrator login credential storage
+        run: psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
+      - name: Apply Stage 43B Talasanj observation deduplication draft
+        run: psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
+      - name: Run Stage 48 administrator login credential regression
+        run: node migration/tests/pg13-admin-login-credentials.test.js
+      - name: Run Stage 46A site content integration regression
+        run: node migration/tests/pg13-admin-site-content.test.js
+      - name: Run PostgreSQL reservation expiry worker integration regression
+        run: node migration/tests/pg13-reservation-worker.test.js
+      - name: Run Stage 39 full reservation lifecycle accounting matrix
+        run: node migration/tests/pg13-reservation-lifecycle-regression.test.js
+      - name: Run two-session PostgreSQL multi-product lock-order regression
+        run: node migration/tests/pg13-multi-product-lock-order.test.js
+      - name: Run PostgreSQL atomic order transaction regression
+        run: node migration/tests/pg13-atomic-order-transaction.test.js
+      - name: Run PostgreSQL atomic idempotent checkout integration regression
+        run: node migration/tests/pg13-idempotent-atomic-checkout.test.js
+      - name: Run PostgreSQL idempotency customer ownership isolation regression
+        run: node migration/tests/pg13-idempotency-ownership-isolation.test.js
+      - name: Run two-session PostgreSQL guest ownership isolation regression
+        run: node migration/tests/pg13-guest-ownership-isolation.test.js
+      - name: Run PostgreSQL customer cart and order ownership integration regression
+        run: node migration/tests/pg13-customer-business-functions.test.js
+      - name: Run PostgreSQL atomic customer checkout integration regression
+        run: node migration/tests/pg13-customer-checkout.test.js
+      - name: Run PostgreSQL guest-scope checkout integration regression
+        run: node migration/tests/pg13-guest-checkout.test.js
+      - name: Run PostgreSQL MFA-gated admin order status integration regression
+        run: node migration/tests/pg13-admin-order-status.test.js
+      - name: Run Stage 45C media upload audit integration regression
+        run: node migration/tests/pg13-media-upload-audit.test.js
+      - name: Run Stage 45D public media read integration regression
+        run: node migration/tests/pg13-public-media-read.test.js
+      - name: Run Stage 45F/45G PostgreSQL media lifecycle integration regression
+        run: node migration/tests/pg13-media-admin-lifecycle.test.js
+      - name: Run Stage 45F/45G admin media lifecycle HTTP regression
+        working-directory: migration/api-v2
+        run: node --test media-admin-router.test.js
+      - name: Run Stage 46C public store settings integration regression
+        run: node migration/tests/pg13-public-store-settings.test.js
+
+  pg13-non-superuser-migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:13.23
+        env:
+          POSTGRES_USER: mahgold_ci
+          POSTGRES_PASSWORD: mahgold_ci_ephemeral_only
+          POSTGRES_DB: mahgold_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mahgold_ci -d mahgold_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGDATABASE: mahgold_ci
+    steps:
+      - name: Check out migration branch
+        uses: actions/checkout@v4
+      - name: Provision cPanel-shaped roles in disposable PostgreSQL
+        env:
+          PGPASSWORD: mahgold_ci_ephemeral_only
+        run: |
+          psql -U mahgold_ci -v ON_ERROR_STOP=1 -f migration/tests/pg13-role-fixture.sql
+          psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "CREATE ROLE mahgold_migrator LOGIN PASSWORD 'mahgold_migrator_ci_only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION"
+          psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "ALTER ROLE mahgoldi_mahgold_api PASSWORD 'mahgold_api_ci_only'"
+          psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "GRANT mahgoldi_mahgold_stage TO mahgold_migrator"
+          psql -U mahgold_ci -v ON_ERROR_STOP=1 -c "GRANT CONNECT ON DATABASE mahgold_ci TO mahgold_migrator"
+      - name: Apply migrations 001-025 as non-superuser owner member
+        env:
+          PGUSER: mahgold_migrator
+          PGPASSWORD: mahgold_migrator_ci_only
+          PGOPTIONS: "-c role=mahgoldi_mahgold_stage"
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "SELECT session_user, current_user, rolsuper FROM pg_roles WHERE rolname=session_user"
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ BEGIN IF (SELECT rolsuper FROM pg_roles WHERE rolname=session_user) OR NOT pg_has_role(session_user, 'mahgoldi_mahgold_stage', 'MEMBER') THEN RAISE EXCEPTION 'migration login must be non-superuser and member of owner role'; END IF; IF current_user <> 'mahgoldi_mahgold_stage' THEN RAISE EXCEPTION 'migration session did not assume owner role'; END IF; END \$\$"
+          psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/002_security_triggers_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/003_runtime_privileges_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/004_customer_business_functions_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/005_customer_checkout_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/006_guest_checkout_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/007_admin_order_status_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/008_reservation_expiry_worker_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/009_admin_reservation_release_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/010_reservation_terminal_semantics_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/011_inventory_reconciliation_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/012_admin_product_mutations_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/013_admin_category_mutations_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/014_talasanj_quote_persistence_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/016_media_upload_audit_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/017_admin_public_store_settings_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/018_public_media_read_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/019_media_admin_lifecycle_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/020_admin_order_list_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/027_admin_inventory_history_pg13_DRAFT.sql
+      - name: Assert least privilege and owner transfer after non-superuser migrations
+        env:
+          PGUSER: mahgold_migrator
+          PGPASSWORD: mahgold_migrator_ci_only
+          PGOPTIONS: "-c role=mahgoldi_mahgold_stage"
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "SELECT n.nspname, pg_get_userbyid(n.nspowner) AS schema_owner, n.nspacl, has_schema_privilege('mahgoldi_mahgold_api', n.oid, 'USAGE') AS api_usage, has_schema_privilege('mahgoldi_mahgold_api', n.oid, 'CREATE') AS api_create FROM pg_namespace n WHERE n.nspname IN ('public','mahgold_private') ORDER BY n.nspname"
+          psql -v ON_ERROR_STOP=1 -c "SELECT granted.rolname AS granted_role, member.rolname AS member_role, m.admin_option FROM pg_auth_members m JOIN pg_roles granted ON granted.oid=m.roleid JOIN pg_roles member ON member.oid=m.member WHERE member.rolname='mahgoldi_mahgold_api'"
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
+          psql -v ON_ERROR_STOP=1 -c "DO \$\$ DECLARE bad_count integer; BEGIN IF (SELECT rolsuper FROM pg_roles WHERE rolname='mahgold_migrator') THEN RAISE EXCEPTION 'migration login unexpectedly superuser'; END IF; IF current_user <> 'mahgoldi_mahgold_stage' THEN RAISE EXCEPTION 'migration session did not SET ROLE to owner'; END IF; SELECT count(*) INTO bad_count FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','mahgold_private') AND c.relkind IN ('r','p','v','m','S','f') AND pg_get_userbyid(c.relowner) <> 'mahgoldi_mahgold_stage'; IF bad_count <> 0 THEN RAISE EXCEPTION 'found % application relations not owned by stage owner', bad_count; END IF; SELECT count(*) INTO bad_count FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='mahgold_private' AND pg_get_userbyid(p.proowner) <> 'mahgoldi_mahgold_stage'; IF bad_count <> 0 THEN RAISE EXCEPTION 'found % private functions not owned by stage owner', bad_count; END IF; IF has_schema_privilege('mahgoldi_mahgold_api','public','CREATE') OR has_schema_privilege('mahgoldi_mahgold_api','mahgold_private','CREATE') THEN RAISE EXCEPTION 'API role has schema CREATE'; END IF; END \$\$"
+      - name: Prove runtime API cannot perform DDL or assume owner role
+        env:
+          PGUSER: mahgoldi_mahgold_api
+          PGPASSWORD: mahgold_api_ci_only
+        run: |
+          if psql -v ON_ERROR_STOP=1 -c "CREATE TABLE public.runtime_ddl_must_fail(id integer)"; then
+            echo "ERROR: runtime API unexpectedly created a table"
+            exit 1
+          fi
+          if psql -v ON_ERROR_STOP=1 -c "SET ROLE mahgoldi_mahgold_stage"; then
+            echo "ERROR: runtime API unexpectedly assumed the owner role"
+            exit 1
+          fi
+
+      - name: Provision isolated exact-name database for guarded installer smoke test
+        env:
+          PGUSER: mahgold_ci
+          PGPASSWORD: mahgold_ci_ephemeral_only
+        run: |
+          psql -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE mahgoldi LOGIN PASSWORD 'mahgoldi_ci_only' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+          GRANT mahgoldi_mahgold_stage TO mahgoldi;
+          CREATE DATABASE mahgoldi_mahgold_stage OWNER mahgoldi_mahgold_stage;
+          SQL
+          psql -d mahgoldi_mahgold_stage -v ON_ERROR_STOP=1 -c "REVOKE CREATE ON SCHEMA public FROM PUBLIC; GRANT CREATE ON SCHEMA public TO mahgoldi_mahgold_stage; GRANT USAGE ON SCHEMA public TO mahgoldi_mahgold_api"
+
+      - name: Execute the exact guarded Stage installer on disposable PostgreSQL 13
+        env:
+          PGUSER: mahgoldi
+          PGPASSWORD: mahgoldi_ci_only
+          PGDATABASE: mahgoldi_mahgold_stage
+        run: psql -v ON_ERROR_STOP=1 -f migration/900_stage_install_001_021_REVIEW_ONLY.sql
+
+      - name: Verify guarded installer object ownership and payment safety
+        env:
+          PGUSER: mahgoldi
+          PGPASSWORD: mahgoldi_ci_only
+          PGDATABASE: mahgoldi_mahgold_stage
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $verify$
+          DECLARE bad_count integer;
+          BEGIN
+            IF current_database() <> 'mahgoldi_mahgold_stage' THEN RAISE EXCEPTION 'wrong database'; END IF;
+            SELECT count(*) INTO bad_count FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','mahgold_private') AND c.relkind IN ('r','p','v','m','S','f') AND pg_get_userbyid(c.relowner) <> 'mahgoldi_mahgold_stage';
+            IF bad_count <> 0 THEN RAISE EXCEPTION 'installer created % relations with wrong owner', bad_count; END IF;
+            SELECT count(*) INTO bad_count FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='mahgold_private' AND pg_get_userbyid(p.proowner) <> 'mahgoldi_mahgold_stage';
+            IF bad_count <> 0 THEN RAISE EXCEPTION 'installer created % private functions with wrong owner', bad_count; END IF;
+            IF EXISTS (SELECT 1 FROM pg_extension WHERE extname='pgcrypto') THEN RAISE EXCEPTION 'installer unexpectedly installed pgcrypto'; END IF;
+            IF has_schema_privilege('mahgoldi_mahgold_api','public','CREATE') OR has_schema_privilege('mahgoldi_mahgold_api','mahgold_private','CREATE') THEN RAISE EXCEPTION 'runtime API has CREATE'; END IF;
+            IF has_database_privilege('mahgoldi_mahgold_api', current_database(), 'CREATE') THEN RAISE EXCEPTION 'runtime API has database CREATE'; END IF;
+          END
+          $verify$;
+          SQL
