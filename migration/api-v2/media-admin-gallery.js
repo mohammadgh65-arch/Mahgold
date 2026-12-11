@@ -167,7 +167,6 @@
       await loadGallery();
       message('ورود مدیر موفق بود.', 'success');
     } catch (error) {
-      $('adminPassword').value = '';
       $('loginTotp').value = '';
       message('ورود ناموفق بود؛ نام کاربری، رمز عبور یا کد احراز هویت را بررسی کنید. ' + error.message, 'error');
     }
