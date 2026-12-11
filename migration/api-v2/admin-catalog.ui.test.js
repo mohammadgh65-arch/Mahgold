@@ -21,6 +21,7 @@ test('catalog page exposes independent admin login, product/category editors and
 
 test('catalog UI uses protected admin list and session-authenticated manual-only write endpoints',()=>{
  const js=fs.readFileSync(path.join(root,'admin-catalog.js'),'utf8');
+ const html=fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8');
  assert.ok(js.includes("'/api/admin/products?'"));
  assert.ok(js.includes("'/api/admin/categories?active=all&limit=100&offset=0'"));
  assert.ok(js.includes("pricing_mode:'manual'"));
