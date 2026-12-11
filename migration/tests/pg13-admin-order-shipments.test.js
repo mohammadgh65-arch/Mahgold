@@ -36,10 +36,16 @@ async function main() {
       "($1,'Shipment CI','+989121234581',1000,1000,'pending'),($2,'Legacy shipment CI','+989121234582',1000,1000,'pending')",
       [orderId,legacyOrderId]
     );
-    // The production invariant requires every new order to begin as pending.
-    // Seed these isolated fixtures through that invariant, then advance them
-    // to the processing state needed by the shipment contract.
-    await c.query("UPDATE public.orders SET status='processing' WHERE id=ANY($1::uuid[])",[[orderId,legacyOrderId]]);
+    // The production payment-disabled trigger intentionally blocks an
+    // unpaid pending -> processing transition. These disposable fixtures
+    // need the pre-shipment state, so bypass only that guard for this seed
+    // statement and immediately restore it before exercising application APIs.
+    await c.query('ALTER TABLE public.orders DISABLE TRIGGER reject_paid_while_payment_disabled');
+    try {
+      await c.query("UPDATE public.orders SET status='processing' WHERE id=ANY($1::uuid[])",[[orderId,legacyOrderId]]);
+    } finally {
+      await c.query('ALTER TABLE public.orders ENABLE TRIGGER reject_paid_while_payment_disabled');
+    }
     await c.query('SET ROLE mahgoldi_mahgold_api');
     const result=await c.query(
       'SELECT mahgold_private.admin_create_order_shipment($1,$2,$3::uuid,$4,$5,$6) AS data',
