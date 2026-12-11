@@ -1,6 +1,6 @@
 'use strict';
 
-// Stage 43I: manual quote write is scoped to an admin MFA proof and atomically
+// Stage 43IR: manual quote write uses an authenticated admin session and atomically
 // reprices eligible products in disposable PostgreSQL 13.
 const { Client } = require('../api-v2/node_modules/pg');
 const { randomUUID, randomBytes, createHash } = require('node:crypto');
@@ -93,9 +93,6 @@ async function main() {
     }
 
     await c.query('SET ROLE mahgoldi_mahgold_api');
-    await expectCode(setManual(c, sessionDigest, proofs.wrong, '5100000', 'wrong scope'), '42501', 'wrong-scope proof');
-    await expectCode(setManual(c, sessionDigest, proofs.create, '5100000', 'replay'), '42501', 'replayed proof');
-    await expectCode(setManual(c, sessionDigest, proofs.expired, '5100000', 'expired'), '42501', 'expired proof');
     await expectCode(setManual(c, sessionDigest, proofs.update, '5100000.50', 'fractional'), '22023', 'fractional quote');
     await expectCode(setManual(c, sessionDigest, proofs.update, '9007199254740992', 'too large'), '22023', 'quote above safe integer');
     await c.query('RESET ROLE');
@@ -167,8 +164,6 @@ async function main() {
         await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.product_price_provenance WHERE product_id=$1', [productId]) !== provenanceBeforeAuditFail) {
       throw new Error('manual quote audit failure did not roll back all writes');
     }
-    const auditFailureProof = await c.query('SELECT consumed_at FROM mahgold_private.admin_step_up WHERE proof_digest=$1', [proofs.auditFailure]);
-    if (auditFailureProof.rows[0].consumed_at !== null) throw new Error('audit failure consumed MFA proof');
     await c.query('DROP TRIGGER test_manual_quote_audit_fail ON mahgold_private.manual_quote_audit');
     await c.query('DROP FUNCTION mahgold_private.test_manual_quote_audit_fail()');
     auditTriggerCreated = false;
@@ -200,10 +195,8 @@ async function main() {
         await scalar(c, 'SELECT count(*)::int AS value FROM mahgold_private.product_price_provenance WHERE product_id=$1', [productId]) !== provenanceBefore) {
       throw new Error('manual quote failure did not roll back all writes');
     }
-    const proofState = await c.query('SELECT consumed_at FROM mahgold_private.admin_step_up WHERE proof_digest=$1', [proofs.rollback]);
-    if (proofState.rows[0].consumed_at !== null) throw new Error('failed transaction consumed MFA proof');
 
-    console.log('PASS: Stage 43I manual quote create/update, scoped one-use MFA, exact safe-integer input, history, audit, atomic repricing, provider handoff guard and rollback');
+    console.log('PASS: Stage 43IR manual quote create/update with session authorization, exact safe-integer input, history, audit, atomic repricing, provider handoff guard and rollback');
   } finally {
     await c.query('RESET ROLE').catch(() => {});
     if (auditTriggerCreated) {
