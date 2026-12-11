@@ -357,6 +357,39 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
   });
 
 
+
+  router.post('/admin/inventory/adjust', requireAdmin, csrf, async (req, res, next) => {
+    const body = req.body;
+    const proof = req.get('X-Admin-Step-Up') || '';
+    if (!body || typeof body !== 'object' || Array.isArray(body) ||
+        Object.keys(body).length !== 3 ||
+        !Object.prototype.hasOwnProperty.call(body, 'product_id') ||
+        !Object.prototype.hasOwnProperty.call(body, 'delta_units') ||
+        !Object.prototype.hasOwnProperty.call(body, 'reason') ||
+        typeof body.product_id !== 'string' || !UUID.test(body.product_id) ||
+        !Number.isSafeInteger(body.delta_units) || body.delta_units === 0 ||
+        body.delta_units < -2147483648 || body.delta_units > 2147483647 ||
+        typeof body.reason !== 'string' ||
+        body.reason.trim().length < 1 || body.reason.trim().length > 500 ||
+        /[\\u0000-\\u001f\\u007f]/.test(body.reason) ||
+        !STEP_UP_TOKEN.test(proof)) {
+      return res.status(400).json({ ok: false, error: 'invalid_inventory_adjustment_request' });
+    }
+    try {
+      const result = await pool.query(
+        'SELECT mahgold_private.admin_adjust_inventory($1,$2,$3::uuid,$4::integer,$5) AS data',
+        [digest(req.rawSessionToken), digest(proof), body.product_id, body.delta_units, body.reason.trim()]
+      );
+      return res.json({ ok: true, data: result.rows[0].data });
+    } catch (error) {
+      if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === 'P0002') return res.status(404).json({ ok: false, error: 'product_not_found' });
+      if (error.code === '22023' || error.code === '22003') return res.status(400).json({ ok: false, error: 'invalid_inventory_adjustment_request' });
+      return next(error);
+    }
+  });
+
   router.post('/admin/market-quotes/gold-18k/manual', requireAdmin, csrf, async (req, res, next) => {
     const body = req.body;
     const proof = req.get('X-Admin-Step-Up') || '';
