@@ -23,3 +23,15 @@ test('existing admin modules reuse the authenticated session after navigation',(
  for(const file of ['admin-catalog.js','admin-orders.js','admin-site-content.js','media-admin-gallery.js'])assert.ok(read(file).includes('MahgoldAdminSession.bootstrap()'),file);
  for(const file of ['admin-catalog.html','admin-orders.html','admin-site-content.html','media-admin-gallery.html'])assert.ok(read(file).includes('/admin/admin-session.js'),file);
 });
+
+test('dashboard renders aggregate sales, pending orders, stock and gold quote cards',()=>{
+ const html=read('admin-dashboard.html'),js=read('admin-dashboard.js'),css=read('admin-dashboard.css'),business=read('admin-business.js');
+ for(const id of ['dashboardSummary','todaySales','monthSales','todayWeight','monthWeight','newOrders','outOfStock','gold18k'])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.match(js,/\/api\/admin\/dashboard\/summary/);
+ assert.match(js,/'X-CSRF-Token':csrfToken/);
+ assert.match(css,/\.summary-grid/);
+ assert.match(business,/router\.get\('\/admin\/dashboard\/summary', requireAdmin, csrf/);
+ assert.match(business,/o\.status IN \('paid','processing','shipped','completed'\)/);
+ assert.match(business,/oi\.weight_grams \* oi\.quantity/);
+ assert.match(business,/stock = 0/);
+});
