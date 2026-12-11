@@ -371,7 +371,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         body.delta_units < -2147483648 || body.delta_units > 2147483647 ||
         typeof body.reason !== 'string' ||
         body.reason.trim().length < 1 || body.reason.trim().length > 500 ||
-        /[\\u0000-\\u001f\\u007f]/.test(body.reason) ||
+        /[\u0000-\u001f\u007f]/.test(body.reason) ||
         !STEP_UP_TOKEN.test(proof)) {
       return res.status(400).json({ ok: false, error: 'invalid_inventory_adjustment_request' });
     }
