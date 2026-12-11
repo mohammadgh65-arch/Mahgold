@@ -223,14 +223,8 @@ BEGIN
     RAISE EXCEPTION 'admin_authentication_required' USING ERRCODE='28000';
   END IF;
 
-  SELECT * INTO v_order FROM public.orders
-  WHERE id=p_order_id AND archived_at IS NULL AND deleted_at IS NULL
-  FOR UPDATE;
-  IF NOT FOUND THEN RAISE EXCEPTION 'order_not_found' USING ERRCODE='P0002'; END IF;
-  IF v_order.status <> 'processing' THEN
-    RAISE EXCEPTION 'invalid_order_status_transition' USING ERRCODE='23514';
-  END IF;
-
+  -- Validate and consume the scoped proof before checking mutable order state.
+  -- If the order is invalid, the exception rolls back this consumption atomically.
   UPDATE mahgold_private.admin_step_up
   SET consumed_at=v_now
   WHERE user_id=v_admin AND proof_digest=p_step_up_digest
@@ -239,6 +233,14 @@ BEGIN
   RETURNING id INTO v_step_up_id;
   IF v_step_up_id IS NULL THEN
     RAISE EXCEPTION 'admin_step_up_required' USING ERRCODE='42501';
+  END IF;
+
+  SELECT * INTO v_order FROM public.orders
+  WHERE id=p_order_id AND archived_at IS NULL AND deleted_at IS NULL
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'order_not_found' USING ERRCODE='P0002'; END IF;
+  IF v_order.status <> 'processing' THEN
+    RAISE EXCEPTION 'invalid_order_status_transition' USING ERRCODE='23514';
   END IF;
 
   INSERT INTO mahgold_private.order_shipments(
