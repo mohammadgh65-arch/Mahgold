@@ -415,3 +415,15 @@ This is an append-only operational record. Record only actions supported by repo
 - No deployment was performed. No Stage/Production site, database, DNS, Cloudflare Production, Supabase, customer/order records or payment configuration changed.
 - CI status for this visual-only change: no workflow run was returned for the latest commit at the time of this log update; do not treat these UI changes as CI-verified until the workflow is observed passing.
 - Follow-up: compare a rendered Stage admin screenshot with the supplied storefront reference after an explicitly authorized Stage deployment; replace the screenshot-derived logo crop with the original high-resolution transparent logo asset if it can be obtained from the approved storefront source.
+
+
+## 2026-12-11 — Stage 45: read-only inventory adjustment history
+
+- Added draft migration `migration/027_admin_inventory_history_pg13_DRAFT.sql`.
+- Added private SECURITY DEFINER function `mahgold_private.admin_list_inventory_adjustments`; validates the active administrator session, returns only bounded paginated history, supports optional product filtering, and does not grant the API role direct access to the private ledger.
+- Added authenticated read-only endpoint `GET /api/admin/inventory/adjustments` with strict product/limit/offset allow-list and bounded pagination.
+- Added catalog workspace tab for inventory history: product filter, timestamp, product, direction, quantity delta, before/after stock, administrator email and reason. Values are rendered with textContent; no history mutation controls are exposed.
+- Added PostgreSQL history filtering/pagination/bounds regression, HTTP route test, UI contract test, OpenAPI 3.1 path and API contract documentation.
+- CI workflow applies migration 027 after migration 026 in the disposable PostgreSQL 13 run and in the non-superuser migration pass.
+- First CI run `48841759349` identified issues in the new test-source formatting and missing OpenAPI path; both were corrected in subsequent branch commits. Do not treat Stage 45 as CI-verified until a fresh run on the corrected branch passes.
+- No deployment to Stage or Production; no live database, DNS, Cloudflare Production, Supabase, customer/order data or payment settings changed.
