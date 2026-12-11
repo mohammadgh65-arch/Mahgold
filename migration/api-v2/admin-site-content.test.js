@@ -23,11 +23,10 @@ test('editor uses independent administrator authentication and session-only cont
   assert.match(html,/کد بازیابی/);
   assert.match(html,/id="loginTotp"/);
   assert.match(js,/X-CSRF-Token/);
-  assert.match(js,/\/api\/admin-auth\/mfa\/step-up/);
-  assert.match(js,/X-Admin-Step-Up/);
-  assert.match(html,/id="actionTotp"/);
-  assert.match(html,/کد MFA برای ذخیره یا بارگذاری تصویر/);
-  assert.match(html,/ذخیره با تأیید MFA/);
+  assert.doesNotMatch(js,/\/api\/admin-auth\/mfa\/step-up/);
+  assert.doesNotMatch(js,/X-Admin-Step-Up/);
+  assert.doesNotMatch(html,/actionTotp|کد MFA برای ذخیره یا بارگذاری تصویر/);
+  assert.match(html,/ذخیره/);
 });
 
 test('editor reads and writes the independent content API and uses audited media upload',()=>{
