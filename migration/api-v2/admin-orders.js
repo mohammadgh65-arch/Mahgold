@@ -44,10 +44,21 @@
     }catch(error){message('دریافت سفارش‌ها ناموفق بود: '+error.message,'error');if(error.status===401||error.status===403)showLogin();}
     finally{loading=false;$('reloadButton').disabled=false;$('moreButton').disabled=false;}
   }
+  async function getStepUpProof(scope){
+    const code=$('actionTotp').value.trim();
+    if(!/^\\d{6}$/.test(code))throw new Error('کد شش‌رقمی MFA را وارد کنید.');
+    try{
+      const data=await api('/api/admin-auth/mfa/step-up',{method:'POST',
+        headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
+        body:JSON.stringify({scope,totp:code})});
+      return data.proof;
+    }finally{$('actionTotp').value='';}
+  }
   async function updateStatus(orderId,status,button){
     button.disabled=true;
     try{
-      await api('/api/admin/orders/'+encodeURIComponent(orderId)+'/status',{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({status})});
+      const proof=await getStepUpProof('orders.status');
+      await api('/api/admin/orders/'+encodeURIComponent(orderId)+'/status',{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken,'X-Admin-Step-Up':proof},body:JSON.stringify({status})});
       message('وضعیت سفارش به‌روزرسانی شد.','success');await loadOrders(false);
     }catch(error){message('تغییر وضعیت انجام نشد: '+error.message,'error');}
     finally{button.disabled=false;}
