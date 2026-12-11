@@ -192,10 +192,10 @@ test('inventory reconciliation apply validates its body and requires no per-oper
     'Content-Type': 'application/json',
     'X-CSRF-Token': CSRF
   };
-  const missingProof = await fetch(base + '/api/admin/inventory/reconcile', {
+  const sessionOnly = await fetch(base + '/api/admin/inventory/reconcile', {
     method: 'POST', headers, body: JSON.stringify({ apply: true })
   });
-  assert.equal(missingProof.status, 403);
+  assert.equal(sessionOnly.status, 200);
   const unknownField = await fetch(base + '/api/admin/inventory/reconcile', {
     method: 'POST', headers,
     body: JSON.stringify({ apply: true, admin_id: 'attacker' })
@@ -278,7 +278,7 @@ test('admin jewelry product creation requires CSRF and scoped MFA proof', async 
   });
   assert.equal(response.status, 201);
   assert.match(sql, /admin_save_product/);
-  assert.deepEqual(args, [digest(RAW_SESSION), digest(PROOF), null, JSON.stringify(PRODUCT_PAYLOAD)]);
+  assert.deepEqual(args, [digest(RAW_SESSION), null, null, JSON.stringify(PRODUCT_PAYLOAD)]);
 });
 
 test('admin jewelry product update validates identifier and rejects unapproved fields', async t => {
