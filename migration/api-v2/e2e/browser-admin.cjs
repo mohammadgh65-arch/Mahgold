@@ -312,7 +312,7 @@ test('catalog workspace edits an existing product using manual pricing and scope
     });
   });
 
-  await page.goto(BASE_URL + '/admin');
+  await page.goto(BASE_URL + '/admin/catalog');
   await loginAsAdmin(page);
   await page.getByText('انگشتر موجود').waitFor();
   await page.getByRole('button', { name: 'ویرایش' }).click();
@@ -380,7 +380,7 @@ test('category workspace updates an existing approved category with CSRF and sco
     });
   });
 
-  await page.goto(BASE_URL + '/admin');
+  await page.goto(BASE_URL + '/admin/catalog');
   await loginAsAdmin(page);
   await page.getByRole('button', { name: 'دسته‌بندی‌ها' }).click();
   await page.getByText('necklaces').waitFor();
