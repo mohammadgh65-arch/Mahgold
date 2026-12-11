@@ -86,9 +86,8 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
 
 
   router.patch('/admin/site-content', requireAdmin, csrf, async (req, res, next) => {
-    const proof = req.get('X-Admin-Step-Up') || '';
     const body = req.body;
-    if (!STEP_UP_TOKEN.test(proof) || !body || typeof body !== 'object' ||
+    if (!body || typeof body !== 'object' ||
         Array.isArray(body) || Object.keys(body).length !== 1 ||
         !Object.prototype.hasOwnProperty.call(body, 'content') || !validateSiteContent(body.content)) {
       return res.status(400).json({ ok: false, error: 'invalid_site_content_request' });
@@ -96,7 +95,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     try {
       const result = await pool.query(
         'SELECT mahgold_private.admin_save_site_content($1,$2,$3::jsonb) AS data',
-        [digest(req.rawSessionToken), digest(proof), JSON.stringify(body.content)]
+        [digest(req.rawSessionToken), null, JSON.stringify(body.content)]
       );
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
@@ -144,9 +143,8 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
 
   router.patch('/admin/orders/:orderId/status', requireAdmin, csrf, async (req, res, next) => {
     const orderId = req.params.orderId;
-    const proof = req.get('X-Admin-Step-Up') || '';
     const body = req.body || {};
-    if (!UUID.test(orderId) || !STEP_UP_TOKEN.test(proof) ||
+    if (!UUID.test(orderId) ||
         Object.keys(body).some(name => !['status', 'note'].includes(name)) ||
         typeof body.status !== 'string' || !ALLOWED_STATUSES.has(body.status) ||
         (body.note !== undefined && typeof body.note !== 'string')) {
@@ -158,7 +156,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     try {
       const result = await pool.query(
         'SELECT mahgold_private.admin_update_order_status($1, $2, $3::uuid, $4, $5) AS data',
-        [digest(req.rawSessionToken), digest(proof), orderId, body.status, note]
+        [digest(req.rawSessionToken), null, orderId, body.status, note]
       );
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
@@ -239,7 +237,6 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
 
   async function saveProduct(req, res, next, productId) {
     const body = req.body;
-    const proof = req.get('X-Admin-Step-Up') || '';
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).some(name => !productFields.has(name)) ||
         !ALLOWED_CATEGORIES.has(body.category) || body.pricing_mode !== 'manual' ||
@@ -248,14 +245,13 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         typeof body.weight_grams !== 'number' || !Number.isFinite(body.weight_grams) || body.weight_grams < 0 ||
         !isExactNumericTypmodInput(String(body.weight_grams), 12, 3) || body.weight_grams > 999999999 ||
         typeof body.karat !== 'number' || !Number.isFinite(body.karat) || body.karat <= 0 || body.karat > 24 ||
-        !isExactNumericTypmodInput(String(body.karat), 5, 2) ||
-        !STEP_UP_TOKEN.test(proof)) {
+        !isExactNumericTypmodInput(String(body.karat), 5, 2)) {
       return res.status(400).json({ ok: false, error: 'invalid_product_request_or_missing_step_up' });
     }
     try {
       const result = await pool.query(
         'SELECT mahgold_private.admin_save_product($1, $2, $3::uuid, $4::jsonb) AS data',
-        [digest(req.rawSessionToken), digest(proof), productId, JSON.stringify(body)]
+        [digest(req.rawSessionToken), null, productId, JSON.stringify(body)]
       );
       return res.status(productId ? 200 : 201).json({ ok: true, data: result.rows[0].data });
     } catch (error) {
@@ -282,7 +278,6 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
   const categoryFields = new Set(['name', 'slug', 'description', 'icon', 'sort_order', 'is_active']);
   async function saveCategory(req, res, next, categoryId) {
     const body = req.body;
-    const proof = req.get('X-Admin-Step-Up') || '';
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).some(name => !categoryFields.has(name)) ||
         typeof body.name !== 'string' || typeof body.slug !== 'string' ||
@@ -293,13 +288,8 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         typeof body.is_active !== 'boolean') {
       return res.status(400).json({ ok: false, error: 'invalid_category_request' });
     }
-    if (!STEP_UP_TOKEN.test(proof)) {
-      return res.status(403).json({ ok: false, error: 'step_up_required' });
-    }
-    try {
-      const result = await pool.query(
-        'SELECT mahgold_private.admin_save_category($1,$2,$3::uuid,$4::jsonb) AS data',
-        [digest(req.rawSessionToken), digest(proof), categoryId, JSON.stringify(body)]
+($1,$2,$3::uuid,$4::jsonb) AS data',
+        [digest(req.rawSessionToken), null, categoryId, JSON.stringify(body)]
       );
       return res.status(categoryId ? 200 : 201).json({ ok: true, data: result.rows[0].data });
     } catch (error) {
