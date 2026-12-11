@@ -149,8 +149,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         Object.keys(body).some(name => !['carrier','tracking_code','note'].includes(name)) ||
         typeof body.carrier !== 'string' || body.carrier.trim().length < 2 || body.carrier.trim().length > 80 ||
         typeof body.tracking_code !== 'string' || body.tracking_code.trim().length < 4 || body.tracking_code.trim().length > 100 ||
-        (body.note !== undefined && (typeof body.note !== 'string' || body.note.trim().length > 500)) ||
-        false) {
+        (body.note !== undefined && (typeof body.note !== 'string' || body.note.trim().length > 500))) {
       return res.status(400).json({ ok:false,error:'invalid_order_shipment_request' });
     }
     try {
@@ -481,7 +480,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
       if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
-      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
+      if (error.code === '42501') return res.status(403).json({ ok: false, error: 'admin_permission_denied' });
       if (error.code === '22023' || error.code === '22003') return res.status(400).json({ ok: false, error: 'invalid_provider_handoff_request' });
       if (error.code === '23505') return res.status(409).json({ ok: false, error: 'provider_handoff_already_pending' });
       return next(error);
