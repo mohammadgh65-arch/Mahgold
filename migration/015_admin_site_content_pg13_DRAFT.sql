@@ -20,7 +20,7 @@ AS $$
 DECLARE v_admin uuid; v_proof uuid; v_before jsonb; v_after jsonb;
 BEGIN
   IF p_session_digest IS NULL OR p_session_digest !~ '^[a-f0-9]{64}$'
-     OR (p_step_up_digest IS NOT NULL AND p_step_up_digest !~ '^[a-f0-9]{64}$'
+     OR (p_step_up_digest IS NOT NULL AND p_step_up_digest !~ '^[a-f0-9]{64}$')
      OR p_content IS NULL OR jsonb_typeof(p_content) IS DISTINCT FROM 'object'
      OR octet_length(p_content::text) > 262144
      OR p_content::text ~* '<[[:space:]]*/?[[:alpha:]][^>]*>'
