@@ -27,6 +27,7 @@ const SCOPES = new Set([
   'market_quotes.write',
   'store_settings.financial',
   'orders.status',
+  'orders.shipment',
   'admin.membership',
   'orders.archive',
   'inventory.reconcile',
