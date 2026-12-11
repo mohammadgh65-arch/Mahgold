@@ -95,7 +95,6 @@ BEGIN
     OR
     (v_order.status = 'paid' AND p_new_status = 'processing')
     OR
-    OR
     (v_order.status = 'shipped' AND p_new_status = 'completed')
   ) THEN
     RAISE EXCEPTION 'invalid_order_status_transition' USING ERRCODE = '23514';
