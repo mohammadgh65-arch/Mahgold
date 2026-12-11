@@ -27,6 +27,7 @@ test('editor uses independent administrator authentication and session-only cont
   assert.match(js,/X-Admin-Step-Up/);
   assert.match(html,/id="actionTotp"/);
   assert.match(html,/کد MFA برای ذخیره یا بارگذاری تصویر/);
+  assert.match(html,/ذخیره با تأیید MFA/);
 });
 
 test('editor reads and writes the independent content API and uses audited media upload',()=>{
