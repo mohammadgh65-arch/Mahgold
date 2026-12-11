@@ -115,24 +115,12 @@
       gallery.append(empty);
     }
   }
-  async function stepUp(scope) {
-    const totp = $('actionTotp') ? $('actionTotp').value.trim() : '';
-    if (!/^\d{6}$/.test(totp)) throw new Error('کد شش‌رقمی MFA را وارد کنید.');
-    const data = await api('/api/admin-auth/mfa/step-up', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-      body: JSON.stringify({ scope, totp })
-    });
-    $('actionTotp').value = '';
-    return data.proof;
-  }
   async function deleteMedia(key) {
     if (!confirm('تصویر ' + key + ' حذف شود؟ این عملیات قابل بازگشت نیست.')) return;
     try {
-      const proof = await stepUp('media.delete');
       const result = await api('/api/admin/media/' + encodeURIComponent(key), {
         method: 'DELETE',
-        headers: { 'X-CSRF-Token': csrfToken, 'X-Admin-Step-Up': proof }
+        headers: { 'X-CSRF-Token': csrfToken }
       });
       message(result.cleanup_pending
         ? 'تصویر از دسترس عمومی خارج شد؛ پاک‌سازی فایل خصوصی نیازمند پیگیری هاست است.'
@@ -180,7 +168,6 @@
     const file = $('imageFile').files[0];
     if (!file) return message('ابتدا یک تصویر انتخاب کنید.', 'error');
     try {
-      const proof = await stepUp('media.upload');
       const form = new FormData();
       form.append('file', file, file.name);
       await api('/api/admin/media', {
@@ -190,7 +177,6 @@
       });
       $('uploadForm').reset();
       $('fileName').textContent = 'فایلی انتخاب نشده است';
-      $('actionTotp').value = '';
       message('تصویر با موفقیت پاک‌سازی و به WebP تبدیل شد.', 'success');
       await loadGallery();
     } catch (error) { message('بارگذاری انجام نشد: ' + error.message, 'error'); }
@@ -210,22 +196,5 @@
     message('از پنل خارج شدید.');
   });
 
-  // TOTP is deliberately requested per sensitive action and never persisted.
-  const totp = document.createElement('section');
-  totp.className = 'panel stack';
-  const label = document.createElement('label');
-  label.htmlFor = 'actionTotp';
-  label.textContent = 'کد MFA برای بارگذاری یا حذف';
-  const input = document.createElement('input');
-  input.id = 'actionTotp';
-  input.inputMode = 'numeric';
-  input.maxLength = 6;
-  input.placeholder = 'کد شش‌رقمی جدید';
-  input.autocomplete = 'one-time-code';
-  const totpHint = document.createElement('p');
-  totpHint.className = 'hint';
-  totpHint.textContent = 'برای هر عملیات حساس، کد جدید MFA را پس از تغییر بازه ۳۰ ثانیه‌ای وارد کنید.';
-  totp.append(label, input, totpHint);
-  workspace.insertBefore(totp, workspace.querySelector('.upload-panel'));
   window.MahgoldAdminSession.bootstrap().then(data=>{csrfToken=data.csrfToken;showWorkspace();return loadGallery();}).catch(error=>{if(error.status!==401)message('بازیابی نشست مدیر ناموفق بود: '+error.message,'error');});
 })();
