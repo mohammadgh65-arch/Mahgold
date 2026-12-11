@@ -13,7 +13,8 @@ SET search_path = pg_catalog, public, mahgold_private
 AS $$
 DECLARE v_admin uuid; v_session_id uuid; v_before text; v_after text;
 BEGIN
-  IF p_session_digest IS NULL OR p_session_digest !~ '^[a-f0-9]{64} IS NULL OR length(btrim(p_store_name)) < 2
+  IF p_session_digest IS NULL OR p_session_digest !~ '^[a-f0-9]{64}$'
+     OR p_store_name IS NULL OR length(btrim(p_store_name)) < 2
      OR length(p_store_name) > 120
      OR p_store_name ~ '[<>[:cntrl:]]'
      OR p_store_name ~* 'javascript[[:space:]]*:' THEN
