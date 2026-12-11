@@ -438,6 +438,79 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     }
   });
 
+
+  // Read-only dashboard summary. Return aggregates only; never expose customer/order PII.
+  router.get('/admin/dashboard/summary', requireAdmin, csrf, async (_req, res, next) => {
+    try {
+      const result = await pool.query(`
+        WITH sales AS (
+          SELECT
+            COALESCE(SUM(o.total_toman) FILTER (
+              WHERE o.created_at >= date_trunc('day', now())
+                AND o.created_at < date_trunc('day', now()) + interval '1 day'
+            ), 0)::text AS today_sales_toman,
+            COALESCE(SUM(o.total_toman) FILTER (
+              WHERE o.created_at >= date_trunc('month', now())
+                AND o.created_at < date_trunc('month', now()) + interval '1 month'
+            ), 0)::text AS month_sales_toman,
+            COALESCE(SUM(oi.weight_grams * oi.quantity) FILTER (
+              WHERE o.created_at >= date_trunc('day', now())
+                AND o.created_at < date_trunc('day', now()) + interval '1 day'
+            ), 0)::text AS today_weight_grams,
+            COALESCE(SUM(oi.weight_grams * oi.quantity) FILTER (
+              WHERE o.created_at >= date_trunc('month', now())
+                AND o.created_at < date_trunc('month', now()) + interval '1 month'
+            ), 0)::text AS month_weight_grams
+          FROM public.orders o
+          LEFT JOIN public.order_items oi ON oi.order_id = o.id
+          WHERE o.archived_at IS NULL AND o.deleted_at IS NULL
+            AND o.status IN ('paid','processing','shipped','completed')
+        ),
+        pending AS (
+          SELECT COUNT(*)::text AS new_orders
+          FROM public.orders
+          WHERE archived_at IS NULL AND deleted_at IS NULL
+            AND status IN ('pending','awaiting_payment')
+        ),
+        inventory AS (
+          SELECT COUNT(*)::text AS out_of_stock_products
+          FROM public.products
+          WHERE is_active = true AND stock = 0
+        ),
+        quote AS (
+          SELECT symbol, price_toman::text AS price_toman, observed_at,
+                 is_live, source
+          FROM public.market_quotes
+          WHERE symbol = 'gold_18k'
+          ORDER BY observed_at DESC, id DESC
+          LIMIT 1
+        )
+        SELECT sales.*, pending.new_orders, inventory.out_of_stock_products,
+          quote.price_toman AS gold18k_price_toman,
+          quote.observed_at AS gold18k_observed_at,
+          quote.is_live AS gold18k_is_live,
+          quote.source AS gold18k_source
+        FROM sales CROSS JOIN pending CROSS JOIN inventory
+        LEFT JOIN quote ON true
+      `);
+      const row = result.rows[0];
+      return res.json({ ok: true, data: {
+        today_sales_toman: row.today_sales_toman,
+        month_sales_toman: row.month_sales_toman,
+        today_weight_grams: row.today_weight_grams,
+        month_weight_grams: row.month_weight_grams,
+        new_orders: row.new_orders,
+        out_of_stock_products: row.out_of_stock_products,
+        gold18k: row.gold18k_price_toman === null ? null : {
+          price_toman: row.gold18k_price_toman,
+          observed_at: row.gold18k_observed_at,
+          is_live: row.gold18k_is_live,
+          source: row.gold18k_source
+        }
+      }});
+    } catch (error) { return next(error); }
+  });
+
   return router;
 }
 
