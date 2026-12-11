@@ -65,10 +65,12 @@ after(async () => {
 });
 
 async function loginAsAdmin(page) {
-  await page.getByLabel('نام کاربری مدیر').fill('stage-admin');
-  await page.getByLabel('رمز عبور').fill('test-only-admin-passphrase');
-  await page.getByLabel('کد شش‌رقمی Google Authenticator یا کد بازیابی').fill('123456');
-  await page.getByRole('button', { name: 'ورود امن' }).click();
+  await page.getByLabel('نام کاربری', { exact: true }).fill('stage-admin');
+  await page.getByLabel('رمز عبور', { exact: true }).fill('test-only-admin-passphrase');
+  await page.getByLabel('کد Google Authenticator', { exact: true }).fill('123456');
+  await page.getByRole('button', { name: 'ورود به پنل' }).click();
+  await page.getByRole('heading', { name: 'خوش آمدید' }).waitFor();
+  await page.locator('a.module-card[href="/admin/catalog"]').click();
 }
 
 test('admin entry serves the unified RTL dashboard with a single login', async () => {
@@ -83,7 +85,7 @@ test('admin entry serves the unified RTL dashboard with a single login', async (
   await page.getByLabel('کد Google Authenticator').waitFor();
   await page.getByRole('button', { name: 'ورود به پنل' }).waitFor();
   assert.equal(await page.locator('#loginForm').isVisible(), true);
-  await page.getByRole('link', { name: 'محصولات و دسته‌ها' }).waitFor();
+  assert.equal(await page.locator('a.module-card[href="/admin/catalog"]').count(), 1);
   await page.getByText('مشتریان').waitFor();
   await page.close();
 });
