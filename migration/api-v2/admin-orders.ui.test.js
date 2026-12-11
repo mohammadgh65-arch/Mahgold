@@ -18,8 +18,9 @@ test('order UI uses protected list endpoint, cursor pagination and session-authe
  assert.ok(js.includes("'/api/admin/orders?'"));
  assert.ok(js.includes("'X-CSRF-Token':csrfToken"));
  assert.ok(js.includes("'/api/admin/orders/'+encodeURIComponent(orderId)+'/status'"));
- assert.ok(!js.includes("'X-Admin-Step-Up'"));
- assert.ok(!js.includes("step-up"));
+ assert.ok(js.includes("'X-Admin-Step-Up':proof"));
+ assert.ok(js.includes("/api/admin-auth/mfa/step-up"));
+ assert.match(html,/id="actionTotp"/);
  assert.ok(js.includes("params.set('cursor',cursor)"));
  assert.ok(!js.includes("status:'paid'"));
 });
