@@ -5,7 +5,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const express = require('express');
 const Busboy = require('busboy');
-const { createRequireAdmin, requireStepUp } = require('./admin-auth');
+const { createRequireAdmin } = require('./admin-auth');
 const { persistImageStream } = require('./media-upload');
 
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -26,7 +26,6 @@ function createMediaUploadRouter({ pool, rateHmacSecret, storageDir, webRoot }) 
   }
   const router = express.Router();
   const requireAdmin = createRequireAdmin(pool);
-  const requireMediaStepUp = requireStepUp(pool, 'media.upload');
 
   function csrf(req, res, next) {
     const supplied = req.get('X-CSRF-Token') || '';
@@ -39,7 +38,7 @@ function createMediaUploadRouter({ pool, rateHmacSecret, storageDir, webRoot }) 
     return next();
   }
 
-  router.post('/admin/media', requireAdmin, csrf, requireMediaStepUp, async (req, res, next) => {
+  router.post('/admin/media', requireAdmin, csrf, async (req, res, next) => {
     if (!storageDir || !webRoot) {
       return res.status(503).json({ ok: false, error: 'media_storage_not_configured' });
     }
