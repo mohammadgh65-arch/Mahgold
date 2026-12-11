@@ -46,7 +46,8 @@ test('all admin workspaces use the approved storefront logo and shared warm pale
  assert.ok(theme.includes('data:image/png;base64,'));
 });
 
-\ntest('catalog inventory workspace exposes adjustment history filters, pagination and read-only table',()=>{
+
+test('catalog inventory workspace exposes adjustment history filters, pagination and read-only table',()=>{
  const html=fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8');
  const js=fs.readFileSync(path.join(root,'admin-catalog.js'),'utf8');
  for(const id of ['inventoryHistoryTab','inventoryHistoryPanel','inventoryHistoryProduct','reloadInventoryHistory','inventoryHistoryRows','previousInventoryHistory','nextInventoryHistory'])assert.ok(html.includes('id="'+id+'"'),id);
