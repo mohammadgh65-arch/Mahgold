@@ -37,7 +37,7 @@ test('documented administrator routes match their router source', () => {
     assert.ok(adminAuth.includes(`'${route}'`), `missing admin auth route ${route}`);
     assert.ok(contract.includes(`/api/admin-auth${route}`), `contract omits /api/admin-auth${route}`);
   }
-  for (const route of ['/admin/orders', '/admin/orders/:orderId/status', '/admin/products', '/admin/categories', '/admin/inventory/reconcile', '/admin/site-content', '/admin/store-settings', '/admin/market-quotes/gold-18k/manual', '/admin/market-quotes/gold-18k/provider-handoff']) {
+  for (const route of ['/admin/orders', '/admin/orders/:orderId/status', '/admin/products', '/admin/categories', '/admin/inventory/reconcile', '/admin/inventory/adjust', '/admin/site-content', '/admin/store-settings', '/admin/market-quotes/gold-18k/manual', '/admin/market-quotes/gold-18k/provider-handoff']) {
     assert.ok(adminBusiness.includes(`'${route}'`), `missing admin business route ${route}`);
     assert.ok(contract.includes(`/api${route}`), `contract omits /api${route}`);
   }
