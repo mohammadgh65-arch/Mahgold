@@ -42,7 +42,7 @@
   $('adminPasswordLoginForm').addEventListener('submit',async event=>{
     event.preventDefault();const factor=$('loginTotp').value.trim();
     const payload={username:$('adminUsername').value.trim().toLowerCase(),password:$('adminPassword').value};
-    if(/^\\d{6}$/.test(factor))payload.totp=factor;else payload.recoveryCode=factor;
+    if(/^\d{6}$/.test(factor))payload.totp=factor;else payload.recoveryCode=factor;
     try{const data=await api('/api/admin-auth/login/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
       csrfToken=data.csrfToken;$('adminPassword').value='';$('loginTotp').value='';showWorkspace();offset=0;await loadCustomers();
     }catch(error){$('adminPassword').value='';$('loginTotp').value='';message('ورود ناموفق بود؛ اطلاعات مدیر یا کد احراز هویت را بررسی کنید.','error');}
