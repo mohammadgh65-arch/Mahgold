@@ -2,9 +2,9 @@
 -- PostgreSQL 13 compatible; apply only in disposable CI until separately approved.
 BEGIN;
 
+DROP FUNCTION IF EXISTS mahgold_private.admin_adjust_inventory(text,text,uuid,integer,text);
 CREATE OR REPLACE FUNCTION mahgold_private.admin_adjust_inventory(
   p_session_digest text,
-  p_step_up_digest text,
   p_product_id uuid,
   p_delta_units integer,
   p_reason text
@@ -86,18 +86,17 @@ $$;
 ALTER TABLE mahgold_private.inventory_adjustment_audit OWNER TO mahgoldi_mahgold_stage;
 ALTER TABLE mahgold_private.inventory_adjustment_audit
   ADD COLUMN IF NOT EXISTS session_id uuid REFERENCES mahgold_private.auth_sessions(id) ON DELETE RESTRICT;
-ALTER TABLE mahgold_private.inventory_adjustment_audit
-  ALTER COLUMN step_up_id DROP NOT NULL;
+ALTER TABLE mahgold_private.inventory_adjustment_audit DROP COLUMN IF EXISTS step_up_id;
 
-ALTER FUNCTION mahgold_private.admin_adjust_inventory(text,text,uuid,integer,text)
+ALTER FUNCTION mahgold_private.admin_adjust_inventory(text,uuid,integer,text)
   OWNER TO mahgoldi_mahgold_stage;
 
 REVOKE ALL ON TABLE mahgold_private.inventory_adjustment_audit FROM PUBLIC,mahgoldi_mahgold_api;
 REVOKE ALL ON SEQUENCE mahgold_private.inventory_adjustment_audit_id_seq
   FROM PUBLIC,mahgoldi_mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.admin_adjust_inventory(text,text,uuid,integer,text)
+REVOKE ALL ON FUNCTION mahgold_private.admin_adjust_inventory(text,uuid,integer,text)
   FROM PUBLIC,mahgoldi_mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.admin_adjust_inventory(text,text,uuid,integer,text)
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_adjust_inventory(text,uuid,integer,text)
   TO mahgoldi_mahgold_api;
 
 COMMIT;
