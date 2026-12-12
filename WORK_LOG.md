@@ -489,3 +489,13 @@ This is an append-only operational record. Record only actions supported by repo
 - Updated the API function calls and PostgreSQL/API regression tests to use the single administrator session. Manual quote and provider-handoff endpoints remain blocked by the existing pricing reconciliation gate; no pricing behavior was enabled.
 - Branch commits: `5170a607` (admin auth), `5109f9d2` and `85bfa1a4` (admin API), `78ed9312` (inventory SQL), `5a0e0c27` (order/shipment SQL), with corresponding regression-test commits through `6c56136d`.
 - PostgreSQL 13 and browser E2E CI runs #1318 and #743 are in progress at this checkpoint. No Stage deployment, real database migration, production resource, DNS, payment, customer/order data, or storefront appearance was changed.
+
+
+### Follow-up verification — 2026-12-13
+
+- Corrected the forward-only inventory/order authorization migrations (029 and 031) to remove the obsolete proof columns/arguments and preserve the audit link to the authenticated session.
+- Exact final code SHA: `4b9892c35258275a51af0c0cd3312cfd419e25b7`.
+- PostgreSQL 13 workflow run #1325: **SUCCESS**. Non-superuser migration job passed; Node suite **302/302** passed; session-only inventory adjustment, order status and shipment regressions passed.
+- Browser admin/payment-safety E2E run #751: **SUCCESS**, **10/10** tests passed.
+- The initial CI attempt exposed the migration 029/031 forward-migration mismatch and stale API contract/test expectations; those were corrected before the successful exact-SHA runs.
+- These results are isolated CI evidence only. No Stage files were deployed and no real Stage database migration was executed.
