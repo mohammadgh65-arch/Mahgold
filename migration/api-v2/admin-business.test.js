@@ -346,65 +346,44 @@ test('admin product route rejects over-scale and out-of-domain numeric values be
   assert.equal(mutations, 1);
 });
 
-test('manual gold quote API accepts only positive safe-integer Toman strings', async t => {
-  let calls = 0, args;
-  const base = await serve({ async query(statement, values) {
+test('manual gold quote API is fail-closed until pricing reconciliation is certified', async t => {
+  let quoteWrites = 0;
+  const base = await serve({ async query(statement) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
-    calls++; args = values;
-    return { rows: [{ data: { source: 'manual', is_live: false, price_toman: 5000000 } }] };
+    quoteWrites++;
+    throw new Error('manual quote mutation must remain disabled');
   } }, t);
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
+    'X-CSRF-Token': CSRF
   };
-  for (const price of [5000000, '0', '5000000.1', '9007199254740992']) {
-    const response = await fetch(base + '/api/admin/market-quotes/gold-18k/manual', {
-      method: 'POST', headers,
-      body: JSON.stringify({ price_toman: price, reason: 'manual correction' })
-    });
-    assert.equal(response.status, 400);
-  }
-  assert.equal(calls, 0);
   const response = await fetch(base + '/api/admin/market-quotes/gold-18k/manual', {
     method: 'POST', headers,
     body: JSON.stringify({ price_toman: '5000000', reason: 'manual correction' })
   });
-  assert.equal(response.status, 200);
-  assert.equal(args[1], '5000000');
-  assert.equal(args[2], 'manual correction');
-  assert.match(args[0], /^[a-f0-9]{64}$/);
+  assert.equal(response.status, 423);
+  assert.deepEqual(await response.json(), { ok: false, error: 'pricing_reconciliation_pending' });
+  assert.equal(quoteWrites, 0);
 });
 
-test('provider handoff API requires exact reason body and forwards only session/proof digests', async t => {
-  let calls = 0, sql, args;
-  const base = await serve({ async query(statement, values) {
+test('provider handoff API is fail-closed while quote ingestion is gated', async t => {
+  let quoteWrites = 0;
+  const base = await serve({ async query(statement) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
-    calls++; sql = statement; args = values;
-    return { rows: [{ data: { authorized_next_source: 'talasanj', one_observation_only: true } }] };
+    quoteWrites++;
+    throw new Error('provider handoff mutation must remain disabled');
   } }, t);
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
+    'X-CSRF-Token': CSRF
   };
-  for (const body of [
-    { reason: '' },
-    { reason: 'restore provider', extra: true },
-    { reason: '   ' },
-    { reason: 123 }
-  ]) {
-    const response = await fetch(base + '/api/admin/market-quotes/gold-18k/provider-handoff', {
-      method: 'POST', headers, body: JSON.stringify(body)
-    });
-    assert.equal(response.status, 400);
-  }
-  assert.equal(calls, 0);
   const response = await fetch(base + '/api/admin/market-quotes/gold-18k/provider-handoff', {
-    method: 'POST', headers, body: JSON.stringify({ reason: 'restore Talasanj after manual review' })
+    method: 'POST', headers,
+    body: JSON.stringify({ reason: 'restore Talasanj after manual review' })
   });
-  assert.equal(response.status, 200);
-  assert.match(sql, /admin_authorize_talasanj_gold18_handoff/);
-  assert.match(args[0], /^[a-f0-9]{64}$/);
-  assert.equal(args[1], 'restore Talasanj after manual review');
+  assert.equal(response.status, 423);
+  assert.deepEqual(await response.json(), { ok: false, error: 'pricing_reconciliation_pending' });
+  assert.equal(quoteWrites, 0);
 });
 
 test('admin router rejects short CSRF secret at construction', () => {
