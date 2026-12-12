@@ -26,6 +26,16 @@
 </section>
 
 
+<section class="quote-editor" aria-labelledby="storeSettingsTitle">
+  <div class="section-heading"><h2 id="storeSettingsTitle">تنظیمات عمومی فروشگاه</h2><p>ویرایش نام عمومی فروشگاه</p></div>
+  <form id="storeSettingsForm" class="quote-form">
+    <label for="storeNameInput">نام فروشگاه</label>
+    <input id="storeNameInput" type="text" minlength="2" maxlength="120" required autocomplete="organization" placeholder="در حال دریافت نام فعلی…">
+    <button id="saveStoreNameButton" type="submit">ذخیره نام فروشگاه</button>
+  </form>
+  <p id="storeSettingsNotice" class="notice" role="status" aria-live="polite"></p>
+  <p class="muted">این بخش فقط نام عمومی را تغییر می‌دهد؛ تنظیمات مالی، نرخ طلا و قیمت محصولات در این صفحه قابل تغییر نیستند.</p>
+</section>
 <section class="quote-editor" aria-labelledby="manualQuoteTitle">
   <div class="section-heading"><h2 id="manualQuoteTitle">قیمت طلا و قیمت‌گذاری</h2><p>فعلاً فقط مشاهده نرخ ثبت‌شده مجاز است.</p></div>
   <p class="quote-warning" role="status">ثبت نرخ دستی، دریافت نرخ تأمین‌کننده و بازقیمت‌گذاری محصولات تا تکمیل تطبیق دقیق محاسبات و گردکردن با نسخه مبدأ غیرفعال است. قیمت‌های فعلی محصولات تغییر نمی‌کنند.</p>
@@ -46,6 +56,6 @@
 <a class="module-card" href="/admin/media-gallery"><span class="module-icon">▧</span><strong>گالری تصاویر</strong><span>بارگذاری و مدیریت تصاویر فروشگاه</span><em>قابل استفاده</em></a>
 <div class="module-card pending" aria-disabled="true"><span class="module-icon">◎</span><strong>مشتریان</strong><span>فهرست، پروفایل و سوابق خرید</span><em>در حال تکمیل</em></div>
 <div class="module-card pending" aria-disabled="true"><span class="module-icon">◈</span><strong>قیمت طلا و قیمت‌گذاری</strong><span>نرخ بازار و تنظیمات قیمت نهایی</span><em>در حال تکمیل</em></div>
-<div class="module-card pending" aria-disabled="true"><span class="module-icon">⚙</span><strong>تنظیمات فروشگاه</strong><span>اطلاعات فروشگاه و تنظیمات عمومی</span><em>در حال تکمیل</em></div></div>
+<a class="module-card" href="#storeSettingsTitle"><span class="module-icon">⚙</span><strong>تنظیمات فروشگاه</strong><span>ویرایش نام عمومی فروشگاه</span><em>قابل استفاده</em></a></div>
 <p class="notice" id="notice" role="status" aria-live="polite"></p><p class="footnote">نشست مدیر بین بخش‌ها مشترک است. برای پایان‌دادن به نشست از دکمه خروج استفاده کنید.</p></section>
 <p class="notice" id="loginNotice" role="status" aria-live="polite"></p><footer>مه‌گلد · پنل مدیریت مستقل</footer></main></body></html>
