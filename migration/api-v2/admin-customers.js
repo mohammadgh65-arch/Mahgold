@@ -40,7 +40,7 @@
     finally{loading=false;$('searchButton').disabled=false;$('reloadButton').disabled=false;}
   }
   $('adminPasswordLoginForm').addEventListener('submit',async event=>{
-    event.preventDefault();const data=await window.MahgoldAdminSession.login({username:$('adminUsername').value,password:$('adminPassword').value,factor:$('loginTotp').value});
+    event.preventDefault();try{const data=await window.MahgoldAdminSession.login({username:$('adminUsername').value,password:$('adminPassword').value,factor:$('loginTotp').value});
       csrfToken=data.csrfToken;$('adminPassword').value='';$('loginTotp').value='';showWorkspace();offset=0;await loadCustomers();
     }catch(error){$('adminPassword').value='';$('loginTotp').value='';message('ورود ناموفق بود؛ اطلاعات مدیر یا کد احراز هویت را بررسی کنید.','error');}
   });
