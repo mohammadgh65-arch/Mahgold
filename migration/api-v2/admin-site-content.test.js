@@ -15,7 +15,7 @@ test('independent content editor is mounted on the API origin',()=>{
 });
 
 test('editor uses independent administrator authentication and session-only content writes',()=>{
-  assert.match(js,/\/api\/admin-auth\/login\/password/);
+  assert.match(js,/MahgoldAdminSession\.login/);
   assert.doesNotMatch(js,/\/api\/admin-auth\/login\/(?:request|verify)/);
   assert.match(html,/id="adminPasswordLoginForm"/);
   assert.match(html,/id="adminUsername"/);
