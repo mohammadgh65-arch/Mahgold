@@ -447,3 +447,12 @@ This is an append-only operational record. Record only actions supported by repo
 - Server-side authorization review confirms protected admin API requests require an unrevoked, unexpired `mahgold_session` joined to an active user with role `admin` and a `store_admins` membership; protected writes also validate CSRF. This source review is not a substitute for an authenticated live-host test.
 - This change does not alter authentication protocol, TOTP/recovery factors, session cookie policy, admin routes, visual palette/logo/font, customer UI, database, pricing, payments, or deployment configuration.
 - Awaiting CI for the updated source and E2E assertions. No Stage deployment or live data mutation was performed.
+
+
+## 2026-12-12 — Stage 68 follow-up: deterministic admin navigation visibility
+
+- Latest browser CI `49002421244` failed two assertions: the dashboard customer label was counted both in navigation and the module grid; and the navigation remained hidden in the content-editor E2E after the login mock completed.
+- Replaced CSS relational-selector visibility inference with explicit synchronization: the shared navigation's `hidden` state follows the administrator login panel's `hidden` attribute through a MutationObserver. This covers login, bootstrap restoration, and logout without changing authentication/session logic.
+- Scoped the dashboard customer assertion to the module grid and removed an accidentally duplicated navigation assertion.
+- PostgreSQL 13 CI `49002413526` and `49002408783` completed successfully. New browser CI is pending for this correction.
+- No UI palette, logo, font, page structure, login protocol, MFA factor, API authorization, database, pricing, payments, production, or deployment changes.
