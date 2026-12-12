@@ -1,4 +1,4 @@
--- Stage 52: require an atomic, MFA-gated shipment record before an order can become shipped.
+-- Stage 52R: require an atomic, session-authorized shipment record before an order can become shipped.
 -- PostgreSQL 13 compatible. Draft only; disposable CI first. Never apply to production.
 BEGIN;
 
@@ -10,12 +10,12 @@ CREATE TABLE IF NOT EXISTS mahgold_private.order_shipments (
   shipped_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
   note text NOT NULL DEFAULT '' CHECK (length(note) <= 500),
   created_by uuid NOT NULL REFERENCES public.app_users(id) ON DELETE RESTRICT,
-  step_up_id uuid NOT NULL UNIQUE REFERENCES mahgold_private.admin_step_up(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
   CHECK (carrier = btrim(carrier)),
   CHECK (tracking_code = btrim(tracking_code)),
   CHECK (note = btrim(note))
 );
+ALTER TABLE mahgold_private.order_shipments DROP COLUMN IF EXISTS step_up_id;
 CREATE INDEX IF NOT EXISTS order_shipments_created_at_idx
   ON mahgold_private.order_shipments(shipped_at DESC, id DESC);
 ALTER TABLE mahgold_private.order_shipments OWNER TO mahgoldi_mahgold_stage;
@@ -38,14 +38,12 @@ DECLARE
   v_order public.orders%ROWTYPE;
   v_note text;
   v_event_id uuid;
-  v_proof_id uuid;
   v_product record;
   v_reservation record;
   v_released integer := 0;
   v_restored bigint := 0;
 BEGIN
   IF p_session_digest IS NULL OR p_session_digest !~ '^[a-f0-9]{64}$'
-     OR p_step_up_digest IS NULL OR p_step_up_digest !~ '^[a-f0-9]{64}$'
      OR p_order_id IS NULL THEN
     RAISE EXCEPTION 'invalid_admin_order_status_request' USING ERRCODE = '22023';
   END IF;
@@ -98,20 +96,6 @@ BEGIN
     (v_order.status = 'shipped' AND p_new_status = 'completed')
   ) THEN
     RAISE EXCEPTION 'invalid_order_status_transition' USING ERRCODE = '23514';
-  END IF;
-
-  UPDATE mahgold_private.admin_step_up
-  SET consumed_at = now()
-  WHERE user_id = v_admin
-    AND proof_digest = p_step_up_digest
-    AND action_scope = 'orders.status'
-    AND consumed_at IS NULL
-    AND revoked_at IS NULL
-    AND expires_at > now()
-  RETURNING id INTO v_proof_id;
-
-  IF v_proof_id IS NULL THEN
-    RAISE EXCEPTION 'admin_step_up_required' USING ERRCODE = '42501';
   END IF;
 
   -- Cancellation and payment failure are terminal for inventory reservation
@@ -193,7 +177,6 @@ AS $$
 DECLARE
   v_admin uuid;
   v_order public.orders%ROWTYPE;
-  v_step_up_id uuid;
   v_shipment_id uuid;
   v_carrier text := btrim(COALESCE(p_carrier,''));
   v_tracking text := btrim(COALESCE(p_tracking_code,''));
@@ -202,7 +185,6 @@ DECLARE
   v_now timestamptz := transaction_timestamp();
 BEGIN
   IF p_session_digest IS NULL OR p_session_digest !~ '^[a-f0-9]{64}$'
-     OR p_step_up_digest IS NULL OR p_step_up_digest !~ '^[a-f0-9]{64}$'
      OR p_order_id IS NULL
      OR length(v_carrier) NOT BETWEEN 2 AND 80
      OR length(v_tracking) NOT BETWEEN 4 AND 100
@@ -223,18 +205,6 @@ BEGIN
     RAISE EXCEPTION 'admin_authentication_required' USING ERRCODE='28000';
   END IF;
 
-  -- Validate and consume the scoped proof before checking mutable order state.
-  -- If the order is invalid, the exception rolls back this consumption atomically.
-  UPDATE mahgold_private.admin_step_up
-  SET consumed_at=v_now
-  WHERE user_id=v_admin AND proof_digest=p_step_up_digest
-    AND action_scope='orders.shipment' AND consumed_at IS NULL
-    AND revoked_at IS NULL AND expires_at>v_now
-  RETURNING id INTO v_step_up_id;
-  IF v_step_up_id IS NULL THEN
-    RAISE EXCEPTION 'admin_step_up_required' USING ERRCODE='42501';
-  END IF;
-
   SELECT * INTO v_order FROM public.orders
   WHERE id=p_order_id AND archived_at IS NULL AND deleted_at IS NULL
   FOR UPDATE;
@@ -244,9 +214,9 @@ BEGIN
   END IF;
 
   INSERT INTO mahgold_private.order_shipments(
-    order_id,carrier,tracking_code,shipped_at,note,created_by,step_up_id
+    order_id,carrier,tracking_code,shipped_at,note,created_by
   ) VALUES (
-    p_order_id,v_carrier,v_tracking,v_now,v_note,v_admin,v_step_up_id
+    p_order_id,v_carrier,v_tracking,v_now,v_note,v_admin
   ) RETURNING id INTO v_shipment_id;
 
   UPDATE public.orders SET status='shipped' WHERE id=p_order_id;
