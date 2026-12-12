@@ -10,8 +10,8 @@
     let body={};try{body=await response.json();}catch(_){}
     if(!response.ok){const e=new Error(body.error||'request_failed');e.status=response.status;throw e;}return body;
   }
-  function showWorkspace(){ $('authPanel').hidden=true;$('workspace').hidden=false; }
-  function showLogin(){csrfToken='';cursor=null;$('workspace').hidden=true;$('authPanel').hidden=false;}
+  function showWorkspace(){ $('authPanel').hidden=true;window.MahgoldAdminSession.setAuthenticated(true);$('workspace').hidden=false; }
+  function showLogin(){csrfToken='';cursor=null;$('workspace').hidden=true;$('authPanel').hidden=false;window.MahgoldAdminSession.setAuthenticated(false);}
   function money(value){const n=Number(value);return Number.isSafeInteger(n)?n.toLocaleString('fa-IR')+' تومان':'—';}
   function addText(parent,tag,text,className){const el=document.createElement(tag);el.textContent=text==null?'—':String(text);if(className)el.className=className;parent.append(el);return el;}
   function renderOrder(order){
@@ -71,19 +71,7 @@
   }
   $('adminPasswordLoginForm').addEventListener('submit', async event => {
     event.preventDefault();
-    const factor = $('loginTotp').value.trim();
-    const payload = {
-      username: $('adminUsername').value.trim().toLowerCase(),
-      password: $('adminPassword').value
-    };
-    if (/^\d{6}$/.test(factor)) payload.totp = factor;
-    else payload.recoveryCode = factor;
-    try {
-      const data = await api('/api/admin-auth/login/password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+    const data = await window.MahgoldAdminSession.login({ username: $('adminUsername').value, password: $('adminPassword').value, factor: $('loginTotp').value });
       csrfToken = data.csrfToken;
       $('adminPassword').value = '';
       $('loginTotp').value = '';
