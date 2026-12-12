@@ -261,7 +261,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/012_admin_product_mutations_pg13_DRAFT.sql
       - name: Apply Stage 56 product stock ledger guard
         run: psql -v ON_ERROR_STOP=1 -f migration/035_admin_product_inventory_ledger_guard_pg13_DRAFT.sql
-      - name: Apply Stage 44 MFA-gated inventory adjustment ledger
+      - name: Apply Stage 44 session-authorized inventory adjustment ledger
         run: psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
       - name: Apply Stage 45 read-only inventory history function
         run: psql -v ON_ERROR_STOP=1 -f migration/027_admin_inventory_history_pg13_DRAFT.sql
