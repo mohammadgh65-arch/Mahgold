@@ -645,3 +645,48 @@ test('public store settings update validates and audits through the protected da
   assert.deepEqual(args, [digest(RAW_SESSION), null, 'مه‌گلد نو']);
   assert.deepEqual((await saved.json()).data, { updated: true, store_name: 'مه‌گلد نو' });
 });
+
+test('admin customer directory requires administrator session and CSRF', async t => {
+  let queries = 0;
+  const base = await serve({ async query(sql) {
+    if (sql.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    queries++; return { rows: [] };
+  } }, t);
+  const headers = { Cookie: 'mahgold_session=' + RAW_SESSION };
+  const noCsrf = await fetch(base + '/api/admin/customers', { headers });
+  assert.equal(noCsrf.status, 403);
+  const invalid = await fetch(base + '/api/admin/customers?limit=101', {
+    headers: { ...headers, 'X-CSRF-Token': CSRF }
+  });
+  assert.equal(invalid.status, 400);
+  assert.equal(queries, 0);
+  const denied = await fetch(base + '/api/admin/customers', {
+    headers: { ...headers, 'X-CSRF-Token': CSRF }
+  });
+  assert.equal(denied.status, 200);
+});
+
+test('admin customer directory is read-only, paginated and parameterized', async t => {
+  let statement, values;
+  const base = await serve({ async query(sql, params) {
+    if (sql.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    statement = sql; values = params;
+    return { rows: [{
+      id: '00000000-0000-4000-8000-000000000123',
+      full_name: 'مشتری نمونه', phone: '09120000000', email: 'sample@example.test',
+      is_active: true, created_at: '2026-01-01T00:00:00.000Z', total_count: '1'
+    }] };
+  } }, t);
+  const response = await fetch(base + '/api/admin/customers?q=' + encodeURIComponent('مشتری') + '&limit=10&offset=0', {
+    headers: { Cookie: 'mahgold_session=' + RAW_SESSION, 'X-CSRF-Token': CSRF }
+  });
+  assert.equal(response.status, 200);
+  assert.match(statement, /FROM public\.app_users/);
+  assert.match(statement, /role = 'customer'/);
+  assert.match(statement, /ILIKE/);
+  assert.doesNotMatch(statement, /UPDATE |INSERT |DELETE /i);
+  assert.deepEqual(values, ['مشتری', 11, 0]);
+  const body = await response.json();
+  assert.equal(body.data.items[0].full_name, 'مشتری نمونه');
+  assert.equal(body.data.total, '1');
+});
