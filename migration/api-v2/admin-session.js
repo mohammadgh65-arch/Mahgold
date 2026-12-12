@@ -37,6 +37,7 @@
       style.id = 'mahgold-admin-navigation-style';
       style.textContent = [
         '.mahgold-admin-navigation{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;margin-inline-start:auto}',
+        'body:has(#authPanel:not([hidden])) .mahgold-admin-navigation{display:none}',
         '.mahgold-admin-navigation a{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 11px;border:1px solid currentColor;border-radius:9px;color:inherit;text-decoration:none;font:inherit;font-size:12px;line-height:1.5;opacity:.82;white-space:nowrap}',
         '.mahgold-admin-navigation a:hover,.mahgold-admin-navigation a[aria-current=page]{opacity:1;border-width:2px;padding:6px 10px}',
         '.mahgold-admin-navigation a:focus-visible{outline:2px solid currentColor;outline-offset:3px}',
