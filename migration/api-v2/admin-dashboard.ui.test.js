@@ -70,3 +70,13 @@ test('dashboard brand uses the same shared storefront theme as every admin modul
  assert.ok(theme.includes('--mg-bg:#f5f3ee'));
  assert.ok(theme.includes('--mg-rose:#b98291'));
 });
+
+test('dashboard exposes a protected public store-name editor without financial settings',()=>{
+ const html=read('admin-dashboard.html'),js=read('admin-dashboard.js'),business=read('admin-business.js');
+ for(const id of ['storeSettingsForm','storeNameInput','saveStoreNameButton','storeSettingsNotice'])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.match(js,/\/api\/admin\/store-settings/);
+ assert.match(js,/store_name:name/);
+ assert.match(business,/router\.get\('\/admin\/store-settings', requireAdmin, csrf/);
+ assert.match(business,/router\.patch\('\/admin\/store-settings', requireAdmin, csrf/);
+ assert.match(html,/تنظیمات مالی، نرخ طلا و قیمت محصولات/);
+});
