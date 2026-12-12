@@ -23,7 +23,7 @@ async function main() {
   const username = String(process.env.ADMIN_BOOTSTRAP_USERNAME || '').trim().toLowerCase();
   const password = process.env.ADMIN_BOOTSTRAP_PASSWORD;
 
-  if (!databaseUrl || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) ||
+  if (!databaseUrl || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username) ||
       typeof password !== 'string') {
     throw new Error('Required bootstrap environment is missing or invalid');
@@ -47,7 +47,7 @@ async function main() {
       throw new Error('The one-time credential function did not confirm creation');
     }
     await client.query('COMMIT');
-    process.stdout.write('Administrator password credentials created successfully. No password or hash was printed.\\n');
+    process.stdout.write('Administrator password credentials created successfully. No password or hash was printed.\n');
   } catch (error) {
     if (client) await client.query('ROLLBACK').catch(() => {});
     throw error;
@@ -58,6 +58,6 @@ async function main() {
 }
 
 main().catch(error => {
-  process.stderr.write('Administrator bootstrap failed: ' + error.message + '\\n');
+  process.stderr.write('Administrator bootstrap failed: ' + error.message + '\n');
   process.exitCode = 1;
 });
