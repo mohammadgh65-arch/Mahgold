@@ -88,5 +88,6 @@ test('admin customer directory is mounted as a read-only searchable workspace',(
  assert.match(html,/customerSearch/);
  assert.match(js,/\/api\/admin\/customers/);
  assert.match(js,/MahgoldAdminSession\.bootstrap/);
- const load=js.slice(js.indexOf('async function loadCustomers'),js.indexOf("$('adminPasswordLoginForm')"));\n assert.doesNotMatch(load,/method\\s*:/);
+ const load=js.slice(js.indexOf('async function loadCustomers'),js.indexOf("$('adminPasswordLoginForm')"));
+ assert.doesNotMatch(load,/method\s*:/);
 });
