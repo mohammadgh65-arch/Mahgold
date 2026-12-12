@@ -2,20 +2,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {
-  requireStepUp,
-  createRequireAdmin,
-  SCOPES,
-  generateRecoveryCodes,
-  normalizeRecoveryCode
-} = require('./admin-auth');
+const auth = require('./admin-auth');
+const { createRequireAdmin, generateRecoveryCodes, normalizeRecoveryCode } = auth;
 
-test('only the explicit sensitive-action scopes are accepted', () => {
-  assert.equal(SCOPES.has('product.pricing'), true);
-  assert.equal(SCOPES.has('orders.status'), true);
-  assert.equal(SCOPES.has('unrestricted'), false);
-  assert.throws(() => requireStepUp({}, 'unrestricted'), /Unsupported step-up scope/);
-  for (const scope of SCOPES) assert.doesNotThrow(() => requireStepUp({}, scope));
+test('administrator auth has no per-operation MFA step-up interface', () => {
+  assert.equal(Object.prototype.hasOwnProperty.call(auth, 'requireStepUp'), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(auth, 'SCOPES'), false);
 });
 
 test('recovery codes are random, unique, formatted and normalized', () => {
