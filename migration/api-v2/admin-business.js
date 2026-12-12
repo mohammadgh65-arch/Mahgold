@@ -427,7 +427,9 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     }
   });
 
-  router.post('/admin/market-quotes/gold-18k/manual', requireAdmin, csrf, async (req, res, next) => {
+  router.post('/admin/market-quotes/gold-18k/manual', requireAdmin, csrf, async (_req, res) => {
+    // Fail closed until source NUMERIC/rounding parity is fully certified.
+    return res.status(423).json({ ok: false, error: 'pricing_reconciliation_pending' });
     const body = req.body;
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).length !== 2 ||
@@ -455,7 +457,9 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     }
   });
 
-  router.post('/admin/market-quotes/gold-18k/provider-handoff', requireAdmin, csrf, async (req, res, next) => {
+  router.post('/admin/market-quotes/gold-18k/provider-handoff', requireAdmin, csrf, async (_req, res) => {
+    // No provider handoff is useful while quote ingestion/repricing is gated.
+    return res.status(423).json({ ok: false, error: 'pricing_reconciliation_pending' });
     const body = req.body;
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).length !== 1 ||
