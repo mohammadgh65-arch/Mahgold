@@ -6,7 +6,6 @@ const { createRequireAdmin } = require('./admin-auth');
 const { isExactNumericTypmodInput } = require('./numeric-typmod');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const STEP_UP_TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const ALLOWED_CATEGORIES = new Map([
   ['انگشتر', 'rings'], ['گردنبند', 'necklaces'],
   ['دستبند', 'bracelets'], ['النگو', 'bangles']
@@ -193,7 +192,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
       return res.json({ok:true,data:result.rows[0].data});
     } catch (error) {
       if (error.code === '28000') return res.status(401).json({ok:false,error:'admin_authentication_required'});
-      if (error.code === '42501') return res.status(403).json({ok:false,error:'step_up_invalid_expired_or_consumed'});
+      if (error.code === '42501') return res.status(403).json({ok:false,error:'admin_permission_denied'});
       if (error.code === 'P0002') return res.status(404).json({ok:false,error:'order_not_found'});
       if (error.code === '23514') return res.status(409).json({ok:false,error:'invalid_order_status_transition'});
       if (error.code === '23505') return res.status(409).json({ok:false,error:'order_shipment_already_exists'});
@@ -307,7 +306,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         !isExactNumericTypmodInput(String(body.weight_grams), 12, 3) || body.weight_grams > 999999999 ||
         typeof body.karat !== 'number' || !Number.isFinite(body.karat) || body.karat <= 0 || body.karat > 24 ||
         !isExactNumericTypmodInput(String(body.karat), 5, 2)) {
-      return res.status(400).json({ ok: false, error: 'invalid_product_request_or_missing_step_up' });
+      return res.status(400).json({ ok: false, error: 'invalid_product_request' });
     }
     try {
       const result = await pool.query(
