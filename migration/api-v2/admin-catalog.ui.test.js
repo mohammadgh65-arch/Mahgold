@@ -56,3 +56,14 @@ test('catalog inventory workspace exposes adjustment history filters, pagination
  assert.ok(js.includes('textContent=String(value'));
  assert.ok(!js.includes('innerHTML'));
 });
+
+
+test('product editor keeps stock read-only and directs stock movements to the inventory ledger',()=>{
+ const html=fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8');
+ const js=fs.readFileSync(path.join(root,'admin-catalog.js'),'utf8');
+ const sql=fs.readFileSync(path.join(root,'../../migration/035_admin_product_inventory_ledger_guard_pg13_DRAFT.sql'),'utf8');
+ assert.match(html,/id="productStock"[^>]*readonly/);
+ assert.match(js,/productStock'\)\.value='0'/);
+ assert.match(sql,/inventory_adjustment_required/);
+ assert.match(sql,/v_before->>'stock'/);
+});
