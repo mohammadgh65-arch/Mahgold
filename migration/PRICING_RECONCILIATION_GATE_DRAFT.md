@@ -173,3 +173,14 @@ Therefore:
 - keep `pricing.js` isolated from HTTP routes and database writes;
 - do not implement quote synchronization or bulk repricing;
 - obtain exact source function/trigger definitions or trusted source-generated golden outputs before certifying full parity.
+
+## Runtime enforcement added on 2026-12-12
+
+Until the numeric/rounding parity checks above are complete, the independent admin API now fails closed:
+
+- Manual 18k quote mutation returns HTTP 423 with `pricing_reconciliation_pending` after admin-session and CSRF validation; it does not call the SQL quote mutation function.
+- Provider handoff authorization returns the same fail-closed response and creates no authorization record.
+- Internal Talasanj sync is disabled by default even if provider credentials and the sync secret exist. The router requires an explicit `pricingReconciled: true` option; the production application does not set it. Isolated integration tests may set it only to exercise the underlying ingestion path.
+- The admin dashboard displays the reason for the hold and removes the manual quote input/action.
+
+This is a development-branch safeguard only. No Stage deployment, database migration, quote change, or product repricing was performed. Re-enable these paths only after source NUMERIC precision/scale, intermediate rounding, and representative golden cases are verified.
