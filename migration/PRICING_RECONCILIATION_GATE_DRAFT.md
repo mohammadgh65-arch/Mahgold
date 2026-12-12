@@ -195,3 +195,12 @@ This is a development-branch safeguard only. No Stage deployment, database migra
 ## Remaining pricing-parity gap
 
 The recovered historical SQL and the isolated-backup metadata provide the source formula and operand typmods. The independent JavaScript calculator still quantizes every arithmetic operation to a fixed 20-decimal scale, whereas the historical PL/pgSQL routines use PostgreSQL unconstrained `NUMERIC` intermediates. Existing CI compares the JavaScript calculator with a reproduced PostgreSQL expression over fixed and generated vectors, but those vectors are not source-generated business golden cases and do not prove every intermediate edge case. Keep the quote/repricing gate closed until this comparison is expanded and independently reviewed.
+
+## Expanded SQL/JavaScript numeric parity — 2026-12-12
+
+- Expanded deterministic generated vectors from 256 to 4,096.
+- Broadened generated inputs to weights up to 1,000.000 g and quote rates up to 10,000,000,000.00 Toman/g, while retaining source typmod casts and safe-integer coverage.
+- CI run `48990162054` completed successfully: **4,121 tests passed, 0 failed** in the PostgreSQL 13.23 historical-expression comparison.
+- CI run `48990162021` completed successfully: Chromium admin/payment-safety E2E passed.
+- The parity suite requires exact equality of the final rounded whole-Toman price for every vector and checks the unrounded component drift against the documented sub-half-Toman bound. The two recovered historical SQL trigger VAT expressions are also asserted numerically equivalent.
+- This materially strengthens the numeric evidence, but remains deterministic generated coverage rather than a guarantee over every possible input. Quote ingestion and bulk repricing remain fail-closed pending review of the source-derived arithmetic and operational enablement decision.
