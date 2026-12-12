@@ -437,3 +437,13 @@ This is an append-only operational record. Record only actions supported by repo
 - Source review confirms admin API authorization checks the HttpOnly `mahgold_session` cookie against an unrevoked, unexpired session joined to an active user with role `admin` and a `store_admins` membership. CSRF is independently validated on protected writes. Public admin HTML shells are not a grant of data/API access.
 - The correction is a test-only change; it does not change application UI, authentication, MFA, database schema/data, pricing, payments, storefront assets, or deployment configuration. Await CI on the corrected commit.
 - No cPanel deployment, Stage database mutation, Production/Supabase/Cloudflare/DNS change, customer/order mutation, or payment activation was performed.
+
+
+## 2026-12-12 — Stage 68 follow-up: unauthenticated admin shell separation
+
+- Updated the shared admin navigation to remain hidden while the page's administrator login panel is visible; it appears when the page transitions to an authenticated workspace and disappears again on logout. This is a presentation safeguard only; server-side authorization remains authoritative.
+- Browser E2E now verifies the navigation is hidden before login and visible after a successful mocked admin login, and distinguishes the dashboard module card from the same destination in the shared navigation.
+- Source review of the public storefront entry `index.html` confirms it does not reference `admin-session.js`, the shared admin navigation class, or any `/admin` href. The public storefront therefore does not load or render the admin navigation.
+- Server-side authorization review confirms protected admin API requests require an unrevoked, unexpired `mahgold_session` joined to an active user with role `admin` and a `store_admins` membership; protected writes also validate CSRF. This source review is not a substitute for an authenticated live-host test.
+- This change does not alter authentication protocol, TOTP/recovery factors, session cookie policy, admin routes, visual palette/logo/font, customer UI, database, pricing, payments, or deployment configuration.
+- Awaiting CI for the updated source and E2E assertions. No Stage deployment or live data mutation was performed.
