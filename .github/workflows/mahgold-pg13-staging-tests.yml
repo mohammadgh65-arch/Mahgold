@@ -208,6 +208,13 @@ jobs:
           path: migration/api-v2/bootstrap-admin-mfa.js
           if-no-files-found: error
           retention-days: 7
+      - name: Upload separate owner-operated Stage administrator password bootstrap utility
+        uses: actions/upload-artifact@v4
+        with:
+          name: mahgold-stage-admin-password-bootstrap
+          path: migration/api-v2/bootstrap-admin-password.js
+          if-no-files-found: error
+          retention-days: 7
       - name: Run Stage 55 synthetic paired database and private-media restore rehearsal
         working-directory: migration/api-v2
         run: node restore-rehearsal-stage55.js
