@@ -236,7 +236,8 @@ test('catalog workspace loads protected projections and saves products with manu
   await page.locator('#productWeight').fill('1.25');
   await page.locator('#productKarat').fill('18');
   await page.locator('#productPrice').fill('1250000');
-  await page.locator('#productStock').fill('2');
+  assert.equal(await page.locator('#productStock').inputValue(), '0');
+  assert.equal(await page.locator('#productStock').isEditable(), false);
   await page.locator('#productAttributes').fill('{}');
   await page.getByRole('button', { name: 'ذخیره' }).click();
   await page.waitForFunction(() => document.getElementById('notice').textContent.includes('محصول دریافت شد'));
@@ -245,6 +246,7 @@ test('catalog workspace loads protected projections and saves products with manu
   assert.equal(productWrite.headers()['x-admin-step-up'], undefined);
   assert.equal(productWrite.postDataJSON().pricing_mode, 'manual');
   assert.equal(productWrite.postDataJSON().category, 'انگشتر');
+  assert.equal(productWrite.postDataJSON().stock, 0);
   await page.close();
 });
 
@@ -293,7 +295,8 @@ test('catalog workspace edits an existing product using manual pricing and sessi
   await page.getByRole('button', { name: 'ویرایش' }).click();
   await page.locator('#productName').fill('انگشتر ویرایش‌شده');
   await page.locator('#productPrice').fill('2750000');
-  await page.locator('#productStock').fill('5');
+  assert.equal(await page.locator('#productStock').inputValue(), '4');
+  assert.equal(await page.locator('#productStock').isEditable(), false);
   const productPatchResponse = page.waitForResponse(response =>
     response.request().method() === 'PATCH' &&
     response.url().includes('/api/admin/products/00000000-0000-4000-8000-000000000044')
@@ -308,7 +311,7 @@ test('catalog workspace edits an existing product using manual pricing and sessi
   assert.deepEqual(productPatch.postDataJSON(), {
     name: 'انگشتر ویرایش‌شده', category: 'انگشتر', description: 'توضیح قبلی',
     image_url: null, weight_grams: 2.5, karat: 18, price_toman: 2750000,
-    stock: 5, is_active: true, pricing_mode: 'manual', tag: null, attributes: { stone: 'zircon' }
+    stock: 4, is_active: true, pricing_mode: 'manual', tag: null, attributes: { stone: 'zircon' }
   });
   await page.close();
 });
