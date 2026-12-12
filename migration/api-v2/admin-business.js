@@ -435,6 +435,15 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     return res.status(423).json({ ok: false, error: 'pricing_reconciliation_pending' });
   });
 
+  router.get('/admin/store-settings', requireAdmin, csrf, async (_req, res, next) => {
+    try {
+      const result = await pool.query('SELECT store_name FROM public.store_settings WHERE id=1');
+      return res.json({ ok: true, data: { store_name: result.rows[0]?.store_name || '' } });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
   router.patch('/admin/store-settings', requireAdmin, csrf, async (req, res, next) => {
     const body = req.body;
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
