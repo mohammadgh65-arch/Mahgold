@@ -342,6 +342,8 @@ jobs:
         run: node migration/tests/pg13-customer-checkout.test.js
       - name: Run PostgreSQL guest-scope checkout integration regression
         run: node migration/tests/pg13-guest-checkout.test.js
+      - name: Apply Stage 49 session-only admin order status authorization
+        run: psql -v ON_ERROR_STOP=1 -f migration/031_admin_order_session_authorization_pg13_DRAFT.sql
       - name: Run PostgreSQL MFA-gated admin order status integration regression
         run: node migration/tests/pg13-admin-order-status.test.js
       - name: Run Stage 52 PostgreSQL atomic admin shipment integration regression
