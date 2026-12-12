@@ -16,7 +16,7 @@ test('dashboard exposes one login and labels unfinished business areas honestly'
  const html=read('admin-dashboard.html');
  for(const id of ['authPanel','loginForm','adminUsername','adminPassword','loginTotp','workspace','logoutButton'])assert.match(html,new RegExp('id="'+id+'"'));
  for(const route of ['/admin/catalog','/admin/orders','/admin/site-content-editor','/admin/media-gallery'])assert.ok(html.includes(route));
- assert.match(html,/مشتریان/);assert.match(html,/در حال تکمیل/);assert.ok(read('admin-dashboard.js').includes('payload.recoveryCode=factor'));
+ assert.match(html,/مشتریان/);assert.match(html,/در حال تکمیل/);assert.ok(read('admin-session.js').includes('payload.recoveryCode = suppliedFactor'));
 });
 test('existing admin modules reuse the authenticated session after navigation',()=>{
  assert.ok(read('admin-session.js').includes("'/api/admin-auth/csrf'"));
