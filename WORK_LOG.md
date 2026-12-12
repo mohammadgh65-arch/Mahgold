@@ -427,3 +427,13 @@ This is an append-only operational record. Record only actions supported by repo
 - CI workflow applies migration 027 after migration 026 in the disposable PostgreSQL 13 run and in the non-superuser migration pass.
 - First CI run `48841759349` identified issues in the new test-source formatting and missing OpenAPI path; both were corrected in subsequent branch commits. Do not treat Stage 45 as CI-verified until a fresh run on the corrected branch passes.
 - No deployment to Stage or Production; no live database, DNS, Cloudflare Production, Supabase, customer/order data or payment settings changed.
+
+
+## 2026-12-12 — Stage 68: shared admin navigation verification
+
+- Added shared navigation links through `migration/api-v2/admin-session.js` in commit `775a1b9a4c942c6ada0933c90a8eae80f4c48a9d`; links are loaded by the independent admin pages, not by the public storefront entry.
+- PostgreSQL 13 CI run `49001624918`: SUCCESS.
+- Browser E2E run `49001625004`: 9/10 passed. The sole failure was a stale selector in the dashboard test: it counted both the new navigation link and the existing dashboard module card for `/admin/catalog`; the module card itself was not missing or duplicated. Corrected the test to scope the card to `.module-grid` and separately assert exactly one navigation link.
+- Source review confirms admin API authorization checks the HttpOnly `mahgold_session` cookie against an unrevoked, unexpired session joined to an active user with role `admin` and a `store_admins` membership. CSRF is independently validated on protected writes. Public admin HTML shells are not a grant of data/API access.
+- The correction is a test-only change; it does not change application UI, authentication, MFA, database schema/data, pricing, payments, storefront assets, or deployment configuration. Await CI on the corrected commit.
+- No cPanel deployment, Stage database mutation, Production/Supabase/Cloudflare/DNS change, customer/order mutation, or payment activation was performed.
