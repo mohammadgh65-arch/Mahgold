@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light"><title>مه‌گلد | مدیریت مشتریان</title>
+  <link rel="stylesheet" href="/admin/customers.css"><link rel="stylesheet" href="/admin/store-theme.css">
+  <script src="/admin/admin-session.js" defer></script><script src="/admin/customers.js" defer></script>
+</head>
+<body><main class="shell">
+  <header class="topbar"><a class="store-brand" href="/admin"><span class="store-logo" aria-hidden="true"></span><span>مه‌گلد<small>مدیریت فروشگاه</small></span></a>
+    <div><p class="eyebrow">MAHGOLD · INDEPENDENT ADMIN</p><h1>مدیریت مشتریان</h1><p class="muted">فهرست فقط‌خواندنی مشتریان ثبت‌شده در سامانه مستقل</p></div>
+    <nav><a href="/admin">داشبورد</a> <a href="/admin/orders">سفارش‌ها</a> <a href="/admin/catalog">محصولات</a></nav>
+  </header>
+  <section class="panel" id="authPanel"><h2>ورود مدیر</h2>
+    <p class="muted">نام کاربری، رمز عبور و کد شش‌رقمی Google Authenticator را وارد کنید.</p>
+    <form id="adminPasswordLoginForm" class="stack">
+      <label for="adminUsername">نام کاربری مدیر</label><input id="adminUsername" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label for="adminPassword">رمز عبور</label><input id="adminPassword" type="password" required minlength="12" maxlength="256" autocomplete="current-password">
+      <label for="loginTotp">کد Google Authenticator یا کد بازیابی</label><input id="loginTotp" type="text" inputmode="text" maxlength="23" required autocomplete="one-time-code" spellcheck="false>
+      <button type="submit">ورود امن</button>
+    </form>
+  </section>
+  <section id="workspace" hidden>
+    <div class="toolbar"><div><h2>فهرست مشتریان</h2><p class="muted">این صفحه فقط اطلاعات تماس و وضعیت حساب را نمایش می‌دهد؛ هیچ اطلاعاتی تغییر نمی‌کند.</p></div><button id="logoutButton" class="quiet" type="button">خروج</button></div>
+    <section class="panel filters"><label for="customerSearch">جست‌وجو</label><input id="customerSearch" type="search" maxlength="80" placeholder="نام، شماره همراه یا ایمیل">
+      <button id="searchButton" type="button">جست‌وجو</button><button id="reloadButton" class="quiet" type="button">بارگذاری مجدد</button></section>
+    <div class="summary" id="customerCount" aria-live="polite"></div><section id="customers" class="customers" aria-live="polite"></section>
+    <div class="actions"><button id="previousButton" class="quiet" type="button" disabled>قبلی</button><button id="nextButton" class="quiet" type="button" disabled>بعدی</button></div>
+  </section>
+  <div id="notice" class="notice" role="status" aria-live="polite"></div><footer>مه‌گلد · فهرست مشتریان فقط‌خواندنی</footer>
+</main></body></html>
