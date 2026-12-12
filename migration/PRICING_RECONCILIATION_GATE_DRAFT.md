@@ -211,3 +211,12 @@ The recovered historical SQL and the isolated-backup metadata provide the source
 - Updated the migration-branch encrypted-backup verification workflow to run this direct comparison after restoring only function definitions into the disposable fixture database; the fixture contains no copied application rows.
 - The first CI attempt did not reach restore or calculation: the workflow's existing 26-hour freshness guard found no successful scheduled encrypted backup within that window and intentionally stopped. The most recent available backup artifact was older than the guard window, so the guard was not weakened and no stale backup was substituted.
 - Chromium admin/payment-safety E2E for commit `c1f9d51ed4af9082e57109d2fa0952c9f7bba37b` passed. Direct comparison against the actual restored backup trigger functions remains pending a fresh scheduled backup.
+
+## Latest regression confirmation and backup pipeline diagnosis — 2026-12-12
+
+- Branch commit `3729ee8780cf0c1248d6491bde6328973b5c7069` reran the PostgreSQL 13 historical-expression parity workflow: **4,121 passed, 0 failed** (run `48990902085`).
+- Chromium admin/payment-safety E2E also passed (run `48990902095`).
+- Investigated why no fresh encrypted backup was available for the direct recovered-trigger test. The latest scheduled backup run (`48865011550`, 2026-12-11) failed before producing an artifact because Docker Hub returned HTTP 504 while pulling `postgres:17`. This was an external image-registry failure, not a database credential or SQL failure.
+- Did not rerun the backup job: that job performs a fresh `pg_dump` against the live Supabase database, and project constraints prohibit initiating live-database reads. Did not weaken the 26-hour freshness guard or use an older backup.
+- Direct recovered-trigger vs JavaScript parity therefore remains pending. The new isolated harness is ready in the migration branch and will run only when the scheduled backup pipeline independently produces a fresh encrypted artifact.
+- Pricing mutation, quote ingestion, and bulk repricing remain fail-closed. No Stage, production, DNS, Supabase, or database changes were made.
