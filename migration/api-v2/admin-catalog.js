@@ -39,6 +39,7 @@
   function editCategory(c){editingCategoryId=c.id;$('categoryName').value=c.name;$('categorySlug').value=c.slug;$('categoryDescription').value=c.description||'';$('categoryIcon').value=c.icon||'';$('categorySort').value=c.sort_order;$('categoryActive').checked=c.is_active===true;$('categoryEditorTitle').textContent='ویرایش دسته';$('categoryEditor').hidden=false;$('categoryEditor').scrollIntoView({behavior:'smooth',block:'start'});}
   $('adminPasswordLoginForm').addEventListener('submit', async event => {
     event.preventDefault();
+    try {
     const data = await window.MahgoldAdminSession.login({ username: $('adminUsername').value, password: $('adminPassword').value, factor: $('loginTotp').value });
       csrfToken = data.csrfToken;
       $('adminPassword').value = '';
