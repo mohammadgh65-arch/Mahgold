@@ -596,3 +596,52 @@ test('product stock changes outside the inventory ledger are rejected with confl
   assert.equal(response.status, 409);
   assert.deepEqual(await response.json(), { ok: false, error: 'inventory_adjustment_required' });
 });
+
+test('public store settings read requires administrator session and CSRF', async t => {
+  let reads = 0;
+  const base = await serve({ async query(sql) {
+    if (sql.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    reads++;
+    assert.match(sql, /SELECT store_name FROM public\.store_settings WHERE id=1/);
+    return { rows: [{ store_name: 'مه‌گلد' }] };
+  } }, t);
+  const headers = { Cookie: 'mahgold_session=' + RAW_SESSION };
+  const denied = await fetch(base + '/api/admin/store-settings', { headers });
+  assert.equal(denied.status, 403);
+  const allowed = await fetch(base + '/api/admin/store-settings', {
+    headers: { ...headers, 'X-CSRF-Token': CSRF }
+  });
+  assert.equal(allowed.status, 200);
+  assert.deepEqual((await allowed.json()).data, { store_name: 'مه‌گلد' });
+  assert.equal(reads, 1);
+});
+
+test('public store settings update validates and audits through the protected database function', async t => {
+  let sql, args, mutations = 0;
+  const base = await serve({ async query(statement, values) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    sql = statement; args = values; mutations++;
+    return { rows: [{ data: { updated: true, store_name: 'مه‌گلد نو' } }] };
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION,
+    'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF
+  };
+  const invalid = await fetch(base + '/api/admin/store-settings', {
+    method: 'PATCH', headers, body: JSON.stringify({ store_name: '<script>bad</script>' })
+  });
+  assert.equal(invalid.status, 400);
+  const spoofed = await fetch(base + '/api/admin/store-settings', {
+    method: 'PATCH', headers, body: JSON.stringify({ store_name: 'مه‌گلد', is_admin: true })
+  });
+  assert.equal(spoofed.status, 400);
+  assert.equal(mutations, 0);
+  const saved = await fetch(base + '/api/admin/store-settings', {
+    method: 'PATCH', headers, body: JSON.stringify({ store_name: 'مه‌گلد نو' })
+  });
+  assert.equal(saved.status, 200);
+  assert.match(sql, /admin_save_public_store_name/);
+  assert.deepEqual(args, [digest(RAW_SESSION), null, 'مه‌گلد نو']);
+  assert.deepEqual((await saved.json()).data, { updated: true, store_name: 'مه‌گلد نو' });
+});
