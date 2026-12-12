@@ -31,7 +31,7 @@ async function manual(c, sessionDigest, proofDigest, price, reason) {
     [sessionDigest,proofDigest,price,reason]
   );
 }
-async function authorize(c, sessionDigest, proofDigest, reason) {
+async function authorize(c, sessionDigest, reason) {
   return c.query(
     'SELECT mahgold_private.admin_authorize_talasanj_gold18_handoff($1,NULL,$2) AS data',
     [sessionDigest,reason]
@@ -96,7 +96,7 @@ async function main() {
         handoffInput.rows[0].reason_length<1 || handoffInput.rows[0].reason_has_control!==false) {
       throw new Error('provider handoff test input failed validation: '+JSON.stringify(handoffInput.rows[0]));
     }
-    const expiredAuth=await authorize(c,sessionDigest,proof.handoffExpired,'expire this handoff authorization');
+    const expiredAuth=await authorize(c,sessionDigest,'expire this handoff authorization');
     const expiredId=expiredAuth.rows[0].data.authorization_id;
     await c.query('RESET ROLE');
     await c.query(
@@ -118,7 +118,7 @@ async function main() {
     const manual2=await manual(c,sessionDigest,proof.manual2,'5050000','second manual override');
     if(manual2.rows[0].data.source!=='manual') throw new Error('second manual override failed');
 
-    const rollbackAuth=await authorize(c,sessionDigest,proof.handoffRollback,'handoff audit rollback regression');
+    const rollbackAuth=await authorize(c,sessionDigest,'handoff audit rollback regression');
     const rollbackId=rollbackAuth.rows[0].data.authorization_id;
     await c.query('RESET ROLE');
     await c.query(`
