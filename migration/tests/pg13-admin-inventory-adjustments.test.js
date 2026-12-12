@@ -131,7 +131,7 @@ async function main() {
     await asApi(a,async()=>{
       await expectCode(a.query('UPDATE public.products SET stock=99 WHERE id=$1',[productId]),'42501','direct products UPDATE');
       await expectCode(a.query('SELECT * FROM mahgold_private.inventory_adjustment_audit'),'42501','direct ledger SELECT');
-      await expectCode(a.query('INSERT INTO mahgold_private.inventory_adjustment_audit(admin_user_id,product_id,step_up_id,delta_units,stock_before,stock_after,reason) VALUES($1,$2,$3,1,1,2,\'bypass\')',[adminId,productId,randomUUID()]),'42501','direct ledger INSERT');
+      await expectCode(a.query('INSERT INTO mahgold_private.inventory_adjustment_audit(admin_user_id,product_id,delta_units,stock_before,stock_after,reason) VALUES($1,$2,1,1,2,\'bypass\')',[adminId,productId]),'42501','direct ledger INSERT');
     });
 
     console.log('PASS: session-only inventory adjustments; history filtering/pagination; validation; immutable session-linked audit; no-negative-stock concurrency; API direct DML denied');
