@@ -18,11 +18,15 @@ async function expectCode(promise, code, label) {
 async function main() {
   const c = db(); await c.connect();
   const adminId=randomUUID(), orderId=randomUUID(), legacyOrderId=randomUUID();
-  const rawSession=token(), sessionDigest=sha(rawSession);
+  const rawSession=token(), sessionDigest=sha(rawSession), legacyStatusProof=sha(token());
   let sessionId;
   try {
     await c.query("INSERT INTO public.app_users(id,email,role) VALUES($1,$2,'admin')",[adminId,adminId+'@shipment.test']);
     await c.query('INSERT INTO public.store_admins(user_id) VALUES($1)',[adminId]);
+    await c.query(
+      "INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,verified_at,expires_at) VALUES($1,$2,'orders.status',now(),now()+interval '2 minutes')",
+      [adminId,legacyStatusProof]
+    );
     const session=await c.query("INSERT INTO mahgold_private.auth_sessions(user_id,token_digest,csrf_digest,expires_at) VALUES($1,$2,$3,now()+interval '1 hour') RETURNING id",[adminId,sessionDigest,'c'.repeat(64)]); sessionId=session.rows[0].id;
     await c.query(
       "INSERT INTO public.orders(id,customer_name,customer_phone,subtotal_toman,total_toman,status) VALUES " +
@@ -57,8 +61,8 @@ async function main() {
     ),'23514','shipment retry after order already shipped');
     // Direct processing-to-shipped status change remains blocked without a shipment.
     await expectCode(c.query(
-      "SELECT mahgold_private.admin_update_order_status($1,NULL,$2::uuid,'shipped','')",
-      [sessionDigest,legacyOrderId]
+      "SELECT mahgold_private.admin_update_order_status($1,$2,$3::uuid,'shipped','')",
+      [sessionDigest,legacyStatusProof,legacyOrderId]
     ),'23514','legacy processing-to-shipped transition');
     // Runtime role receives function execution only, never direct shipment-table access.
     await c.query('SET ROLE mahgoldi_mahgold_api');
