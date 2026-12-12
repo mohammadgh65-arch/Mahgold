@@ -13,5 +13,7 @@ test('all admin sections use one shared password and TOTP login transport',()=>{
   const js=fs.readFileSync(path.join(__dirname,file),'utf8');
   assert.match(js,/MahgoldAdminSession\.login/,file+' shared login');
   assert.match(js,/MahgoldAdminSession\.bootstrap/,file+' shared session');
+  assert.match(js,/MahgoldAdminSession\.setAuthenticated\(true\)/,file+' authenticated navigation');
+  assert.match(js,/MahgoldAdminSession\.setAuthenticated\(false\)/,file+' logged-out navigation');
  }
 });
