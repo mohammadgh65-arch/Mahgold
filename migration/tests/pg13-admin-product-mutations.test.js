@@ -45,7 +45,7 @@ async function main() {
     weight_grams: 1.25,
     karat: 18,
     price_toman: 12500000,
-    stock: 5,
+    stock: 0,
     is_active: true,
     pricing_mode: 'manual',
     attributes: { stone: 'zircon', size: '54' }
@@ -71,6 +71,10 @@ async function main() {
     );
 
     await c.query('SET ROLE mahgoldi_mahgold_api');
+    await expectCode(
+      save(c, sessionDigest, null, null, { ...payload, name: 'Rejected nonzero initial stock', stock: 2 }),
+      '55000', 'new product nonzero stock must use inventory ledger'
+    );
     const created = await save(c, sessionDigest, proofCreateDigest, null, payload);
     productId = created.rows[0].data.product_id;
     if (created.rows[0].data.action !== 'created') throw new Error('product create action mismatch');
@@ -78,13 +82,17 @@ async function main() {
 
     let q = await c.query('SELECT name,price_toman,stock,pricing_mode FROM public.products WHERE id=$1', [productId]);
     if (q.rowCount !== 1 || q.rows[0].price_toman !== '12500000' ||
-        q.rows[0].stock !== 5 || q.rows[0].pricing_mode !== 'manual') {
+        q.rows[0].stock !== 0 || q.rows[0].pricing_mode !== 'manual') {
       throw new Error('created product fields mismatch');
     }
 
-    const updatedPayload = { ...payload, name: 'Stage 41 updated ring', price_toman: 13000000, stock: 4 };
+    const updatedPayload = { ...payload, name: 'Stage 41 updated ring', price_toman: 13000000, stock: 0 };
     await c.query('SET ROLE mahgoldi_mahgold_api');
     const updated = await save(c, sessionDigest, proofUpdateDigest, productId, updatedPayload);
+    await expectCode(
+      save(c, sessionDigest, null, productId, { ...updatedPayload, stock: 1 }),
+      '55000', 'product stock change must use inventory ledger'
+    );
     await c.query('RESET ROLE');
     if (updated.rows[0].data.action !== 'updated') throw new Error('product update action mismatch');
 
