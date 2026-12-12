@@ -88,7 +88,15 @@ async function main() {
     await expectCode(ingest(c,'5200000',firstAt),'22023','provider ingest without handoff authorization');
     const handoffInput=await c.query(`
       SELECT length($1)::int AS digest_length,
-             ($1 ~ '^[a-f0-9]{64}
+             ($1 ~ '^[a-f0-9]{64}$') AS digest_valid,
+             length($2)::int AS reason_length,
+             ($2 ~ '[[:cntrl:]]') AS reason_has_control
+    `,[sessionDigest,'expire this handoff authorization']);
+    if (handoffInput.rows[0].digest_length!==64 || handoffInput.rows[0].digest_valid!==true ||
+        handoffInput.rows[0].reason_length<1 || handoffInput.rows[0].reason_has_control!==false) {
+      throw new Error('provider handoff test input failed validation: '+JSON.stringify(handoffInput.rows[0]));
+    }
+    const expiredAuth=await authorize(c,sessionDigest,proof.handoffExpired,'expire this handoff authorization');
     const expiredId=expiredAuth.rows[0].data.authorization_id;
     await c.query('RESET ROLE');
     await c.query(
@@ -214,16 +222,6 @@ async function main() {
   }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
-) AS digest_valid,
-             length($2)::int AS reason_length,
-             ($2 ~ '[[:cntrl:]]') AS reason_has_control
-    `,[sessionDigest,'expire this handoff authorization']);
-    if (handoffInput.rows[0].digest_length!==64 || handoffInput.rows[0].digest_valid!==true ||
-        handoffInput.rows[0].reason_length<1 || handoffInput.rows[0].reason_has_control!==false) {
-      throw new Error('provider handoff test input failed validation: '+JSON.stringify(handoffInput.rows[0]));
-    }
-    const expiredAuth=await authorize(c,sessionDigest,proof.handoffExpired,'expire this handoff authorization');
-    const expiredId=expiredAuth.rows[0].data.authorization_id;
     await c.query('RESET ROLE');
     await c.query(
       'UPDATE mahgold_private.provider_handoff_authorizations SET revoked_at=now() WHERE id=$1',
