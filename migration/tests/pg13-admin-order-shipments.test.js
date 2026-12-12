@@ -19,13 +19,15 @@ async function main() {
   const c = db(); await c.connect();
   const adminId = randomUUID(), orderId = randomUUID(), legacyOrderId = randomUUID();
   const sessionDigest = sha(token());
+  let sessionId;
   try {
     await c.query("INSERT INTO public.app_users(id,email,role) VALUES($1,$2,'admin')", [adminId, adminId + '@shipment.test']);
     await c.query('INSERT INTO public.store_admins(user_id) VALUES($1)', [adminId]);
-    await c.query(
-      "INSERT INTO mahgold_private.auth_sessions(user_id,token_digest,csrf_digest,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')",
+    const session = await c.query(
+      "INSERT INTO mahgold_private.auth_sessions(user_id,token_digest,csrf_digest,expires_at) VALUES($1,$2,$3,now()+interval '1 hour') RETURNING id",
       [adminId, sessionDigest, 'c'.repeat(64)]
     );
+    sessionId = session.rows[0].id;
     await c.query(
       "INSERT INTO public.orders(id,customer_name,customer_phone,subtotal_toman,total_toman,status) VALUES " +
       "($1,'Shipment CI','+989121234581',1000,1000,'pending'),($2,'Legacy shipment CI','+989121234582',1000,1000,'pending')",
@@ -50,8 +52,8 @@ async function main() {
     }
     let q = await c.query('SELECT status FROM public.orders WHERE id=$1', [orderId]);
     if (q.rows[0].status !== 'shipped') throw new Error('shipment did not atomically update order status');
-    q = await c.query('SELECT carrier,tracking_code,note,created_by FROM mahgold_private.order_shipments WHERE order_id=$1', [orderId]);
-    if (q.rowCount !== 1 || q.rows[0].tracking_code !== 'TRK-TEST-2026' || q.rows[0].created_by !== adminId) {
+    q = await c.query('SELECT carrier,tracking_code,note,created_by,session_id FROM mahgold_private.order_shipments WHERE order_id=$1', [orderId]);
+    if (q.rowCount !== 1 || q.rows[0].tracking_code !== 'TRK-TEST-2026' || q.rows[0].created_by !== adminId || q.rows[0].session_id !== sessionId) {
       throw new Error('shipment record was not persisted correctly');
     }
     await expectCode(c.query(
