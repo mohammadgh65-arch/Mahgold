@@ -287,6 +287,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
       if (error.code === '42501') return res.status(403).json({ ok: false, error: 'admin_permission_denied' });
       if (error.code === '22023' || error.code === '23514') return res.status(400).json({ ok: false, error: 'invalid_product_request' });
       if (error.code === 'P0002') return res.status(404).json({ ok: false, error: 'product_not_found' });
+      if (error.code === '55000') return res.status(409).json({ ok: false, error: 'inventory_adjustment_required' });
       return next(error);
     }
   }
