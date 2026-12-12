@@ -10,22 +10,21 @@ CREATE TABLE IF NOT EXISTS mahgold_private.order_shipments (
   shipped_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
   note text NOT NULL DEFAULT '' CHECK (length(note) <= 500),
   created_by uuid NOT NULL REFERENCES public.app_users(id) ON DELETE RESTRICT,
-  step_up_id uuid NOT NULL UNIQUE REFERENCES mahgold_private.admin_step_up(id) ON DELETE RESTRICT,
   created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
   CHECK (carrier = btrim(carrier)),
   CHECK (tracking_code = btrim(tracking_code)),
   CHECK (note = btrim(note))
 );
+ALTER TABLE mahgold_private.order_shipments DROP COLUMN IF EXISTS step_up_id;
 ALTER TABLE mahgold_private.order_shipments ADD COLUMN IF NOT EXISTS session_id uuid REFERENCES mahgold_private.auth_sessions(id) ON DELETE RESTRICT;
-ALTER TABLE mahgold_private.order_shipments ALTER COLUMN step_up_id DROP NOT NULL;
 CREATE INDEX IF NOT EXISTS order_shipments_created_at_idx
   ON mahgold_private.order_shipments(shipped_at DESC, id DESC);
 ALTER TABLE mahgold_private.order_shipments OWNER TO mahgoldi_mahgold_stage;
 REVOKE ALL ON mahgold_private.order_shipments FROM PUBLIC, mahgoldi_mahgold_api;
 
+DROP FUNCTION IF EXISTS mahgold_private.admin_update_order_status(text,text,uuid,text,text);
 CREATE OR REPLACE FUNCTION mahgold_private.admin_update_order_status(
   p_session_digest text,
-  p_step_up_digest text,
   p_order_id uuid,
   p_new_status text,
   p_note text DEFAULT ''
@@ -163,9 +162,9 @@ $$;
 
 
 
+DROP FUNCTION IF EXISTS mahgold_private.admin_create_order_shipment(text,text,uuid,text,text,text);
 CREATE OR REPLACE FUNCTION mahgold_private.admin_create_order_shipment(
   p_session_digest text,
-  p_step_up_digest text,
   p_order_id uuid,
   p_carrier text,
   p_tracking_code text,
@@ -240,8 +239,11 @@ BEGIN
 END;
 $$;
 
-ALTER FUNCTION mahgold_private.admin_create_order_shipment(text,text,uuid,text,text,text) OWNER TO mahgoldi_mahgold_stage;
-REVOKE ALL ON FUNCTION mahgold_private.admin_create_order_shipment(text,text,uuid,text,text,text) FROM PUBLIC,mahgoldi_mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.admin_create_order_shipment(text,text,uuid,text,text,text) TO mahgoldi_mahgold_api;
+ALTER FUNCTION mahgold_private.admin_update_order_status(text,uuid,text,text) OWNER TO mahgoldi_mahgold_stage;
+REVOKE ALL ON FUNCTION mahgold_private.admin_update_order_status(text,uuid,text,text) FROM PUBLIC,mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_update_order_status(text,uuid,text,text) TO mahgoldi_mahgold_api;
+ALTER FUNCTION mahgold_private.admin_create_order_shipment(text,uuid,text,text,text) OWNER TO mahgoldi_mahgold_stage;
+REVOKE ALL ON FUNCTION mahgold_private.admin_create_order_shipment(text,uuid,text,text,text) FROM PUBLIC,mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_create_order_shipment(text,uuid,text,text,text) TO mahgoldi_mahgold_api;
 
 COMMIT;
