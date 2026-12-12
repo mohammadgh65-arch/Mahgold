@@ -89,6 +89,7 @@ test('admin entry serves the unified RTL dashboard with a single login', async (
   assert.equal(await page.locator('#loginForm').isVisible(), true);
   assert.equal(await page.locator('.module-grid > a.module-card[href="/admin/catalog"]').count(), 1);
   assert.equal(await page.locator('.mahgold-admin-navigation a[href="/admin/catalog"]').count(), 1);
+  assert.equal(await page.locator('.mahgold-admin-navigation a[href="/admin/catalog"]').count(), 1);
   await page.locator('#workspace').waitFor({ state: 'hidden' });
   assert.equal(await page.getByText('مشتریان').count(), 1);
   await page.close();
@@ -114,6 +115,8 @@ test('content editor rejects failed login and saves with the authenticated sessi
   });
 
   await page.goto(BASE_URL + '/admin/site-content-editor');
+  await page.locator('.mahgold-admin-navigation').waitFor();
+  assert.equal(await page.locator('.mahgold-admin-navigation').isVisible(), false);
   await page.getByLabel('نام کاربری مدیر').fill('invalid-user');
   await page.getByLabel('رمز عبور').fill('test-only-admin-passphrase');
   await page.getByLabel('کد شش‌رقمی Google Authenticator یا کد بازیابی').fill('000000');
@@ -123,6 +126,7 @@ test('content editor rejects failed login and saves with the authenticated sessi
 
   await loginAsAdmin(page);
   await page.locator('#workspace').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('.mahgold-admin-navigation').isVisible(), true);
   await page.locator('#contentJson').fill(JSON.stringify({ slides: [], tiles: [], special_offers: [] }));
   await page.getByRole('button', { name: 'ذخیره' }).click();
   await page.getByRole('status').getByText(/با موفقیت/).waitFor();
