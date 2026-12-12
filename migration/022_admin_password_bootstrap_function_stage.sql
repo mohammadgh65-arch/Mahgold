@@ -1,7 +1,7 @@
 -- Stage-only, one-time administrator password bootstrap.
 -- Run as a PostgreSQL role that has CREATE on mahgold_private and INSERT on
 -- mahgold_private.admin_login_credentials. The SECURITY DEFINER function is
--- narrowly scoped and removes the API role's EXECUTE grant after one success.
+-- narrowly scoped; revoke the API role's EXECUTE grant manually after the one-time run.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION mahgold_private.bootstrap_admin_login_credentials(
@@ -67,10 +67,6 @@ BEGIN
 
   INSERT INTO mahgold_private.admin_login_credentials(user_id, username, password_hash)
   VALUES (v_user_id, p_username, p_password_hash);
-
-  -- One successful call consumes the temporary permission for the API role.
-  REVOKE EXECUTE ON FUNCTION mahgold_private.bootstrap_admin_login_credentials(text, text, text)
-    FROM mahgoldi_mahgold_api;
 
   RETURN v_user_id;
 END;
