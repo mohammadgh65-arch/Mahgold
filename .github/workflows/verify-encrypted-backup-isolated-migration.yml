@@ -265,6 +265,24 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 "${test_args[@]}" --file=.github/pricing-source-parity/backup-trigger-behavior.test.sql
           echo "Recovered pricing trigger behavior checks passed in a clean database with no copied application rows."
 
+      - name: Install Node.js and isolated API dependencies for direct trigger parity
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.0
+
+      - name: Install API dependencies for direct trigger parity
+        working-directory: migration/api-v2
+        run: npm ci --no-audit --no-fund
+
+      - name: Compare JavaScript with actual recovered backup trigger outputs
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGDATABASE: mahgold_pricing_trigger_test
+          PGUSER: postgres
+          PGPASSWORD: isolated-temporary-password
+        run: NODE_PATH=./migration/api-v2/node_modules node .github/pricing-source-parity/backup-trigger-js-parity.test.js
+
       - name: Remove plaintext dump
         if: always()
         run: |
