@@ -58,3 +58,16 @@ test('order status actions stay within the PostgreSQL state machine and never ma
  assert.match(sql,/v_order\.status = 'paid' AND p_new_status = 'processing'/);
  assert.doesNotMatch(sql,/p_new_status\s*=\s*'paid'/);
 });
+
+test('one authenticated admin panel exposes every existing management module with shared navigation',()=>{
+ const dashboard=fs.readFileSync(path.join(root,'admin-dashboard.html'),'utf8');
+ const session=fs.readFileSync(path.join(root,'admin-session.js'),'utf8');
+ const auth=fs.readFileSync(path.join(root,'admin-auth.js'),'utf8');
+ for(const route of ['/admin/catalog','/admin/orders','/admin/customers','/admin/site-content-editor','/admin/media-gallery']){
+  assert.ok(dashboard.includes(route),'dashboard missing '+route);
+  assert.ok(session.includes(route),'shared navigation missing '+route);
+ }
+ assert.ok(dashboard.includes('با یک بار ورود'));
+ assert.ok(session.includes('MahgoldAdminSession'));
+ assert.doesNotMatch(auth,/mfa\/step-up|requireStepUp|admin_step_up|X-Admin-Step-Up/);
+});
