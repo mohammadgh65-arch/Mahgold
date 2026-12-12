@@ -15,7 +15,7 @@ const token = () => randomBytes(32).toString('base64url');
 
 async function changeStatus(client, sessionDigest, orderId, status, note = '') {
   return client.query(
-    'SELECT mahgold_private.admin_update_order_status($1,NULL,$2::uuid,$3,$4) AS data',
+    'SELECT mahgold_private.admin_update_order_status($1,$2::uuid,$3,$4) AS data',
     [sessionDigest, orderId, status, note]
   );
 }
