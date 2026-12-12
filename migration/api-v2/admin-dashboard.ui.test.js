@@ -80,3 +80,13 @@ test('dashboard exposes a protected public store-name editor without financial s
  assert.match(business,/router\.patch\('\/admin\/store-settings', requireAdmin, csrf/);
  assert.match(html,/تنظیمات مالی، نرخ طلا و قیمت محصولات/);
 });
+
+test('admin customer directory is mounted as a read-only searchable workspace',()=>{
+ const html=read('admin-customers.html'),js=read('admin-customers.js'),app=read('app.js'),dashboard=read('admin-dashboard.html');
+ assert.match(app,/\/admin\/customers/);
+ assert.match(dashboard,/href="\/admin\/customers"/);
+ assert.match(html,/customerSearch/);
+ assert.match(js,/\/api\/admin\/customers/);
+ assert.match(js,/MahgoldAdminSession\.bootstrap/);
+ assert.doesNotMatch(js,/method:'(POST|PATCH|PUT|DELETE)'/);
+});
