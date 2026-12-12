@@ -20,26 +20,7 @@ const {
 
 const COOKIE = 'mahgold_session';
 const SESSION_SECONDS = 60 * 60;
-const STEP_UP_SECONDS = 120;
 const MAX_ATTEMPTS = 5;
-const SCOPES = new Set([
-  'product.pricing',
-  'market_quotes.write',
-  'store_settings.financial',
-  'orders.status',
-  'orders.shipment',
-  'admin.membership',
-  'orders.archive',
-  'inventory.reconcile',
-  'inventory.adjust',
-  'product.catalog',
-  'category.catalog',
-  'store_content.write',
-  'media.upload',
-  'media.delete',
-  'store_settings.public'
-]);
-
 function requireSecret(value, name) {
   if (!value || Buffer.byteLength(value, 'utf8') < 32) throw new Error(name + ' must be at least 32 bytes');
 }
@@ -498,39 +479,6 @@ function createAdminAuthRouter({
     } finally { if (client) client.release(); }
   });
 
-  router.post('/mfa/step-up', requireAdmin, requireCsrf, async (req, res, next) => {
-    const scope = req.body && req.body.scope;
-    const code = req.body && req.body.totp;
-    if (!SCOPES.has(scope) || typeof code !== 'string' || !/^\d{6}$/.test(code)) {
-      return res.status(400).json({ ok: false, error: 'invalid_step_up_request' });
-    }
-    let client;
-    try {
-      client = await pool.connect();
-      await client.query('BEGIN');
-      if (!(await enforceMfaRateLimit(client, req.admin.user_id, 'step-up', 10, 300))) {
-        await client.query('ROLLBACK');
-        return res.status(429).json({ ok: false, error: 'rate_limit_exceeded' });
-      }
-      const ok = await verifyAndConsumeTotp(client, req.admin.user_id, code);
-      if (!ok) {
-        await client.query('ROLLBACK');
-        return res.status(403).json({ ok: false, error: 'mfa_verification_failed' });
-      }
-      const proof = randomToken();
-      await client.query(
-        'INSERT INTO mahgold_private.admin_step_up (user_id, proof_digest, action_scope, expires_at) ' +
-        'VALUES ($1, $2, $3, now() + ($4 * interval \'1 second\'))',
-        [req.admin.user_id, digest(proof), scope, STEP_UP_SECONDS]
-      );
-      await client.query('COMMIT');
-      return res.json({ ok: true, proof, scope, expiresInSeconds: STEP_UP_SECONDS });
-    } catch (error) {
-      try { if (client) await client.query('ROLLBACK'); } catch (_) {}
-      next(error);
-    } finally { if (client) client.release(); }
-  });
-
   return router;
 }
 
@@ -561,30 +509,4 @@ function createRequireAdmin(pool) {
   };
 }
 
-function requireStepUp(pool, scope) {
-  if (!SCOPES.has(scope)) throw new Error('Unsupported step-up scope');
-  return async function stepUpMiddleware(req, res, next) {
-    if (!req.admin || !req.admin.user_id) {
-      return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
-    }
-    const proof = req.get('X-Admin-Step-Up') || '';
-    if (proof.length < 32 || proof.length > 256) {
-      return res.status(403).json({ ok: false, error: 'step_up_required' });
-    }
-    try {
-      const result = await pool.query(
-        'UPDATE mahgold_private.admin_step_up SET consumed_at = now() ' +
-        'WHERE user_id = $1 AND proof_digest = $2 AND action_scope = $3 ' +
-        'AND consumed_at IS NULL AND revoked_at IS NULL AND expires_at > now() RETURNING id',
-        [req.admin.user_id, digest(proof), scope]
-      );
-      if (result.rowCount !== 1) {
-        return res.status(403).json({ ok: false, error: 'step_up_invalid_expired_or_consumed' });
-      }
-      req.adminStepUpScope = scope;
-      next();
-    } catch (error) { next(error); }
-  };
-}
-
-module.exports = { createAdminAuthRouter, createRequireAdmin, requireStepUp, SCOPES, generateRecoveryCodes, normalizeRecoveryCode, hashAdminPassword, verifyAdminPassword };
+module.exports = { createAdminAuthRouter, createRequireAdmin, generateRecoveryCodes, normalizeRecoveryCode, hashAdminPassword, verifyAdminPassword };
