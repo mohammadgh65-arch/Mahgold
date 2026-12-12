@@ -596,3 +596,24 @@ test('dashboard summary is authenticated, CSRF-protected and returns aggregates 
   });
   assert.equal(summaryCalls, 1);
 });
+
+
+test('product stock changes outside the inventory ledger are rejected with conflict', async t => {
+  const base = await serve({ async query(statement) {
+    if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    if (statement.includes('admin_save_product')) {
+      throw Object.assign(new Error('inventory_adjustment_required'), { code: '55000' });
+    }
+    throw new Error('unexpected SQL');
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION,
+    'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF
+  };
+  const response = await fetch(base + '/api/admin/products/' + PRODUCT_ID, {
+    method: 'PATCH', headers, body: JSON.stringify(PRODUCT_PAYLOAD)
+  });
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), { ok: false, error: 'inventory_adjustment_required' });
+});
