@@ -184,3 +184,14 @@ Until the numeric/rounding parity checks above are complete, the independent adm
 - The admin dashboard displays the reason for the hold and removes the manual quote input/action.
 
 This is a development-branch safeguard only. No Stage deployment, database migration, quote change, or product repricing was performed. Re-enable these paths only after source NUMERIC precision/scale, intermediate rounding, and representative golden cases are verified.
+
+## Regression verification — 2026-12-12
+
+- Branch head: `17adc3b26124086b2821d423942ca3ced8c88171`.
+- Isolated PostgreSQL 13 workflow run `48989572047`: both the non-superuser migration job and the PostgreSQL/Node regression job completed successfully.
+- Isolated Chromium browser workflow run `48989572105`: completed successfully after the catalog E2E cases were updated to assert that product stock is readonly and remains ledger-controlled.
+- These results validate the current fail-closed quote controls and the stock-ledger UI/API regression coverage in isolated CI only. They do not certify source pricing parity and do not authorize deployment or quote writes.
+
+## Remaining pricing-parity gap
+
+The recovered historical SQL and the isolated-backup metadata provide the source formula and operand typmods. The independent JavaScript calculator still quantizes every arithmetic operation to a fixed 20-decimal scale, whereas the historical PL/pgSQL routines use PostgreSQL unconstrained `NUMERIC` intermediates. Existing CI compares the JavaScript calculator with a reproduced PostgreSQL expression over fixed and generated vectors, but those vectors are not source-generated business golden cases and do not prove every intermediate edge case. Keep the quote/repricing gate closed until this comparison is expanded and independently reviewed.
