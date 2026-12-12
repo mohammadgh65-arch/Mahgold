@@ -925,13 +925,23 @@ paths:
         '200': { $ref: '#/components/responses/Success' }
         '403': { $ref: '#/components/responses/Error' }
   /api/admin/store-settings:
+    get:
+      tags: [Administrator]
+      operationId: getAdminStoreSettings
+      summary: Read the public store name for the authenticated administrator.
+      security: [{ administratorSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
     patch:
       tags: [Administrator]
       operationId: updateAdminStoreSettings
       security: [{ administratorSession: [] }]
       parameters:
         - { $ref: '#/components/parameters/CsrfToken' }
-        - { $ref: '#/components/parameters/AdminStepUp' }
       requestBody:
         required: true
         content:
