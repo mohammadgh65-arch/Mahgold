@@ -478,3 +478,14 @@ This is an append-only operational record. Record only actions supported by repo
 - CI generated the Stage deployment archive (`mahgold-stage-deployment`, 91,963 bytes), separate read-only Doctor, and separate one-time MFA/password bootstrap artifacts. These are build artifacts only; none was deployed to cPanel.
 - Shared admin login is now centralized in `admin-session.js`; all six admin workspaces use the same login transport and shared session bootstrap, with TOTP/recovery code handling and CSRF token requirement. Browser and Node tests verify the shared contract.
 - No production deployment, cPanel upload/restart, Stage database write/migration, live Supabase/Cloudflare/DNS change, customer/order mutation, pricing activation, or payment activation was performed.
+
+
+## 2026-12-13 — Admin single-login authorization
+
+- User decision supersedes prior step-up policy: administrator TOTP is required only during initial login; once authenticated, the same administrator session grants access to all existing admin modules. Customer email OTP is unchanged.
+- The independent dashboard, shared navigation, and cookie-backed administrator session already existed on this branch. Existing modules remain reachable through the shared panel navigation: catalog/inventory, orders, customers, site content, and media gallery. No new feature, page, route, or visual redesign was added.
+- Removed the per-operation `/api/admin-auth/mfa/step-up` endpoint, `requireStepUp` middleware, scope registry, and export from `admin-auth.js`. Login TOTP, recovery codes, session validation, CSRF, logout, and enrollment/recovery setup remain.
+- Removed mandatory per-operation MFA from the active inventory adjustment, order status, and shipment database functions. Removed their proof arguments and `step_up_id` audit columns; administrator session validation, transaction boundaries, inventory ledger, shipment record, order-state machine, CSRF, and runtime-role restrictions remain.
+- Updated the API function calls and PostgreSQL/API regression tests to use the single administrator session. Manual quote and provider-handoff endpoints remain blocked by the existing pricing reconciliation gate; no pricing behavior was enabled.
+- Branch commits: `5170a607` (admin auth), `5109f9d2` and `85bfa1a4` (admin API), `78ed9312` (inventory SQL), `5a0e0c27` (order/shipment SQL), with corresponding regression-test commits through `6c56136d`.
+- PostgreSQL 13 and browser E2E CI runs #1318 and #743 are in progress at this checkpoint. No Stage deployment, real database migration, production resource, DNS, payment, customer/order data, or storefront appearance was changed.
