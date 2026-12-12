@@ -114,7 +114,7 @@ test('content editor rejects failed login and saves with the authenticated sessi
   });
 
   await page.goto(BASE_URL + '/admin/site-content-editor');
-  await page.locator('.mahgold-admin-navigation').waitFor();
+  await page.locator('.mahgold-admin-navigation').waitFor({ state: 'attached' });
   assert.equal(await page.locator('.mahgold-admin-navigation').isVisible(), false);
   await page.getByLabel('نام کاربری مدیر').fill('invalid-user');
   await page.getByLabel('رمز عبور').fill('test-only-admin-passphrase');
