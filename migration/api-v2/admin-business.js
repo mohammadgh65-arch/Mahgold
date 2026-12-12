@@ -186,8 +186,8 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     }
     try {
       const result = await pool.query(
-        'SELECT mahgold_private.admin_create_order_shipment($1,$2,$3::uuid,$4,$5,$6) AS data',
-        [digest(req.rawSessionToken),null,orderId,body.carrier.trim(),body.tracking_code.trim(),(body.note||'').trim()]
+        'SELECT mahgold_private.admin_create_order_shipment($1,$2::uuid,$3,$4,$5) AS data',
+        [digest(req.rawSessionToken),orderId,body.carrier.trim(),body.tracking_code.trim(),(body.note||'').trim()]
       );
       return res.json({ok:true,data:result.rows[0].data});
     } catch (error) {
@@ -215,8 +215,8 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
 
     try {
       const result = await pool.query(
-        'SELECT mahgold_private.admin_update_order_status($1, $2, $3::uuid, $4, $5) AS data',
-        [digest(req.rawSessionToken), null, orderId, body.status, note]
+        'SELECT mahgold_private.admin_update_order_status($1, $2::uuid, $3, $4) AS data',
+        [digest(req.rawSessionToken), orderId, body.status, note]
       );
       return res.json({ ok: true, data: result.rows[0].data });
     } catch (error) {
@@ -446,7 +446,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     }
     try {
       const result = await pool.query(
-        'SELECT mahgold_private.admin_adjust_inventory($1,NULL,$2::uuid,$3::integer,$4) AS data',
+        'SELECT mahgold_private.admin_adjust_inventory($1,$2::uuid,$3::integer,$4) AS data',
         [digest(req.rawSessionToken), body.product_id, body.delta_units, body.reason.trim()]
       );
       return res.json({ ok: true, data: result.rows[0].data });
