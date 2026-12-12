@@ -21,9 +21,9 @@ CREATE INDEX IF NOT EXISTS inventory_adjustment_audit_product_created_idx
 CREATE INDEX IF NOT EXISTS inventory_adjustment_audit_admin_created_idx
   ON mahgold_private.inventory_adjustment_audit(admin_user_id, created_at DESC, id DESC);
 
+DROP FUNCTION IF EXISTS mahgold_private.admin_adjust_inventory(text,text,uuid,integer,text);
 CREATE OR REPLACE FUNCTION mahgold_private.admin_adjust_inventory(
   p_session_digest text,
-  p_step_up_digest text,
   p_product_id uuid,
   p_delta_units integer,
   p_reason text
@@ -101,15 +101,15 @@ END;
 $$;
 
 ALTER TABLE mahgold_private.inventory_adjustment_audit OWNER TO mahgoldi_mahgold_stage;
-ALTER FUNCTION mahgold_private.admin_adjust_inventory(text,text,uuid,integer,text)
+ALTER FUNCTION mahgold_private.admin_adjust_inventory(text,uuid,integer,text)
   OWNER TO mahgoldi_mahgold_stage;
 
 REVOKE ALL ON TABLE mahgold_private.inventory_adjustment_audit FROM PUBLIC,mahgoldi_mahgold_api;
 REVOKE ALL ON SEQUENCE mahgold_private.inventory_adjustment_audit_id_seq
   FROM PUBLIC,mahgoldi_mahgold_api;
-REVOKE ALL ON FUNCTION mahgold_private.admin_adjust_inventory(text,text,uuid,integer,text)
+REVOKE ALL ON FUNCTION mahgold_private.admin_adjust_inventory(text,uuid,integer,text)
   FROM PUBLIC,mahgoldi_mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.admin_adjust_inventory(text,text,uuid,integer,text)
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_adjust_inventory(text,uuid,integer,text)
   TO mahgoldi_mahgold_api;
 
 COMMIT;
