@@ -8,7 +8,6 @@ const { createAdminBusinessRouter, digest } = require('./admin-business');
 
 const SECRET = 'admin-csrf-hmac-secret-for-ci-only-123456';
 const RAW_SESSION = 'opaque-admin-session-cookie-token';
-const PROOF = crypto.randomBytes(32).toString('base64url');
 const CSRF = 'admin-csrf-token';
 const csrfDigest = crypto.createHmac('sha256', SECRET).update('csrf:' + CSRF).digest('hex');
 const ORDER_ID = '00000000-0000-4000-8000-000000000099';
@@ -40,8 +39,7 @@ test('admin order status requires authenticated admin, CSRF and valid allow-list
   } }, t);
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION,
-    'Content-Type': 'application/json',
-    'X-Admin-Step-Up': PROOF
+    'Content-Type': 'application/json'
   };
   const noCsrf = await fetch(base + '/api/admin/orders/' + ORDER_ID + '/status', {
     method: 'PATCH', headers, body: JSON.stringify({ status: 'cancelled' })
@@ -73,15 +71,14 @@ test('admin order status calls atomic DB function with authenticated session onl
     headers: {
       Cookie: 'mahgold_session=' + RAW_SESSION,
       'Content-Type': 'application/json',
-      'X-CSRF-Token': CSRF,
-      'X-Admin-Step-Up': PROOF
+      'X-CSRF-Token': CSRF
     },
     body: JSON.stringify({ status: 'cancelled', note: 'Customer requested cancellation' })
   });
   assert.equal(response.status, 200);
   assert.match(sql, /admin_update_order_status/);
   assert.deepEqual(args, [
-    digest(RAW_SESSION), null, ORDER_ID, 'cancelled',
+    digest(RAW_SESSION), ORDER_ID, 'cancelled',
     'Customer requested cancellation'
   ]);
 });
@@ -96,7 +93,7 @@ test('admin order status maps session permission failures and invalid DB transit
   } }, t);
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION,
-    'Content-Type': 'application/json', 'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
+    'Content-Type': 'application/json', 'X-CSRF-Token': CSRF
   };
   const expired = await fetch(base + '/api/admin/orders/' + ORDER_ID + '/status', {
     method: 'PATCH', headers, body: JSON.stringify({ status: 'cancelled' })
@@ -116,7 +113,7 @@ const CATEGORY_PAYLOAD = {
   icon: 'ring', sort_order: 10, is_active: true
 };
 
-test('admin category creation requires admin session, CSRF and scoped MFA', async t => {
+test('admin category creation requires admin session and CSRF', async t => {
   let sql, args;
   const base = await serve({ async query(statement, values) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
@@ -125,7 +122,7 @@ test('admin category creation requires admin session, CSRF and scoped MFA', asyn
   } }, t);
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
+    'X-CSRF-Token': CSRF
   };
   const response = await fetch(base + '/api/admin/categories', {
     method: 'POST', headers, body: JSON.stringify(CATEGORY_PAYLOAD)
@@ -144,7 +141,7 @@ test('admin category update validates UUID and rejects unknown fields before dat
   } }, t);
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
+    'X-CSRF-Token': CSRF
   };
   const invalidId = await fetch(base + '/api/admin/categories/not-a-uuid', {
     method: 'PATCH', headers, body: JSON.stringify(CATEGORY_PAYLOAD)
@@ -202,7 +199,7 @@ test('inventory reconciliation apply validates its body and requires no per-oper
   });
   assert.equal(unknownField.status, 400);
   const badBatch = await fetch(base + '/api/admin/inventory/reconcile', {
-    method: 'POST', headers: { ...headers, 'X-Admin-Step-Up': PROOF },
+    method: 'POST', headers: { ...headers },
     body: JSON.stringify({ apply: true, batchSize: 501 })
   });
   assert.equal(badBatch.status, 400);
@@ -221,8 +218,7 @@ test('inventory reconciliation apply sends only the authenticated session digest
     headers: {
       Cookie: 'mahgold_session=' + RAW_SESSION,
       'Content-Type': 'application/json',
-      'X-CSRF-Token': CSRF,
-      'X-Admin-Step-Up': PROOF
+      'X-CSRF-Token': CSRF
     },
     body: JSON.stringify({ apply: true, batchSize: 7 })
   });
@@ -243,8 +239,7 @@ test('inventory reconciliation maps invalid session permissions safely', async t
     headers: {
       Cookie: 'mahgold_session=' + RAW_SESSION,
       'Content-Type': 'application/json',
-      'X-CSRF-Token': CSRF,
-      'X-Admin-Step-Up': PROOF
+      'X-CSRF-Token': CSRF
     },
     body: JSON.stringify({ apply: true })
   });
@@ -260,7 +255,7 @@ const PRODUCT_PAYLOAD = {
   is_active: true, pricing_mode: 'manual'
 };
 
-test('admin jewelry product creation requires CSRF and scoped MFA proof', async t => {
+test('admin jewelry product creation requires administrator session and CSRF', async t => {
   let sql, args;
   const base = await serve({ async query(statement, values) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
@@ -270,8 +265,7 @@ test('admin jewelry product creation requires CSRF and scoped MFA proof', async 
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION,
     'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF,
-    'X-Admin-Step-Up': PROOF
+    'X-CSRF-Token': CSRF
   };
   const response = await fetch(base + '/api/admin/products', {
     method: 'POST', headers, body: JSON.stringify(PRODUCT_PAYLOAD)
@@ -291,8 +285,7 @@ test('admin jewelry product update validates identifier and rejects unapproved f
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION,
     'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF,
-    'X-Admin-Step-Up': PROOF
+    'X-CSRF-Token': CSRF
   };
   const invalidId = await fetch(base + '/api/admin/products/not-a-uuid', {
     method: 'PATCH', headers, body: JSON.stringify(PRODUCT_PAYLOAD)
@@ -321,8 +314,7 @@ test('admin product route rejects over-scale and out-of-domain numeric values be
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION,
     'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF,
-    'X-Admin-Step-Up': PROOF
+    'X-CSRF-Token': CSRF
   };
   const invalidBodies = [
     { ...PRODUCT_PAYLOAD, weight_grams: 1.2345 },
@@ -392,7 +384,7 @@ test('admin router rejects short CSRF secret at construction', () => {
   }), /at least 32 bytes/);
 });
 
-test('public store name update requires admin session, CSRF, exact fields and scoped MFA proof', async t => {
+test('public store name update requires admin session, CSRF and exact fields', async t => {
   let sql, args, mutations=0;
   const base=await serve({async query(statement,values){
     if(statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
@@ -401,7 +393,7 @@ test('public store name update requires admin session, CSRF, exact fields and sc
   }},t);
   const headers={
     Cookie:'mahgold_session='+RAW_SESSION,'Content-Type':'application/json',
-    'X-CSRF-Token':CSRF,'X-Admin-Step-Up':PROOF
+    'X-CSRF-Token':CSRF
   };
   const noCsrf=await fetch(base+'/api/admin/store-settings',{method:'PATCH',
     headers:{...headers,'X-CSRF-Token':''},body:JSON.stringify({store_name:'مه گلد'})});
@@ -431,7 +423,7 @@ test('admin product writes are manual-only and require an explicit pricing_mode'
   } }, t);
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
+    'X-CSRF-Token': CSRF
   };
   const { pricing_mode, ...withoutMode } = PRODUCT_PAYLOAD;
   for (const body of [
@@ -456,7 +448,7 @@ test('admin category writes enforce the four approved names and matching slugs',
   } }, t);
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF, 'X-Admin-Step-Up': PROOF
+    'X-CSRF-Token': CSRF
   };
   for (const body of [
     { ...CATEGORY_PAYLOAD, name: 'سکه', slug: 'coins' },
