@@ -21,9 +21,9 @@ CREATE INDEX IF NOT EXISTS order_shipments_created_at_idx
 ALTER TABLE mahgold_private.order_shipments OWNER TO mahgoldi_mahgold_stage;
 REVOKE ALL ON mahgold_private.order_shipments FROM PUBLIC, mahgoldi_mahgold_api;
 
+DROP FUNCTION IF EXISTS mahgold_private.admin_update_order_status(text,text,uuid,text,text);
 CREATE OR REPLACE FUNCTION mahgold_private.admin_update_order_status(
   p_session_digest text,
-  p_step_up_digest text,
   p_order_id uuid,
   p_new_status text,
   p_note text DEFAULT ''
@@ -161,9 +161,9 @@ $$;
 
 
 
+DROP FUNCTION IF EXISTS mahgold_private.admin_create_order_shipment(text,text,uuid,text,text,text);
 CREATE OR REPLACE FUNCTION mahgold_private.admin_create_order_shipment(
   p_session_digest text,
-  p_step_up_digest text,
   p_order_id uuid,
   p_carrier text,
   p_tracking_code text,
@@ -236,8 +236,11 @@ BEGIN
 END;
 $$;
 
-ALTER FUNCTION mahgold_private.admin_create_order_shipment(text,text,uuid,text,text,text) OWNER TO mahgoldi_mahgold_stage;
-REVOKE ALL ON FUNCTION mahgold_private.admin_create_order_shipment(text,text,uuid,text,text,text) FROM PUBLIC,mahgoldi_mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.admin_create_order_shipment(text,text,uuid,text,text,text) TO mahgoldi_mahgold_api;
+ALTER FUNCTION mahgold_private.admin_update_order_status(text,uuid,text,text) OWNER TO mahgoldi_mahgold_stage;
+REVOKE ALL ON FUNCTION mahgold_private.admin_update_order_status(text,uuid,text,text) FROM PUBLIC,mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_update_order_status(text,uuid,text,text) TO mahgoldi_mahgold_api;
+ALTER FUNCTION mahgold_private.admin_create_order_shipment(text,uuid,text,text,text) OWNER TO mahgoldi_mahgold_stage;
+REVOKE ALL ON FUNCTION mahgold_private.admin_create_order_shipment(text,uuid,text,text,text) FROM PUBLIC,mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.admin_create_order_shipment(text,uuid,text,text,text) TO mahgoldi_mahgold_api;
 
 COMMIT;
