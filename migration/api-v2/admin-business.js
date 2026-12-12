@@ -108,6 +108,39 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
   });
 
 
+  // Read-only customer directory. No customer records, orders or account states are mutated here.
+  router.get('/admin/customers', requireAdmin, csrf, async (req, res, next) => {
+    const rawLimit = req.query.limit === undefined ? '25' : req.query.limit;
+    const rawOffset = req.query.offset === undefined ? '0' : req.query.offset;
+    const search = req.query.q === undefined ? null : req.query.q;
+    if (typeof rawLimit !== 'string' || !/^(?:[1-9]\\d?|100)$/.test(rawLimit) ||
+        typeof rawOffset !== 'string' || !/^\\d{1,6}$/.test(rawOffset) ||
+        Number(rawOffset) > 100000 ||
+        (search !== null && (typeof search !== 'string' || search.length > 80 || /[\\u0000-\\u001f\\u007f]/.test(search)))) {
+      return res.status(400).json({ ok:false, error:'invalid_admin_customer_list_request' });
+    }
+    const limit = Number(rawLimit), offset = Number(rawOffset), term = search?.trim() || null;
+    try {
+      const result = await pool.query(`
+        SELECT id, full_name, phone, email, is_active, created_at,
+          COUNT(*) OVER()::text AS total_count
+        FROM public.app_users
+        WHERE role = 'customer'
+          AND ($1::text IS NULL OR concat_ws(' ', full_name, phone, email) ILIKE '%' || $1 || '%')
+        ORDER BY created_at DESC, id DESC
+        LIMIT $2 OFFSET $3
+      `, [term, limit + 1, offset]);
+      const rows = result.rows, hasMore = rows.length > limit;
+      const items = rows.slice(0, limit).map(({ id, full_name, phone, email, is_active, created_at }) =>
+        ({ id, full_name, phone, email, is_active, created_at }));
+      const total = rows[0]?.total_count || (offset === 0 ? '0' : null);
+      return res.json({ ok:true, data:{ items, total, has_more:hasMore, limit, offset } });
+    } catch (error) {
+      if (error.code === '42501') return res.status(403).json({ ok:false, error:'admin_permission_denied' });
+      return next(error);
+    }
+  });
+
   router.get('/admin/orders', requireAdmin, csrf, async (req, res, next) => {
     const rawLimit = req.query.limit === undefined ? '25' : req.query.limit;
     if (typeof rawLimit !== 'string' || !/^(?:[1-9]\d?|100)$/.test(rawLimit))
