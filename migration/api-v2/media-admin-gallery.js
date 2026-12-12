@@ -137,6 +137,7 @@
 
   $('adminPasswordLoginForm').addEventListener('submit', async event => {
     event.preventDefault();
+    try {
     const data = await window.MahgoldAdminSession.login({ username: $('adminUsername').value, password: $('adminPassword').value, factor: $('loginTotp').value });
       csrfToken = data.csrfToken;
       $('adminPassword').value = '';
