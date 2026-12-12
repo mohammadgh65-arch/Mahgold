@@ -75,7 +75,8 @@ async function main() {
     app.use(createTalasanjSyncRouter({
       pool: c,
       client: provider,
-      syncSecret: SYNC_SECRET
+      syncSecret: SYNC_SECRET,
+      pricingReconciled: true
     }));
     server = await new Promise(resolve => {
       const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
