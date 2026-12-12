@@ -54,7 +54,7 @@ async function main() {
     await expectCode(c.query(
       'SELECT mahgold_private.admin_create_order_shipment($1,NULL,$2::uuid,$3,$4,$5)',
       [sessionDigest,orderId,'پست','TRK-SECOND','']
-    ),'23505','duplicate shipment');
+    ),'23514','shipment retry after order already shipped');
     // Direct processing-to-shipped status change remains blocked without a shipment.
     await expectCode(c.query(
       "SELECT mahgold_private.admin_update_order_status($1,NULL,$2::uuid,'shipped','')",
