@@ -86,7 +86,7 @@ test('admin order status calls atomic DB function with authenticated session onl
 test('admin order status maps session permission failures and invalid DB transitions safely', async t => {
   const base = await serve({ async query(sql, values) {
     if (sql.includes('FROM mahgold_private.auth_sessions')) return adminSession();
-    const isCancelled = values[3] === 'cancelled';
+    const isCancelled = values[2] === 'cancelled';
     const error = new Error(isCancelled ? 'admin_permission_denied' : 'invalid_order_status_transition');
     error.code = isCancelled ? '42501' : '23514';
     throw error;
