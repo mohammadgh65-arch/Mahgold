@@ -87,7 +87,8 @@ test('admin entry serves the unified RTL dashboard with a single login', async (
   await page.getByLabel('کد Google Authenticator').waitFor();
   await page.getByRole('button', { name: 'ورود به پنل' }).waitFor();
   assert.equal(await page.locator('#loginForm').isVisible(), true);
-  assert.equal(await page.locator('a.module-card[href="/admin/catalog"]').count(), 1);
+  assert.equal(await page.locator('.module-grid > a.module-card[href="/admin/catalog"]').count(), 1);
+  assert.equal(await page.locator('.mahgold-admin-navigation a[href="/admin/catalog"]').count(), 1);
   await page.locator('#workspace').waitFor({ state: 'hidden' });
   assert.equal(await page.getByText('مشتریان').count(), 1);
   await page.close();
