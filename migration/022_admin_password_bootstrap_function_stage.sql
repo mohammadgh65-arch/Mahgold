@@ -69,8 +69,7 @@ BEGIN
   VALUES (v_user_id, p_username, p_password_hash);
 
   -- One-time privilege: revoke the API role's ability to invoke this bootstrap again.
-  REVOKE EXECUTE ON FUNCTION mahgold_private.bootstrap_admin_login_credentials(text, text, text)
-    FROM mahgoldi_mahgold_api;
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION mahgold_private.bootstrap_admin_login_credentials(text, text, text) FROM mahgoldi_mahgold_api';
 
   RETURN v_user_id;
 END;
