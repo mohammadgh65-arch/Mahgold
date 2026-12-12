@@ -9,8 +9,8 @@
     let body={};try{body=await response.json();}catch(_){}
     if(!response.ok){const e=new Error(body.error||'request_failed');e.status=response.status;throw e;}return body;
   }
-  function showWorkspace(){ $('authPanel').hidden=true;$('workspace').hidden=false; }
-  function showLogin(){csrfToken='';$('workspace').hidden=true;$('authPanel').hidden=false;}
+  function showWorkspace(){ $('authPanel').hidden=true;window.MahgoldAdminSession.setAuthenticated(true);$('workspace').hidden=false; }
+  function showLogin(){csrfToken='';$('workspace').hidden=true;$('authPanel').hidden=false;window.MahgoldAdminSession.setAuthenticated(false);}
   function addText(parent,tag,value,cls){const node=document.createElement(tag);node.textContent=value==null||value===''?'—':String(value);if(cls)node.className=cls;parent.append(node);return node;}
   function renderCustomer(customer){
     const card=document.createElement('article');card.className='customer';
@@ -40,10 +40,7 @@
     finally{loading=false;$('searchButton').disabled=false;$('reloadButton').disabled=false;}
   }
   $('adminPasswordLoginForm').addEventListener('submit',async event=>{
-    event.preventDefault();const factor=$('loginTotp').value.trim();
-    const payload={username:$('adminUsername').value.trim().toLowerCase(),password:$('adminPassword').value};
-    if(/^\d{6}$/.test(factor))payload.totp=factor;else payload.recoveryCode=factor;
-    try{const data=await api('/api/admin-auth/login/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    event.preventDefault();const data=await window.MahgoldAdminSession.login({username:$('adminUsername').value,password:$('adminPassword').value,factor:$('loginTotp').value});
       csrfToken=data.csrfToken;$('adminPassword').value='';$('loginTotp').value='';showWorkspace();offset=0;await loadCustomers();
     }catch(error){$('adminPassword').value='';$('loginTotp').value='';message('ورود ناموفق بود؛ اطلاعات مدیر یا کد احراز هویت را بررسی کنید.','error');}
   });
