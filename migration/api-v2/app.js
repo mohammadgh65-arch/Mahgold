@@ -164,6 +164,9 @@ app.get('/admin/site-content-editor.css', (_req, res) => res.sendFile(path.join(
 app.get('/admin/site-content-editor.js', (_req, res) => res.sendFile(path.join(__dirname, 'admin-site-content.js')));
 
 // Independent administrator order queue; shares the isolated admin session and MFA flow.
+app.get('/admin/customers', (_req, res) => res.sendFile(path.join(__dirname, 'admin-customers.html')));
+app.get('/admin/customers.css', (_req, res) => res.sendFile(path.join(__dirname, 'admin-customers.css')));
+app.get('/admin/customers.js', (_req, res) => res.sendFile(path.join(__dirname, 'admin-customers.js')));
 app.get('/admin/orders', (_req, res) => res.sendFile(path.join(__dirname, 'admin-orders.html')));
 app.get('/admin/orders.css', (_req, res) => res.sendFile(path.join(__dirname, 'admin-orders.css')));
 app.get('/admin/orders.js', (_req, res) => res.sendFile(path.join(__dirname, 'admin-orders.js')));
