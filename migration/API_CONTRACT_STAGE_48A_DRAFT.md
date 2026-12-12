@@ -41,7 +41,6 @@
 | POST | `/api/admin-auth/logout` | Admin session + CSRF |
 | POST | `/api/admin-auth/mfa/enroll/start` | Authenticated admin MFA enrollment |
 | POST | `/api/admin-auth/mfa/enroll/confirm` | Confirms MFA; recovery codes are one-time |
-| POST | `/api/admin-auth/mfa/step-up` | Fresh TOTP; issues one-time proof bound to a specific action scope |
 | GET | `/api/admin/orders` | Admin session; paginated order queue |
 | PATCH | `/api/admin/orders/:orderId/status` | Admin session + CSRF + action-scoped MFA; DB state machine enforces transitions |
 | POST | `/api/admin/products` | Admin session + CSRF + action-scoped MFA |
