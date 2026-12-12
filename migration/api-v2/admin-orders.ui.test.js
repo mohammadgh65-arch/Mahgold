@@ -31,7 +31,7 @@ test('order page uses username, password and TOTP or recovery code for administr
  const js=fs.readFileSync(path.join(root,'admin-orders.js'),'utf8');
  for(const id of ['adminPasswordLoginForm','adminUsername','adminPassword','loginTotp'])assert.ok(html.includes('id="'+id+'"'));
  assert.ok(html.includes('کد بازیابی'));
- assert.ok(js.includes("'/api/admin-auth/login/password'"));
+ assert.ok(js.includes('MahgoldAdminSession.login'));
  assert.ok(!js.includes('/login/request'));
  assert.ok(!js.includes('/login/verify'));
 });
