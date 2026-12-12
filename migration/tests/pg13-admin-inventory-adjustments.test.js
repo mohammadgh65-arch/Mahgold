@@ -19,10 +19,10 @@ async function expectCode(promise, code, label) {
   catch (error) { caught = error.code === code; if (!caught) throw error; }
   if (!caught) throw new Error(label + ' did not fail with ' + code);
 }
-async function adjust(c, sessionDigest, proofDigest, productId, delta, reason='cycle count correction') {
+async function adjust(c, sessionDigest, productId, delta, reason='cycle count correction') {
   return c.query(
-    'SELECT mahgold_private.admin_adjust_inventory($1,$2,$3::uuid,$4::integer,$5) AS data',
-    [sessionDigest, proofDigest, productId, delta, reason]
+    'SELECT mahgold_private.admin_adjust_inventory($1,$2::uuid,$3::integer,$4) AS data',
+    [sessionDigest, productId, delta, reason]
   );
 }
 async function asApi(c, fn) {
@@ -52,7 +52,7 @@ async function main() {
       [productId,raceProductId]
     );
 
-    const plus=await asApi(a,()=>adjust(a,sessionDigest,null,productId,3,'physical count +3'));
+    const plus=await asApi(a,()=>adjust(a,sessionDigest,productId,3,'physical count +3'));
     if (plus.rows[0].data.stock_before!==5 || plus.rows[0].data.stock_after!==8 ||
         plus.rows[0].data.delta_units!==3) throw new Error('stock addition result mismatch');
 
@@ -105,15 +105,15 @@ async function main() {
     // Concurrent removals of four units from five must yield one winner only.
     let ready=0, release;
     const gate=new Promise(resolve=>{release=resolve;});
-    async function race(c, proof) {
+    async function race(c) {
       await c.query('SET ROLE mahgoldi_mahgold_api');
       try {
         ready++; if(ready===2) release(); await gate;
-        return await adjust(c,sessionDigest,proof,raceProductId,-4,'concurrent test removal');
+        return await adjust(c,sessionDigest,raceProductId,-4,'concurrent test removal');
       } finally { await c.query('RESET ROLE'); }
     }
     const raceResults=await Promise.allSettled([
-      race(a,null),race(b,null)
+      race(a),race(b)
     ]);
     const winners=raceResults.filter(x=>x.status==='fulfilled').length;
     const rejected=raceResults.filter(x=>x.status==='rejected');
