@@ -9,6 +9,8 @@
     { href: '/admin/media-gallery', label: 'گالری تصاویر' }
   ]);
 
+  let adminNavigation = null;
+
   function installNavigation() {
     const header = document.querySelector('header.topbar');
     if (!header || header.dataset.mahgoldNavigation === 'ready') return;
@@ -17,6 +19,7 @@
     const oldNav = header.querySelector('nav');
     const nav = document.createElement('nav');
     nav.className = 'mahgold-admin-navigation';
+    adminNavigation = nav;
     nav.setAttribute('aria-label', 'بخش‌های پنل مدیریت');
     const authPanel = document.getElementById('authPanel');
     const syncNavigationVisibility = () => { nav.hidden = Boolean(authPanel && !authPanel.hidden); };
@@ -54,6 +57,34 @@
     }
   }
 
+
+  function setAuthenticated(authenticated) {
+    if (adminNavigation) adminNavigation.hidden = authenticated !== true;
+  }
+
+  async function login({ username, password, factor }) {
+    const normalizedUsername = typeof username === 'string' ? username.trim().toLowerCase() : '';
+    const suppliedPassword = typeof password === 'string' ? password : '';
+    const suppliedFactor = typeof factor === 'string' ? factor.trim() : '';
+    if (!normalizedUsername || !suppliedPassword || !suppliedFactor) throw new Error('admin_credentials_required');
+    const payload = { username: normalizedUsername, password: suppliedPassword };
+    if (/^\d{6}$/.test(suppliedFactor)) payload.totp = suppliedFactor;
+    else payload.recoveryCode = suppliedFactor;
+    const response = await fetch('/api/admin-auth/login/password', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    let body = {};
+    try { body = await response.json(); } catch (_) {}
+    if (!response.ok || typeof body.csrfToken !== 'string' || !body.csrfToken) {
+      const error = new Error(body.error || 'admin_login_failed');
+      error.status = response.status;
+      throw error;
+    }
+    return body;
+  }
+
   async function bootstrap() {
     const response = await fetch('/api/admin-auth/csrf', {
       method: 'POST',
@@ -71,5 +102,5 @@
   }
 
   installNavigation();
-  window.MahgoldAdminSession = Object.freeze({ bootstrap });
+  window.MahgoldAdminSession = Object.freeze({ bootstrap, login, setAuthenticated });
 })();
