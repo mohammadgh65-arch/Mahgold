@@ -385,9 +385,9 @@ test('legacy content editor URL redirects to the canonical independent editor wi
   await page.close();
 });
 
-test('dashboard records a manual 18k quote with session-only authorization, CSRF and string price', async () => {
+test('dashboard clearly gates quote changes until pricing numeric and rounding parity is certified', async () => {
   const page = await browser.newPage();
-  let quoteWrite = null;
+  let quoteWrite = false;
   await page.route('**/api/admin-auth/login/password', route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ ok: true, csrfToken: 'dashboard-csrf-token' })
@@ -402,10 +402,10 @@ test('dashboard records a manual 18k quote with session-only authorization, CSRF
       gold18k: { price_toman: '7500000', observed_at: '2026-12-11T12:00:00.000Z', is_live: false, source: 'manual' }
     } })
   }));
-  await page.route('**/api/admin/market-quotes/gold-18k/manual', async route => {
-    quoteWrite = route.request();
-    return route.fulfill({ status: 200, contentType: 'application/json',
-      body: JSON.stringify({ ok: true, data: { price_toman: '7500000', repriced_products: 2 } }) });
+  await page.route('**/api/admin/market-quotes/**', async route => {
+    quoteWrite = true;
+    return route.fulfill({ status: 423, contentType: 'application/json',
+      body: JSON.stringify({ ok: false, error: 'pricing_reconciliation_pending' }) });
   });
 
   await page.goto(BASE_URL + '/admin');
@@ -413,22 +413,9 @@ test('dashboard records a manual 18k quote with session-only authorization, CSRF
   await page.locator('#adminPassword').fill('test-only-admin-passphrase');
   await page.locator('#loginTotp').fill('123456');
   await page.locator('#loginForm button[type="submit"]').click();
-  await page.locator('#manualQuoteForm').waitFor({ state: 'visible' });
-  await page.locator('#manualQuotePrice').fill('7500000');
-  await page.locator('#manualQuoteReason').fill('تأیید نرخ مرجع آزمایشی');
-  const quoteResponse = page.waitForResponse(response =>
-    response.request().method() === 'POST' &&
-    response.url().includes('/api/admin/market-quotes/gold-18k/manual')
-  );
-  await page.locator('#manualQuoteSubmit').click();
-  const quoteResult = await quoteResponse;
-  assert.equal(quoteResult.status(), 200);
-  await page.waitForFunction(() => document.getElementById('manualQuoteResult').textContent.includes('نرخ دستی ثبت شد'));
-
-  assert.equal(quoteWrite.method(), 'POST');
-  assert.equal(quoteWrite.headers()['x-csrf-token'], 'dashboard-csrf-token');
-  assert.equal(quoteWrite.headers()['x-admin-step-up'], undefined);
-  assert.deepEqual(quoteWrite.postDataJSON(), { price_toman: '7500000', reason: 'تأیید نرخ مرجع آزمایشی' });
+  await page.getByText(/ثبت نرخ دستی، دریافت نرخ تأمین‌کننده و بازقیمت‌گذاری محصولات/).waitFor();
+  assert.equal(await page.locator('#manualQuoteForm').count(), 0);
+  assert.equal(quoteWrite, false);
   await page.close();
 });
 
