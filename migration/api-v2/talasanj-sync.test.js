@@ -25,10 +25,26 @@ async function serve(options, t) {
 }
 
 test('quote sync is fail-closed when provider or sync secret is not configured', async t => {
-  const base = await serve({ pool: { async query() { throw new Error('must not query'); } } }, t);
+  const base = await serve({ pool: { async query() { throw new Error('must not query'); } }, pricingReconciled: true }, t);
   const response = await fetch(base + '/internal/market-quotes/gold-18k/sync', { method: 'POST' });
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { ok: false, error: 'quote_sync_not_configured' });
+});
+
+test('quote sync remains disabled even when provider credentials are configured until pricing parity is certified', async t => {
+  let fetches = 0, queries = 0;
+  const base = await serve({
+    pool: { async query() { queries++; throw new Error('must not query'); } },
+    client: { async fetchGold18kQuote() { fetches++; return QUOTE; } },
+    syncSecret: SECRET
+  }, t);
+  const response = await fetch(base + '/internal/market-quotes/gold-18k/sync', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + SECRET }
+  });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { ok: false, error: 'pricing_reconciliation_pending' });
+  assert.equal(fetches, 0);
+  assert.equal(queries, 0);
 });
 
 test('quote sync rejects missing and invalid bearer secrets before contacting Talasanj', async t => {
@@ -36,7 +52,8 @@ test('quote sync rejects missing and invalid bearer secrets before contacting Ta
   const base = await serve({
     pool: { async query() { throw new Error('must not query'); } },
     client: { async fetchGold18kQuote() { fetches++; return QUOTE; } },
-    syncSecret: SECRET
+    syncSecret: SECRET,
+    pricingReconciled: true
   }, t);
   for (const authorization of ['', 'Bearer wrong-token']) {
     const response = await fetch(base + '/internal/market-quotes/gold-18k/sync', {
@@ -53,7 +70,8 @@ test('quote sync rate-limits repeated internal requests before provider access',
   const base = await serve({
     pool: { async query() { throw new Error('must not query'); } },
     client: { async fetchGold18kQuote() { fetches++; return QUOTE; } },
-    syncSecret: SECRET
+    syncSecret: SECRET,
+    pricingReconciled: true
   }, t);
   let last;
   for (let i = 0; i < 11; i += 1) {
@@ -96,7 +114,8 @@ test('quote sync validates body and atomically persists the validated provider q
       return { rows: [{ data: { quote_id: 1, history_id: 1, symbol: 'gold_18k', price_toman: '26217739' } }] };
     } },
     client: { async fetchGold18kQuote() { fetches++; return QUOTE; } },
-    syncSecret: SECRET
+    syncSecret: SECRET,
+    pricingReconciled: true
   }, t);
   const headers = { Authorization: 'Bearer ' + SECRET, 'Content-Type': 'application/json' };
   const invalid = await fetch(base + '/internal/market-quotes/gold-18k/sync', {
@@ -121,7 +140,8 @@ test('quote sync hides provider and database errors and never returns their mess
   const base = await serve({
     pool: { async query() { throw new Error('database password leaked'); } },
     client: { async fetchGold18kQuote() { return QUOTE; } },
-    syncSecret: SECRET
+    syncSecret: SECRET,
+    pricingReconciled: true
   }, t);
   const response = await fetch(base + '/internal/market-quotes/gold-18k/sync', {
     method: 'POST', headers: { Authorization: 'Bearer ' + SECRET }
