@@ -8,7 +8,7 @@ function digest(value) {
   return crypto.createHash('sha256').update(value).digest();
 }
 
-function createTalasanjSyncRouter({ pool, client = null, syncSecret = null }) {
+function createTalasanjSyncRouter({ pool, client = null, syncSecret = null, pricingReconciled = false }) {
   if (!pool || typeof pool.query !== 'function') throw new Error('pool is required');
   const router = express.Router();
   const syncLimiter = rateLimit({
@@ -21,6 +21,9 @@ function createTalasanjSyncRouter({ pool, client = null, syncSecret = null }) {
 
   // Scope provider throttling to this internal endpoint, not every route on the root-mounted router.
   router.post('/internal/market-quotes/gold-18k/sync', syncLimiter, async (req, res) => {
+    if (pricingReconciled !== true) {
+      return res.status(503).json({ ok: false, error: 'pricing_reconciliation_pending' });
+    }
     if (!client || typeof client.fetchGold18kQuote !== 'function' ||
         typeof syncSecret !== 'string' || Buffer.byteLength(syncSecret, 'utf8') < 32) {
       return res.status(503).json({ ok: false, error: 'quote_sync_not_configured' });
