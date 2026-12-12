@@ -467,3 +467,14 @@ This is an append-only operational record. Record only actions supported by repo
 - Latest browser E2E run `49003940932` remains pending with no job allocated at report time; browser validation of the shared-login change is therefore not yet confirmed.
 - The shared login change does not alter admin credentials, TOTP/recovery semantics, cookie/session policy, admin API authorization, page layouts, routes, approved palette/logo/font, customer login, database, pricing, payments, or production configuration.
 - No cPanel deployment, Stage DB mutation, Production/Supabase/Cloudflare/DNS change, customer/order mutation, or payment activation was performed. The deployment archive is a CI artifact only and has not been installed on Stage.
+
+
+## 2026-12-12 — Stage 69 verification complete
+
+- Browser E2E run `49004493205`: SUCCESS on commit `2b10e858d69a4831568441893328fbf218623e3e`. All 10 browser E2E tests passed. The test wait for the intentionally hidden pre-login navigation was corrected from default-visible to attached-state; the product behavior remained unchanged.
+- PostgreSQL 13 + Node suite run `49004493176`: SUCCESS on the same commit; both PostgreSQL jobs passed, including non-superuser migration rehearsal and Node tests.
+- The same browser workflow's live Stage read-only checks succeeded: `/api/ready` reported API and database ready; public health, category/product response contracts, admin catalog shell/assets, media gallery shell/assets and anonymous 401 boundaries for private media passed.
+- Important live Stage data finding: public category rows = 0 and public product rows returned = 0. Stage API is reachable and healthy, but Stage catalog is empty; it is not ready for customer-facing operational cutover until authorized data import and content verification are completed.
+- CI generated the Stage deployment archive (`mahgold-stage-deployment`, 91,963 bytes), separate read-only Doctor, and separate one-time MFA/password bootstrap artifacts. These are build artifacts only; none was deployed to cPanel.
+- Shared admin login is now centralized in `admin-session.js`; all six admin workspaces use the same login transport and shared session bootstrap, with TOTP/recovery code handling and CSRF token requirement. Browser and Node tests verify the shared contract.
+- No production deployment, cPanel upload/restart, Stage database write/migration, live Supabase/Cloudflare/DNS change, customer/order mutation, pricing activation, or payment activation was performed.
