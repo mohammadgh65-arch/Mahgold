@@ -113,10 +113,10 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     const rawLimit = req.query.limit === undefined ? '25' : req.query.limit;
     const rawOffset = req.query.offset === undefined ? '0' : req.query.offset;
     const search = req.query.q === undefined ? null : req.query.q;
-    if (typeof rawLimit !== 'string' || !/^(?:[1-9]\\d?|100)$/.test(rawLimit) ||
-        typeof rawOffset !== 'string' || !/^\\d{1,6}$/.test(rawOffset) ||
+    if (typeof rawLimit !== 'string' || !/^(?:[1-9]\d?|100)$/.test(rawLimit) ||
+        typeof rawOffset !== 'string' || !/^\d{1,6}$/.test(rawOffset) ||
         Number(rawOffset) > 100000 ||
-        (search !== null && (typeof search !== 'string' || search.length > 80 || /[\\u0000-\\u001f\\u007f]/.test(search)))) {
+        (search !== null && (typeof search !== 'string' || search.length > 80 || /[\u0000-\u001f\u007f]/.test(search)))) {
       return res.status(400).json({ ok:false, error:'invalid_admin_customer_list_request' });
     }
     const limit = Number(rawLimit), offset = Number(rawOffset), term = search?.trim() || null;
