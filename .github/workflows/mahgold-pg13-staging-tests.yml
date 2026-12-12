@@ -282,6 +282,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/030_admin_manual_quote_session_authorization_pg13_DRAFT.sql
       - name: Apply Stage 43J explicit provider handoff authorization
         run: psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
+      - name: Apply Stage 43JR session-only provider handoff authorization
+        run: psql -v ON_ERROR_STOP=1 -f migration/032_admin_talasanj_handoff_session_authorization_pg13_DRAFT.sql
       - name: Verify quote mutation function-only runtime privileges
         run: node migration/tests/pg13-quote-mutation-privileges.test.js
       - name: Run Stage 43C atomic repricing and rollback regression
