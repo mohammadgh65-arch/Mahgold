@@ -456,3 +456,14 @@ This is an append-only operational record. Record only actions supported by repo
 - Scoped the dashboard customer assertion to the module grid and removed an accidentally duplicated navigation assertion.
 - PostgreSQL 13 CI `49002413526` and `49002408783` completed successfully. New browser CI is pending for this correction.
 - No UI palette, logo, font, page structure, login protocol, MFA factor, API authorization, database, pricing, payments, production, or deployment changes.
+
+
+## 2026-12-12 — Stage 69: shared administrator login transport
+
+- Added a single `MahgoldAdminSession.login({username,password,factor})` implementation in `admin-session.js`. It normalizes the username, sends username/password plus either 6-digit TOTP or recovery code to the password-login endpoint using same-origin credentials, and requires a returned CSRF token.
+- Rewired all six admin workspaces (dashboard, catalog, orders, customers, site content, media gallery) to use the shared login transport. Each retains its existing page-specific success/error messaging and data loading. Session bootstrap remains shared; navigation visibility is explicitly synchronized on login, restored session, and logout.
+- Added `admin-session.login.test.js` to assert that all six admin workspaces use the shared login and shared session bootstrap. Updated dashboard, order and content-editor tests to assert the shared contract.
+- Latest PostgreSQL 13 + Node test run `49003940878` completed SUCCESS, including 301 unit/integration checks, Stage deployment manifest generation, clean archive rehearsal, and non-superuser migration job. The generated Stage deployment artifact exists (91,963 bytes) alongside separate Doctor and one-time bootstrap artifacts.
+- Latest browser E2E run `49003940932` remains pending with no job allocated at report time; browser validation of the shared-login change is therefore not yet confirmed.
+- The shared login change does not alter admin credentials, TOTP/recovery semantics, cookie/session policy, admin API authorization, page layouts, routes, approved palette/logo/font, customer login, database, pricing, payments, or production configuration.
+- No cPanel deployment, Stage DB mutation, Production/Supabase/Cloudflare/DNS change, customer/order mutation, or payment activation was performed. The deployment archive is a CI artifact only and has not been installed on Stage.
