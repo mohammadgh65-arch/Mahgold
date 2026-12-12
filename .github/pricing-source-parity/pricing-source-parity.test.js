@@ -154,7 +154,7 @@ const vectors = [
 
 // Deterministic generated matrix over the recovered source typmods.
 // Integer-only generation keeps every input exact and reproducible across CI runs.
-function makeGeneratedVectors(count = 256) {
+function makeGeneratedVectors(count = 4096) {
   let state = 0x6d6168676f6c64n;
   const modulus = 0x10000000000000000n;
   function next(maxInclusive) {
@@ -169,8 +169,8 @@ function makeGeneratedVectors(count = 256) {
   };
   const generated = [];
   for (let i = 0; i < count; i += 1) {
-    const weightMilli = next(500000);       // numeric(12,3), 0.001..500.000
-    const rateCents = next(10000000000);   // numeric(18,2), 0.01..100,000,000.00
+    const weightMilli = next(1000000);      // numeric(12,3), 0.001..1000.000
+    const rateCents = next(1000000000000);  // numeric(18,2), 0.01..10,000,000,000.00
     const karatHundredths = next(2400);    // numeric(5,2), 0.01..24.00
     const laborTenThousandths = next(5000000);
     const profitTenThousandths = next(2500000);
