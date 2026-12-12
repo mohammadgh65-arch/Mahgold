@@ -6,8 +6,8 @@
   const limit=25;
   function message(text,kind=''){ $('notice').textContent=text;$('notice').className='notice'+(kind?' '+kind:''); }
   async function api(url,options={}){const response=await fetch(url,{credentials:'same-origin',...options,headers:{...(options.headers||{})}});let body={};try{body=await response.json();}catch(_){}if(!response.ok){const e=new Error(body.error||'request_failed');e.status=response.status;throw e;}return body;}
-  function showWorkspace(){ $('authPanel').hidden=true;$('workspace').hidden=false; }
-  function showLogin(){csrfToken='';$('workspace').hidden=true;$('authPanel').hidden=false;}
+  function showWorkspace(){ $('authPanel').hidden=true;window.MahgoldAdminSession.setAuthenticated(true);$('workspace').hidden=false; }
+  function showLogin(){csrfToken='';$('workspace').hidden=true;$('authPanel').hidden=false;window.MahgoldAdminSession.setAuthenticated(false);}
   function headers(){return {'X-CSRF-Token':csrfToken};}
   function text(parent,tag,value,cls){const node=document.createElement(tag);node.textContent=value==null?'—':String(value);if(cls)node.className=cls;parent.append(node);return node;}
   function money(v){const n=Number(v);return Number.isSafeInteger(n)?n.toLocaleString('fa-IR')+' تومان':'—';}
@@ -39,19 +39,7 @@
   function editCategory(c){editingCategoryId=c.id;$('categoryName').value=c.name;$('categorySlug').value=c.slug;$('categoryDescription').value=c.description||'';$('categoryIcon').value=c.icon||'';$('categorySort').value=c.sort_order;$('categoryActive').checked=c.is_active===true;$('categoryEditorTitle').textContent='ویرایش دسته';$('categoryEditor').hidden=false;$('categoryEditor').scrollIntoView({behavior:'smooth',block:'start'});}
   $('adminPasswordLoginForm').addEventListener('submit', async event => {
     event.preventDefault();
-    const factor = $('loginTotp').value.trim();
-    const payload = {
-      username: $('adminUsername').value.trim().toLowerCase(),
-      password: $('adminPassword').value
-    };
-    if (/^\d{6}$/.test(factor)) payload.totp = factor;
-    else payload.recoveryCode = factor;
-    try {
-      const data = await api('/api/admin-auth/login/password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+    const data = await window.MahgoldAdminSession.login({ username: $('adminUsername').value, password: $('adminPassword').value, factor: $('loginTotp').value });
       csrfToken = data.csrfToken;
       $('adminPassword').value = '';
       $('loginTotp').value = '';
