@@ -40,7 +40,7 @@ async function main() {
 
     await c.query('SET ROLE mahgoldi_mahgold_api');
     const result = await c.query(
-      'SELECT mahgold_private.admin_create_order_shipment($1,NULL,$2::uuid,$3,$4,$5) AS data',
+      'SELECT mahgold_private.admin_create_order_shipment($1,$2::uuid,$3,$4,$5) AS data',
       [sessionDigest, orderId, 'پست پیشتاز', 'TRK-TEST-2026', 'تست ارسال']
     );
     await c.query('RESET ROLE');
@@ -55,11 +55,11 @@ async function main() {
       throw new Error('shipment record was not persisted correctly');
     }
     await expectCode(c.query(
-      'SELECT mahgold_private.admin_create_order_shipment($1,NULL,$2::uuid,$3,$4,$5)',
+      'SELECT mahgold_private.admin_create_order_shipment($1,$2::uuid,$3,$4,$5)',
       [sessionDigest, orderId, 'پست', 'TRK-SECOND', '']
     ), '23514', 'shipment retry after order already shipped');
     await expectCode(c.query(
-      "SELECT mahgold_private.admin_update_order_status($1,NULL,$2::uuid,'shipped','')",
+      "SELECT mahgold_private.admin_update_order_status($1,$2::uuid,'shipped','')",
       [sessionDigest, legacyOrderId]
     ), '23514', 'processing-to-shipped transition without a shipment record');
 
