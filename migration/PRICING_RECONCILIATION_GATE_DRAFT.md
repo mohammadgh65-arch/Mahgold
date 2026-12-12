@@ -204,3 +204,10 @@ The recovered historical SQL and the isolated-backup metadata provide the source
 - CI run `48990162021` completed successfully: Chromium admin/payment-safety E2E passed.
 - The parity suite requires exact equality of the final rounded whole-Toman price for every vector and checks the unrounded component drift against the documented sub-half-Toman bound. The two recovered historical SQL trigger VAT expressions are also asserted numerically equivalent.
 - This materially strengthens the numeric evidence, but remains deterministic generated coverage rather than a guarantee over every possible input. Quote ingestion and bulk repricing remain fail-closed pending review of the source-derived arithmetic and operational enablement decision.
+
+## Direct recovered-trigger parity harness — 2026-12-12
+
+- Added `.github/pricing-source-parity/backup-trigger-js-parity.test.js`. It creates deterministic quote/product cases in the isolated trigger-fixture database, executes the actual restored `mahgold_set_calculated_product_price` and `mahgold_refresh_auto_product_prices` functions, and requires exact equality of the stored whole-Toman price with the JavaScript calculator.
+- Updated the migration-branch encrypted-backup verification workflow to run this direct comparison after restoring only function definitions into the disposable fixture database; the fixture contains no copied application rows.
+- The first CI attempt did not reach restore or calculation: the workflow's existing 26-hour freshness guard found no successful scheduled encrypted backup within that window and intentionally stopped. The most recent available backup artifact was older than the guard window, so the guard was not weakened and no stale backup was substituted.
+- Chromium admin/payment-safety E2E for commit `c1f9d51ed4af9082e57109d2fa0952c9f7bba37b` passed. Direct comparison against the actual restored backup trigger functions remains pending a fresh scheduled backup.
