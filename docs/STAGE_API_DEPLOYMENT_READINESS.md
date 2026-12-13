@@ -86,10 +86,19 @@ The API intentionally keeps Express `trust proxy` disabled. Its rate-limit middl
 - Start the Stage Node app only after all pre-start gates pass; confirm `/api/health`.
 - Confirm DB readiness at `/api/ready`; a 503 is a stop condition.
 - Verify runtime DB identity is `mahgoldi_mahgold_api` and it cannot create objects, assume the owner role, or change paid order state.
-- Verify administrator routes require password + fresh TOTP, CSRF, and scoped MFA step-up where applicable.
+- Verify administrator login requires username + password + fresh TOTP (or a one-use recovery code); after successful login, the same administrator session grants access to all existing admin modules. Continue to require CSRF and session validation. There is no per-operation MFA step-up endpoint, prompt, scope, or token.
 - Confirm payment remains disabled and no customer/order data was imported.
 - Run the image normalization smoke test before enabling media storage or public reads.
 - Do not change the published store, Production API, main branch, or Cloudflare production routes.
+
+## Current admin authentication policy (2026-12-13)
+
+- Administrator MFA is required only during initial login: username + password + fresh TOTP, with recovery-code fallback.
+- The authenticated administrator session is shared across the existing admin dashboard, catalog, orders, customers, site-content, and media workspaces.
+- Per-operation MFA step-up has been removed from the active admin API and the inventory/order/shipment operations. Do not reintroduce step-up checks in deployment verification or UI flows.
+- Customer email OTP is unchanged. CSRF, session validation, logout, and login MFA remain required.
+- Exact source commit `4b9892c35258275a51af0c0cd3312cfd419e25b7` passed PostgreSQL 13 workflow run #1325 (Node tests 302/302) and browser/payment-safety E2E run #751 (10/10). These are CI results, not Stage deployment evidence.
+- The `mahgold-stage-deployment` artifact from run #1325 is 91,435 bytes (SHA-256 `db04c59ea7b0d2a75d76a1d36133dbc1007b188778eacd75ce02ee7c2bca597c`). It is a build artifact only and has not been installed on cPanel.
 
 ## Current decision
 
