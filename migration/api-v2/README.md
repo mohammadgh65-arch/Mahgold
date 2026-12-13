@@ -69,10 +69,12 @@ Customer email OTP uses the authenticated SMTP adapter when `SMTP_HOST`, `SMTP_U
 
 ### Administrator authentication (Stage-only password + MFA login)
 
-- `POST /api/admin-auth/login/password`: verifies a normalized username, scrypt password verifier and either a fresh, single-use TOTP code or a one-time recovery code; creates an eight-hour Secure/HttpOnly admin session and revokes older sessions. Administrator email OTP endpoints are not mounted.
+**Current authorization policy (2026-12-13):** TOTP or a one-time recovery code is verified only during login. The resulting one-hour administrator session authorizes all existing admin modules through session validation and CSRF. Per-operation MFA step-up routes, proofs and scopes are intentionally removed. This decision supersedes older stage-history descriptions below; customer email OTP is unchanged.
+
+- `POST /api/admin-auth/login/password`: verifies a normalized username, scrypt password verifier and either a fresh, single-use TOTP code or a one-time recovery code; creates a one-hour Secure/HttpOnly admin session and revokes older sessions. Administrator email OTP endpoints are not mounted.
 - `GET /api/admin-auth/me` and `POST /api/admin-auth/logout`: admin session inspection and CSRF-protected session revocation.
 - `POST /api/admin-auth/mfa/enroll/start` and `/confirm`: authenticated enrollment, encrypted TOTP seed, confirmation and ten one-time recovery codes.
-- `POST /api/admin-auth/mfa/step-up`: verifies a fresh TOTP and issues a two-minute proof bound to one whitelisted action scope.
+- Per-operation MFA step-up is not mounted; all existing admin modules use the authenticated administrator session and CSRF protection.
 - Password verifiers use Node.js scrypt; failed attempts are bounded and temporarily lock the credential. Passwords and TOTP seeds are never stored in plaintext.
 - Admin login UI for catalog, orders, site content and media gallery uses the same username/password/TOTP-or-recovery-code route. Customer OTP login remains separate.
 
@@ -103,7 +105,7 @@ The cPanel Stage database uses the actual roles `mahgoldi_mahgold_stage` (NOLOGI
 ## Stage 42A — administrator jewelry categories
 
 - `POST /api/admin/categories` and `PATCH /api/admin/categories/:categoryId` create/update the allow-listed decorative-jewelry categories.
-- Both routes require an admin session, CSRF token and fresh single-use MFA proof scoped to `category.catalog`.
+- Both routes require an authenticated admin session and CSRF token; no per-operation MFA prompt is used.
 - Category writes use the SECURITY DEFINER function `mahgold_private.admin_save_category`; the API role has no direct category DML.
 - Categories are deactivated with `is_active=false`; there is no hard-delete endpoint. Renaming is rejected while products still reference the old category name.
 - Category slugs are unique. Names outside the decorative-jewelry allow-list, unknown payload fields, invalid slugs and invalid sort orders are rejected.
@@ -111,8 +113,8 @@ The cPanel Stage database uses the actual roles `mahgoldi_mahgold_stage` (NOLOGI
 
 ## Stage 40-41 administrator business routes
 
-- `POST /api/admin/inventory/reconcile`: administrator-only reconciliation report and controlled repair. Requires a valid admin session and CSRF token for both dry-run and apply. Apply additionally requires a fresh, one-use MFA proof scoped to `inventory.reconcile`. Batch size is restricted to 1..500. The database worker remains the sole mechanism for eligible reservation release/stock restoration; ambiguous historical stock differences remain manual-review items.
-- `POST /api/admin/products` and `PATCH /api/admin/products/:productId`: audited create/update for decorative jewelry products. Both require admin session, CSRF, and a fresh one-use MFA proof scoped to `product.catalog`. Database mutation occurs only through the SECURITY DEFINER function; runtime role has no direct product DML.
+- `POST /api/admin/inventory/reconcile`: administrator-only reconciliation report and controlled repair. Requires a valid admin session and CSRF token for both dry-run and apply. Batch size is restricted to 1..500. The database worker remains the sole mechanism for eligible reservation release/stock restoration; ambiguous historical stock differences remain manual-review items.
+- `POST /api/admin/products` and `PATCH /api/admin/products/:productId`: audited create/update for decorative jewelry products. Both require admin session and CSRF. Database mutation occurs only through the SECURITY DEFINER function; runtime role has no direct product DML.
 - Product writes reject non-jewelry categories, unknown fields, unsafe numeric values, invalid attributes/image URL shapes, and `pricing_mode != manual`. Automatic pricing remains disabled for writes until the source numeric/rounding contract is fully certified. Deactivation is represented by `is_active=false`; there is no hard-delete endpoint.
 - Private product audit records capture before/after snapshots. Runtime role has no direct access to the audit table.
 
@@ -136,10 +138,10 @@ The older "Remaining work" note below previously overstated the missing API surf
 - Optional guest scope: `POST /api/guest-scope`, `POST /api/guest-scope/revoke`, `POST /api/guest-checkout`; mounted only when `GUEST_SCOPE_HMAC_SECRET` is configured
 
 ### Administrator
-- Admin password + TOTP/recovery-code login, logout, MFA enrollment and scoped step-up under `/api/admin-auth`
+- Admin username/password + TOTP or recovery-code login, logout, MFA enrollment and shared one-hour session under `/api/admin-auth`
 - `PATCH /api/admin/site-content`
 - `GET /api/admin/orders` (admin session + CSRF; status filter, bounded page size, opaque keyset cursor, order line items)
-- `PATCH /api/admin/orders/:orderId/status` (admin session + CSRF + one-use MFA proof scoped to `orders.status`)
+- `PATCH /api/admin/orders/:orderId/status` (admin session + CSRF; no per-operation MFA prompt)
 - Independent order queue UI: `/admin/orders` (username/password + TOTP or recovery-code login, order details, status transitions, cursor pagination). This page is staging-only and does not alter the published storefront.
 - `POST /api/admin/products`, `PATCH /api/admin/products/:productId`
 - `POST /api/admin/categories`, `PATCH /api/admin/categories/:categoryId`
@@ -320,7 +322,7 @@ These guards are not proof of source-trigger parity. Quote synchronization and a
 ## Stage 46A — bounded site content API (staging-only)
 
 - Public read endpoint: \`GET /api/site-content\`, returning the singleton JSON content and update timestamp.
-- Admin write endpoint: \`PATCH /api/admin/site-content\`, requiring authenticated admin session, CSRF and one-use MFA proof scoped to \`store_content.write\`.
+- Admin write endpoint: \`PATCH /api/admin/site-content\`, requiring authenticated admin session and CSRF.
 - PostgreSQL function performs the mutation atomically, enforces object JSON and a 256 KiB serialized limit, rejects HTML tags and common script/event-handler vectors, and appends before/after snapshots to a private audit table.
 - Runtime role receives function execution only for writes; direct UPDATE/INSERT/DELETE on \`site_content\` remains denied.
 - This is a safe generic content envelope, not yet a field-by-field storefront schema. No assumption is made about slider/gallery keys; exact source content shape and media URL rules must be reviewed before frontend wiring.

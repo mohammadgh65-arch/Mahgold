@@ -1,13 +1,23 @@
 # Mahgold — Project State (authoritative handoff)
 
-Last reconciled: 2026-12-08
+Last reconciled: 2026-12-13
 Repository: https://github.com/mohammadgh65-arch/Mahgold
 Active development branch: `mahgold-independent-backend-migration`
-Latest application-code commit: `856fbe1f71302145b652a40152811e7f4fc3a826` (Stage 47 admin order queue UI; CI #440 passed). Active branch HEAD may be newer due to documentation-only commits; fetch live HEAD before continuing.
-Latest verified API change: Stage 47 added `GET /api/admin/orders`, a SECURITY DEFINER PostgreSQL 13 projection, status filter and stable cursor pagination. CI #433 passed, including Stage 47 PostgreSQL integration: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47073805145. The subsequent admin queue UI is committed and CI #440 passed: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/47074772513. UI contract/syntax and Stage 47 PostgreSQL integration passed; browser E2E and host deployment remain unverified.
+Latest application/auth code commit: `4b9892c35258275a51af0c0cd3312cfd419e25b7` (single-login administrator session policy; PG13/Node CI #1325 and browser E2E #751 passed). Latest Stage Doctor/tooling commit: `61dfd038a541ddfec87ed2107e485db5abd87f4f`; current branch HEAD must be fetched before continuing.
+Latest verified authorization policy: administrator TOTP/recovery code is required only at login; the resulting one-hour session plus CSRF authorizes all existing admin modules. Customer email OTP remains unchanged. The Stage Doctor was extended with loopback-only API liveness/readiness and anonymous admin-boundary checks; exact SHA `61dfd038a541ddfec87ed2107e485db5abd87f4f`, PG13/Node run #1326 passed (305/305 Node tests), browser E2E #755 passed (10/10). Doctor artifact ID `16681696759` is generated but not installed on cPanel. These are CI/source results, not live-host verification.
 Previous CORS fix commit: `de34092e5c9e950cafcf9e5bd69c096ce01acd1f`; CI #422 passed.
 CI success is staging evidence only, not a Bia2Host deployment.
 Production/main branch: must remain untouched. The published storefront, Supabase production project/data, Bia2Host account, DNS and customer/order data are protected.
+
+## Latest checkpoint — 2026-12-13
+
+- Current development branch HEAD at this checkpoint: `61dfd038a541ddfec87ed2107e485db5abd87f4f`.
+- Stage Doctor now performs 20 total checks when the local API is reachable: the original 12 environment/database/media/payment checks plus local `/api/health`, `/api/ready`, and anonymous-access denial for admin session, products, categories, orders, customers and dashboard. Its HTTP origin is restricted to loopback; it makes no authenticated requests and performs no writes.
+- Exact CI evidence: PostgreSQL/Node workflow #1326 / run `49126665890` succeeded; Node tests 305/305 and non-superuser migration job passed. Browser/payment-safety E2E #755 / run `49126665867` succeeded, 10/10.
+- Separate Doctor artifact `mahgold-stage-doctor` ID `16681696759` (5,314 bytes) is available from the workflow. It has not been installed on cPanel. The new HTTP checks have not yet been executed against the live Stage process.
+- Final administrator policy: TOTP or recovery code only at login; the same one-hour administrator session authorizes all existing modules with CSRF. No per-operation MFA step-up. Customer email OTP remains unchanged.
+- No Stage deployment/upload/restart, database migration/write, Production/main, DNS, Cloudflare, Supabase, payment, customer/order data or storefront visual changes occurred.
+- Remaining hard gates are unchanged: host-specific Sharp diagnostic, live Stage app-root/environment inspection, API hostname/database isolation proof, and a successful PostgreSQL 13 backup restore. No deployment/restart until resolved and explicitly approved.
 
 ## Latest checkpoint — 2026-12-08
 

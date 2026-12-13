@@ -509,3 +509,13 @@ This is an append-only operational record. Record only actions supported by repo
 - Confirmed the Stage deployment artifact exists from run #1325: 91,435 bytes, SHA-256 `db04c59ea7b0d2a75d76a1d36133dbc1007b188778eacd75ce02ee7c2bca597c`. It has not been installed on cPanel.
 - No application code, host files, cPanel settings, database, migrations, DNS, Cloudflare, Production, payment, customer/order data, or storefront appearance changed.
 - Remaining hard gates: host-specific Sharp diagnostic, live Stage app-root/environment inspection, API hostname/database isolation proof, and a successful PostgreSQL 13 backup restore. No restart/deploy is authorized until these are resolved.
+
+
+## 2026-12-13 — Stage Doctor read-only local API verification
+
+- Extended `migration/api-v2/stage-doctor.js` with eight live HTTP checks: local API liveness/readiness plus anonymous-access denial for the admin session, products, categories, orders, customers and dashboard endpoints.
+- The Doctor sends unauthenticated GET requests only. Its origin resolver accepts loopback HTTP hosts only and rejects public domains/remote IPs before network access. No login credentials, cookies, mutations, migrations or restart operations are used.
+- Added `stage-doctor.test.js`; exact commit `61dfd038a541ddfec87ed2107e485db5abd87f4f`. PostgreSQL/Node workflow #1326 / run ID `49126665890`: **SUCCESS**; Node suite **305/305** passed and the non-superuser PostgreSQL migration job passed. Browser/payment-safety E2E #755 / run ID `49126665867`: **SUCCESS**, **10/10** passed.
+- Separate Stage Doctor artifact: `mahgold-stage-doctor`, artifact ID `16681696759`, 5,314 bytes. It is generated but **not installed on cPanel**. The previous Stage Doctor output (12 checks) remains the only live-host Doctor evidence; the new HTTP checks have not yet been run on cPanel.
+- Corrected the API README's active authorization summary to reflect the final owner decision: TOTP/recovery code only at login; existing admin modules use the same one-hour session plus CSRF; no per-operation step-up. Older stage-history notes are explicitly superseded.
+- No Stage upload, cPanel change, app restart, database migration/write, Production/main/Cloudflare/DNS/Supabase change, payment activation, customer/order mutation or storefront visual change occurred.

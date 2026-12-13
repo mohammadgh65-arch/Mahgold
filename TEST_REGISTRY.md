@@ -170,3 +170,10 @@ Latest parent-commit evidence:
 - The PostgreSQL/Node workflow run `48073952555` also passed on the preceding test-only SHA `bb96c79e20e554fa7d58fe063edcf529f8773d8f`; no SQL or migration files changed after that run.
 - This remains source + isolated CI evidence only. No cPanel deployment, Stage/Production database, DNS, Cloudflare settings, Supabase, payments, checkout, customer/order data, or approved storefront visuals were changed.
 - Next: add equivalent browser coverage for product editing and category creation, then audit the end-to-end catalog UI contract and regenerate the Stage artifact only after the code checkpoint is stable. Keep all live deployment and configuration changes blocked pending explicit approval and a verified Stage-only API origin.
+
+
+## 2026-12-13 — Stage Doctor API boundary checks
+
+| Test ID | Area | Evidence | Status | Notes |
+|---|---|---|---|---|
+| STAGE-DOCTOR-API | Local API liveness/readiness and anonymous admin-route authorization boundaries | `stage-doctor.js` + `stage-doctor.test.js`; PG13/Node run #1326 (`49126665890`), exact SHA `61dfd038a541ddfec87ed2107e485db5abd87f4f` | **Passed in CI** | Node suite 305/305; loopback-only origin enforcement; only unauthenticated GETs. Browser E2E #755 (`49126665867`) passed 10/10. Live cPanel execution of the new HTTP checks is still pending; no deployment is implied. |
