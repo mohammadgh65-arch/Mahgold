@@ -499,3 +499,13 @@ This is an append-only operational record. Record only actions supported by repo
 - Browser admin/payment-safety E2E run #751: **SUCCESS**, **10/10** tests passed.
 - The initial CI attempt exposed the migration 029/031 forward-migration mismatch and stale API contract/test expectations; those were corrected before the successful exact-SHA runs.
 - These results are isolated CI evidence only. No Stage files were deployed and no real Stage database migration was executed.
+
+
+## 2026-12-13 — Stage readiness documentation aligned with single-login admin MFA
+
+- Updated `docs/STAGE_API_DEPLOYMENT_READINESS.md` to match the user's final administrator authentication decision: username + password + TOTP/recovery code at login only; the same session covers all existing admin workspaces; no per-operation step-up prompt, token, endpoint, or scope.
+- Preserved CSRF, session validation, customer email OTP, and all existing deployment gates.
+- Recorded exact CI evidence for source commit `4b9892c35258275a51af0c0cd3312cfd419e25b7`: PostgreSQL 13 / Node run #1325 passed (302/302 Node tests); browser/payment-safety E2E run #751 passed (10/10).
+- Confirmed the Stage deployment artifact exists from run #1325: 91,435 bytes, SHA-256 `db04c59ea7b0d2a75d76a1d36133dbc1007b188778eacd75ce02ee7c2bca597c`. It has not been installed on cPanel.
+- No application code, host files, cPanel settings, database, migrations, DNS, Cloudflare, Production, payment, customer/order data, or storefront appearance changed.
+- Remaining hard gates: host-specific Sharp diagnostic, live Stage app-root/environment inspection, API hostname/database isolation proof, and a successful PostgreSQL 13 backup restore. No restart/deploy is authorized until these are resolved.
