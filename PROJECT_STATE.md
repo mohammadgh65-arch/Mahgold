@@ -12,7 +12,7 @@ Production/main branch: must remain untouched. The published storefront, Supabas
 ## Latest checkpoint — 2026-12-13
 
 - Current development branch HEAD at this checkpoint: `61dfd038a541ddfec87ed2107e485db5abd87f4f`.
-- Stage Doctor now performs 20 total checks when the local API is reachable: the original 12 environment/database/media/payment checks plus local `/api/health`, `/api/ready`, and anonymous-access denial for admin session, products, categories, orders, customers and dashboard. Its HTTP origin is restricted to loopback; it makes no authenticated requests and performs no writes.
+- Stage Doctor now performs 21 total checks when the local API is reachable: the original 12 environment/database/media/payment checks plus local `/api/health`, `/api/ready`, and anonymous-access denial for admin session, products, categories, orders, customers and dashboard. Its HTTP origin is restricted to loopback; it makes no authenticated requests and performs no writes.
 - Exact CI evidence: PostgreSQL/Node workflow #1326 / run `49126665890` succeeded; Node tests 305/305 and non-superuser migration job passed. Browser/payment-safety E2E #755 / run `49126665867` succeeded, 10/10.
 - Separate Doctor artifact `mahgold-stage-doctor` ID `16681696759` (5,314 bytes) is available from the workflow. It has not been installed on cPanel. The new HTTP checks have not yet been executed against the live Stage process.
 - Final administrator policy: TOTP or recovery code only at login; the same one-hour administrator session authorizes all existing modules with CSRF. No per-operation MFA step-up. Customer email OTP remains unchanged.
