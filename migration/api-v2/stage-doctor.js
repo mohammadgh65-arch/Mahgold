@@ -6,6 +6,9 @@ const path = require('node:path');
 const { Pool } = require('pg');
 
 const results = [];
+const API_TIMEOUT_MS = 5000;
+const ADMIN_AUTH_ERROR = 'admin_authentication_required';
+
 function record(name, ok, detail) {
   results.push({ name, ok, detail });
 }
@@ -14,6 +17,108 @@ function secretBytes(name, min = 32) {
   const ok = typeof value === 'string' && Buffer.byteLength(value, 'utf8') >= min;
   record(name, ok, ok ? 'present; length valid' : 'missing or too short');
   return value;
+}
+
+function resolveLoopbackOrigin(value) {
+  let candidate = value;
+  if (!candidate) {
+    const rawPort = process.env.PORT || '3000';
+    if (!/^\d{1,5}$/.test(rawPort) || Number(rawPort) < 1 || Number(rawPort) > 65535) {
+      throw new Error('Stage API port is invalid');
+    }
+    candidate = 'http://127.0.0.1:' + rawPort;
+  }
+
+  let parsed;
+  try { parsed = new URL(candidate); } catch (_) {
+    throw new Error('Stage API origin is invalid');
+  }
+  const allowedHosts = new Set(['127.0.0.1', 'localhost', '[::1]']);
+  if (parsed.protocol !== 'http:' || !allowedHosts.has(parsed.hostname) ||
+      parsed.username || parsed.password || parsed.pathname !== '/' ||
+      parsed.search || parsed.hash) {
+    throw new Error('Stage Doctor permits only a local loopback HTTP origin');
+  }
+  return parsed.origin;
+}
+
+async function runApiChecks(origin, fetchImpl = globalThis.fetch) {
+  const localOrigin = resolveLoopbackOrigin(origin);
+  if (typeof fetchImpl !== 'function') throw new Error('Node fetch is unavailable');
+
+  const checks = [];
+  const endpoints = [
+    {
+      name: 'API liveness',
+      path: '/api/health',
+      valid: body => body && body.ok === true && body.service === 'mahgold-api'
+    },
+    {
+      name: 'API database readiness',
+      path: '/api/ready',
+      valid: body => body && body.ok === true && body.database === 'available'
+    },
+    {
+      name: 'Administrator session boundary',
+      path: '/api/admin-auth/me',
+      valid: body => body && body.ok === false && body.error === ADMIN_AUTH_ERROR
+    },
+    {
+      name: 'Admin products anonymous boundary',
+      path: '/api/admin/products',
+      valid: body => body && body.ok === false && body.error === ADMIN_AUTH_ERROR
+    },
+    {
+      name: 'Admin categories anonymous boundary',
+      path: '/api/admin/categories',
+      valid: body => body && body.ok === false && body.error === ADMIN_AUTH_ERROR
+    },
+    {
+      name: 'Admin orders anonymous boundary',
+      path: '/api/admin/orders',
+      valid: body => body && body.ok === false && body.error === ADMIN_AUTH_ERROR
+    },
+    {
+      name: 'Admin customers anonymous boundary',
+      path: '/api/admin/customers',
+      valid: body => body && body.ok === false && body.error === ADMIN_AUTH_ERROR
+    },
+    {
+      name: 'Admin dashboard anonymous boundary',
+      path: '/api/admin/dashboard/summary',
+      valid: body => body && body.ok === false && body.error === ADMIN_AUTH_ERROR
+    }
+  ];
+
+  for (const endpoint of endpoints) {
+    try {
+      const response = await fetchImpl(new URL(endpoint.path, localOrigin), {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        redirect: 'manual',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(API_TIMEOUT_MS)
+      });
+      let body = null;
+      try { body = await response.json(); } catch (_) {}
+      const expectedStatus = endpoint.path === '/api/health' || endpoint.path === '/api/ready' ? 200 : 401;
+      const ok = response.status === expectedStatus && endpoint.valid(body);
+      checks.push({
+        name: endpoint.name,
+        ok,
+        detail: ok
+          ? (expectedStatus === 401 ? 'anonymous request correctly rejected' : 'local API returned the expected ready response')
+          : 'unexpected HTTP status or response contract'
+      });
+    } catch (error) {
+      checks.push({
+        name: endpoint.name,
+        ok: false,
+        detail: error && error.name === 'TimeoutError' ? 'local API request timed out' : 'local API request failed'
+      });
+    }
+  }
+  return checks;
 }
 
 async function main() {
@@ -100,6 +205,17 @@ async function main() {
   record('Payment safety', process.env.PAYMENT_ENABLED !== '1',
     process.env.PAYMENT_ENABLED === '1' ? 'payment flag is enabled; unsafe for Stage' : 'no payment enable flag detected');
 
+  try {
+    const origin = resolveLoopbackOrigin(process.env.MAHGOLD_STAGE_DOCTOR_ORIGIN);
+    record('API diagnostic origin', true, 'restricted to local loopback; no public host is contacted');
+    results.push(...await runApiChecks(origin));
+  } catch (error) {
+    record('API diagnostic origin', false,
+      error && error.message === 'Stage Doctor permits only a local loopback HTTP origin'
+        ? 'refused non-loopback origin; no network request was made'
+        : 'local API origin could not be resolved');
+  }
+
   for (const r of results) {
     process.stdout.write((r.ok ? 'PASS' : 'FAIL') + ' | ' + r.name + ' | ' + r.detail + '\n');
   }
@@ -108,7 +224,11 @@ async function main() {
   process.exitCode = failed.length ? 1 : 0;
 }
 
-main().catch((e) => {
-  process.stderr.write('Stage Doctor stopped safely: ' + (e && e.message ? e.message : 'unknown error') + '\n');
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  main().catch((e) => {
+    process.stderr.write('Stage Doctor stopped safely: ' + (e && e.message ? e.message : 'unknown error') + '\n');
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { main, resolveLoopbackOrigin, runApiChecks };
