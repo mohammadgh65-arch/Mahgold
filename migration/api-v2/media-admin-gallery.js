@@ -49,7 +49,7 @@
     image.className = 'media-preview';
     image.alt = 'تصویر ' + item.key;
     image.loading = 'lazy';
-    image.src = item.url;
+    image.src = '/api/admin/media/' + encodeURIComponent(item.key) + '/content';
     image.addEventListener('error', () => {
       const fallback = document.createElement('div');
       fallback.className = 'preview-fallback';
