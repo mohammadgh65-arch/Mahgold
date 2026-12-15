@@ -1,3 +1,16 @@
+## Latest checkpoint — 2026-12-15 (storefront/API alignment — source contract map)
+
+- Reviewed the current branch source for `index.html`, `site-content-bridge.js`, `functions/_middleware.js`, `migration/api-v2/catalog.js`, `admin-business.js`, `admin-site-content.js`, and the storefront normalizers/tests.
+- Correction to the previous conversational description: the independent site-content editor is a generic validated JSON editor. The API does **not** enforce a `slides` / `tiles` / `special_offers` schema. Do not design an adapter around those assumed keys.
+- The public bridge currently adapts only legacy `GET /rest/v1/site_content` into the old PostgREST array response, by calling same-origin `GET /api/site-content`. It does not adapt writes or any other Supabase request. The independent admin editor saves via `PATCH /api/admin/site-content` with the admin cookie and CSRF header.
+- Legacy storefront content consumer expects its existing keys (`storeName`, `slogan`, `top1`, `top2`, `phone`, `address`, `footer`, `categories`, `categoryImages`, `heroImages`, `specials`). The editor currently accepts arbitrary safe JSON, so the data contract needs to be formalized before changing either side. Preserve the existing visual layout.
+- Public catalog API is already mounted and read-only: `GET /api/products` and `GET /api/categories`. It currently limits products/categories to four approved categories (`انگشتر`, `گردنبند`, `دستبند`, `النگو`), while the legacy storefront content/category presentation contains a wider set. Do not cut over catalog until the category reconciliation and product/price contracts are resolved.
+- `GET /api/store-settings` deliberately excludes financial markup; legacy storefront has read the full old settings row. Do not expose markup through the public endpoint or substitute a guessed value.
+- `GET /api/market-quotes/gold-18k` returns one validated live `gold_18k` quote and fails closed if unavailable/stale. Legacy storefront used a broader quote-table query and symbol aliases. Do not switch quote display until its exact consumer behavior is mapped and live Stage quote is independently verified.
+- Independent API has normalizers/tests for products, categories, public settings, 18k quote and site content, but these helpers are not yet wired into the storefront. No storefront runtime code was changed in this audit.
+- Safe sequence: (1) formalize and test the site-content compatibility contract; (2) reconcile category/product scope and pagination; (3) map public settings without exposing financial fields; (4) map the 18k quote with fail-closed behavior; (5) leave customer auth/cart/orders/checkout/payment for a separately approved phase. No broad URL replacement.
+- No UI, database, product, quote, order, customer, payment, media, Stage host, Production/main, Supabase, DNS, Cloudflare or deployment changes were made.
+
 ## Latest checkpoint — 2026-12-15 (pricing parity evidence gate)
 
 - Current branch HEAD at this checkpoint: `b77f9a116691a6ccf6b3cebc83af96a50b8f4c34`.
