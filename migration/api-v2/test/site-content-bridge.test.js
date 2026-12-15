@@ -57,6 +57,20 @@ test('V102 storefront loads the bridge synchronously before legacy storefront sc
     'bridge script must not be deferred or async');
 });
 
+test('customer auth bridge parses and uses only independent cookie-session APIs', () => {
+  const customerPath = path.join(root, 'customer-auth-bridge.js');
+  const source = fs.readFileSync(customerPath, 'utf8');
+  assert.doesNotThrow(() => new vm.Script(source, { filename: 'customer-auth-bridge.js' }));
+  for (const route of [
+    '/auth/otp/request', '/auth/otp/verify', '/auth/me', '/auth/csrf',
+    '/auth/logout', '/cart', '/orders'
+  ]) assert.ok(source.includes(route), 'customer bridge is missing ' + route);
+  assert.ok(source.includes("credentials: 'same-origin'"));
+  assert.ok(source.includes("'X-CSRF-Token'"));
+  assert.ok(!source.includes('access_token'));
+  assert.ok(!source.includes('/checkout'));
+});
+
 test('bridge loads the customer auth adapter after parsing and blocks obsolete customer session restore', async () => {
   const window = createBridgeContext(async () => new Response('legacy-pass-through', { status: 200 }));
   assert.equal(typeof window.__documentListeners.DOMContentLoaded.callback, 'function');
