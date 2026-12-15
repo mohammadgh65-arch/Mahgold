@@ -36,7 +36,7 @@ function normalizeProductsResponse(payload) {
       ? product.pricing_mode : 'unknown';
     const price = product.price_toman;
     if (price !== null && price !== undefined &&
-        !(typeof price === 'string' && /^\\d+$/.test(price)) &&
+        !(typeof price === 'string' && /^\d+$/.test(price)) &&
         !(typeof price === 'number' && Number.isSafeInteger(price) && price >= 0)) {
       throw new StorefrontApiContractError('invalid_product_price');
     }
@@ -104,7 +104,7 @@ function normalizeGoldQuoteResponse(payload) {
   const quote = body.quote;
   if (!quote || typeof quote !== 'object' || Array.isArray(quote) ||
       quote.symbol !== 'gold_18k' ||
-      !(typeof quote.price_toman === 'string' && /^\\d+(?:\\.\\d+)?$/.test(quote.price_toman)) ||
+      !(typeof quote.price_toman === 'string' && /^\d+(?:\.\d+)?$/.test(quote.price_toman)) ||
       !Number.isFinite(Number(quote.price_toman)) || Number(quote.price_toman) <= 0 ||
       typeof quote.observed_at !== 'string' || !Number.isFinite(Date.parse(quote.observed_at)) ||
       quote.is_live !== true) {
