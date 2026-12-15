@@ -83,6 +83,25 @@ test('bridge adapts only legacy site-content GET to the independent API response
   assert.equal(calls[0].init.headers.Accept, 'application/json');
 });
 
+test('empty independent content preserves the storefront legacy defaults', async () => {
+  const window = createBridgeContext(async () =>
+    new Response(JSON.stringify({ ok: true, content: {}, updated_at: null }), { status: 200 })
+  );
+  const response = await window.fetch('https://project.supabase.co/rest/v1/site_content');
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), [{ content: {} }]);
+
+  const index = fs.readFileSync(indexPath, 'utf8');
+  assert.match(index, /const defaults=\{storeName:/);
+  assert.match(index, /let siteContent=\{\.\.\.defaults\}/);
+  for (const key of [
+    'storeName', 'slogan', 'top1', 'top2', 'phone', 'address',
+    'footer', 'categories', 'categoryImages', 'heroImages', 'specials'
+  ]) {
+    assert.ok(index.includes(key), `legacy storefront default contract is missing ${key}`);
+  }
+});
+
 test('bridge passes through writes and unrelated Supabase endpoints unchanged', async () => {
   const calls = [];
   const window = createBridgeContext(async (input, init) => {
