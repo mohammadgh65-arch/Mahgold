@@ -35,7 +35,15 @@
   });
   $('reloadButton').addEventListener('click',async()=>{try{await loadContent();}catch(error){message(error.message,'error');}});
   $('saveButton').addEventListener('click',async()=>{
-    let content;try{content=JSON.parse($('contentJson').value);}catch(_){return message('JSON معتبر نیست.','error');}
+    let content;
+    try {
+      // Mobile keyboards and copied text can leave a UTF-8 BOM before the JSON.
+      // Remove only that leading marker and surrounding whitespace; preserve content.
+      const rawContent = $('contentJson').value.replace(/^\\uFEFF/, '').trim();
+      content = JSON.parse(rawContent || '{}');
+    } catch (error) {
+      return message('ساختار JSON قابل خواندن نیست: ' + error.message, 'error');
+    }
     if(!content||typeof content!=='object'||Array.isArray(content))return message('ریشه محتوا باید یک شیء JSON باشد.','error');
     try{
       await api('/api/admin/site-content',{method:'PATCH',
