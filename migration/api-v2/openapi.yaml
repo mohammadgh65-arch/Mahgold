@@ -402,6 +402,15 @@ paths:
         '400': { $ref: '#/components/responses/Error' }
         '429': { $ref: '#/components/responses/Error' }
         '503': { $ref: '#/components/responses/Error' }
+  /api/auth/csrf:
+    get:
+      tags: [Customer]
+      operationId: refreshCustomerCsrfToken
+      summary: Rotate the CSRF token for an authenticated customer session
+      security: [{ customerSession: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
   /api/auth/otp/verify:
     post:
       tags: [Customer]
