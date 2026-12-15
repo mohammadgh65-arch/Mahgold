@@ -76,7 +76,11 @@
     document.getElementById('customerLoginTab')?.classList.remove('active');
     const tabs = form.previousElementSibling;
     if (tabs?.classList.contains('admin-tabs')) tabs.style.display = 'none';
-    if (nameField) nameField.style.display = 'none';
+    if (nameField) {
+      nameField.style.display = 'none';
+      const nameInput = nameField.querySelector('input');
+      if (nameInput) nameInput.required = false;
+    }
 
     const labelText = identifierLabel.firstChild;
     if (labelText && labelText.nodeType === Node.TEXT_NODE) labelText.textContent = 'شماره موبایل';
@@ -89,6 +93,7 @@
     code.type = 'text';
     code.inputMode = 'numeric';
     code.autocomplete = 'one-time-code';
+    code.minLength = 6;
     code.maxLength = 6;
     code.pattern = '[0-9]{6}';
     code.placeholder = 'پس از دریافت پیامک، کد ۶ رقمی را وارد کنید';
