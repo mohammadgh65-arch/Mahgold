@@ -13,19 +13,22 @@ const indexPath = path.join(root, 'index.html');
 const bridgeSource = fs.readFileSync(bridgePath, 'utf8');
 
 function createBridgeContext(nativeFetch) {
+  const listeners = {};
+  const appended = [];
+  const document = {
+    addEventListener(name, callback, options) { listeners[name] = { callback, options }; },
+    createElement(tag) { return { tagName: tag.toUpperCase() }; },
+    head: { appendChild(node) { appended.push(node); } }
+  };
   const window = {
     location: { origin: 'https://stage.mah-gold.ir' },
     fetch: nativeFetch
   };
   vm.runInNewContext(bridgeSource, {
-    window,
-    URL,
-    Request,
-    Response,
-    Promise,
-    JSON,
-    String
+    window, document, URL, Request, Response, Promise, JSON, String
   }, { filename: 'site-content-bridge.js' });
+  window.__documentListeners = listeners;
+  window.__appendedScripts = appended;
   return window;
 }
 
@@ -52,6 +55,21 @@ test('V102 storefront loads the bridge synchronously before legacy storefront sc
   assert.ok(storefrontLogic > bridgeTag, 'bridge must execute before legacy storefront logic');
   assert.ok(!/<script[^>]+src="\/site-content-bridge\.js"[^>]+(?:defer|async)/i.test(index),
     'bridge script must not be deferred or async');
+});
+
+test('bridge loads the customer auth adapter after parsing and blocks obsolete customer session restore', async () => {
+  const window = createBridgeContext(async () => new Response('legacy-pass-through', { status: 200 }));
+  assert.equal(typeof window.__documentListeners.DOMContentLoaded.callback, 'function');
+  window.__documentListeners.DOMContentLoaded.callback();
+  assert.equal(window.__appendedScripts.length, 1);
+  assert.equal(window.__appendedScripts[0].src, '/customer-auth-bridge.js');
+  assert.equal(window.__appendedScripts[0].async, false);
+
+  const oldUser = await window.fetch('https://project.supabase.co/auth/v1/user', {
+    headers: { Authorization: 'Bearer obsolete-customer-token' }
+  });
+  assert.equal(oldUser.status, 401);
+  assert.equal(await oldUser.text(), JSON.stringify({ error: 'legacy_customer_session_disabled' }));
 });
 
 test('bridge adapts only legacy site-content GET to the independent API response', async () => {
