@@ -1010,6 +1010,17 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/Error' }
+  /api/admin/media/{key}/content:
+    get:
+      tags: [Media]
+      operationId: readPrivateAdminMediaContent
+      summary: Stream one audited WebP object to an authenticated administrator only; public media access remains disabled.
+      security: [{ administratorSession: [] }]
+      parameters: [{ $ref: '#/components/parameters/MediaKey' }]
+      responses:
+        '200': { description: Private WebP image bytes; Cache-Control is private, no-store. }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /api/admin/media/{key}:
     get:
       tags: [Media]
