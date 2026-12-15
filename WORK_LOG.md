@@ -519,3 +519,13 @@ This is an append-only operational record. Record only actions supported by repo
 - Separate Stage Doctor artifact: `mahgold-stage-doctor`, artifact ID `16681696759`, 5,314 bytes. It is generated but **not installed on cPanel**. The previous Stage Doctor output (12 checks) remains the only live-host Doctor evidence; the new HTTP checks have not yet been run on cPanel.
 - Corrected the API README's active authorization summary to reflect the final owner decision: TOTP/recovery code only at login; existing admin modules use the same one-hour session plus CSRF; no per-operation step-up. Older stage-history notes are explicitly superseded.
 - No Stage upload, cPanel change, app restart, database migration/write, Production/main/Cloudflare/DNS/Supabase change, payment activation, customer/order mutation or storefront visual change occurred.
+
+
+## 2026-12-15 — Storefront/API contract foundation increment 1
+
+- Scope: added `migration/api-v2/storefront-api-normalizers.js` and `storefront-api-normalizers.test.js` on the active development branch.
+- Change: pure response normalizers for products, approved categories, public store settings, live 18k quote and site content. They unwrap the independent API envelopes, reject malformed/unsupported records, preserve server-supplied price fields without calculating or defaulting prices, and exclude private settings from the normalized public projection.
+- Commits: implementation `3f0bfaa65f10f6fbeaa821e485c71a4ebe60d078`; tests `3409325e925bc7652b1ca82122f7ad2785fed87b`.
+- Tests: source tests added, but no GitHub Actions workflow run is currently returned for exact commit `3409325e925bc7652b1ca82122f7ad2785fed87b`; do not claim CI pass.
+- Host/deployment: no Stage or Production deployment, storefront UI change, API routing change, database operation, product/order/customer mutation, pricing calculation, payment activation, DNS, Cloudflare setting or Supabase change.
+- Remaining: verify tests on exact commit; then wire the read-only public storefront domains one at a time. Price display remains blocked until the canonical auto/manual price contract is resolved. Customer auth/cart/order and checkout are not changed; checkout remains disabled.
