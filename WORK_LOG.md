@@ -564,3 +564,12 @@ This is an append-only operational record. Record only actions supported by repo
 - Catalog API scope is four approved categories; legacy category presentation is wider. Public store-settings API omits private markup. Gold quote API provides one validated live `gold_18k` quote and fails closed. These contracts are not safe for broad cutover without category, pricing and consumer mapping.
 - Updated `PROJECT_STATE.md` with exact source findings and a staged, no-UI-change integration sequence. No runtime code, data, Stage host or production configuration changed.
 - Next implementation increment: formalize/test the legacy site-content JSON contract against the independent API before switching additional storefront reads.
+
+
+## 2026-12-15 — Executable site-content bridge contract tests
+
+- Expanded `migration/api-v2/test/site-content-bridge.test.js` from source-text assertions to runtime tests using Node VM/Fetch primitives.
+- Verified exact legacy response envelope and timestamp preservation, same-origin no-store GET behavior, write and unrelated-route pass-through, fail-closed 503 behavior for unavailable/malformed API responses, and coalescing of concurrent reads.
+- CI exact commit `1ddd6a7909a83131167092ceed3a69a490b86696`: PostgreSQL 13/Node workflow #1335 run `49594850895` SUCCESS; isolated Node test step, non-superuser PostgreSQL job, bridge package parity and clean-install rehearsal passed. Browser E2E workflow #775 run `49594850501` SUCCESS, including read-only Stage readiness and public API/admin-shell contract checks.
+- No runtime code, storefront/admin UI, database, business data, Stage config or Production changes; no deployment.
+- Next: first read-only storefront content GET integration after confirming Stage Pages points to the Stage API origin and independent Stage content is populated. No live Supabase query/data transfer; no legacy writes or other Supabase endpoints changed.
