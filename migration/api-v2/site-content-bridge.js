@@ -54,6 +54,17 @@
       return nativeFetch(input, init);
     }
 
+    // Stop only obsolete customer-session restore calls. Admin password
+    // login and unrelated Supabase traffic remain untouched.
+    if (url.hostname.endsWith('.supabase.co') &&
+        (url.pathname === '/auth/v1/user' ||
+         (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token'))) {
+      return Promise.resolve(new Response(JSON.stringify({ error: 'legacy_customer_session_disabled' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json; charset=utf-8' }
+      }));
+    }
+
     if (method !== 'GET' || url.pathname !== LEGACY_PATH ||
         !url.hostname.endsWith('.supabase.co')) {
       return nativeFetch(input, init);
@@ -80,4 +91,11 @@
       }
     ));
   };
+  // Load after parsing so the bridge can replace the legacy customer flow.
+  document.addEventListener('DOMContentLoaded', () => {
+    const script = document.createElement('script');
+    script.src = '/customer-auth-bridge.js';
+    script.async = false;
+    document.head.appendChild(script);
+  }, { once: true });
 })();
