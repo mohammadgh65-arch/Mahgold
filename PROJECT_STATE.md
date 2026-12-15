@@ -1,3 +1,13 @@
+## Latest checkpoint — 2026-12-15 (catalog contract audit)
+
+- Branch code fix: `24434ef217d372c70ea4e2dfb4b488488a93db91` corrects double-escaped numeric regexes in the storefront API normalizer. Existing tests cover valid integer product prices, decimal live gold quotes, and malformed values. CI verification for this fix has not yet been returned; do not mark it passed.
+- The prior normalizer code SHA `3409325e925bc7652b1ca82122f7ad2785fed87b` failed PG13/Node workflow #1333 (run `49589948147`) at the Node test step. Failure output was not retrieved; do not claim the regex defect was the only cause.
+- Catalog API already exists and is mounted in `migration/api-v2/app.js`: `GET /api/products`, `/api/categories`, `/api/store-settings`, and `/api/market-quotes/gold-18k`. It returns only active products in the four approved categories; automatic/unknown pricing is explicitly unverified. Admin product writes are manual-only.
+- Legacy root `index.html` still uses Supabase/PostgREST and local demo/localStorage state for storefront products and still contains old embedded admin/customer/cart/order flows. The independent API is not a drop-in replacement. Do not globally replace origins or connect the storefront catalog yet.
+- Critical cutover gates: reconcile legacy categories/product records with the four approved categories; define a server-authoritative automatic-price contract and protect markup inputs; verify live quote availability; define safe product pagination; and retain checkout/payment disabled. No data migration or product/quote mutations are authorized by this audit.
+- No database, Stage host, Production/main, DNS, Cloudflare, Supabase, customer/order, payment, media or storefront visual changes occurred. No deployment occurred.
+- Next: verify CI for the normalizer fix; then continue read-only pricing/category contract design before implementing catalog reads.
+
 # Mahgold — Project State (authoritative handoff)
 
 ## Latest checkpoint — 2026-12-15 (storefront/admin alignment)
