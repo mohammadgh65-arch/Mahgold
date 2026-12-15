@@ -544,3 +544,13 @@ This is an append-only operational record. Record only actions supported by repo
 - Next: verify CI for fix SHA; then design the catalog adapter only after authoritative product/category and server-side price contracts are resolved.
 
 - Verification progress update: PG13/Node workflow #1334, run `49592012114`, exact fix SHA `24434ef217d372c70ea4e2dfb4b488488a93db91`. The Node unit-test step (including the storefront normalizer tests) passed; the PostgreSQL 13 non-superuser migration job passed. The overall workflow was still reported `in_progress` at the last poll while the main job finalized; overall conclusion is not yet claimed.
+
+
+## 2026-12-15 — Pricing parity evidence gate
+
+- Confirmed exact fix SHA `24434ef217d372c70ea4e2dfb4b488488a93db91`: PostgreSQL 13/Node workflow #1334 / run `49592012114` completed **SUCCESS**. Node unit tests passed, including storefront normalizer tests; PostgreSQL 13 non-superuser migration job passed. Browser E2E #766 was cancelled and is not claimed.
+- Re-read the historical pricing audit. It documents recovered historical SQL and unresolved parity points: source numeric typmods, intermediate decimal scale behavior, markup/VAT guards, source normalization, category differences and transaction/trigger semantics. Automatic pricing must remain unverified and disabled.
+- Repeated offline Library search and inspected the historical `mahgold-independent-react` Git tree for source schema artifacts. No authoritative historical schema-only export was found. The known `zarin_stage2_supabase_schema.sql` is an earlier scaffold lacking the later pricing columns and must not be used to infer source typmods.
+- Decision: stop pricing parity implementation until an existing owner-approved non-production schema-only export (no customer/order rows) is available. Do not query live/Production Supabase or assume target draft typmods match source.
+- No code, database, Stage, Production, storefront, product, quote, order, customer, payment, media, DNS, Cloudflare or deployment changes in this evidence-gate step.
+- Next: if an authoritative offline schema-only export already exists, inspect its exact `products` and `market_quotes` definitions; otherwise leave parity gate closed and continue only with independent non-mutating work that does not depend on unknown source typmods.
