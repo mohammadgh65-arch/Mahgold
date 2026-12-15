@@ -1,3 +1,11 @@
+## Latest checkpoint — 2026-12-15 (middleware test aligned with direct bridge loading)
+
+- Current implementation commit `453602541bb2eef50c808e23376fc659abef916a`: canonical and packaged bridge files are byte-identical; root `index.html` loads the bridge synchronously before legacy storefront logic.
+- Workflow #1342 / run `49599995978`: PostgreSQL 13 non-superuser migration job passed; Node suite 318/319 because one old test still expected the removed HTMLRewriter injection. The runtime middleware now proxies API/admin/media paths and calls `next()`; bridge loading belongs to storefront HTML.
+- Updated the obsolete test to assert API proxy behavior and absence of HTML rewriting. This is test-only; no runtime source or storefront appearance changed.
+- Browser workflow #785 / run `49599995924` was still running when inspected; final result pending.
+- No live Stage writes, cPanel deployment, database migration, Production/main/DNS/Cloudflare configuration change, or customer/product/order/quote/payment mutation. Exact-SHA CI pending.
+
 ## Latest checkpoint — 2026-12-15 (Stage bridge deployment boundary identified)
 
 - Exact previous commit: `6f069853e81a2ccaecb8262d576ff3c744d380dd`; Cloudflare Pages Preview deployment succeeded.

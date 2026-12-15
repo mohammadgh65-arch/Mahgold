@@ -626,3 +626,10 @@ This is an append-only operational record. Record only actions supported by repo
 - Synchronize `migration/api-v2/site-content-bridge.js` byte-for-byte with `site-content-bridge.js`; re-run exact-SHA CI.
 - Live Stage content was not modified. No cPanel deployment, database migration, Production/main/DNS/Cloudflare configuration change, or customer/product/order/quote/payment mutation occurred.
 - Remaining deployment gate: deliver the updated root `index.html` to the Stage storefront document root so the already-served bridge asset is loaded before legacy storefront scripts. Do not deploy to Production.
+
+## 2026-12-15 — Align middleware regression test with direct bridge loading
+
+- Workflow #1342 / run `49599995978`: PostgreSQL 13 non-superuser job passed; Node suite 318/319 because the old middleware test still expected HTMLRewriter injection.
+- Updated only the obsolete test: assert API proxy configuration and no HTMLRewriter/element.prepend; direct bridge loading is independently asserted in the storefront bridge test.
+- Current browser workflow #785 / run `49599995924` was in progress at inspection; result pending.
+- No runtime behavior, UI appearance, Stage content, host, database, Production/main, DNS, or business data changed. Exact-SHA CI pending.

@@ -23,18 +23,14 @@ test('Cloudflare Pages middleware redirects the legacy admin entry', () => {
   assert.match(source, /\/admin\/catalog/);
 });
 
-test('Cloudflare Pages middleware injects the independent content bridge only into store HTML', () => {
+test('Cloudflare Pages middleware proxies the independent API without rewriting storefront HTML', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'functions', '_middleware.js'), 'utf8');
-  assert.match(source, /url\.pathname === '\/'/);
-  assert.match(source, /content-type/);
-  assert.match(source, /\/site-content-bridge\.js/);
-  assert.ok(source.indexOf('new HTMLRewriter') < source.indexOf('element.prepend'));
-  assert.match(source, /new HTMLRewriter\(\)/);
+  assert.doesNotMatch(source, /new HTMLRewriter|element\\.prepend/);
   assert.match(source, /MAHGOLD_API_ORIGIN/);
-  assert.match(source, /url\.pathname\.startsWith\('\/api\/'\)/);
+  assert.match(source, /url\\.pathname\\.startsWith\\('\\/api\\/'\\)/);
   assert.match(source, /independent_api_origin_not_configured/);
+  assert.match(source, /return next\\(\\)/);
 });
-
 test('standalone Pages build copies the inline store and independent bridge', () => {
   const root = path.join(__dirname, '..', '..', '..');
   const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
