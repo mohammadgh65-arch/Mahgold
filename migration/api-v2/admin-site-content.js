@@ -39,7 +39,7 @@
     try {
       // Mobile keyboards and copied text can leave a UTF-8 BOM before the JSON.
       // Remove only that leading marker and surrounding whitespace; preserve content.
-      const rawContent = $('contentJson').value.replace(/^\\uFEFF/, '').trim();
+      const rawContent = $('contentJson').value.replace(/^\uFEFF/, '').trim();
       content = JSON.parse(rawContent || '{}');
     } catch (error) {
       return message('ساختار JSON قابل خواندن نیست: ' + error.message, 'error');
