@@ -610,3 +610,11 @@ This is an append-only operational record. Record only actions supported by repo
 - Live Stage `/api/ready` succeeded. The optional Stage public/admin smoke step exposed an outdated assertion: `GET /admin` returns the direct HTML admin shell (HTTP 200), not the Pages middleware's 302 redirect. The step is best-effort and marked continue-on-error; this did not fail the overall E2E run.
 - Updated the smoke test to accept either valid admin-shell response and to read-only verify `/api/site-content`, Stage root HTML, and the served `site-content-bridge.js` asset/target.
 - No Stage writes, host changes, DNS changes, Production/main changes, DB migrations or customer/product/order/quote/payment mutations. Exact-SHA CI pending.
+
+## 2026-12-15 — Load the content bridge directly from the storefront
+
+- Browser E2E workflow #783 / run `49599080559`: local browser tests passed and live Stage `/api/ready` passed. The best-effort Stage smoke confirmed `GET /api/site-content` returned a valid object, the Stage root returned HTML, and `/site-content-bridge.js` was served with the correct independent API target; the smoke then failed because the live Stage root HTML did not reference the bridge.
+- Root cause: the existing Pages middleware injected the bridge only on Pages-hosted HTML. The live Stage storefront host does not run that middleware.
+- Added a synchronous `<script src="/site-content-bridge.js"></script>` to the storefront head before legacy inline logic. Removed only the HTMLRewriter injection from Pages middleware; its API/admin/media proxying and redirects remain. Updated source tests to assert direct script ordering and no duplicate middleware injection.
+- Expanded the best-effort live Stage smoke logs to record whether the Stage root references the bridge and the number of public content keys without logging content values.
+- No UI/layout/style change, no live Stage content write, no cPanel deployment, no DB migration, no Production/main/DNS/Cloudflare configuration change, and no business-data mutation. Exact-SHA CI and live Stage check remain pending.

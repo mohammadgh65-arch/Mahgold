@@ -35,18 +35,23 @@ test('Cloudflare Pages middleware redirects the old admin entry', () => {
   assert.ok(middleware.includes('/admin/catalog'));
 });
 
-test('Cloudflare Pages injects the bridge before storefront scripts and proxies API paths', () => {
+test('Cloudflare Pages middleware proxies independent API paths without rewriting storefront HTML', () => {
   const middleware = fs.readFileSync(middlewarePath, 'utf8');
-  assert.ok(middleware.includes('element.prepend'));
-  assert.ok(middleware.includes('/site-content-bridge.js'));
-  assert.ok(middleware.includes('new HTMLRewriter()'));
   assert.ok(middleware.includes('MAHGOLD_API_ORIGIN'));
+  assert.ok(middleware.includes('fetch(new Request(upstreamUrl, request))'));
+  assert.ok(!middleware.includes('new HTMLRewriter()'));
+  assert.ok(!middleware.includes('element.prepend'));
 });
 
-test('V102 storefront remains unchanged and receives the bridge only through middleware', () => {
+test('V102 storefront loads the bridge synchronously before legacy storefront scripts', () => {
   const index = fs.readFileSync(indexPath, 'utf8');
+  const bridgeTag = index.indexOf('<script src="/site-content-bridge.js"></script>');
+  const storefrontLogic = index.indexOf('const defaults=');
   assert.ok(index.includes('mahgold-v102-trust-strip'));
-  assert.ok(!index.includes('site-content-bridge.js'));
+  assert.ok(bridgeTag >= 0, 'storefront must load the independent content bridge');
+  assert.ok(storefrontLogic > bridgeTag, 'bridge must execute before legacy storefront logic');
+  assert.ok(!/<script[^>]+src="\/site-content-bridge\.js"[^>]+(?:defer|async)/i.test(index),
+    'bridge script must not be deferred or async');
 });
 
 test('bridge adapts only legacy site-content GET to the independent API response', async () => {

@@ -1,3 +1,11 @@
+## Latest checkpoint — 2026-12-15 (direct storefront bridge loading)
+
+- Exact previous Preview deployment `bc18bd3470f8fc90d85a1b40e6635a88fb6eb62e` completed successfully.
+- Browser E2E workflow #783 / run `49599080559`: local browser tests and live Stage readiness passed. The best-effort live Stage smoke reached `GET /api/site-content` with a valid object response, verified the root returned HTML and verified `/site-content-bridge.js` was served with the correct API target; it then failed because the Stage root HTML did not reference the bridge script.
+- Root cause confirmed: Pages middleware injection is not present on the live Stage storefront host. The same-origin Stage API already serves the bridge asset, so the robust fix is to load it directly and synchronously from the storefront head.
+- Added the direct script reference before all legacy storefront logic; removed only the duplicate HTMLRewriter injection from Pages middleware while preserving API/admin/media proxy behavior; updated bridge comments and tests. Extended the live Stage smoke to log only the content-key count and bridge-reference presence, never content values.
+- No visual/layout/style changes, no live Stage content writes, no host deployment, no database migrations, no Production/main/DNS/Cloudflare configuration changes, and no customer/product/order/quote/payment mutations. Exact-SHA CI and Stage smoke are pending.
+
 ## Latest checkpoint — 2026-12-15 (live Stage site-content verification added)
 
 - Exact code/test commit: `575f27f3cd80e26f0e9530d2d5a22a635b8b7582`.

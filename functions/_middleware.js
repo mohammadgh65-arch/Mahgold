@@ -46,21 +46,7 @@ export async function onRequest({ request, env, next }) {
     return fetch(new Request(upstreamUrl, request));
   }
 
-  const response = await next();
-  const isStoreDocument = url.pathname === '/' || url.pathname === '/index.html';
-  const contentType = response.headers.get('content-type') || '';
-  if (!isStoreDocument || response.status !== 200 || !contentType.includes('text/html')) {
-    return response;
-  }
-
-  return new HTMLRewriter()
-    .on('head', {
-      element(element) {
-        element.prepend(
-          '<script src="/site-content-bridge.js"></script>',
-          { html: true }
-        );
-      }
-    })
-    .transform(response);
+  // The storefront loads site-content-bridge.js directly from its document head.
+  // Keep this middleware responsible only for API/admin/media proxying and redirects.
+  return next();
 }

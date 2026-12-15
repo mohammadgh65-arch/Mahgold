@@ -160,10 +160,12 @@ jobs:
           if (!bridgeSource.includes('/api/site-content')) {
             throw new Error('Stage site-content bridge asset does not target the independent API');
           }
+          console.log(`Stage site-content GET returned a valid object with ${Object.keys(siteContent.content).length} keys; values intentionally not logged.`);
+          console.log(`Stage storefront root returned HTML; bridge script reference present: ${bridgeInjected}.`);
           if (!bridgeInjected) {
             throw new Error('Stage storefront HTML does not load site-content-bridge.js');
           }
 
           console.log('Stage read-only smoke passed: health, site-content API, storefront bridge, public catalog, admin shell and private media gallery/auth boundary.');
-          console.log(`Public category rows: ${categories.categories.length}; public product rows returned: ${products.products.length}; site-content keys: ${Object.keys(siteContent.content).length} (values intentionally not logged).`);
+          console.log(`Public category rows: ${categories.categories.length}; public product rows returned: ${products.products.length} (values intentionally not logged).`);
           NODE
