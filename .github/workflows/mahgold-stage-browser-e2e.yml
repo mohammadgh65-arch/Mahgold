@@ -104,11 +104,15 @@ jobs:
             redirect: 'manual',
             signal: AbortSignal.timeout(15000)
           });
-          if (adminEntry.status !== 302 || adminEntry.headers.get('location') !== '/admin/catalog') {
-            throw new Error('Stage admin entry redirect mismatch');
+          const adminType = adminEntry.headers.get('content-type') || '';
+          const adminRedirectOk = adminEntry.status === 302 &&
+            adminEntry.headers.get('location') === '/admin/catalog';
+          const adminShellOk = adminEntry.status === 200 && adminType.includes('text/html');
+          if (!adminRedirectOk && !adminShellOk) {
+            throw new Error(`Stage admin entry contract mismatch: HTTP ${adminEntry.status}`);
           }
 
-          const adminPage = await get('/admin/catalog');
+          const adminPage = await get(adminRedirectOk ? '/admin/catalog' : '/admin');
           if (!(adminPage.headers.get('content-type') || '').includes('text/html')) {
             throw new Error('Stage admin catalog content type mismatch');
           }
@@ -139,6 +143,27 @@ jobs:
             throw new Error(`Stage private media storage diagnostic should reject anonymous access with HTTP 401, got ${mediaStatus.status}`);
           }
 
-          console.log('Stage read-only smoke passed: health, public catalog, admin shell and private media gallery/auth boundary.');
-          console.log(`Public category rows: ${categories.categories.length}; public product rows returned: ${products.products.length} (values intentionally not logged).`);
+          const siteContent = await (await get('/api/site-content')).json();
+          if (siteContent.ok !== true || !siteContent.content ||
+              typeof siteContent.content !== 'object' || Array.isArray(siteContent.content)) {
+            throw new Error('Stage public site-content response contract mismatch');
+          }
+
+          const storefrontResponse = await get('/');
+          if (!(storefrontResponse.headers.get('content-type') || '').includes('text/html')) {
+            throw new Error('Stage storefront root did not return HTML');
+          }
+          const storefrontHtml = await storefrontResponse.text();
+          const bridgeInjected = storefrontHtml.includes('site-content-bridge.js');
+          const bridgeAsset = await get('/site-content-bridge.js');
+          const bridgeSource = await bridgeAsset.text();
+          if (!bridgeSource.includes('/api/site-content')) {
+            throw new Error('Stage site-content bridge asset does not target the independent API');
+          }
+          if (!bridgeInjected) {
+            throw new Error('Stage storefront HTML does not load site-content-bridge.js');
+          }
+
+          console.log('Stage read-only smoke passed: health, site-content API, storefront bridge, public catalog, admin shell and private media gallery/auth boundary.');
+          console.log(`Public category rows: ${categories.categories.length}; public product rows returned: ${products.products.length}; site-content keys: ${Object.keys(siteContent.content).length} (values intentionally not logged).`);
           NODE

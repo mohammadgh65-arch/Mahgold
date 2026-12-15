@@ -603,3 +603,10 @@ This is an append-only operational record. Record only actions supported by repo
 - The assertion is now a literal list-item check. It rejects `slides`, `tiles`, and `special_offers` only if they are documented as supported contract fields.
 - The exact old assertion was verified absent from the changed file before creating this commit. New CI result is pending.
 - No live Stage write, deployment to Production, host/database change, or business-data mutation occurred.
+
+## 2026-12-15 — Extend read-only Stage site-content acceptance checks
+
+- Exact code/test commit `575f27f3cd80e26f0e9530d2d5a22a635b8b7582`: PG13/Node workflow #1340 run `49598615008` **SUCCESS** (Node 319/319, PostgreSQL 13 non-superuser job success); browser E2E #782 run `49598614963` **SUCCESS** (10/10).
+- Live Stage `/api/ready` succeeded. The optional Stage public/admin smoke step exposed an outdated assertion: `GET /admin` returns the direct HTML admin shell (HTTP 200), not the Pages middleware's 302 redirect. The step is best-effort and marked continue-on-error; this did not fail the overall E2E run.
+- Updated the smoke test to accept either valid admin-shell response and to read-only verify `/api/site-content`, Stage root HTML, and the served `site-content-bridge.js` asset/target.
+- No Stage writes, host changes, DNS changes, Production/main changes, DB migrations or customer/product/order/quote/payment mutations. Exact-SHA CI pending.

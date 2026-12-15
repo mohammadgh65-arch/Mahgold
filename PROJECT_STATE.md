@@ -1,3 +1,12 @@
+## Latest checkpoint — 2026-12-15 (live Stage site-content verification added)
+
+- Exact code/test commit: `575f27f3cd80e26f0e9530d2d5a22a635b8b7582`.
+- PostgreSQL 13/Node workflow #1340 / run `49598615008`: **SUCCESS**. Node unit tests passed 319/319; PostgreSQL 13 non-superuser migration and isolated site-content storage/audit/privilege regressions passed.
+- Browser E2E workflow #782 / run `49598614963`: **SUCCESS**, 10/10 browser tests. Live Stage `/api/ready` confirmed API and PostgreSQL readiness.
+- The optional live Stage public/admin smoke step reached the host but stopped at an outdated assumption that `GET /admin` must redirect with HTTP 302. Stage currently returns the admin HTML shell directly (HTTP 200); this is compatible with the cPanel admin route and is not evidence of an auth bypass.
+- Updated the read-only Stage smoke check to accept either the Pages redirect or the direct HTML admin shell, and to inspect `GET /api/site-content`, the Stage storefront root HTML, and the served bridge asset. This will establish whether the actual Stage storefront loads the bridge rather than only the Pages Preview.
+- No live Stage writes, Production/main changes, DNS changes, host changes, database migrations, or business-data mutations occurred. Exact-SHA CI for this verification update is pending.
+
 ## Latest checkpoint — 2026-12-15 (site-content contract assertion fixed)
 
 - Corrected the new editor-guidance test using literal list-item checks; unsupported keys may still appear in the warning but cannot be documented as supported fields.
