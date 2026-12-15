@@ -1,3 +1,11 @@
+## Latest checkpoint — 2026-12-15 (middleware assertion syntax corrected)
+
+- Branch implementation commit `453602541bb2eef50c808e23376fc659abef916a`: root and packaged bridge copies are byte-identical; root `index.html` loads bridge synchronously before legacy storefront logic.
+- Workflow #1343 / run `49600359553`: PostgreSQL 13 non-superuser job passed. Node job failed because the first test-only correction accidentally over-escaped a regular expression, causing a test-file SyntaxError before assertions ran.
+- Replaced regex matching with literal string assertions to avoid escaping ambiguity. This is test-only; no runtime source or visual storefront content changed.
+- Browser workflow #786 / run `49600359599` status to be checked; exact-SHA CI for this correction pending.
+- No live Stage writes, cPanel deployment, DB migration, Production/main/DNS/Cloudflare configuration change, or customer/product/order/quote/payment mutation.
+
 ## Latest checkpoint — 2026-12-15 (middleware test aligned with direct bridge loading)
 
 - Current implementation commit `453602541bb2eef50c808e23376fc659abef916a`: canonical and packaged bridge files are byte-identical; root `index.html` loads the bridge synchronously before legacy storefront logic.

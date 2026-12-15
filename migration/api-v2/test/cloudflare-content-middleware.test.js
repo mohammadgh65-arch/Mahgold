@@ -25,11 +25,12 @@ test('Cloudflare Pages middleware redirects the legacy admin entry', () => {
 
 test('Cloudflare Pages middleware proxies the independent API without rewriting storefront HTML', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'functions', '_middleware.js'), 'utf8');
-  assert.doesNotMatch(source, /new HTMLRewriter|element\\.prepend/);
-  assert.match(source, /MAHGOLD_API_ORIGIN/);
-  assert.match(source, /url\\.pathname\\.startsWith\\('\\/api\\/'\\)/);
-  assert.match(source, /independent_api_origin_not_configured/);
-  assert.match(source, /return next\\(\\)/);
+  assert.equal(source.includes('new HTMLRewriter'), false);
+  assert.equal(source.includes('element.prepend'), false);
+  assert.ok(source.includes('MAHGOLD_API_ORIGIN'));
+  assert.ok(source.includes("url.pathname.startsWith('/api/')"));
+  assert.ok(source.includes('independent_api_origin_not_configured'));
+  assert.ok(source.includes('return next()'));
 });
 test('standalone Pages build copies the inline store and independent bridge', () => {
   const root = path.join(__dirname, '..', '..', '..');

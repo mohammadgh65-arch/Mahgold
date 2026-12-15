@@ -633,3 +633,10 @@ This is an append-only operational record. Record only actions supported by repo
 - Updated only the obsolete test: assert API proxy configuration and no HTMLRewriter/element.prepend; direct bridge loading is independently asserted in the storefront bridge test.
 - Current browser workflow #785 / run `49599995924` was in progress at inspection; result pending.
 - No runtime behavior, UI appearance, Stage content, host, database, Production/main, DNS, or business data changed. Exact-SHA CI pending.
+
+## 2026-12-15 — Correct middleware test assertion syntax
+
+- Workflow #1343 / run `49600359553`: PG13 non-superuser migration job passed; Node test file failed to parse because the replacement regex was over-escaped.
+- Replaced those regexes with direct string-presence/absence assertions. This changes only test code.
+- Browser workflow #786 / run `49600359599` pending result; new exact-SHA workflows pending.
+- No runtime, Stage, database, host, Production/main, DNS, Cloudflare config, or business-data changes.
