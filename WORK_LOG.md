@@ -596,3 +596,10 @@ This is an append-only operational record. Record only actions supported by repo
 - Replaced it with literal checks that `slides`, `tiles`, and `special_offers` are not presented as contract list items; their presence in the warning is allowed.
 - Prior workflow #1337 / run `49598083122`: PostgreSQL 13 non-superuser job passed; Node suite had 318/319 due solely to the broad assertion.
 - New exact-SHA CI remains pending. No live Stage or business-data mutation occurred.
+
+## 2026-12-15 — Fix false-positive content guidance test
+
+- Previous exact-SHA CI #1337 / run `49598083122`: PostgreSQL 13 non-superuser job passed; Node suite 318/319 due solely to a static assertion that rejected unsupported field names even in the warning text.
+- The assertion is now a literal list-item check. It rejects `slides`, `tiles`, and `special_offers` only if they are documented as supported contract fields.
+- The exact old assertion was verified absent from the changed file before creating this commit. New CI result is pending.
+- No live Stage write, deployment to Production, host/database change, or business-data mutation occurred.

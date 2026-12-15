@@ -1,3 +1,10 @@
+## Latest checkpoint — 2026-12-15 (site-content contract assertion fixed)
+
+- Corrected the new editor-guidance test using literal list-item checks; unsupported keys may still appear in the warning but cannot be documented as supported fields.
+- Previous workflow #1337 / run `49598083122` on `b8a8893fa8ee9d983a4a75c50376994d9e394406`: PostgreSQL 13 non-superuser job passed; Node suite 318/319 because of the false-positive assertion.
+- The previous two attempts to narrow the assertion were inspected at the Git blob level; this commit replaces the exact line and verifies the old assertion is absent before writing.
+- New exact-SHA CI is pending. Preview deployment remains isolated to the development branch. No live Stage writes, Production/main changes, host changes, database migrations, or business-data mutations occurred.
+
 ## Latest checkpoint — 2026-12-15 (narrow site-content guidance assertion)
 
 - Prior corrective commit `d11ca1b82905c9e1b2a9ba398b0e297fa786a40a` still contained the original broad assertion because its replacement did not alter the line as intended; the branch file was re-read and this is being corrected with a literal list-item check.

@@ -43,7 +43,7 @@ test('editor documents the exact content keys consumed by the current storefront
     'categories','categoryImages','heroImages','specials','kicker','title','sub','category','image']) {
     assert.ok(html.includes('<code>'+key+'</code>'), 'editor guidance is missing '+key);
   }
-  assert.doesNotMatch(html,/special_offers|<code>tiles<\/code>|<code>slides<\/code>/);
+  for(const unsupported of ['slides','tiles','special_offers']) assert.equal(html.includes('<li><code>'+unsupported+'</code>'),false);
 });
 
 test('editor preserves complete JSON object and never submits HTML as markup',()=>{
