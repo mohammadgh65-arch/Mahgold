@@ -39,7 +39,15 @@ test('builds sorted SHA-256 manifest from runtime dependency closure', () => {
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test('always includes the browser-loaded customer auth bridge in Stage payload', () => {\n  const root = fixture();\n  try {\n    const result = buildManifest(root);\n    assert.ok(result.files.some(file => file.path === 'customer-auth-bridge.js'));\n  } finally { fs.rmSync(root, { recursive: true, force: true }); }\n});\n\ntest('rejects package engine or lockfile mismatch', () => {
+test('always includes the browser-loaded customer auth bridge in Stage payload', () => {
+  const root = fixture();
+  try {
+    const result = buildManifest(root);
+    assert.ok(result.files.some(file => file.path === 'customer-auth-bridge.js'));
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
+
+test('rejects package engine or lockfile mismatch', () => {
   const root = fixture();
   try {
     const pkgPath = path.join(root, 'package.json');
