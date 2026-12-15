@@ -69,6 +69,58 @@ function createMediaAdminRouter({ pool, rateHmacSecret, storageDir, webRoot, pub
     } catch (error) { return mapError(error, res, next); }
   });
 
+  // Private image preview: only an authenticated administrator can read an audited object.
+  // This deliberately does not depend on or enable the public /media route.
+  router.get('/admin/media/:key/content', requireAdmin, async (req, res, next) => {
+    const key = req.params.key;
+    if (!KEY.test(key)) return res.status(404).end();
+
+    let handle;
+    try {
+      const result = await pool.query(
+        'SELECT mahgold_private.admin_get_media($1,$2) AS data',
+        [digest(req.rawSessionToken), key]
+      );
+      const media = result.rows && result.rows[0] && result.rows[0].data;
+      if (!media || media.key !== key || media.mime_type !== 'image/webp' ||
+          !Number.isSafeInteger(media.bytes) || media.bytes < 1 ||
+          media.bytes > 8 * 1024 * 1024) return res.status(404).end();
+
+      const root = await fs.realpath(storageDir);
+      const filePath = path.join(root, key);
+      if (path.dirname(filePath) !== root) return res.status(404).end();
+
+      const noFollow = fs.constants.O_NOFOLLOW || 0;
+      handle = await fs.open(filePath, fs.constants.O_RDONLY | noFollow);
+      const stat = await handle.stat();
+      if (!stat.isFile() || stat.size !== media.bytes) {
+        await handle.close();
+        handle = null;
+        return res.status(404).end();
+      }
+
+      res.set({
+        'Content-Type': 'image/webp',
+        'Content-Length': String(media.bytes),
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
+        'Cache-Control': 'private, no-store, max-age=0',
+        'Pragma': 'no-cache',
+        'Accept-Ranges': 'none'
+      });
+      const stream = handle.createReadStream({ autoClose: true });
+      handle = null;
+      stream.on('error', () => {
+        if (!res.headersSent) res.status(404).end();
+        else res.destroy();
+      });
+      stream.pipe(res);
+    } catch (error) {
+      if (handle) await handle.close().catch(() => {});
+      return mapError(error, res, next);
+    }
+  });
+
   router.get('/admin/media/:key', requireAdmin, async (req, res, next) => {
     if (!KEY.test(req.params.key)) return res.status(404).json({ ok: false, error: 'media_not_found' });
     try {
