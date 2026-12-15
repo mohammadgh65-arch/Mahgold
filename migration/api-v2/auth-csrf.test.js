@@ -14,6 +14,7 @@ async function serve(pool, t) {
   const app = express();
   app.use(express.json());
   const testPool = {
+    query: pool.query.bind(pool),
     async connect() {
       return {
         query: pool.query.bind(pool),
