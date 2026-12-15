@@ -35,6 +35,7 @@ function fixture() {
   }));
   fs.writeFileSync(path.join(root, 'app.js'), "require('./routes');\n");
   fs.writeFileSync(path.join(root, 'routes.js'), "module.exports = 'synthetic';\n");
+  fs.writeFileSync(path.join(root, 'customer-auth-bridge.js'), "window.customerBridgeLoaded = true;\n");
   fs.writeFileSync(path.join(root, '.env'), 'MUST_NOT_BE_INCLUDED');
   return { parent, root, archive: path.join(parent, 'mahgold-stage.tar') };
 }
@@ -43,7 +44,7 @@ test('creates a deterministic allowlisted tar and verifies extracted SHA-256 val
   const f = fixture();
   try {
     const first = buildStagePackage(f.root, f.archive);
-    assert.equal(first.fileCount, 5);
+    assert.equal(first.fileCount, 6);
     assert.match(first.archiveSha256, /^[a-f0-9]{64}$/);
     assert.equal(fs.existsSync(f.archive), true);
     assert.equal(fs.existsSync(path.join(f.root, '.env')), true);
@@ -69,7 +70,7 @@ test('includes the integrity manifest as a separate archive member', () => {
   const f = fixture();
   try {
     const result = buildStagePackage(f.root, f.archive);
-    assert.equal(result.fileCount, 5);
+    assert.equal(result.fileCount, 6);
     assert.equal(MANIFEST_NAME, 'mahgold-deployment-manifest.json');
   } finally {
     fs.rmSync(f.parent, { recursive: true, force: true });
