@@ -35,9 +35,14 @@ test('editor reads and writes the independent content API and uses audited media
   assert.match(js,/\/api\/admin\/media/);
   assert.match(js,/media\.key/);
   assert.match(js,/new URL\('\/media\//);
-  assert.match(html,/special_offers/);
-  assert.match(html,/tiles/);
-  assert.match(html,/slides/);
+});
+
+test('editor documents the exact content keys consumed by the current storefront',()=>{
+  for(const key of ['storeName','slogan','top1','top2','phone','address','footer',
+    'categories','categoryImages','heroImages','specials','kicker','title','sub','category','image']) {
+    assert.ok(html.includes('<code>'+key+'</code>'), 'editor guidance is missing '+key);
+  }
+  assert.doesNotMatch(html,/special_offers|<code>tiles<\/code>|<code>slides<\/code>/);
 });
 
 test('editor preserves complete JSON object and never submits HTML as markup',()=>{

@@ -97,7 +97,19 @@ test('gold quote accepts only a live, positive, timestamped 18k quote', () => {
 });
 
 test('site content accepts only the independent API object envelope', () => {
-  const content = { slides: [{ title: 'ویترین' }], tiles: [] };
+  const content = {
+    storeName: 'مه‌گلد',
+    slogan: 'طلایی',
+    top1: 'پیام راست',
+    top2: 'پیام چپ',
+    phone: '02100000000',
+    address: 'نشانی',
+    footer: 'پاورقی',
+    categories: ['انگشتر'],
+    categoryImages: { انگشتر: '/media/ring.webp' },
+    heroImages: ['/media/hero.webp'],
+    specials: [{ kicker: 'ویژه', title: 'کارت', sub: 'زیرعنوان', category: 'انگشتر', image: '/media/special.webp' }]
+  };
   assert.deepEqual(normalizeSiteContentResponse({ ok: true, content }), {
     content, updated_at: null
   });

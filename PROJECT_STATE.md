@@ -1,3 +1,14 @@
+## Latest checkpoint — 2026-12-15 (formalized storefront site-content contract)
+
+- Base code HEAD: `ae26d539306d6b07f6cb2d0d8dd012d7509a9a7d` on `mahgold-independent-backend-migration`; Cloudflare Pages Preview deployment for this exact commit completed successfully (deployment `12de7517-c6aa-490e-9404-6a119eef5e0e`).
+- Read-only Cloudflare inspection confirmed the Pages Preview environment variable `MAHGOLD_API_ORIGIN` is set to `https://stage.mah-gold.ir`. The current preview deployment is for the active development branch. No Production environment values or settings were changed.
+- Source review confirmed the independent editor saves through `PATCH /api/admin/site-content`, the public API reads the same `public.site_content` row through `GET /api/site-content`, and the Pages bridge adapts the legacy storefront GET into the PostgREST array envelope.
+- Corrected the editor's inaccurate guidance: the current storefront consumes `storeName`, `slogan`, `top1`, `top2`, `phone`, `address`, `footer`, `categories`, `categoryImages`, `heroImages`, and `specials`; it does not consume `slides`, `tiles`, or `special_offers`.
+- Added a route-level save/read round-trip test using an isolated in-memory test pool, expanded the bridge fixture to the complete legacy content shape, updated the normalizer fixture, and added a test that keeps editor guidance aligned with the actual storefront keys.
+- This is source/test-only work. No live Stage content was written, no customer/product/order/quote/payment data was touched, and no Production/main/DNS/Cloudflare configuration or Stage host files were changed.
+- Live Stage content GET and the user-visible save-then-refresh acceptance test remain pending; do not claim end-to-end live Stage success from CI alone.
+- Exact commit and CI evidence will be added after the branch update and workflow completion.
+
 ## Latest checkpoint — 2026-12-15 (site-content bridge contract tests)
 
 - Added executable runtime tests in `migration/api-v2/test/site-content-bridge.test.js` using Node's VM and native Fetch primitives. Coverage: independent API response is translated to the exact legacy PostgREST array envelope; `updated_at` is preserved; same-origin API request uses GET, same-origin credentials and no-store; PATCH and unrelated Supabase endpoints pass through unchanged; unavailable/malformed API responses fail closed with 503; concurrent reads share one in-flight request.

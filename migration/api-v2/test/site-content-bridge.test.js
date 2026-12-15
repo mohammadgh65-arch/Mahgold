@@ -54,10 +54,15 @@ test('bridge adapts only legacy site-content GET to the independent API response
   const content = {
     storeName: 'مه‌گلد',
     slogan: 'طلایی',
+    top1: 'پیام راست',
+    top2: 'پیام چپ',
+    phone: '02100000000',
+    address: 'نشانی',
+    footer: 'پاورقی',
     categories: ['انگشتر'],
     categoryImages: { انگشتر: '/media/ring.webp' },
-    heroImages: [],
-    specials: []
+    heroImages: ['/media/hero.webp'],
+    specials: [{ kicker: 'ویژه', title: 'کارت', sub: 'زیرعنوان', category: 'انگشتر', image: '/media/special.webp' }]
   };
   const updatedAt = '2026-12-15T10:00:00.000Z';
   const window = createBridgeContext(async (input, init) => {

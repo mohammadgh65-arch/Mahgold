@@ -52,11 +52,13 @@
       <section class="panel guidance">
         <h3>قرارداد محتوای قابل ویرایش</h3>
         <ul>
-          <li><code>slides</code>: آرایه اسلایدها؛ هر مورد می‌تواند title، eyebrow، image و alt داشته باشد.</li>
-          <li><code>tiles</code>: آرایه دسته‌بندی‌ها؛ هر مورد می‌تواند name، desc و image داشته باشد.</li>
-          <li><code>special_offers</code>: آرایه پیشنهادهای ویژه؛ هر مورد می‌تواند title، description، image، href و active داشته باشد. برای نمایش کارت، تصویر معتبر الزامی است.</li>
+          <li><code>storeName</code>، <code>slogan</code>، <code>top1</code>، <code>top2</code>، <code>phone</code>، <code>address</code> و <code>footer</code>: متن‌های نام فروشگاه، شعار، نوارهای اطلاع‌رسانی و اطلاعات تماس.</li>
+          <li><code>categories</code>: آرایه نام دسته‌ها به ترتیب نمایش؛ نام‌ها باید با دسته‌های فعلی فروشگاه مطابقت داشته باشند.</li>
+          <li><code>categoryImages</code>: شیئی که نام هر دسته را به نشانی تصویر همان دسته متصل می‌کند.</li>
+          <li><code>heroImages</code>: آرایه نشانی تصاویر اسلاید اصلی؛ حداکثر ۶ تصویر.</li>
+          <li><code>specials</code>: آرایه حداکثر ۳ کارت ویژه؛ هر کارت از <code>kicker</code>، <code>title</code>، <code>sub</code>، <code>category</code> و <code>image</code> استفاده می‌کند.</li>
         </ul>
-        <p class="warning">پس از ذخیره، محتوای مستقل از مسیر <code>/api/site-content</code> در صفحه اصلی فروشگاه خوانده می‌شود. پیشنهادهای ویژه فقط با تصویر معتبر نمایش داده می‌شوند.</p>
+        <p class="warning">فروشگاه فعلی همین کلیدها را می‌خواند. کلیدهای دیگری مانند <code>slides</code>، <code>tiles</code> و <code>special_offers</code> در قرارداد فعلی نمایش داده نمی‌شوند. پس از ذخیره موفق، صفحه فروشگاه را تازه‌سازی کنید تا محتوای جدید از <code>/api/site-content</code> دریافت شود. نشانی تصویر باید HTTPS یا مسیر امنی مانند <code>/media/...</code> باشد.</p>
       </section>
     </section>
     <div id="notice" class="notice" role="status" aria-live="polite"></div>

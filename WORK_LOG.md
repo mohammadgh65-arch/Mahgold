@@ -573,3 +573,12 @@ This is an append-only operational record. Record only actions supported by repo
 - CI exact commit `1ddd6a7909a83131167092ceed3a69a490b86696`: PostgreSQL 13/Node workflow #1335 run `49594850895` SUCCESS; isolated Node test step, non-superuser PostgreSQL job, bridge package parity and clean-install rehearsal passed. Browser E2E workflow #775 run `49594850501` SUCCESS, including read-only Stage readiness and public API/admin-shell contract checks.
 - No runtime code, storefront/admin UI, database, business data, Stage config or Production changes; no deployment.
 - Next: first read-only storefront content GET integration after confirming Stage Pages points to the Stage API origin and independent Stage content is populated. No live Supabase query/data transfer; no legacy writes or other Supabase endpoints changed.
+
+## 2026-12-15 — Formalize the admin/storefront site-content contract
+
+- Base HEAD: `ae26d539306d6b07f6cb2d0d8dd012d7509a9a7d`; the exact Cloudflare Pages Preview deployment for this branch commit completed successfully.
+- Read-only Cloudflare configuration review confirmed Preview `MAHGOLD_API_ORIGIN=https://stage.mah-gold.ir`; no Cloudflare configuration was modified.
+- Corrected the independent content editor's guidance to match the actual V102 storefront keys: `storeName`, `slogan`, `top1`, `top2`, `phone`, `address`, `footer`, `categories`, `categoryImages`, `heroImages`, and `specials`. Removed the incorrect `slides` / `tiles` / `special_offers` contract claims.
+- Added an isolated route-level PATCH-to-GET round-trip test, expanded bridge and normalizer fixtures to the complete legacy shape, and added an editor-guidance contract assertion.
+- No live Stage write, deployment, database migration, customer/product/order/quote/payment mutation, Production/main/DNS/Cloudflare setting change, or storefront visual change occurred.
+- Live Stage content GET and the browser acceptance test (save a harmless test string in the admin editor, then refresh the public Stage storefront) remain pending. CI result will be recorded after completion.

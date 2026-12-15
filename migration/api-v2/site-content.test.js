@@ -71,3 +71,43 @@ test('GET site content returns only content and updated timestamp',async t=>{
   assert.equal(response.status,200);
   assert.deepEqual(await response.json(),{ok:true,content:{hero:{title:'مه گلد'}},updated_at:updatedAt});
 });
+test('admin content save is returned unchanged by the public storefront read endpoint',async t=>{
+  let storedContent=null;
+  const updatedAt='2026-12-15T20:00:00.000Z';
+  const base=await serve({async query(statement,values){
+    if(statement.includes('FROM mahgold_private.auth_sessions')) return session();
+    if(statement.includes('admin_save_site_content')){
+      storedContent=JSON.parse(values[2]);
+      return {rows:[{data:{updated:true,content_bytes:Buffer.byteLength(values[2])}}],rowCount:1};
+    }
+    if(statement.includes('SELECT content, updated_at FROM public.site_content')){
+      return storedContent===null
+        ? {rowCount:0,rows:[]}
+        : {rowCount:1,rows:[{content:storedContent,updated_at:updatedAt}]};
+    }
+    throw new Error('Unexpected SQL in site-content round-trip test');
+  }},t);
+  const content={
+    storeName:'مه‌گلد آزمایشی',
+    slogan:'متن آزمایشی',
+    top1:'پیام راست',
+    top2:'پیام چپ',
+    phone:'02100000000',
+    address:'نشانی آزمایشی',
+    footer:'پاورقی آزمایشی',
+    categories:['انگشتر','گردنبند'],
+    categoryImages:{انگشتر:'/media/ring.webp'},
+    heroImages:['/media/hero.webp'],
+    specials:[{kicker:'ویژه',title:'کارت آزمایشی',sub:'زیرعنوان',category:'انگشتر',image:'/media/special.webp'}]
+  };
+  const write=await fetch(base+'/api/admin/site-content',{
+    method:'PATCH',
+    headers:{Cookie:'mahgold_session='+RAW,'Content-Type':'application/json','X-CSRF-Token':CSRF},
+    body:JSON.stringify({content})
+  });
+  assert.equal(write.status,200);
+  assert.equal((await write.json()).ok,true);
+  const read=await fetch(base+'/api/site-content');
+  assert.equal(read.status,200);
+  assert.deepEqual(await read.json(),{ok:true,content,updated_at:updatedAt});
+});
