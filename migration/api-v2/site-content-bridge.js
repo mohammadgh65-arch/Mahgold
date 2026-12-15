@@ -2,8 +2,9 @@
 
 /*
  * Mahgold V102 compatibility adapter.
- * Cloudflare Pages injects this script before storefront code. The middleware
- * proxies /api/site-content to MAHGOLD_API_ORIGIN on Stage.
+ * The storefront loads this script synchronously from its document head,
+ * before legacy inline storefront code. Cloudflare Pages proxies /api paths;
+ * the Stage cPanel API serves this asset and endpoint on the same origin.
  *
  * Only legacy GET /rest/v1/site_content is adapted to PostgREST's expected
  * array shape [{ content }]. Writes and all other Supabase traffic pass

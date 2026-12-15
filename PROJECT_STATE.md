@@ -1,3 +1,12 @@
+## Latest checkpoint — 2026-12-15 (Stage bridge deployment boundary identified)
+
+- Exact previous commit: `6f069853e81a2ccaecb8262d576ff3c744d380dd`; Cloudflare Pages Preview deployment succeeded.
+- Browser E2E workflow #784 / run `49599619754`: local browser tests passed; live Stage `/api/ready` passed. The read-only smoke confirmed `GET /api/site-content` returns a valid object with **0 keys**, `GET /` returns HTML, and `GET /site-content-bridge.js` serves the bridge with the correct API target. The root HTML does **not** yet reference the bridge.
+- This proves the live Stage content record is currently empty and the storefront's missing bridge reference is the remaining integration blocker. No content was written.
+- PostgreSQL workflow #1341 / run `49599619710`: non-superuser migration job passed; Node job failed at the packaging parity guard because the root bridge comment/source had been updated but the mirrored `migration/api-v2/site-content-bridge.js` copy had not yet been synchronized.
+- Synchronizing the packaged bridge copy to the canonical root source; then exact-SHA CI must pass. Stage root HTML still requires delivery of the updated `index.html` to the Stage web root; no host deployment has been performed.
+- No live Stage writes, Production/main changes, DNS changes, host changes, database migrations, or business-data mutations occurred.
+
 ## Latest checkpoint — 2026-12-15 (direct storefront bridge loading)
 
 - Exact previous Preview deployment `bc18bd3470f8fc90d85a1b40e6635a88fb6eb62e` completed successfully.

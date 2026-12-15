@@ -618,3 +618,11 @@ This is an append-only operational record. Record only actions supported by repo
 - Added a synchronous `<script src="/site-content-bridge.js"></script>` to the storefront head before legacy inline logic. Removed only the HTMLRewriter injection from Pages middleware; its API/admin/media proxying and redirects remain. Updated source tests to assert direct script ordering and no duplicate middleware injection.
 - Expanded the best-effort live Stage smoke logs to record whether the Stage root references the bridge and the number of public content keys without logging content values.
 - No UI/layout/style change, no live Stage content write, no cPanel deployment, no DB migration, no Production/main/DNS/Cloudflare configuration change, and no business-data mutation. Exact-SHA CI and live Stage check remain pending.
+
+## 2026-12-15 — Stage bridge source and packaging boundary
+
+- Browser E2E workflow #784 / run `49599619754`: local browser tests passed; live Stage readiness passed. Read-only Stage checks confirmed `/api/site-content` returns a valid object with 0 keys, the root returns HTML, and `/site-content-bridge.js` is served correctly. The root HTML does not yet load the bridge.
+- PostgreSQL workflow #1341 / run `49599619710`: non-superuser migration job passed; Node job failed only at the canonical/package bridge parity guard because the mirrored API package copy had not been synchronized with the updated root bridge comment/source.
+- Synchronize `migration/api-v2/site-content-bridge.js` byte-for-byte with `site-content-bridge.js`; re-run exact-SHA CI.
+- Live Stage content was not modified. No cPanel deployment, database migration, Production/main/DNS/Cloudflare configuration change, or customer/product/order/quote/payment mutation occurred.
+- Remaining deployment gate: deliver the updated root `index.html` to the Stage storefront document root so the already-served bridge asset is loaded before legacy storefront scripts. Do not deploy to Production.
