@@ -366,3 +366,13 @@ Implement the independent admin product/category browse UI against these protect
 - The PostgreSQL/Node workflow run `48073952555` also passed on the preceding test-only SHA `bb96c79e20e554fa7d58fe063edcf529f8773d8f`; no SQL or migration files changed after that run.
 - This remains source + isolated CI evidence only. No cPanel deployment, Stage/Production database, DNS, Cloudflare settings, Supabase, payments, checkout, customer/order data, or approved storefront visuals were changed.
 - Next: add equivalent browser coverage for product editing and category creation, then audit the end-to-end catalog UI contract and regenerate the Stage artifact only after the code checkpoint is stable. Keep all live deployment and configuration changes blocked pending explicit approval and a verified Stage-only API origin.
+
+
+## 2026-12-16 — Stage customer bridge packaging correction
+
+- Root `customer-auth-bridge.js` was present on the migration branch but omitted from the Stage archive because the deployment manifest only followed CommonJS imports and `path.join(__dirname, ...)` static assets; the storefront loads this browser script dynamically by URL.
+- Added an identical packaged copy at `migration/api-v2/customer-auth-bridge.js` (source blob SHA `4814120d9f421ed96b91a67ad39e6475d8fb72ac`).
+- Updated `stage-deploy-manifest.js` to explicitly include the browser-loaded customer bridge and reject missing, symlinked, or non-regular asset files.
+- Updated manifest regression tests to require the bridge in the deployment file set, and updated the PostgreSQL/Node workflow to byte-compare the packaged bridge with the canonical root source and run `node --check`.
+- Commits: packaged copy `0915483101abbee9cb7ae4486f1538d0e8466a4a`; manifest `c1e87169ebd788833bbbfdd643a3f91802515ba8`; test `6c36bb4aec2f275d5bb1bf9dafddc78e6a7b0b6b`; workflow `69989eb3824b269a68bc319f64421f6a9a6a788e`.
+- No Stage files, cPanel process, database, environment variables, media storage, Production, DNS, Cloudflare, payment, checkout, or storefront visuals were changed. The previous artifact is still incomplete and must not be deployed. Await exact-HEAD CI and a newly generated artifact before Stage deployment.
