@@ -66,6 +66,8 @@ test('customer auth bridge parses and uses only independent cookie-session APIs'
     '/auth/logout', '/cart', '/orders'
   ]) assert.ok(source.includes(route), 'customer bridge is missing ' + route);
   assert.ok(source.includes("credentials: 'same-origin'"));
+  assert.ok(source.includes('nameInput.required = false'), 'hidden signup name must not block SMS login');
+  assert.ok(source.includes('code.minLength = 6'), 'six-digit OTP must not inherit the legacy eight-character password minimum');
   assert.ok(source.includes("'X-CSRF-Token'"));
   assert.ok(!source.includes('access_token'));
   assert.ok(!source.includes('/checkout'));
