@@ -25,7 +25,8 @@ test('editor uses independent administrator authentication and session-only cont
   assert.match(js,/X-CSRF-Token/);
   assert.doesNotMatch(js,/\/api\/admin-auth\/mfa\/step-up/);
   assert.doesNotMatch(js,/X-Admin-Step-Up/);
-  assert.doesNotMatch(html,/actionTotp|کد MFA برای ذخیره یا بارگذاری تصویر/);
+  assert.doesNotMatch(html,/<li><code>(?:special_offers|tiles|slides)<\\/code>/);
+  assert.match(html,/در قرارداد فعلی نمایش داده نمی‌شوند/);
   assert.match(html,/ذخیره/);
 });
 

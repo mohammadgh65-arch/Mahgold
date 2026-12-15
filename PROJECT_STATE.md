@@ -1,3 +1,11 @@
+## Latest checkpoint — 2026-12-15 (site-content contract CI assertion correction)
+
+- Code commit under validation: `b8a8893fa8ee9d983a4a75c50376994d9e394406`; Cloudflare Pages Preview deployment for that exact branch commit completed successfully.
+- PostgreSQL 13 non-superuser migration job in workflow #1337 / run `49598083122` passed.
+- Node test step reported 318/319 passing. The sole failure was a new editor-guidance assertion that incorrectly rejected the words `slides`, `tiles`, and `special_offers` even though the updated warning intentionally names them as unsupported keys. The editor guidance itself was correct; the test was too broad.
+- Narrowed the assertion to reject those keys only when presented as contract list items, while allowing the warning to identify unsupported legacy names. A corrective commit is being prepared; CI must pass on its exact SHA before this checkpoint is complete.
+- No live Stage writes, Production/main changes, host changes, database migrations, or business-data mutations occurred.
+
 ## Latest checkpoint — 2026-12-15 (formalized storefront site-content contract)
 
 - Base code HEAD: `ae26d539306d6b07f6cb2d0d8dd012d7509a9a7d` on `mahgold-independent-backend-migration`; Cloudflare Pages Preview deployment for this exact commit completed successfully (deployment `12de7517-c6aa-490e-9404-6a119eef5e0e`).

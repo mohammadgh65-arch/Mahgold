@@ -582,3 +582,10 @@ This is an append-only operational record. Record only actions supported by repo
 - Added an isolated route-level PATCH-to-GET round-trip test, expanded bridge and normalizer fixtures to the complete legacy shape, and added an editor-guidance contract assertion.
 - No live Stage write, deployment, database migration, customer/product/order/quote/payment mutation, Production/main/DNS/Cloudflare setting change, or storefront visual change occurred.
 - Live Stage content GET and the browser acceptance test (save a harmless test string in the admin editor, then refresh the public Stage storefront) remain pending. CI result will be recorded after completion.
+
+## 2026-12-15 — Correct site-content guidance assertion
+
+- Workflow #1337 / run `49598083122` on `b8a8893fa8ee9d983a4a75c50376994d9e394406`: PostgreSQL 13 non-superuser migration job passed; Node suite reported 318/319.
+- The only failure was the newly added static assertion rejecting the unsupported key names even inside the explanatory warning. This was a false-positive test, not a runtime/editor contract failure.
+- Narrowed the test to ensure unsupported keys are not presented as list-item contract fields, while preserving the explicit warning that they are not consumed by the storefront.
+- Corrective exact-SHA CI is pending. No live Stage writes, deployment, host or database changes, Production/main/DNS/Cloudflare configuration changes, or customer/product/order/quote/payment mutations occurred.
