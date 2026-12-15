@@ -19,6 +19,7 @@ function fixture() {
   }));
   fs.writeFileSync(path.join(root, 'app.js'), "require('./routes');\n");
   fs.writeFileSync(path.join(root, 'routes.js'), "module.exports = 1;\n");
+  fs.writeFileSync(path.join(root, 'customer-auth-bridge.js'), "window.customerBridgeLoaded = true;\n");
   return root;
 }
 
