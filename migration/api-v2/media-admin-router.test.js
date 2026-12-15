@@ -31,7 +31,7 @@ async function fixture(t, { deleteError } = {}) {
       calls.push({ sql, args });
       if (sql.includes('FROM mahgold_private.auth_sessions')) return session();
       if (sql.includes('admin_list_media')) return { rows: [{ data: [{ id: 8, key: KEY, in_use: false }] }] };
-      if (sql.includes('admin_get_media')) return { rows: [{ data: { id: 8, key: KEY, in_use: false } }] };
+      if (sql.includes('admin_get_media')) return { rows: [{ data: { id: 8, key: KEY, mime_type: 'image/webp', width: 1, height: 1, bytes: 9, in_use: false } }] };
       if (sql.includes('admin_delete_media')) {
         if (deleteError) throw deleteError;
         return { rows: [{ data: { deleted: true, key: KEY } }] };
@@ -71,7 +71,23 @@ test('detail route returns one audited image record', async t => {
   const f = await fixture(t);
   const response = await fetch(f.base + '/api/admin/media/' + KEY, { headers: headers() });
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { ok: true, media: { id: 8, key: KEY, in_use: false } });
+  assert.deepEqual(await response.json(), { ok: true, media: { id: 8, key: KEY, mime_type: 'image/webp', width: 1, height: 1, bytes: 9, in_use: false } });
+});
+
+
+test('private image preview streams only for an authenticated admin without public media access', async t => {
+  const f = await fixture(t);
+  const denied = await fetch(f.base + '/api/admin/media/' + KEY + '/content');
+  assert.equal(denied.status, 401);
+
+  const response = await fetch(f.base + '/api/admin/media/' + KEY + '/content', { headers: headers() });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'image/webp');
+  assert.equal(response.headers.get('cache-control'), 'private, no-store, max-age=0');
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal((await response.arrayBuffer()).byteLength, 9);
+  const call = f.pool.calls.find(x => x.sql.includes('admin_get_media'));
+  assert.deepEqual(call.args, [sha(RAW), KEY]);
 });
 
 test('delete requires CSRF and admin session and unlinks only after DB tombstone', async t => {
