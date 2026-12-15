@@ -529,3 +529,16 @@ This is an append-only operational record. Record only actions supported by repo
 - Tests: source tests added, but no GitHub Actions workflow run is currently returned for exact commit `3409325e925bc7652b1ca82122f7ad2785fed87b`; do not claim CI pass.
 - Host/deployment: no Stage or Production deployment, storefront UI change, API routing change, database operation, product/order/customer mutation, pricing calculation, payment activation, DNS, Cloudflare setting or Supabase change.
 - Remaining: verify tests on exact commit; then wire the read-only public storefront domains one at a time. Price display remains blocked until the canonical auto/manual price contract is resolved. Customer auth/cart/order and checkout are not changed; checkout remains disabled.
+
+
+## 2026-12-15 — Correct storefront API numeric normalizer
+
+- Scope: `migration/api-v2/storefront-api-normalizers.js` only; no storefront integration or UI change.
+- Source review found both numeric-string regular expressions were double-escaped in JavaScript regex literals. Valid integer product prices and decimal 18k quote strings were therefore rejected.
+- Corrected the product price pattern to accept digit-only strings and the quote pattern to accept positive decimal-form strings; the existing normalizer tests already include representative valid product/quote values and malformed-value rejection.
+- Previous exact code SHA `3409325e925bc7652b1ca82122f7ad2785fed87b` had PG13/Node workflow #1333 (run `49589948147`) fail at the Node test step; the exact failure output was not retrieved, so the regex defect is source-confirmed but is not claimed as the sole CI failure cause.
+- Fix commit: `24434ef217d372c70ea4e2dfb4b488488a93db91`.
+- Post-fix workflow lookup returned no run yet; fix verification is **pending**, not passed.
+- Additional source audit: catalog API is already mounted at `/api`; it returns only four approved categories and marks auto/unknown prices unverified. Independent admin product writes remain manual-only. Legacy storefront still depends on Supabase and local demo/localStorage behavior. Public settings omit financial markup. Automatic-price parity and category/data reconciliation remain blockers before catalog cutover.
+- No database, product, quote, order, customer, payment, media, UI, Stage host, Production, main, DNS, Cloudflare or Supabase changes occurred.
+- Next: verify CI for fix SHA; then design the catalog adapter only after authoritative product/category and server-side price contracts are resolved.
