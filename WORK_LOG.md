@@ -554,3 +554,13 @@ This is an append-only operational record. Record only actions supported by repo
 - Decision: stop pricing parity implementation until an existing owner-approved non-production schema-only export (no customer/order rows) is available. Do not query live/Production Supabase or assume target draft typmods match source.
 - No code, database, Stage, Production, storefront, product, quote, order, customer, payment, media, DNS, Cloudflare or deployment changes in this evidence-gate step.
 - Next: if an authoritative offline schema-only export already exists, inspect its exact `products` and `market_quotes` definitions; otherwise leave parity gate closed and continue only with independent non-mutating work that does not depend on unknown source typmods.
+
+
+## 2026-12-15 — Storefront/API alignment contract map
+
+- Performed a source-only audit of the legacy storefront content consumer, current Pages bridge/middleware, independent catalog/settings/quote routes, and independent content editor.
+- Corrected the working assumption: site content is generic validated JSON; there is no enforced `slides` / `tiles` / `special_offers` schema. The old storefront expects its existing `storeName`, `slogan`, `top1`, `top2`, `phone`, `address`, `footer`, `categories`, `categoryImages`, `heroImages`, and `specials` keys.
+- Confirmed current bridge only adapts legacy public site-content GET. Independent admin writes use `PATCH /api/admin/site-content`; the bridge does not adapt writes or other legacy Supabase domains.
+- Catalog API scope is four approved categories; legacy category presentation is wider. Public store-settings API omits private markup. Gold quote API provides one validated live `gold_18k` quote and fails closed. These contracts are not safe for broad cutover without category, pricing and consumer mapping.
+- Updated `PROJECT_STATE.md` with exact source findings and a staged, no-UI-change integration sequence. No runtime code, data, Stage host or production configuration changed.
+- Next implementation increment: formalize/test the legacy site-content JSON contract against the independent API before switching additional storefront reads.
