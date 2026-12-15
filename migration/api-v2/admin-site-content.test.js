@@ -47,7 +47,8 @@ test('editor documents the exact content keys consumed by the current storefront
 });
 
 test('editor preserves complete JSON object and never submits HTML as markup',()=>{
-  assert.match(js,/JSON\.parse\(\$\('contentJson'\)\.value\)/);
+  assert.match(js,/rawContent = \\$\\('contentJson'\\)\\.value\\.replace/);
+  assert.match(js,/JSON\\.parse\\(rawContent \\|\\| '{}'\\)/);
   assert.match(js,/JSON\.stringify\(\{content\}\)/);
   assert.match(html,/HTML و اسکریپت پذیرفته نمی‌شود/);
 });
