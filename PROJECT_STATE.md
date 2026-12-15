@@ -1,3 +1,14 @@
+## Latest checkpoint — 2026-12-16 (customer OTP/session/cart bridge source implementation)
+
+- Source commit sequence on `mahgold-independent-backend-migration`: customer adapter `43daee1d5255408e37009c5e9def76a5e33cef6c`; bridge loader + packaged bridge parity `354b636ec48fd7dcccaaf430d50edb0f58be90a5`; bridge-loader regression test `aba520e4b36901b2c9b136c77f2054499c1697fe`; customer bridge contract/syntax test `8245bee1fbe94f553d2604dec398ff6d38a8e18c`.
+- Added root `customer-auth-bridge.js`. It connects customer OTP request/verify to `/api/auth`, restores cookie sessions via `/api/auth/me` and `/api/auth/csrf`, calls `/api/cart` and `/api/orders`, and syncs UUID product IDs with session-scoped cart PUT/DELETE routes. CSRF is held in memory and sent only on mutations.
+- The existing root and packaged `site-content-bridge.js` files now load the customer bridge after DOM parsing. They block only the obsolete Supabase customer-session restore endpoints (`/auth/v1/user` and refresh-token grant); admin password login and unrelated Supabase endpoints remain pass-through.
+- Customer OTP is SMS-only in the storefront adapter. The existing Stage app currently injects the email mailer as the generic OTP delivery adapter; its implementation explicitly rejects `channel !== 'email'`. Therefore SMS requests remain unavailable until an approved SMS provider adapter is configured. No provider has been selected.
+- The customer adapter does not invoke checkout or payment. Existing legacy checkout handler remains fail-closed because the new customer session intentionally has no Supabase access token. No order creation, payment, product/customer data, or DB mutation was performed.
+- Added static syntax/contract and bridge-loader regression checks in `migration/api-v2/test/site-content-bridge.test.js`. Exact-SHA CI for `8245bee1fbe94f553d2604dec398ff6d38a8e18c` was not returned by the workflow lookup at checkpoint time; tests are **not claimed passed**.
+- This is GitHub source only. No Stage upload/deployment, cPanel restart, DB migration, Production/main/DNS/Cloudflare Production change, or storefront visual redesign occurred.
+- Before Stage deployment: run full Node + PostgreSQL 13 CI on the exact branch HEAD; inspect browser E2E; verify actual served `customer-auth-bridge.js` on Stage after approved Stage deployment; then test OTP failure messaging and session/cart behavior with isolated test identities/products only. SMS success cannot be tested until provider selection/configuration.
+
 ## Latest checkpoint — 2026-12-15 (middleware assertion syntax corrected)
 
 - Branch implementation commit `453602541bb2eef50c808e23376fc659abef916a`: root and packaged bridge copies are byte-identical; root `index.html` loads bridge synchronously before legacy storefront logic.
