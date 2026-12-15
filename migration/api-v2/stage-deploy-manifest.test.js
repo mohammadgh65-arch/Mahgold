@@ -32,13 +32,13 @@ test('builds sorted SHA-256 manifest from runtime dependency closure', () => {
   try {
     const result = buildManifest(root);
     assert.equal(result.format, 'mahgold-stage-deploy-manifest-v1');
-    assert.equal(result.fileCount, 4);
-    assert.deepEqual(result.files.map(file => file.path), ['app.js', 'package-lock.json', 'package.json', 'routes.js']);
+    assert.equal(result.fileCount, 5);
+    assert.deepEqual(result.files.map(file => file.path), ['app.js', 'customer-auth-bridge.js', 'package-lock.json', 'package.json', 'routes.js']);
     assert.match(result.files[0].sha256, /^[a-f0-9]{64}$/);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test('rejects package engine or lockfile mismatch', () => {
+test('always includes the browser-loaded customer auth bridge in Stage payload', () => {\n  const root = fixture();\n  try {\n    const result = buildManifest(root);\n    assert.ok(result.files.some(file => file.path === 'customer-auth-bridge.js'));\n  } finally { fs.rmSync(root, { recursive: true, force: true }); }\n});\n\ntest('rejects package engine or lockfile mismatch', () => {
   const root = fixture();
   try {
     const pkgPath = path.join(root, 'package.json');
