@@ -4,11 +4,30 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 
 const root = path.join(__dirname, '..', '..', '..');
 const bridgePath = path.join(root, 'site-content-bridge.js');
 const middlewarePath = path.join(root, 'functions', '_middleware.js');
 const indexPath = path.join(root, 'index.html');
+const bridgeSource = fs.readFileSync(bridgePath, 'utf8');
+
+function createBridgeContext(nativeFetch) {
+  const window = {
+    location: { origin: 'https://stage.mah-gold.ir' },
+    fetch: nativeFetch
+  };
+  vm.runInNewContext(bridgeSource, {
+    window,
+    URL,
+    Request,
+    Response,
+    Promise,
+    JSON,
+    String
+  }, { filename: 'site-content-bridge.js' });
+  return window;
+}
 
 test('Cloudflare Pages middleware redirects the old admin entry', () => {
   const middleware = fs.readFileSync(middlewarePath, 'utf8');
@@ -30,14 +49,104 @@ test('V102 storefront remains unchanged and receives the bridge only through mid
   assert.ok(!index.includes('site-content-bridge.js'));
 });
 
-test('bridge adapts only legacy site-content GET to the V102 PostgREST array contract', () => {
-  const bridge = fs.readFileSync(bridgePath, 'utf8');
-  assert.ok(bridge.includes('nativeFetch(API_PATH'));
-  assert.ok(bridge.includes('url.pathname !== LEGACY_PATH'));
-  assert.ok(bridge.includes("method !== 'GET'"));
-  assert.ok(bridge.includes('JSON.stringify([row])'));
-  assert.ok(bridge.includes('updated_at'));
-  assert.ok(!bridge.includes('special_offers'));
-  assert.ok(!bridge.includes('innerHTML'));
-  assert.ok(!bridge.includes('textContent'));
+test('bridge adapts only legacy site-content GET to the independent API response', async () => {
+  const calls = [];
+  const content = {
+    storeName: 'مه‌گلد',
+    slogan: 'طلایی',
+    categories: ['انگشتر'],
+    categoryImages: { انگشتر: '/media/ring.webp' },
+    heroImages: [],
+    specials: []
+  };
+  const updatedAt = '2026-12-15T10:00:00.000Z';
+  const window = createBridgeContext(async (input, init) => {
+    calls.push({ input: String(input), init });
+    return new Response(JSON.stringify({
+      ok: true,
+      content,
+      updated_at: updatedAt
+    }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  });
+
+  const response = await window.fetch(
+    'https://project.supabase.co/rest/v1/site_content?id=eq.1&select=content',
+    { headers: { apikey: 'public-key' } }
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), [{ content, updated_at: updatedAt }]);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].input, '/api/site-content');
+  assert.equal(calls[0].init.method, 'GET');
+  assert.equal(calls[0].init.credentials, 'same-origin');
+  assert.equal(calls[0].init.cache, 'no-store');
+  assert.equal(calls[0].init.headers.Accept, 'application/json');
+});
+
+test('bridge passes through writes and unrelated Supabase endpoints unchanged', async () => {
+  const calls = [];
+  const window = createBridgeContext(async (input, init) => {
+    calls.push({ input: String(input), method: init?.method || 'GET' });
+    return new Response('legacy-pass-through', { status: 200 });
+  });
+
+  const write = await window.fetch(
+    'https://project.supabase.co/rest/v1/site_content?id=eq.1',
+    { method: 'PATCH', body: JSON.stringify({ content: { slogan: 'new' } }) }
+  );
+  assert.equal(await write.text(), 'legacy-pass-through');
+
+  const products = await window.fetch(
+    'https://project.supabase.co/rest/v1/products?select=*'
+  );
+  assert.equal(await products.text(), 'legacy-pass-through');
+  assert.deepEqual(calls, [
+    {
+      input: 'https://project.supabase.co/rest/v1/site_content?id=eq.1',
+      method: 'PATCH'
+    },
+    {
+      input: 'https://project.supabase.co/rest/v1/products?select=*',
+      method: 'GET'
+    }
+  ]);
+});
+
+test('bridge fails closed when independent content is unavailable or malformed', async () => {
+  const unavailable = createBridgeContext(async () =>
+    new Response(JSON.stringify({ ok: false, error: 'database_unavailable' }), { status: 503 })
+  );
+  const failed = await unavailable.fetch('https://project.supabase.co/rest/v1/site_content');
+  assert.equal(failed.status, 503);
+  assert.deepEqual(await failed.json(), [
+    { message: 'Independent site content is unavailable' }
+  ]);
+
+  const malformed = createBridgeContext(async () =>
+    new Response(JSON.stringify({ ok: true, content: [] }), { status: 200 })
+  );
+  const invalid = await malformed.fetch('https://project.supabase.co/rest/v1/site_content');
+  assert.equal(invalid.status, 503);
+});
+
+test('bridge coalesces concurrent content reads into one API request', async () => {
+  let calls = 0;
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  const window = createBridgeContext(async () => {
+    calls += 1;
+    await pending;
+    return new Response(JSON.stringify({
+      ok: true,
+      content: { slogan: 'مه‌گلد' }
+    }), { status: 200 });
+  });
+
+  const first = window.fetch('https://project.supabase.co/rest/v1/site_content');
+  const second = window.fetch('https://project.supabase.co/rest/v1/site_content?id=eq.1');
+  await Promise.resolve();
+  assert.equal(calls, 1);
+  release();
+  const [a, b] = await Promise.all([first, second]);
+  assert.deepEqual(await a.json(), await b.json());
 });
