@@ -1,5 +1,15 @@
 # Mahgold — Project State (authoritative handoff)
 
+## Latest checkpoint — 2026-12-15 (storefront/admin alignment)
+
+- Current development branch code checkpoint: `3409325e925bc7652b1ca82122f7ad2785fed87b` on `mahgold-independent-backend-migration`.
+- Added pure storefront API response normalizers and unit tests for products, categories, public store settings, live 18k quote and site content. This is contract-foundation code only; the storefront does not yet consume these helpers.
+- Exact-SHA GitHub Actions runs were not returned at handoff; CI is unverified for this commit.
+- Confirmed source mismatch remains: public `index.html` still calls legacy Supabase for products/settings/quotes/auth/cart/orders/media and contains legacy embedded admin operations. Cloudflare middleware redirects `/admin` to the independent admin route and injects the narrow site-content bridge into the public homepage, but the bridge only adapts the site-content GET. Preview API origin is fail-closed when `MAHGOLD_API_ORIGIN` is absent.
+- Do not switch catalog/price reads until the auto/manual price contract and protected markup source are resolved. Preserve current storefront and admin appearance. Keep checkout/payment disabled and all Production/main/Supabase/DNS changes prohibited.
+- No Stage/Production deployment, database changes, data mutations, media-public-read enablement, or storefront visual changes occurred in this checkpoint.
+
+
 Last reconciled: 2026-12-13
 Repository: https://github.com/mohammadgh65-arch/Mahgold
 Active development branch: `mahgold-independent-backend-migration`
