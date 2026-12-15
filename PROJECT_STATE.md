@@ -1,14 +1,14 @@
-## Latest checkpoint — 2026-12-15 (catalog contract audit)
+## Latest checkpoint — 2026-12-15 (pricing parity evidence gate)
 
-- Branch code fix: `24434ef217d372c70ea4e2dfb4b488488a93db91` corrects double-escaped numeric regexes in the storefront API normalizer. Existing tests cover valid integer product prices, decimal live gold quotes, and malformed values. CI verification for this fix has not yet been returned; do not mark it passed.
-- The prior normalizer code SHA `3409325e925bc7652b1ca82122f7ad2785fed87b` failed PG13/Node workflow #1333 (run `49589948147`) at the Node test step. Failure output was not retrieved; do not claim the regex defect was the only cause.
-- Catalog API already exists and is mounted in `migration/api-v2/app.js`: `GET /api/products`, `/api/categories`, `/api/store-settings`, and `/api/market-quotes/gold-18k`. It returns only active products in the four approved categories; automatic/unknown pricing is explicitly unverified. Admin product writes are manual-only.
-- Legacy root `index.html` still uses Supabase/PostgREST and local demo/localStorage state for storefront products and still contains old embedded admin/customer/cart/order flows. The independent API is not a drop-in replacement. Do not globally replace origins or connect the storefront catalog yet.
-- Critical cutover gates: reconcile legacy categories/product records with the four approved categories; define a server-authoritative automatic-price contract and protect markup inputs; verify live quote availability; define safe product pagination; and retain checkout/payment disabled. No data migration or product/quote mutations are authorized by this audit.
-- No database, Stage host, Production/main, DNS, Cloudflare, Supabase, customer/order, payment, media or storefront visual changes occurred. No deployment occurred.
-- Next: verify CI for the normalizer fix; then continue read-only pricing/category contract design before implementing catalog reads.
-
-# Mahgold — Project State (authoritative handoff)
+- Current branch HEAD at this checkpoint: `b77f9a116691a6ccf6b3cebc83af96a50b8f4c34`.
+- Normalizer fix commit: `24434ef217d372c70ea4e2dfb4b488488a93db91`; corrected double-escaped numeric regular expressions for product price and 18k quote validation.
+- Exact CI evidence for fix SHA: PostgreSQL 13/Node workflow #1334, run `49592012114`, **SUCCESS**. Node unit-test step passed (including the API normalizer test suite), and PostgreSQL 13 non-superuser migration job passed. Browser E2E run #766 was cancelled and is not claimed; no UI behavior changed in this fix.
+- Source contract review: public catalog routes already exist in `migration/api-v2/catalog.js` and are mounted by `app.js`. Product API limits output to four approved categories and marks auto/unknown price as unverified. Admin product writes remain manual-only. Public settings omit financial markup.
+- Historical pricing source is recovered in `migration/PRICING_SOURCE_RECOVERY_AND_PARITY_AUDIT_DRAFT.md`, but remains REVIEW ONLY. Historical formula/trigger/category behavior is documented; unresolved differences include source numeric typmods, Decimal intermediate-scale equivalence, markup/VAT guard behavior, source normalization, and transaction/trigger semantics. Preserve `auto_pricing_parity_unverified`; do not enable auto pricing or copy historical triggers.
+- Offline artifact search was repeated in the personal Library and the historical `mahgold-independent-react` branch tree. No authoritative historical schema-only export containing the full `products` and `market_quotes` source column definitions was found. The only previously identified `zarin_stage2_supabase_schema.sql` is an earlier scaffold and is explicitly not authoritative for Mahgold pricing fields. Do not infer historical numeric typmods from the target draft schema or that scaffold.
+- **Current safe stopping point:** no authoritative offline source schema artifact is available. The next pricing-parity step requires an existing owner-approved, non-production, schema-only export (no customer/order rows). Do not query Production/live Supabase, do not request or run a live database export, and do not invent typmods. If no such artifact already exists, pause pricing-parity implementation.
+- Catalog cutover remains blocked pending category/data reconciliation, authoritative server-side auto-price parity, live quote contract verification, and safe pagination. Checkout/payment remain disabled.
+- No database, Stage host, Production/main, DNS, Cloudflare, Supabase, product/quote/order/customer/payment/media data, or storefront visual changes occurred. No deployment occurred.
 
 ## Latest checkpoint — 2026-12-15 (storefront/admin alignment)
 
