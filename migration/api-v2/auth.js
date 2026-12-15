@@ -260,6 +260,19 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
     } finally { if (client) client.release(); }
   });
 
+  // Re-issue a CSRF token for an existing HttpOnly-cookie session after page reload.
+  // The raw token is returned once; only its HMAC digest is stored server-side.
+  router.get('/csrf', session, async (req, res, next) => {
+    try {
+      const csrfToken = token();
+      await pool.query(
+        'UPDATE mahgold_private.auth_sessions SET csrf_digest = $1 WHERE id = $2 AND revoked_at IS NULL AND expires_at > now()',
+        [mac(rateHmacSecret, 'csrf:' + csrfToken), req.auth.session_id]
+      );
+      return res.json({ ok: true, csrfToken });
+    } catch (error) { return next(error); }
+  });
+
   router.get('/me', session, (req, res) => {
     res.json({
       ok: true,
