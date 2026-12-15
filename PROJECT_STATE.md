@@ -1,3 +1,11 @@
+## Latest checkpoint — 2026-12-15 (site-content bridge contract tests)
+
+- Added executable runtime tests in `migration/api-v2/test/site-content-bridge.test.js` using Node's VM and native Fetch primitives. Coverage: independent API response is translated to the exact legacy PostgREST array envelope; `updated_at` is preserved; same-origin API request uses GET, same-origin credentials and no-store; PATCH and unrelated Supabase endpoints pass through unchanged; unavailable/malformed API responses fail closed with 503; concurrent reads share one in-flight request.
+- Existing middleware/source tests remain and verify the bridge is injected by Pages middleware without editing storefront HTML or styles.
+- CI for exact commit `1ddd6a7909a83131167092ceed3a69a490b86696`: PostgreSQL 13/Node workflow #1335, run `49594850895`, completed **SUCCESS**; non-superuser PostgreSQL job completed success; isolated Node test step #24 completed success; package bridge parity and clean-install rehearsal completed success. Browser E2E workflow #775, run `49594850501`, completed **SUCCESS**, including read-only Stage readiness and public API/admin-shell contract checks.
+- No runtime bridge, storefront, admin UI, DB, product, quote, order, customer, payment, media, Stage configuration or Production changes. No deployment was performed.
+- Next: use the now-tested compatibility seam for the first actual storefront content GET integration only after confirming Stage Pages environment points to the Stage API origin; keep all writes and other Supabase domains unchanged. Before that integration, check whether the storefront content is currently populated in the independent Stage record; do not query or migrate live Supabase data.
+
 ## Latest checkpoint — 2026-12-15 (storefront/API alignment — source contract map)
 
 - Reviewed the current branch source for `index.html`, `site-content-bridge.js`, `functions/_middleware.js`, `migration/api-v2/catalog.js`, `admin-business.js`, `admin-site-content.js`, and the storefront normalizers/tests.
