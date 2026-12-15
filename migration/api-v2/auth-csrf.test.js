@@ -13,8 +13,16 @@ const RAW_SESSION = 'existing-opaque-customer-session';
 async function serve(pool, t) {
   const app = express();
   app.use(express.json());
+  const testPool = {
+    async connect() {
+      return {
+        query: pool.query.bind(pool),
+        release() {}
+      };
+    }
+  };
   app.use('/api/auth', createAuthRouter({
-    pool, otpHmacSecret: OTP_SECRET, rateHmacSecret: RATE_SECRET
+    pool: testPool, otpHmacSecret: OTP_SECRET, rateHmacSecret: RATE_SECRET
   }));
   const server = await new Promise(resolve => {
     const value = app.listen(0, '127.0.0.1', () => resolve(value));
