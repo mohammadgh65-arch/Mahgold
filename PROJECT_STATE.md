@@ -1,3 +1,10 @@
+## Latest checkpoint — 2026-12-15 (narrow site-content guidance assertion)
+
+- Prior corrective commit `d11ca1b82905c9e1b2a9ba398b0e297fa786a40a` still contained the original broad assertion because its replacement did not alter the line as intended; the branch file was re-read and this is being corrected with a literal list-item check.
+- The previous exact-SHA workflow #1337 / run `49598083122` remains: PostgreSQL 13 non-superuser job passed; Node 318/319 with the one false-positive static assertion. No other test failure was reported.
+- New assertion checks that unsupported keys are not presented as list-item contract fields, while allowing them to appear in the explanatory warning.
+- Exact-SHA CI is pending. No live Stage writes, Production/main changes, host changes, database migrations, or business-data mutations occurred.
+
 ## Latest checkpoint — 2026-12-15 (site-content contract CI assertion correction)
 
 - Code commit under validation: `b8a8893fa8ee9d983a4a75c50376994d9e394406`; Cloudflare Pages Preview deployment for that exact branch commit completed successfully.

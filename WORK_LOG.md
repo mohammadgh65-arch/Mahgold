@@ -589,3 +589,10 @@ This is an append-only operational record. Record only actions supported by repo
 - The only failure was the newly added static assertion rejecting the unsupported key names even inside the explanatory warning. This was a false-positive test, not a runtime/editor contract failure.
 - Narrowed the test to ensure unsupported keys are not presented as list-item contract fields, while preserving the explicit warning that they are not consumed by the storefront.
 - Corrective exact-SHA CI is pending. No live Stage writes, deployment, host or database changes, Production/main/DNS/Cloudflare configuration changes, or customer/product/order/quote/payment mutations occurred.
+
+## 2026-12-15 — Narrow unsupported-key assertion
+
+- Re-read the test at commit `d11ca1b82905c9e1b2a9ba398b0e297fa786a40a` and found the first correction attempt had not changed the original assertion line.
+- Replaced it with literal checks that `slides`, `tiles`, and `special_offers` are not presented as contract list items; their presence in the warning is allowed.
+- Prior workflow #1337 / run `49598083122`: PostgreSQL 13 non-superuser job passed; Node suite had 318/319 due solely to the broad assertion.
+- New exact-SHA CI remains pending. No live Stage or business-data mutation occurred.
