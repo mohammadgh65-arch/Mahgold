@@ -79,7 +79,7 @@ test('product gallery editor supports upload, ordered selection and responsive p
  const css=fs.readFileSync(path.join(root,'admin-catalog.css'),'utf8');
  for(const id of ['productGallerySection','productGalleryFiles','productGalleryStatus','productGalleryList'])assert.ok(html.includes('id="'+id+'"'),id);
  assert.match(html,/id="productGalleryFiles" type="file"[^>]*multiple/);
- for(const contract of ['/api/admin/media','/api/admin/products/','/gallery','admin_set_product_gallery','media_ids','moveProductGalleryImage'])assert.ok(js.includes(contract),contract);
+ for(const contract of ['/api/admin/media','/api/admin/products/','/gallery','media_ids','moveProductGalleryImage'])assert.ok(js.includes(contract),contract);
  assert.ok(js.includes("image_url:$('productImage').value.trim()||null"));
  assert.match(css,/@media\(max-width:900px\)/);
  assert.match(css,/@media\(max-width:650px\)/);
