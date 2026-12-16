@@ -1,5 +1,5 @@
 -- Stage 57: ordered, audited multi-image product gallery.
--- PostgreSQL 13 compatible; draft only. Apply only through the isolated CI workflow
+-- PostgreSQL 13 compatible; draft only. Apply only through the isolated CI workflow.
 -- until a separately approved Stage migration window.
 BEGIN;
 
