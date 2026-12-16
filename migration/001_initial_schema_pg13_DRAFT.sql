@@ -143,7 +143,7 @@ CREATE TABLE IF NOT EXISTS public.categories (
 CREATE TABLE IF NOT EXISTS public.products (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name text NOT NULL,
-  category text NOT NULL CHECK (category IN ('طلای زینتی','طلای آب‌شده','سکه','شمش','انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','نیم ست','سایر زیورآلات')),
+  category text NOT NULL,
   description text NOT NULL DEFAULT '',
   image_url text,
   weight_grams numeric(12,3) NOT NULL DEFAULT 0 CHECK (weight_grams >= 0),

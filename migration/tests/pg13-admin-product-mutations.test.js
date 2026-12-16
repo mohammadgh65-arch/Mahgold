@@ -172,18 +172,9 @@ async function main() {
       '22023', 'automatic pricing while source parity is not certified'
     );
 
-    // Product writes must obey the same four-category catalog boundary as
-    // category administration and public catalog reads.
-    const rejectedHistoricalCategories = [
-      'طلای زینتی','گوشواره','آویز و پلاک','زنجیر','پابند',
-      'سرویس طلا','سایر زیورآلات','نیم ست'
-    ];
-    for (const category of rejectedHistoricalCategories) {
-      await expectCode(
-        save(c, sessionDigest, proofWrongScopeDigest, productId, { ...payload, category }),
-        '22023', 'historical-only product category must be rejected: ' + category
-      );
-    }
+    const otherStorefrontCategories=['گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'];
+    for(const category of otherStorefrontCategories){const changed=await save(c,sessionDigest,null,productId,{...payload,category});if(changed.rows[0].data.category!==category)throw new Error('seeded category rejected: '+category);}
+    await expectCode(save(c,sessionDigest,null,productId,{...payload,category:'دسته تعریف‌نشده'}),'22023','unknown category must be rejected');
 
     await c.query('SET ROLE mahgoldi_mahgold_api');
     let directDenied = false;
@@ -192,7 +183,7 @@ async function main() {
     if (!directDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct product UPDATE');
     await c.query('RESET ROLE');
 
-    console.log('PASS: Stage 41 product create/update through SECURITY DEFINER under mahgoldi_mahgold_api; jewelry-only/manual pricing guard; optional legacy proof compatibility; session-only edit; audit trail; direct product DML denied');
+    console.log('PASS: Stage 41 product create/update; ten seeded storefront categories and category-table enforcement; manual pricing guard; session-only edit; audit trail; direct product DML denied');
   } finally {
     await c.query('RESET ROLE').catch(() => {});
     if (productId) {

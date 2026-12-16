@@ -33,8 +33,9 @@ async function main() {
   const sessionDigest = sha(token());
   const proofCreate = sha(token()), proofUpdate = sha(token());
   const proofRename = sha(token()), proofDeactivate = sha(token()), proofReplay = sha(token());
-  const categoryName = 'انگشتر';
-  const slug = 'rings';
+  const categoryName = 'دسته آزمایشی';
+  const slug = 'ci-category-' + randomUUID().replace(/-/g, '');
+  let productId;
   let categoryId;
   const payload = {
     name: categoryName, slug, description: 'CI decorative category',
@@ -66,28 +67,15 @@ async function main() {
     if (created.rows[0].data.action !== 'created') throw new Error('category create action mismatch');
     await c.query('RESET ROLE');
 
-    // The SQL function is directly executable by the runtime role, so it must
-    // enforce the canonical name-to-slug mapping even when Express is bypassed.
+    // SECURITY DEFINER independently validates custom slugs.
     await c.query('SET ROLE mahgoldi_mahgold_api');
-    await expectCode(save(c, sessionDigest, proofReplay, null, {
-      ...payload, slug: 'ring-products'
-    }), '22023', 'category name must use its canonical slug');
+    await expectCode(save(c, sessionDigest, proofReplay, null, {...payload, slug:'Invalid Slug!'}), '22023', 'invalid category slug');
     await c.query('RESET ROLE');
-
-    // Historical repricing categories are internal-only; admin catalog writes
-    // must accept exactly the four owner-approved storefront categories.
-    const rejectedHistoricalCategories = [
-      'طلای زینتی','گوشواره','آویز و پلاک','زنجیر','پابند',
-      'سرویس طلا','سایر زیورآلات','نیم ست'
-    ];
+    // Manager-created categories must be assignable to products.
+    const productPayload={name:'CI custom-category product',category:categoryName,description:'fixture',weight_grams:1.25,karat:18,price_toman:12500000,stock:1,is_active:true,pricing_mode:'manual'};
     await c.query('SET ROLE mahgoldi_mahgold_api');
-    for (const name of rejectedHistoricalCategories) {
-      await expectCode(save(c, sessionDigest, proofReplay, null, {
-        name, slug: 'rejected-' + randomUUID().replace(/-/g, ''),
-        description: 'must not enter public/admin catalog', icon: 'jewelry',
-        sort_order: 99, is_active: true
-      }), '22023', 'historical category must remain internal: ' + name);
-    }
+    const product=await c.query('SELECT mahgold_private.admin_save_product($1,NULL,NULL,$2::jsonb) AS data',[sessionDigest,JSON.stringify(productPayload)]);
+    productId=product.rows[0].data.product_id;
     await c.query('RESET ROLE');
 
     const updatedPayload = { ...payload, description: 'Updated description', sort_order: 20 };
@@ -96,11 +84,7 @@ async function main() {
     await c.query('RESET ROLE');
     if (updated.rows[0].data.action !== 'updated') throw new Error('category update action mismatch');
 
-    await c.query(
-      "INSERT INTO public.products(name,category,description,weight_grams,karat,price_toman,pricing_mode,stock) " +
-      "VALUES('category reference fixture',$1,'fixture',1,18,1,'manual',1)",
-      [categoryName]
-    );
+    // The custom-category product above makes the category name immutable.
     const renamePayload = { ...updatedPayload, name: 'گردنبند', slug: 'necklaces' };
     await expectCode(save(c, sessionDigest, proofRename, categoryId, renamePayload), '23514',
       'category rename while products reference old category');
@@ -132,12 +116,12 @@ async function main() {
     if (!directDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct category UPDATE');
     await c.query('RESET ROLE');
 
-    console.log('PASS: Stage 42A category create/update/soft-deactivate, jewelry allow-list, product reference rename guard, session-only mutation, optional legacy proof replay, audit trail and direct DML denial');
+    console.log('PASS: Stage 42A category create/update/soft-deactivate, custom slug validation and product assignment, rename guard, session-only mutation, audit trail and direct DML denial');
   } finally {
     await c.query('RESET ROLE').catch(() => {});
     if (categoryId) {
       await c.query('DELETE FROM mahgold_private.category_admin_audit WHERE category_id=$1', [categoryId]).catch(() => {});
-      await c.query('DELETE FROM public.products WHERE name=$1', ['category reference fixture']).catch(() => {});
+      if(productId){await c.query('DELETE FROM mahgold_private.product_admin_audit WHERE product_id=$1',[productId]).catch(()=>{});await c.query('DELETE FROM public.products WHERE id=$1',[productId]).catch(()=>{});}
       await c.query('DELETE FROM public.categories WHERE id=$1', [categoryId]).catch(() => {});
     }
     await c.query('DELETE FROM mahgold_private.admin_step_up WHERE user_id=$1', [adminId]).catch(() => {});

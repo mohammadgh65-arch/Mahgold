@@ -402,3 +402,12 @@ Implement the independent admin product/category browse UI against these protect
 
 ### Next checkpoint
 Transfer the verified ZIP to the user's Stage host, then perform only a read-only comparison of its payload against the active Stage files and produce a preservation/merge list. Do not overwrite Stage files or restart the app until Stage-only differences are explicitly reconciled.
+
+
+## 2026-12-16 — Manager-defined catalog categories (development branch only)
+
+- Owner approved expanding the public storefront category allow-list to the exact ten existing menu categories and enabling administrators to create additional categories.
+- Public category/product APIs remain limited to the ten approved storefront categories. Manager-created categories are available in protected admin category/product workflows but are not automatically exposed in the public storefront menu; this preserves the approved appearance until separate approval.
+- Development changes seed the ten categories, remove the obsolete static product category CHECK, validate product category membership against public.categories, allow safe custom Persian names and lowercase ASCII slugs, and make admin product/category lists dynamic.
+- All work remains on the development branch and disposable PostgreSQL 13 CI. No Stage/Production deployment, live DB migration, storefront HTML/CSS, DNS, Cloudflare, payment, order or customer data changes are authorized.
+- This checkpoint is complete only after exact-SHA PostgreSQL 13 and Node/Chromium workflows pass. Automatic pricing and public catalog cutover remain blocked by existing price/data reconciliation gates.

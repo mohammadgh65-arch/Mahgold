@@ -19,11 +19,15 @@ test('catalog page exposes independent admin login, product/category editors and
  for(const link of ['/admin','/admin/site-content-editor','/admin/orders','/admin/media-gallery'])assert.ok(html.includes(link));
 });
 
-test('catalog UI uses protected admin list and session-authenticated manual-only write endpoints',()=>{
+test('catalog UI loads manager-defined categories dynamically and keeps manual-only product writes',()=>{
  const js=fs.readFileSync(path.join(root,'admin-catalog.js'),'utf8');
  const html=fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8');
  assert.ok(js.includes("'/api/admin/products?'"));
  assert.ok(js.includes("'/api/admin/categories?active=all&limit=100&offset=0'"));
+ assert.ok(js.includes('populateCategorySelect'));
+ assert.ok(js.includes("$('categorySlug').value.trim()"));
+ assert.match(html,/id="categoryName" required minlength="2" maxlength="80"/);
+ assert.match(html,/id="categorySlug" required minlength="2" maxlength="64"/);
  assert.ok(js.includes("pricing_mode:'manual'"));
  assert.ok(js.includes("'X-CSRF-Token':csrfToken"));
  assert.ok(!js.includes('/api/admin-auth/mfa/step-up'));

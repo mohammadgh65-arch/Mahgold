@@ -3,7 +3,7 @@
 const express = require('express');
 const { validateGoldQuote } = require('./pricing');
 
-const ALLOWED_CATEGORIES = Object.freeze(['انگشتر', 'گردنبند', 'دستبند', 'النگو']);
+const ALLOWED_CATEGORIES = Object.freeze(['انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات']);
 const PUBLIC_PRODUCT_FIELDS = Object.freeze([
   'id', 'name', 'category', 'description', 'image_url', 'weight_grams',
   'karat', 'price_toman', 'stock', 'tag', 'attributes'
@@ -113,7 +113,7 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
       const result = await pool.query(
         'SELECT id, name, slug, description, icon, sort_order ' +
         'FROM public.categories WHERE is_active = true ' +
-        "AND name IN ('انگشتر','گردنبند','دستبند','النگو') " +
+        "AND name IN ('انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات') " +
         'ORDER BY sort_order ASC, name ASC, id ASC'
       );
       return res.json({ ok: true, categories: result.rows });

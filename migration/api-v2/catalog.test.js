@@ -39,7 +39,7 @@ test('GET categories returns only active categories in deterministic display ord
   assert.deepEqual(body, { ok: true, categories: rows });
   assert.deepEqual(values, undefined);
   assert.match(query, /FROM public\.categories WHERE is_active = true/);
-  assert.match(query, /name IN \('انگشتر','گردنبند','دستبند','النگو'\)/);
+  assert.match(query, /name IN \('انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'\)/);
   assert.match(query, /ORDER BY sort_order ASC, name ASC, id ASC/);
 });
 
@@ -63,7 +63,7 @@ test('GET products uses parameterized filters and returns only active catalog ro
   assert.deepEqual(values, ['انگشتر', null, null, 13]);
   assert.match(query, /is_active = true/);
   assert.match(query, /pricing_mode/);
-  assert.match(query, /category IN \('انگشتر','گردنبند','دستبند','النگو'\)/);
+  assert.match(query, /category IN \('انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'\)/);
   assert.match(query, /category = \$1/);
   assert.match(query, /created_at::text AS cursor_created_at/);
   assert.match(query, /created_at < \$2::timestamptz/);
@@ -102,7 +102,7 @@ test('GET products does not verify zero-priced manual products', async t => {
   assert.equal(body.products[0].pricing_verified, false);
 });
 
-test('GET products rejects categories outside the approved four before querying the database', async t => {
+test('GET products rejects categories outside the ten approved storefront categories before querying the database', async t => {
   let queried = false;
   const base = await serve({ async query() { queried = true; return { rows: [], rowCount: 0 }; } }, t);
   const response = await fetch(base + '/api/products?category=' + encodeURIComponent('سکه'));

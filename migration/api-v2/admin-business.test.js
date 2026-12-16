@@ -427,9 +427,7 @@ test('admin product writes are manual-only and require an explicit pricing_mode'
   };
   const { pricing_mode, ...withoutMode } = PRODUCT_PAYLOAD;
   for (const body of [
-    { ...PRODUCT_PAYLOAD, pricing_mode: 'auto' },
-    withoutMode,
-    { ...PRODUCT_PAYLOAD, category: 'سکه' }
+    { ...PRODUCT_PAYLOAD, pricing_mode: 'auto' }, withoutMode, { ...PRODUCT_PAYLOAD, category: 'x' }
   ]) {
     const response = await fetch(base + '/api/admin/products', {
       method: 'POST', headers, body: JSON.stringify(body)
@@ -439,7 +437,7 @@ test('admin product writes are manual-only and require an explicit pricing_mode'
   assert.equal(mutations, 0);
 });
 
-test('admin category writes enforce the four approved names and matching slugs', async t => {
+test('admin category writes accept manager-defined names with safe slugs', async t => {
   let mutations = 0;
   const base = await serve({ async query(statement) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
@@ -450,16 +448,18 @@ test('admin category writes enforce the four approved names and matching slugs',
     Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
     'X-CSRF-Token': CSRF
   };
+  const accepted=await fetch(base+'/api/admin/categories',{method:'POST',headers,body:JSON.stringify({...CATEGORY_PAYLOAD,name:'سکه',slug:'coins'})});assert.equal(accepted.status,201);
   for (const body of [
-    { ...CATEGORY_PAYLOAD, name: 'سکه', slug: 'coins' },
-    { ...CATEGORY_PAYLOAD, name: 'گردنبند', slug: 'rings' }
+    { ...CATEGORY_PAYLOAD, name: 'سکه', slug: 'Invalid Slug!' },
+    { ...CATEGORY_PAYLOAD, name: '<script>', slug: 'unsafe-name' },
+    { ...CATEGORY_PAYLOAD, name: 'x', slug: 'x' }
   ]) {
     const response = await fetch(base + '/api/admin/categories', {
       method: 'POST', headers, body: JSON.stringify(body)
     });
     assert.equal(response.status, 400);
   }
-  assert.equal(mutations, 0);
+  assert.equal(mutations, 1);
 });
 
 
@@ -481,7 +481,7 @@ test('admin product catalog read requires administrator session and CSRF and ret
   assert.equal(response.status,200);
   assert.deepEqual(args,['انگشتر','all',2,0]);
   assert.match(sql,/FROM public\.products/);
-  assert.match(sql,/category IN/);
+  assert.match(sql,/EXISTS \(SELECT 1 FROM public\.categories/);
   assert.doesNotMatch(sql,/seller_profit_percent|commission_percent|markup_percent|labor_value|vat_percent/);
   assert.equal(body.data.items[0].is_active,false);
   assert.equal(Object.hasOwn(body.data.items[0],'seller_profit_percent'),false);
@@ -496,7 +496,7 @@ test('admin catalog list rejects invalid filters and bounds pagination before qu
   }},t);
   const headers={Cookie:'mahgold_session='+RAW_SESSION,'X-CSRF-Token':CSRF};
   for(const url of [
-    '/api/admin/products?category=سکه',
+    '/api/admin/products?category=x',
     '/api/admin/products?active=unknown',
     '/api/admin/products?limit=101',
     '/api/admin/products?offset=10001',
@@ -508,7 +508,7 @@ test('admin catalog list rejects invalid filters and bounds pagination before qu
   assert.equal(reads,0);
 });
 
-test('admin category catalog read includes inactive rows and enforces the four-category boundary', async t => {
+test('admin category catalog read includes inactive and manager-defined rows', async t => {
   let sql,args;
   const rows=[{id:'c1',name:'انگشتر',slug:'rings',description:'',icon:null,sort_order:1,is_active:false,created_at:'2026-12-01T00:00:00.000Z'}];
   const base=await serve({async query(statement,values){
@@ -521,7 +521,7 @@ test('admin category catalog read includes inactive rows and enforces the four-c
   const body=await response.json();
   assert.equal(response.status,200);
   assert.deepEqual(args,['inactive',11,0]);
-  assert.match(sql,/name IN/);
+  assert.match(sql,/FROM public\.categories WHERE true/);
   assert.equal(body.data.items[0].is_active,false);
 });
 

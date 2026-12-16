@@ -24,15 +24,15 @@
       </form>
     </section>
   <section id="workspace" hidden>
-    <div class="toolbar"><div><h2>کاتالوگ</h2><p class="muted">فقط چهار دسته مجاز فروشگاه نمایش داده می‌شوند. قیمت‌گذاری خودکار فعال نیست.</p></div><button id="logoutButton" class="quiet" type="button">خروج</button></div>
+    <div class="toolbar"><div><h2>کاتالوگ</h2><p class="muted">ده دسته فعلی فروشگاه و دسته‌های تعریف‌شده توسط مدیر در کاتالوگ قابل مدیریت‌اند. قیمت‌گذاری خودکار فعال نیست.</p></div><button id="logoutButton" class="quiet" type="button">خروج</button></div>
     <div class="tabs"><button id="productsTab" type="button" class="selected">محصولات</button><button id="categoriesTab" type="button" class="quiet">دسته‌بندی‌ها</button><button id="inventoryTab" type="button" class="quiet">ثبت گردش</button><button id="inventoryHistoryTab" type="button" class="quiet">سوابق گردش</button></div>
     <section id="productsPanel">
-      <div class="panel filters"><label for="productActiveFilter">وضعیت</label><select id="productActiveFilter"><option value="all">همه</option><option value="active">فعال</option><option value="inactive">غیرفعال</option></select><label for="productCategoryFilter">دسته</label><select id="productCategoryFilter"><option value="">همه دسته‌ها</option><option>انگشتر</option><option>گردنبند</option><option>دستبند</option><option>النگو</option></select><button id="reloadProducts" class="quiet" type="button">بارگذاری مجدد</button><button id="newProduct" type="button">محصول جدید</button></div>
+      <div class="panel filters"><label for="productActiveFilter">وضعیت</label><select id="productActiveFilter"><option value="all">همه</option><option value="active">فعال</option><option value="inactive">غیرفعال</option></select><label for="productCategoryFilter">دسته</label><select id="productCategoryFilter"><option value="">همه دسته‌ها</option></select><button id="reloadProducts" class="quiet" type="button">بارگذاری مجدد</button><button id="newProduct" type="button">محصول جدید</button></div>
       <div id="productList" class="cards" aria-live="polite"></div><div class="pager"><button id="previousProducts" class="quiet" type="button" disabled>قبلی</button><span id="productPage">صفحه ۱</span><button id="nextProducts" class="quiet" type="button" disabled>بعدی</button></div>
       <section id="productEditor" class="panel editor" hidden><h3 id="productEditorTitle">محصول جدید</h3>
         <form id="productForm" class="form-grid">
           <label>نام محصول<input id="productName" required maxlength="180"></label>
-          <label>دسته<select id="productCategory" required><option>انگشتر</option><option>گردنبند</option><option>دستبند</option><option>النگو</option></select></label>
+          <label>دسته<select id="productCategory" required><option value="">در حال دریافت دسته‌ها...</option></select></label>
           <label class="wide">توضیحات<textarea id="productDescription" rows="3" maxlength="5000"></textarea></label>
           <label class="wide">نشانی تصویر<input id="productImage" maxlength="2048" placeholder="/media/..."></label>
           <label>وزن (گرم)<input id="productWeight" type="number" min="0" max="999999999" step="0.001" required></label>
@@ -47,12 +47,12 @@
       </section>
     </section>
     <section id="categoriesPanel" hidden>
-      <div class="panel filters"><span>چهار دسته اصلی فروشگاه</span><button id="newCategory" type="button">دسته جدید</button><button id="reloadCategories" class="quiet" type="button">بارگذاری مجدد</button></div>
+      <div class="panel filters"><span>مدیریت دسته‌بندی‌ها</span><button id="newCategory" type="button">دسته جدید</button><button id="reloadCategories" class="quiet" type="button">بارگذاری مجدد</button></div>
       <div id="categoryList" class="cards"></div>
       <section id="categoryEditor" class="panel editor" hidden><h3 id="categoryEditorTitle">دسته جدید</h3>
         <form id="categoryForm" class="form-grid">
-          <label>نام دسته<select id="categoryName"><option>انگشتر</option><option>گردنبند</option><option>دستبند</option><option>النگو</option></select></label>
-          <label>شناسه لاتین<input id="categorySlug" readonly></label>
+          <label>نام دسته<input id="categoryName" required minlength="2" maxlength="80" autocomplete="off"></label>
+          <label>شناسه لاتین<input id="categorySlug" required minlength="2" maxlength="64" pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off" placeholder="مثلاً gold-rings"></label>
           <label class="wide">توضیحات<input id="categoryDescription" maxlength="1000"></label>
           <label>آیکون (اختیاری)<input id="categoryIcon" maxlength="100"></label>
           <label>ترتیب نمایش<input id="categorySort" type="number" min="-100000" max="100000" step="1" value="0"></label>

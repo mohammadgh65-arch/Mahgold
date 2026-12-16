@@ -3,6 +3,15 @@
 -- Auto-pricing is intentionally rejected until source numeric/rounding parity is certified.
 BEGIN;
 
+-- Normalize product categories through public.categories. The ten approved
+-- storefront categories are seeded; manager-created categories remain admin-only.
+ALTER TABLE public.products DROP CONSTRAINT IF EXISTS products_category_check;
+INSERT INTO public.categories(name,slug,description,sort_order,is_active) VALUES
+ ('انگشتر','rings','',10,true),('گردنبند','necklaces','',20,true),('دستبند','bracelets','',30,true),('النگو','bangles','',40,true),
+ ('گوشواره','earrings','',50,true),('آویز و پلاک','pendants','',60,true),('زنجیر','chains','',70,true),('پابند','anklets','',80,true),
+ ('سرویس طلا','gold-sets','',90,true),('سایر زیورآلات','other-jewelry','',100,true)
+ON CONFLICT(name) DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS mahgold_private.product_admin_audit (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   admin_user_id uuid NOT NULL REFERENCES public.app_users(id) ON DELETE RESTRICT,
@@ -70,9 +79,8 @@ BEGIN
   IF jsonb_typeof(p_payload->'name') <> 'string'
      OR length(btrim(p_payload->>'name')) NOT BETWEEN 1 AND 180
      OR jsonb_typeof(p_payload->'category') <> 'string'
-     OR (p_payload->>'category') NOT IN (
-       'انگشتر','گردنبند','دستبند','النگو'
-     )
+     OR length(btrim(p_payload->>'category')) NOT BETWEEN 2 AND 80
+     OR NOT EXISTS (SELECT 1 FROM public.categories c WHERE c.name=p_payload->>'category')
      OR jsonb_typeof(p_payload->'description') <> 'string'
      OR length(p_payload->>'description') > 5000
      OR jsonb_typeof(p_payload->'pricing_mode') <> 'string'

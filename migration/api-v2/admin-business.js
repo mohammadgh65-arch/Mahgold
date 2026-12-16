@@ -6,14 +6,15 @@ const { createRequireAdmin } = require('./admin-auth');
 const { isExactNumericTypmodInput } = require('./numeric-typmod');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const ALLOWED_CATEGORIES = new Map([
-  ['انگشتر', 'rings'], ['گردنبند', 'necklaces'],
-  ['دستبند', 'bracelets'], ['النگو', 'bangles']
-]);
+const CATEGORY_NAME_PATTERN = /^[^\u0000-\u001f\u007f<>]{2,80}$/u;
+const CATEGORY_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ALLOWED_STATUSES = new Set([
   'awaiting_payment', 'cancelled', 'payment_failed',
   'processing', 'shipped', 'completed'
 ]);
+
+function isValidCategoryName(value) { return typeof value === 'string' && value.trim() === value && CATEGORY_NAME_PATTERN.test(value); }
+function isValidCategorySlug(value) { return typeof value === 'string' && value.length >= 2 && value.length <= 64 && CATEGORY_SLUG_PATTERN.test(value); }
 
 function digest(value) {
   return crypto.createHash('sha256').update(value).digest('hex');
@@ -247,15 +248,14 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
   router.get('/admin/products', requireAdmin, csrf, async (req, res, next) => {
     const page = parseAdminPage(req.query, new Set(['limit','offset','active','category']));
     const category = req.query.category === undefined ? null : req.query.category;
-    if (!page || (category !== null && (typeof category !== 'string' || !ALLOWED_CATEGORIES.has(category))))
+    if (!page || (category !== null && !isValidCategoryName(category)))
       return res.status(400).json({ ok:false,error:'invalid_admin_product_list_request' });
     try {
       const result = await pool.query(
-        'SELECT id,name,category,description,image_url,weight_grams,karat,price_toman,pricing_mode,stock,is_active,tag,attributes,created_at,updated_at ' +
-        'FROM public.products WHERE category IN (\'انگشتر\',\'گردنبند\',\'دستبند\',\'النگو\') ' +
-        'AND ($1::text IS NULL OR category=$1) ' +
-        'AND ($2::text=\'all\' OR is_active=($2::text=\'active\')) ' +
-        'ORDER BY created_at DESC,id ASC LIMIT $3 OFFSET $4',
+        'SELECT p.id,p.name,p.category,p.description,p.image_url,p.weight_grams,p.karat,p.price_toman,p.pricing_mode,p.stock,p.is_active,p.tag,p.attributes,p.created_at,p.updated_at ' +
+        'FROM public.products p WHERE EXISTS (SELECT 1 FROM public.categories c WHERE c.name=p.category) ' +
+        'AND ($1::text IS NULL OR p.category=$1) AND ($2::text=\'all\' OR p.is_active=($2::text=\'active\')) ' +
+        'ORDER BY p.created_at DESC,p.id ASC LIMIT $3 OFFSET $4',
         [category,page.active,page.limit+1,page.offset]
       );
       const hasMore=result.rows.length>page.limit;
@@ -276,7 +276,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     try {
       const result = await pool.query(
         'SELECT id,name,slug,description,icon,sort_order,is_active,created_at ' +
-        'FROM public.categories WHERE name IN (\'انگشتر\',\'گردنبند\',\'دستبند\',\'النگو\') ' +
+        'FROM public.categories WHERE true ' +
         'AND ($1::text=\'all\' OR is_active=($1::text=\'active\')) ' +
         'ORDER BY sort_order ASC,name ASC,id ASC LIMIT $2 OFFSET $3',
         [page.active,page.limit+1,page.offset]
@@ -299,7 +299,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     const body = req.body;
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).some(name => !productFields.has(name)) ||
-        !ALLOWED_CATEGORIES.has(body.category) || body.pricing_mode !== 'manual' ||
+        !isValidCategoryName(body.category) || body.pricing_mode !== 'manual' ||
         !Number.isSafeInteger(body.price_toman) || body.price_toman < 0 ||
         !Number.isSafeInteger(body.stock) || body.stock < 0 ||
         typeof body.weight_grams !== 'number' || !Number.isFinite(body.weight_grams) || body.weight_grams < 0 ||
@@ -341,8 +341,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     const body = req.body;
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).some(name => !categoryFields.has(name)) ||
-        typeof body.name !== 'string' || typeof body.slug !== 'string' ||
-        ALLOWED_CATEGORIES.get(body.name) !== body.slug ||
+        !isValidCategoryName(body.name) || !isValidCategorySlug(body.slug) ||
         typeof body.description !== 'string' ||
         !(body.icon === null || typeof body.icon === 'string') ||
         !Number.isSafeInteger(body.sort_order) ||
