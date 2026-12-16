@@ -376,3 +376,17 @@ Implement the independent admin product/category browse UI against these protect
 - Updated manifest regression tests to require the bridge in the deployment file set, and updated the PostgreSQL/Node workflow to byte-compare the packaged bridge with the canonical root source and run `node --check`.
 - Commits: packaged copy `0915483101abbee9cb7ae4486f1538d0e8466a4a`; manifest `c1e87169ebd788833bbbfdd643a3f91802515ba8`; test `6c36bb4aec2f275d5bb1bf9dafddc78e6a7b0b6b`; workflow `69989eb3824b269a68bc319f64421f6a9a6a788e`.
 - No Stage files, cPanel process, database, environment variables, media storage, Production, DNS, Cloudflare, payment, checkout, or storefront visuals were changed. The previous artifact is still incomplete and must not be deployed. Await exact-HEAD CI and a newly generated artifact before Stage deployment.
+
+
+## 2026-12-16 — Customer bridge Stage artifact regenerated and verified
+
+- Corrected the Stage manifest test fixture and syntax, and added the browser-loaded `customer-auth-bridge.js` to archive test fixtures.
+- Exact code SHA: `b937a7e39838d50ccd1fc9babcb03398a9c1030a`.
+- PostgreSQL/Node workflow run `49671567708` completed successfully: both `pg13-and-node-tests` and `pg13-non-superuser-migration` passed.
+- Browser E2E run `49671567638` completed successfully: Chromium admin and payment-safety E2E passed.
+- Deployment artifact `mahgold-stage-deployment`, artifact ID `16940343320`, ZIP size 97,283 bytes, GitHub digest and downloaded ZIP SHA-256 both `7313ef2e9a2108b7703b050bc2df9c24a7c8d518ea8afed1c376aa877c1f60e0`.
+- Downloaded ZIP contains `mahgold-stage-deploy.tar`; verified the USTAR archive has 48 members (47 manifest payload files plus the manifest), all payload sizes/SHA-256 values match, and `customer-auth-bridge.js` is present. The packaged bridge is byte-identical to the canonical root source (Git blob SHA `4814120d9f421ed96b91a67ad39e6475d8fb72ac`).
+- Artifact has not been installed on Stage. No Stage file, cPanel process, database, environment variable, media directory, Production, DNS, Cloudflare, payment, checkout, customer/order data, or approved storefront visual was changed.
+
+### Next checkpoint
+Transfer the verified ZIP to the user's Stage host, then perform only a read-only comparison of its payload against the active Stage files and produce a preservation/merge list. Do not overwrite Stage files or restart the app until Stage-only differences are explicitly reconciled.
