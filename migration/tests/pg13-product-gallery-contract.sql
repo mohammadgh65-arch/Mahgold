@@ -54,6 +54,12 @@ BEGIN
     RAISE EXCEPTION 'public_gallery_order_or_projection_invalid';
   END IF;
 
+  BEGIN
+    UPDATE mahgold_private.media_upload_audit SET deleted_at=now() WHERE id=v_media_one;
+    RAISE EXCEPTION 'linked_gallery_media_was_soft_deleted';
+  EXCEPTION WHEN SQLSTATE '23503' THEN NULL;
+  END;
+
   PERFORM mahgold_private.admin_set_product_gallery(v_digest,v_product,ARRAY[]::bigint[]);
   IF jsonb_array_length(mahgold_private.get_public_product_gallery(v_product)) <> 0 THEN
     RAISE EXCEPTION 'gallery_clear_failed';
