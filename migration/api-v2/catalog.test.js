@@ -65,11 +65,37 @@ test('GET products uses parameterized filters and returns only active catalog ro
   assert.match(query, /pricing_mode/);
   assert.match(query, /category IN \('انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'\)/);
   assert.match(query, /category = \$1/);
+  assert.match(query, /mahgold_private\.get_public_product_gallery\(id\) AS gallery_images/); 
   assert.match(query, /created_at::text AS cursor_created_at/);
   assert.match(query, /created_at < \$2::timestamptz/);
   assert.match(query, /created_at = \$2::timestamptz AND id > \$3::uuid/);
   assert.match(query, /LIMIT \$4/);
   assert.doesNotMatch(query, /seller_profit_percent|commission_percent|labor_value/);
+});
+
+test('GET products returns the ordered public gallery while preserving the legacy image_url', async t => {
+  const gallery = [
+    { media_id: 11, key: '123e4567-e89b-42d3-a456-426614174000.webp',
+      url: '/media/123e4567-e89b-42d3-a456-426614174000.webp', width: 800, height: 800, sort_order: 0 },
+    { media_id: 12, key: '123e4567-e89b-42d3-a456-426614174001.webp',
+      url: '/media/123e4567-e89b-42d3-a456-426614174001.webp', width: 800, height: 800, sort_order: 1 }
+  ];
+  let query;
+  const row = {
+    id: 'p-gallery', name: 'Gallery ring', category: 'انگشتر',
+    image_url: gallery[0].url, gallery_images: gallery,
+    price_toman: '1250000', pricing_mode: 'manual'
+  };
+  const base = await serve({ async query(sql) {
+    query = sql;
+    return { rows: [row], rowCount: 1 };
+  } }, t);
+  const response = await fetch(base + '/api/products');
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.products[0].image_url, gallery[0].url);
+  assert.deepEqual(body.products[0].gallery_images, gallery);
+  assert.match(query, /mahgold_private\.get_public_product_gallery\(id\) AS gallery_images/);
 });
 
 test('GET products marks automatic and unknown pricing as unverified and not purchasable', async t => {
