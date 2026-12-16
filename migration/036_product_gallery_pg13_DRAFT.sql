@@ -30,7 +30,7 @@ CREATE OR REPLACE FUNCTION mahgold_private.prevent_delete_linked_product_media()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog, mahgold_private
-AS $
+AS $$
 BEGIN
   IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL
      AND EXISTS (
@@ -41,7 +41,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$$;
 
 DROP TRIGGER IF EXISTS product_media_prevent_soft_delete ON mahgold_private.media_upload_audit;
 CREATE TRIGGER product_media_prevent_soft_delete
