@@ -28,3 +28,71 @@ input:focus,select:focus,textarea:focus{outline:2px solid #b9829140!important;bo
 .module-card{min-height:145px!important}.module-card strong{color:var(--mg-ink)!important}.module-card span:not(.module-icon){color:var(--mg-muted)!important}.module-icon{color:var(--mg-gold)!important}
 .stats,.summary-grid{gap:12px!important}
 @media(max-width:760px){.topbar{align-items:flex-start!important;flex-direction:column!important}.store-brand .store-logo{width:58px;height:50px}.store-brand{font-size:16px}.topbar nav,.admin-nav{width:100%;overflow:auto;flex-wrap:nowrap}.topbar nav a,.admin-nav a{white-space:nowrap}.admin-shell{width:calc(100% - 20px)!important;padding-top:10px!important}}
+
+
+/* Responsive stability layer — shared by all independent admin pages */
+html{width:100%;overflow-x:clip}
+body{width:100%;min-width:0;overflow-x:clip}
+.shell,.admin-shell{min-width:0;max-width:100%}
+.shell{width:min(1180px,calc(100% - 32px))}
+.admin-shell{width:min(1120px,calc(100% - 32px))}
+.topbar,.toolbar,.section-heading,.welcome,.gallery-heading,.upload-row,.inventory-check-row{min-width:0}
+.topbar>* ,.toolbar>* ,.section-heading>* ,.welcome>*{min-width:0;max-width:100%}
+.topbar>div,.toolbar>div,.section-heading>div{overflow-wrap:anywhere}
+.topbar nav,.admin-nav{min-width:0;max-width:100%}
+.panel,.item,.order,.customer,.media-card,.module-card,.summary-card{min-width:0}
+.cards,.customers,.gallery,.module-grid,.summary-grid,.form-grid{width:100%;min-width:0}
+.cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.customers{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.gallery{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.form-grid>*{min-width:0}
+input,select,textarea,button{max-width:100%;min-width:0}
+input,select,textarea{overflow-wrap:anywhere}
+textarea,pre,code,.media-key,.file-name,#uploadedUrl{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.table-wrap{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+.table-wrap table{min-width:640px}
+.data-table{width:100%;border-collapse:collapse}
+.data-table th,.data-table td{overflow-wrap:anywhere}
+.actions,.order-controls,.card-actions{min-width:0;flex-wrap:wrap}
+button{white-space:normal;line-height:1.6}
+@media(max-width:900px){
+  .summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  .shell,.admin-shell{width:calc(100% - 24px);padding-top:14px}
+  .topbar{align-items:flex-start;flex-direction:column;gap:12px}
+  .topbar nav,.admin-nav{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px;padding:2px 0 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+  .topbar nav a,.admin-nav a{flex:0 0 auto;white-space:nowrap}
+  .toolbar,.section-heading,.gallery-heading{align-items:flex-start;flex-direction:column;gap:8px}
+  .welcome{align-items:flex-start;flex-direction:column}
+  .filters{align-items:stretch}
+  .filters>*{max-width:100%;width:100%}
+  .tabs{justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:2px 0 8px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+  .tabs button{flex:0 0 auto;min-width:max-content}
+  .form-grid{grid-template-columns:minmax(0,1fr)}
+  .form-grid .wide{grid-column:1}
+  .login-panel{width:min(100%,440px);margin:24px auto;padding:22px}
+  .panel,.item,.order,.customer{padding:15px}
+  .quote-editor,.inventory-check{padding:15px}
+  .actions button,.order-controls button{flex:1 1 auto}
+}
+@media(max-width:560px){
+  .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .module-card{padding:15px;min-height:136px}
+  .summary-card{padding:12px}
+  .summary-card strong{font-size:clamp(14px,4vw,20px)}
+  .topbar h1,.topbar h2{font-size:clamp(19px,5vw,24px)}
+  .login-panel{padding:18px}
+  .quote-form button,.inventory-check-row button{width:100%}
+  .upload-row,.inline{align-items:stretch;flex-direction:column}
+  .upload-row>* ,.inline>*{width:100%}
+}
+@media(max-width:380px){
+  .shell,.admin-shell{width:calc(100% - 20px)}
+  .module-grid{grid-template-columns:minmax(0,1fr)}
+  .summary-grid{grid-template-columns:minmax(0,1fr)}
+  .store-brand .store-logo{width:52px;height:46px}
+  .panel,.item,.order,.customer{padding:12px}
+}
