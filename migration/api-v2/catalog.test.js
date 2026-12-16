@@ -60,12 +60,15 @@ test('GET products uses parameterized filters and returns only active catalog ro
     id: 'p1', name: 'Ring', category: 'انگشتر', price_toman: '1250000',
     pricing_mode: 'manual', stock: 4, pricing_status: 'manual', pricing_verified: true
   }]);
-  assert.deepEqual(values, ['انگشتر', 12]);
+  assert.deepEqual(values, ['انگشتر', null, null, 13]);
   assert.match(query, /is_active = true/);
   assert.match(query, /pricing_mode/);
   assert.match(query, /category IN \('انگشتر','گردنبند','دستبند','النگو'\)/);
   assert.match(query, /category = \$1/);
-  assert.match(query, /LIMIT \$2/);
+  assert.match(query, /created_at::text AS cursor_created_at/);
+  assert.match(query, /created_at < \$2::timestamptz/);
+  assert.match(query, /created_at = \$2::timestamptz AND id > \$3::uuid/);
+  assert.match(query, /LIMIT \$4/);
   assert.doesNotMatch(query, /seller_profit_percent|commission_percent|labor_value/);
 });
 
@@ -103,6 +106,55 @@ test('GET products rejects categories outside the approved four before querying 
   let queried = false;
   const base = await serve({ async query() { queried = true; return { rows: [], rowCount: 0 }; } }, t);
   const response = await fetch(base + '/api/products?category=' + encodeURIComponent('سکه'));
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { ok: false, error: 'invalid_catalog_query' });
+  assert.equal(queried, false);
+});
+
+test('GET products returns a stable next cursor and resumes without gaps', async t => {
+  const firstId = '00000000-0000-4000-8000-000000000001';
+  const secondId = '00000000-0000-4000-8000-000000000002';
+  const thirdId = '00000000-0000-4000-8000-000000000003';
+  const firstPageRows = [
+    { id: firstId, name: 'A', category: 'انگشتر', price_toman: '100', pricing_mode: 'manual',
+      cursor_created_at: '2026-12-03 11:00:00+00' },
+    { id: secondId, name: 'B', category: 'انگشتر', price_toman: '200', pricing_mode: 'manual',
+      cursor_created_at: '2026-12-03 10:00:00+00' },
+    { id: thirdId, name: 'C', category: 'انگشتر', price_toman: '300', pricing_mode: 'manual',
+      cursor_created_at: '2026-12-03 09:00:00+00' }
+  ];
+  let calls = 0, secondValues;
+  const base = await serve({ async query(_sql, values) {
+    calls += 1;
+    if (calls === 1) return { rows: firstPageRows, rowCount: firstPageRows.length };
+    secondValues = values;
+    return { rows: [firstPageRows[2]], rowCount: 1 };
+  } }, t);
+
+  const firstResponse = await fetch(base + '/api/products?limit=2');
+  const firstBody = await firstResponse.json();
+  assert.equal(firstResponse.status, 200);
+  assert.deepEqual(firstBody.products.map(p => p.id), [firstId, secondId]);
+  assert.equal(firstBody.has_more, true);
+  assert.deepEqual(JSON.parse(Buffer.from(firstBody.next_cursor, 'base64url').toString('utf8')), {
+    created_at: '2026-12-03 10:00:00+00', id: secondId
+  });
+
+  const secondResponse = await fetch(base + '/api/products?limit=2&cursor=' + encodeURIComponent(firstBody.next_cursor));
+  const secondBody = await secondResponse.json();
+  assert.equal(secondResponse.status, 200);
+  assert.deepEqual(secondBody.products.map(p => p.id), [thirdId]);
+  assert.equal(secondBody.has_more, false);
+  assert.equal(secondBody.next_cursor, null);
+  assert.equal(secondValues[1], '2026-12-03 10:00:00+00');
+  assert.equal(secondValues[2], secondId);
+  assert.equal(secondValues[3], 3);
+});
+
+test('GET products rejects malformed cursors before querying the database', async t => {
+  let queried = false;
+  const base = await serve({ async query() { queried = true; return { rows: [], rowCount: 0 }; } }, t);
+  const response = await fetch(base + '/api/products?cursor=not-valid!');
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { ok: false, error: 'invalid_catalog_query' });
   assert.equal(queried, false);
