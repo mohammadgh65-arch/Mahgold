@@ -72,7 +72,7 @@ async function main() {
     await expectCode(save(c, sessionDigest, proofReplay, null, {...payload, slug:'Invalid Slug!'}), '22023', 'invalid category slug');
     await c.query('RESET ROLE');
     // Manager-created categories must be assignable to products.
-    const productPayload={name:'CI custom-category product',category:categoryName,description:'fixture',weight_grams:1.25,karat:18,price_toman:12500000,stock:1,is_active:true,pricing_mode:'manual'};
+    const productPayload={name:'CI custom-category product',category:categoryName,description:'fixture',weight_grams:1.25,karat:18,price_toman:12500000,stock:0,is_active:true,pricing_mode:'manual'};
     await c.query('SET ROLE mahgoldi_mahgold_api');
     const product=await c.query('SELECT mahgold_private.admin_save_product($1,NULL,NULL,$2::jsonb) AS data',[sessionDigest,JSON.stringify(productPayload)]);
     productId=product.rows[0].data.product_id;

@@ -57,9 +57,8 @@ BEGIN
   IF jsonb_typeof(p_payload->'name') <> 'string'
      OR length(btrim(p_payload->>'name')) NOT BETWEEN 1 AND 180
      OR jsonb_typeof(p_payload->'category') <> 'string'
-     OR (p_payload->>'category') NOT IN (
-       'انگشتر','گردنبند','دستبند','النگو'
-     )
+     OR length(btrim(p_payload->>'category')) NOT BETWEEN 2 AND 80
+     OR NOT EXISTS (SELECT 1 FROM public.categories c WHERE c.name=p_payload->>'category')
      OR jsonb_typeof(p_payload->'description') <> 'string'
      OR length(p_payload->>'description') > 5000
      OR jsonb_typeof(p_payload->'pricing_mode') <> 'string'
