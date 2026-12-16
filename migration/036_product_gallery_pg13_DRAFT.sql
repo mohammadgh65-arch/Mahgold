@@ -26,6 +26,28 @@ CREATE TABLE IF NOT EXISTS mahgold_private.product_gallery_admin_audit (
 CREATE INDEX IF NOT EXISTS product_gallery_admin_audit_product_created_idx
   ON mahgold_private.product_gallery_admin_audit(product_id, created_at DESC);
 
+CREATE OR REPLACE FUNCTION mahgold_private.prevent_delete_linked_product_media()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, mahgold_private
+AS $
+BEGIN
+  IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL
+     AND EXISTS (
+       SELECT 1 FROM mahgold_private.product_media pm
+       WHERE pm.media_id=OLD.id
+     ) THEN
+    RAISE EXCEPTION 'media_in_use_by_product_gallery' USING ERRCODE='23503';
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+DROP TRIGGER IF EXISTS product_media_prevent_soft_delete ON mahgold_private.media_upload_audit;
+CREATE TRIGGER product_media_prevent_soft_delete
+BEFORE UPDATE OF deleted_at ON mahgold_private.media_upload_audit
+FOR EACH ROW EXECUTE FUNCTION mahgold_private.prevent_delete_linked_product_media();
+
 CREATE OR REPLACE FUNCTION mahgold_private.admin_set_product_gallery(
   p_session_digest text,
   p_product_id uuid,
@@ -138,11 +160,13 @@ $$;
 
 ALTER TABLE mahgold_private.product_media OWNER TO mahgoldi_mahgold_stage;
 ALTER TABLE mahgold_private.product_gallery_admin_audit OWNER TO mahgoldi_mahgold_stage;
+ALTER FUNCTION mahgold_private.prevent_delete_linked_product_media() OWNER TO mahgoldi_mahgold_stage;
 ALTER FUNCTION mahgold_private.admin_set_product_gallery(text,uuid,bigint[]) OWNER TO mahgoldi_mahgold_stage;
 ALTER FUNCTION mahgold_private.get_public_product_gallery(uuid) OWNER TO mahgoldi_mahgold_stage;
 
 REVOKE ALL ON TABLE mahgold_private.product_media FROM PUBLIC,mahgoldi_mahgold_api;
 REVOKE ALL ON TABLE mahgold_private.product_gallery_admin_audit FROM PUBLIC,mahgoldi_mahgold_api;
+REVOKE ALL ON FUNCTION mahgold_private.prevent_delete_linked_product_media() FROM PUBLIC,mahgoldi_mahgold_api;
 REVOKE ALL ON FUNCTION mahgold_private.admin_set_product_gallery(text,uuid,bigint[]) FROM PUBLIC,mahgoldi_mahgold_api;
 REVOKE ALL ON FUNCTION mahgold_private.get_public_product_gallery(uuid) FROM PUBLIC,mahgoldi_mahgold_api;
 GRANT EXECUTE ON FUNCTION mahgold_private.admin_set_product_gallery(text,uuid,bigint[]) TO mahgoldi_mahgold_api;
