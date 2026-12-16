@@ -56,7 +56,7 @@ async function main() {
     const freeItem = items.find(item => item.key === freeKey);
     const secondaryItem = items.find(item => item.key === gallerySecondaryKey);
     if (!usedItem || usedItem.in_use !== true || !categoryItem || categoryItem.in_use !== true || !freeItem || freeItem.in_use !== false || !secondaryItem || secondaryItem.in_use !== true) {
-      throw new Error('gallery list usage metadata mismatch');
+      throw new Error('gallery list usage metadata mismatch: ' + JSON.stringify({ usedItem, categoryItem, freeItem, secondaryItem, expectedKeys: [usedKey, categoryKey, freeKey, gallerySecondaryKey] }));
     }
     const detail = await c.query('SELECT mahgold_private.admin_get_media($1,$2) AS data', [sessionDigest, usedKey]);
     if (!detail.rows[0].data || detail.rows[0].data.key !== usedKey) throw new Error('gallery detail lookup mismatch');
