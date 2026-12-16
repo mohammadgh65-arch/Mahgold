@@ -125,6 +125,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/018_public_media_read_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/019_media_admin_lifecycle_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/036_product_gallery_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/037_product_gallery_media_in_use_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/020_admin_order_list_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
@@ -449,6 +450,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/033_admin_public_store_settings_session_authorization_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/034_admin_inventory_reconciliation_session_authorization_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/036_product_gallery_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/037_product_gallery_media_in_use_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-product-gallery-contract.sql
       - name: Assert least privilege and owner transfer after non-superuser migrations
         env:
