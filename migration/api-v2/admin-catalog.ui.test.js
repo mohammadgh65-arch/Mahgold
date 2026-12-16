@@ -71,3 +71,18 @@ test('product editor keeps stock read-only and directs stock movements to the in
  assert.match(sql,/inventory_adjustment_required/);
  assert.match(sql,/v_before->>'stock'/);
 });
+
+
+test('product gallery editor supports upload, ordered selection and responsive phone/tablet/desktop layouts',()=>{
+ const html=fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8');
+ const js=fs.readFileSync(path.join(root,'admin-catalog.js'),'utf8');
+ const css=fs.readFileSync(path.join(root,'admin-catalog.css'),'utf8');
+ for(const id of ['productGallerySection','productGalleryFiles','productGalleryStatus','productGalleryList'])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.match(html,/id="productGalleryFiles" type="file"[^>]*multiple/);
+ for(const contract of ['/api/admin/media','/api/admin/products/','/gallery','admin_set_product_gallery','media_ids','moveProductGalleryImage'])assert.ok(js.includes(contract),contract);
+ assert.ok(js.includes("image_url:$('productImage').value.trim()||null"));
+ assert.match(css,/@media\(max-width:900px\)/);
+ assert.match(css,/@media\(max-width:650px\)/);
+ assert.match(css,/@media\(max-width:390px\)/);
+ assert.match(css,/grid-template-columns:repeat\(auto-fit,minmax/);
+});
