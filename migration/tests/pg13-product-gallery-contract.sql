@@ -9,6 +9,7 @@ DECLARE
   v_media_two bigint;
   v_digest text := repeat('a',64);
   v_gallery jsonb;
+  v_admin_gallery jsonb;
   v_result jsonb;
   v_image_url text;
 BEGIN
@@ -53,6 +54,26 @@ BEGIN
      OR v_gallery->1->>'key' <> '11111111-1111-4111-8111-111111111111.webp' THEN
     RAISE EXCEPTION 'public_gallery_order_or_projection_invalid';
   END IF;
+
+  v_admin_gallery := mahgold_private.admin_get_product_gallery(v_digest,v_product);
+  IF jsonb_array_length(v_admin_gallery) <> 2
+     OR (v_admin_gallery->0->>'media_id')::bigint <> v_media_two
+     OR (v_admin_gallery->1->>'media_id')::bigint <> v_media_one THEN
+    RAISE EXCEPTION 'admin_gallery_order_or_projection_invalid';
+  END IF;
+
+  UPDATE public.products SET is_active=false WHERE id=v_product;
+  IF jsonb_array_length(mahgold_private.get_public_product_gallery(v_product)) <> 0
+     OR jsonb_array_length(mahgold_private.admin_get_product_gallery(v_digest,v_product)) <> 2 THEN
+    RAISE EXCEPTION 'admin_gallery_must_include_inactive_products_only';
+  END IF;
+  UPDATE public.products SET is_active=true WHERE id=v_product;
+
+  BEGIN
+    PERFORM mahgold_private.admin_get_product_gallery(repeat('f',64),v_product);
+    RAISE EXCEPTION 'admin_gallery_getter_accepted_invalid_session';
+  EXCEPTION WHEN SQLSTATE '28000' THEN NULL;
+  END;
 
   BEGIN
     UPDATE mahgold_private.media_upload_audit SET deleted_at=now() WHERE id=v_media_one;
