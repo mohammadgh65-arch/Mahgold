@@ -1,3 +1,12 @@
+## Latest checkpoint — 2026-12-17 (responsive product gallery CI verified)
+
+- Final development-branch HEAD for this increment: `b672e012f5e0afb56ed9f0c1f6574c3e6932d881`.
+- Product gallery work includes draft PostgreSQL migrations 036–038, protected admin gallery GET/PUT API, OpenAPI contract, admin product-editor gallery controls, non-destructive load-failure handling, and responsive CSS breakpoints at 900px, 650px, and 390px. Existing approved visual identity and storefront appearance were preserved.
+- PostgreSQL/Node workflow #1412 / run `49926299590`: **SUCCESS**.
+- Chromium admin/payment-safety E2E workflow #869 / run `49926299585`: **SUCCESS**. Chromium E2E, read-only Stage readiness, and read-only Stage public API/admin-shell contract checks all completed successfully.
+- These are branch/CI verification results only. Migrations 036–038 remain draft-only; no Stage deployment, database migration, cPanel restart, Production/main/DNS/Cloudflare Production/Supabase change, customer/order/payment data mutation, or storefront visual change occurred.
+- Next: wait for explicit approval before any Stage migration/deployment. Do not execute migrations 036–038 or deploy the gallery UI without that approval.
+
 ## Latest checkpoint — 2026-12-17 (secondary product-gallery media usage guard)
 
 - Chromium admin/payment-safety E2E workflow #846 / run `49913407014` completed successfully, including isolated browser E2E and both best-effort read-only Stage checks. PostgreSQL/Node workflow #1390 / run `49913406940` also completed successfully. These results validate the previous API gallery projection commit, not the new migration below.
