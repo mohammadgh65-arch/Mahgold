@@ -55,13 +55,22 @@ BEGIN
   v_description := p_payload->>'description';
   v_icon := p_payload->>'icon';
   IF jsonb_typeof(p_payload->'name') IS DISTINCT FROM 'string'
-     OR length(v_name) NOT BETWEEN 2 AND 80 OR v_name ~ '[[:cntrl:]<>]'
-     OR jsonb_typeof(p_payload->'slug') IS DISTINCT FROM 'string'
+     OR length(v_name) NOT BETWEEN 2 AND 80
+     OR position('<' IN v_name) > 0 OR position('>' IN v_name) > 0
+     OR position(chr(10) IN v_name) > 0 OR position(chr(13) IN v_name) > 0
+     OR position(chr(9) IN v_name) > 0 THEN
+    RAISE EXCEPTION 'invalid_category_name' USING ERRCODE='22023';
+  END IF;
+
+  IF jsonb_typeof(p_payload->'slug') IS DISTINCT FROM 'string'
      OR length(v_slug) NOT BETWEEN 2 AND 64
-     OR v_slug !~ '^[a-z0-9]'
-     OR v_slug ~ '[^a-z0-9-]'
+     OR translate(v_slug, 'abcdefghijklmnopqrstuvwxyz0123456789-', '') <> ''
      OR left(v_slug,1) = '-' OR right(v_slug,1) = '-'
-     OR position('--' IN v_slug) > 0
+     OR position('--' IN v_slug) > 0 THEN
+    RAISE EXCEPTION 'invalid_category_slug' USING ERRCODE='22023';
+  END IF;
+
+  IF jsonb_typeof(p_payload->'description') IS DISTINCT FROM 'string'
      OR length(v_description)>1000
      OR (p_payload->'icon' <> 'null'::jsonb AND jsonb_typeof(p_payload->'icon') IS DISTINCT FROM 'string')
      OR length(COALESCE(v_icon,''))>100
