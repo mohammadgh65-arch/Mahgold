@@ -16,6 +16,41 @@ function parseLimit(value) {
   return parsed >= 1 && parsed <= 100 ? parsed : null;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function parseCursor(value) {
+  if (value === undefined) return { ok: true, cursor: null };
+  if (typeof value !== 'string' || value.length < 1 || value.length > 512 ||
+      !/^[A-Za-z0-9_-]+$/.test(value)) return { ok: false, cursor: null };
+  try {
+    const bytes = Buffer.from(value, 'base64url');
+    if (bytes.toString('base64url') !== value) return { ok: false, cursor: null };
+    const decoded = JSON.parse(bytes.toString('utf8'));
+    if (!decoded || typeof decoded !== 'object' || Array.isArray(decoded) ||
+        Object.keys(decoded).sort().join(',') !== 'created_at,id' ||
+        typeof decoded.created_at !== 'string' || decoded.created_at.length > 64 ||
+        !Number.isFinite(Date.parse(decoded.created_at)) ||
+        typeof decoded.id !== 'string' || !UUID.test(decoded.id)) {
+      return { ok: false, cursor: null };
+    }
+    return { ok: true, cursor: { created_at: decoded.created_at, id: decoded.id } };
+  } catch (_) {
+    return { ok: false, cursor: null };
+  }
+}
+
+function encodeCursor(row) {
+  if (!row || typeof row.cursor_created_at !== 'string' ||
+      !Number.isFinite(Date.parse(row.cursor_created_at)) ||
+      typeof row.id !== 'string' || !UUID.test(row.id)) {
+    throw new Error('catalog_cursor_source_invalid');
+  }
+  return Buffer.from(JSON.stringify({
+    created_at: row.cursor_created_at,
+    id: row.id
+  }), 'utf8').toString('base64url');
+}
+
 function isPositiveWholeToman(value) {
   if (typeof value === 'number') return Number.isSafeInteger(value) && value > 0;
   if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value)) return false;
@@ -88,23 +123,37 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
   router.get('/products', async (req, res, next) => {
     const limit = parseLimit(req.query.limit);
     const category = req.query.category === undefined ? null : req.query.category;
-    if (limit === null || (category !== null &&
+    const parsedCursor = parseCursor(req.query.cursor);
+    if (limit === null || !parsedCursor.ok || (category !== null &&
         (typeof category !== 'string' || !ALLOWED_CATEGORIES.includes(category)))) {
       return res.status(400).json({ ok: false, error: 'invalid_catalog_query' });
     }
+    const cursor = parsedCursor.cursor;
     try {
       const result = await pool.query(
         'SELECT id, name, category, description, image_url, weight_grams, karat, ' +
-        'price_toman, pricing_mode, stock, tag, attributes ' +
+        'price_toman, pricing_mode, stock, tag, attributes, created_at::text AS cursor_created_at ' +
         'FROM public.products WHERE is_active = true ' +
         "AND category IN ('انگشتر','گردنبند','دستبند','النگو') " +
         'AND ($1::text IS NULL OR category = $1) ' +
-        'ORDER BY created_at DESC, id ASC LIMIT $2',
-        [category, limit]
+        'AND ($2::timestamptz IS NULL OR created_at < $2::timestamptz ' +
+        'OR (created_at = $2::timestamptz AND id > $3::uuid)) ' +
+        'ORDER BY created_at DESC, id ASC LIMIT $4',
+        [category, cursor ? cursor.created_at : null, cursor ? cursor.id : null, limit + 1]
       );
-      return res.json({ ok: true, products: result.rows.map(projectPublicProduct), limit });
+      const hasMore = result.rows.length > limit;
+      const pageRows = hasMore ? result.rows.slice(0, limit) : result.rows;
+      const nextCursor = hasMore && pageRows.length
+        ? encodeCursor(pageRows[pageRows.length - 1]) : null;
+      return res.json({
+        ok: true,
+        products: pageRows.map(projectPublicProduct),
+        limit,
+        has_more: hasMore,
+        next_cursor: nextCursor
+      });
     } catch (error) { return next(error); }
-  });
+  });;
 
   router.get('/market-quotes/gold-18k', async (_req, res, next) => {
     try {
@@ -126,6 +175,6 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
 }
 
 module.exports = {
-  createCatalogRouter, parseLimit, projectPublicProduct, isPositiveWholeToman,
-  ALLOWED_CATEGORIES
+  createCatalogRouter, parseLimit, parseCursor, encodeCursor,
+  projectPublicProduct, isPositiveWholeToman, ALLOWED_CATEGORIES
 };
