@@ -682,3 +682,54 @@ test('admin customer directory is read-only, paginated and parameterized', async
   assert.equal(body.data.items[0].full_name, 'مشتری نمونه');
   assert.equal(body.data.total, '1');
 });
+
+
+test('admin product gallery read requires session and CSRF and calls the admin-only getter', async t => {
+  let sql, args, reads=0;
+  const base=await serve({async query(statement,values){
+    if(statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    sql=statement;args=values;reads++;
+    return {rows:[{data:[{media_id:17,key:'gallery-one.webp',url:'/media/gallery-one.webp',width:800,height:800,sort_order:0}]}]};
+  }},t);
+  const cookie='mahgold_session='+RAW_SESSION;
+  const denied=await fetch(base+'/api/admin/products/'+PRODUCT_ID+'/gallery',{headers:{Cookie:cookie}});
+  assert.equal(denied.status,403);
+  const invalid=await fetch(base+'/api/admin/products/not-a-uuid/gallery',{headers:{Cookie:cookie,'X-CSRF-Token':CSRF}});
+  assert.equal(invalid.status,400);
+  assert.equal(reads,0);
+  const response=await fetch(base+'/api/admin/products/'+PRODUCT_ID+'/gallery',{headers:{Cookie:cookie,'X-CSRF-Token':CSRF}});
+  assert.equal(response.status,200);
+  assert.match(sql,/admin_get_product_gallery\(\$1,\$2::uuid\)/);
+  assert.deepEqual(args,[digest(RAW_SESSION),PRODUCT_ID]);
+  assert.deepEqual((await response.json()).data.items,[{media_id:17,key:'gallery-one.webp',url:'/media/gallery-one.webp',width:800,height:800,sort_order:0}]);
+});
+
+test('admin product gallery write validates unique media IDs and calls the audited database function', async t => {
+  let sql,args,writes=0;
+  const base=await serve({async query(statement,values){
+    if(statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    sql=statement;args=values;writes++;
+    return {rows:[{data:{product_id:PRODUCT_ID,media_ids:[17,29],image_url:'/media/first.webp'}}]};
+  }},t);
+  const headers={Cookie:'mahgold_session='+RAW_SESSION,'Content-Type':'application/json','X-CSRF-Token':CSRF};
+  const noCsrf=await fetch(base+'/api/admin/products/'+PRODUCT_ID+'/gallery',{method:'PUT',headers:{Cookie:headers.Cookie,'Content-Type':'application/json'},body:JSON.stringify({media_ids:[17]})});
+  assert.equal(noCsrf.status,403);
+  for(const body of [
+    {media_ids:[17,17]},
+    {media_ids:[0]},
+    {media_ids:[1.5]},
+    {media_ids:['17']},
+    {media_ids:[],extra:true},
+    {media_ids:Array.from({length:101},(_,i)=>i+1)}
+  ]){
+    const response=await fetch(base+'/api/admin/products/'+PRODUCT_ID+'/gallery',{method:'PUT',headers,body:JSON.stringify(body)});
+    assert.equal(response.status,400);
+  }
+  assert.equal(writes,0);
+  const response=await fetch(base+'/api/admin/products/'+PRODUCT_ID+'/gallery',{method:'PUT',headers,body:JSON.stringify({media_ids:[17,29]})});
+  assert.equal(response.status,200);
+  assert.match(sql,/admin_set_product_gallery\(\$1,\$2::uuid,\$3::bigint\[\]\)/);
+  assert.deepEqual(args,[digest(RAW_SESSION),PRODUCT_ID,[17,29]]);
+  assert.deepEqual((await response.json()).data,{product_id:PRODUCT_ID,media_ids:[17,29],image_url:'/media/first.webp'});
+  assert.equal(writes,1);
+});
