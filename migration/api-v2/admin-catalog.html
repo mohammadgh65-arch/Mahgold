@@ -35,6 +35,14 @@
           <label>دسته<select id="productCategory" required><option value="">در حال دریافت دسته‌ها...</option></select></label>
           <label class="wide">توضیحات<textarea id="productDescription" rows="3" maxlength="5000"></textarea></label>
           <label class="wide">نشانی تصویر<input id="productImage" maxlength="2048" placeholder="/media/..."></label>
+          <section id="productGallerySection" class="wide product-gallery-editor" aria-labelledby="productGalleryTitle">
+            <h4 id="productGalleryTitle">تصاویر محصول</h4>
+            <p class="muted">تصاویر را انتخاب کنید؛ ترتیب نمایش با دکمه‌های جابه‌جایی تنظیم می‌شود. تصویر اصلی قدیمی تا زمان ذخیره تغییر گالری حفظ خواهد شد.</p>
+            <label for="productGalleryFiles">افزودن تصاویر</label>
+            <input id="productGalleryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple>
+            <p id="productGalleryStatus" class="meta" role="status" aria-live="polite">برای محصول جدید، ابتدا محصول را ذخیره کنید تا تصاویر به آن متصل شوند.</p>
+            <div id="productGalleryList" class="product-gallery-list" aria-live="polite"></div>
+          </section>
           <label>وزن (گرم)<input id="productWeight" type="number" min="0" max="999999999" step="0.001" required></label>
           <label>عیار<input id="productKarat" type="number" min="0.01" max="24" step="0.01" value="18" required></label>
           <label>قیمت (تومان)<input id="productPrice" type="number" min="0" max="9007199254740991" step="1" required></label>
