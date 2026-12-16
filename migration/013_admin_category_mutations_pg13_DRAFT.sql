@@ -57,7 +57,11 @@ BEGIN
   IF jsonb_typeof(p_payload->'name') IS DISTINCT FROM 'string'
      OR length(v_name) NOT BETWEEN 2 AND 80 OR v_name ~ '[[:cntrl:]<>]'
      OR jsonb_typeof(p_payload->'slug') IS DISTINCT FROM 'string'
-     OR length(v_slug) NOT BETWEEN 2 AND 64 OR v_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$'
+     OR length(v_slug) NOT BETWEEN 2 AND 64
+     OR v_slug !~ '^[a-z0-9]'
+     OR v_slug ~ '[^a-z0-9-]'
+     OR left(v_slug,1) = '-' OR right(v_slug,1) = '-'
+     OR position('--' IN v_slug) > 0
      OR length(v_description)>1000
      OR (p_payload->'icon' <> 'null'::jsonb AND jsonb_typeof(p_payload->'icon') IS DISTINCT FROM 'string')
      OR length(COALESCE(v_icon,''))>100
