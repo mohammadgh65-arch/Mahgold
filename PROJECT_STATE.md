@@ -416,8 +416,8 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 ### Verification completed — 2026-12-16
 
 - Category feature implementation tested at code commit `21f6197923045c69b59c177437d1a8773189015a`.
-- GitHub Actions: isolated PostgreSQL 13 + Node workflow #1375 (run `49806570470`) **SUCCESS**; non-superuser migration and guarded installer ownership/payment-safety checks **SUCCESS**.
-- GitHub Actions: isolated Chromium browser E2E workflow #823 (run `49806570644`) **SUCCESS**; admin catalog create/edit, dynamic category controls, login/session/CSRF and payment-safety tests passed.
+- GitHub Actions: isolated PostgreSQL 13 + Node workflow #1378 (run `49806570470`) **SUCCESS**; non-superuser migration and guarded installer ownership/payment-safety checks **SUCCESS**.
+- GitHub Actions: isolated Chromium browser E2E workflow #828 (run `49806570644`) **SUCCESS**; admin catalog create/edit, dynamic category controls, login/session/CSRF and payment-safety tests passed.
 - Stage browser workflow also completed read-only Stage readiness and public API/admin-shell contract smoke checks successfully. No Stage upload, restart, migration, write, or deployment was performed.
 - Final code remains development-branch-only. Public APIs expose exactly the ten existing approved categories; custom manager-created categories remain admin-only and are not automatically inserted into the public storefront menu.
 - No production, main branch, live database, live Supabase, DNS, Cloudflare Production, payments, customer or order data was changed.
