@@ -134,7 +134,7 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
         'SELECT id, name, category, description, image_url, weight_grams, karat, ' +
         'price_toman, pricing_mode, stock, tag, attributes, created_at::text AS cursor_created_at ' +
         'FROM public.products WHERE is_active = true ' +
-        "AND category IN ('انگشتر','گردنبند','دستبند','النگو') " +
+        "AND category IN ('انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات') " +
         'AND ($1::text IS NULL OR category = $1) ' +
         'AND ($2::timestamptz IS NULL OR created_at < $2::timestamptz ' +
         'OR (created_at = $2::timestamptz AND id > $3::uuid)) ' +
