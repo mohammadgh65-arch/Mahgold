@@ -1,0 +1,86 @@
+-- Stage 57 product gallery contract regression; disposable PostgreSQL 13 only.
+BEGIN;
+
+DO $mahgold$
+DECLARE
+  v_admin uuid := gen_random_uuid();
+  v_product uuid := gen_random_uuid();
+  v_media_one bigint;
+  v_media_two bigint;
+  v_digest text := repeat('a',64);
+  v_gallery jsonb;
+  v_result jsonb;
+  v_image_url text;
+BEGIN
+  INSERT INTO public.app_users(id,email,role,is_active)
+  VALUES(v_admin,'gallery-ci@example.invalid','admin',true);
+  INSERT INTO public.store_admins(user_id) VALUES(v_admin);
+  INSERT INTO mahgold_private.auth_sessions(
+    user_id,token_digest,csrf_digest,expires_at
+  ) VALUES(v_admin,v_digest,repeat('b',64),now()+interval '1 hour');
+
+  INSERT INTO public.products(
+    id,name,category,description,image_url,weight_grams,karat,price_toman,pricing_mode,stock,is_active
+  ) VALUES(v_product,'CI gallery product','انگشتر','',NULL,1,18,1,'manual',0,true);
+
+  INSERT INTO mahgold_private.media_upload_audit(
+    admin_user_id,object_key,mime_type,width,height,byte_size
+  ) VALUES
+    (v_admin,'11111111-1111-4111-8111-111111111111.webp','image/webp',800,800,1024)
+  RETURNING id INTO v_media_one;
+
+  INSERT INTO mahgold_private.media_upload_audit(
+    admin_user_id,object_key,mime_type,width,height,byte_size
+  ) VALUES
+    (v_admin,'22222222-2222-4222-8222-222222222222.webp','image/webp',900,900,2048)
+  RETURNING id INTO v_media_two;
+
+  v_result := mahgold_private.admin_set_product_gallery(
+    v_digest,v_product,ARRAY[v_media_two,v_media_one]::bigint[]
+  );
+  IF jsonb_array_length(v_result->'media_ids') <> 2 THEN
+    RAISE EXCEPTION 'gallery_set_did_not_return_two_media_ids';
+  END IF;
+
+  SELECT image_url INTO v_image_url FROM public.products WHERE id=v_product;
+  IF v_image_url <> '/media/22222222-2222-4222-8222-222222222222.webp' THEN
+    RAISE EXCEPTION 'legacy_primary_image_url_not_synchronized';
+  END IF;
+
+  v_gallery := mahgold_private.get_public_product_gallery(v_product);
+  IF jsonb_array_length(v_gallery) <> 2
+     OR v_gallery->0->>'key' <> '22222222-2222-4222-8222-222222222222.webp'
+     OR v_gallery->1->>'key' <> '11111111-1111-4111-8111-111111111111.webp' THEN
+    RAISE EXCEPTION 'public_gallery_order_or_projection_invalid';
+  END IF;
+
+  PERFORM mahgold_private.admin_set_product_gallery(v_digest,v_product,ARRAY[]::bigint[]);
+  IF jsonb_array_length(mahgold_private.get_public_product_gallery(v_product)) <> 0 THEN
+    RAISE EXCEPTION 'gallery_clear_failed';
+  END IF;
+  SELECT image_url INTO v_image_url FROM public.products WHERE id=v_product;
+  IF v_image_url IS NOT NULL THEN
+    RAISE EXCEPTION 'legacy_primary_image_not_cleared';
+  END IF;
+
+  BEGIN
+    PERFORM mahgold_private.admin_set_product_gallery(v_digest,v_product,ARRAY[v_media_one,v_media_one]::bigint[]);
+    RAISE EXCEPTION 'duplicate_media_id_was_accepted';
+  EXCEPTION WHEN SQLSTATE '22023' THEN NULL;
+  END;
+
+  UPDATE mahgold_private.media_upload_audit SET deleted_at=now() WHERE id=v_media_one;
+  BEGIN
+    PERFORM mahgold_private.admin_set_product_gallery(v_digest,v_product,ARRAY[v_media_one]::bigint[]);
+    RAISE EXCEPTION 'deleted_media_was_accepted';
+  EXCEPTION WHEN SQLSTATE '23503' THEN NULL;
+  END;
+
+  IF (SELECT count(*) FROM mahgold_private.product_gallery_admin_audit
+      WHERE product_id=v_product AND admin_user_id=v_admin) <> 2 THEN
+    RAISE EXCEPTION 'gallery_admin_audit_missing';
+  END IF;
+END
+$mahgold$;
+
+ROLLBACK;
