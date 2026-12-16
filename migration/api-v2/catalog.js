@@ -5,7 +5,7 @@ const { validateGoldQuote } = require('./pricing');
 
 const ALLOWED_CATEGORIES = Object.freeze(['انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات']);
 const PUBLIC_PRODUCT_FIELDS = Object.freeze([
-  'id', 'name', 'category', 'description', 'image_url', 'weight_grams',
+  'id', 'name', 'category', 'description', 'image_url', 'gallery_images', 'weight_grams',
   'karat', 'price_toman', 'stock', 'tag', 'attributes'
 ]);
 
@@ -132,7 +132,8 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
     try {
       const result = await pool.query(
         'SELECT id, name, category, description, image_url, weight_grams, karat, ' +
-        'price_toman, pricing_mode, stock, tag, attributes, created_at::text AS cursor_created_at ' +
+        'price_toman, pricing_mode, stock, tag, attributes, ' +
+        'mahgold_private.get_public_product_gallery(id) AS gallery_images, created_at::text AS cursor_created_at ' +
         'FROM public.products WHERE is_active = true ' +
         "AND category IN ('انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات') " +
         'AND ($1::text IS NULL OR category = $1) ' +
@@ -153,7 +154,7 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
         next_cursor: nextCursor
       });
     } catch (error) { return next(error); }
-  });;
+  });
 
   router.get('/market-quotes/gold-18k', async (_req, res, next) => {
     try {
