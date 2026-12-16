@@ -323,7 +323,10 @@ jobs:
       - name: Apply Stage 45D public media read projection
         run: psql -v ON_ERROR_STOP=1 -f migration/018_public_media_read_pg13_DRAFT.sql
       - name: Apply Stage 45F/45G media gallery lifecycle
-        run: psql -v ON_ERROR_STOP=1 -f migration/019_media_admin_lifecycle_pg13_DRAFT.sql
+        run: |
+          psql -v ON_ERROR_STOP=1 -f migration/019_media_admin_lifecycle_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/036_product_gallery_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/037_product_gallery_media_in_use_pg13_DRAFT.sql
       - name: Apply Stage 47 administrator order queue projection
         run: psql -v ON_ERROR_STOP=1 -f migration/020_admin_order_list_pg13_DRAFT.sql
       - name: Run Stage 47 administrator order queue regression
