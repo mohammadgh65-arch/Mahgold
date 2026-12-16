@@ -48,6 +48,26 @@ async function main() {
       [JSON.stringify({ gallery: [{ image: '/media/' + usedKey }] }), adminId]
     );
 
+    const galleryLinkDiagnostic = await c.query(
+      `SELECT m.id AS media_id, pm.media_id AS linked_media_id,
+              (pm.media_id IS NOT NULL) AS gallery_link_exists,
+              pm.product_id, pm.sort_order, m.object_key
+       FROM mahgold_private.media_upload_audit m
+       LEFT JOIN mahgold_private.product_media pm ON pm.media_id = m.id
+       WHERE m.object_key = $1`,
+      [gallerySecondaryKey]
+    );
+    const listFunctionDiagnostic = await c.query(
+      `SELECT pg_get_functiondef(
+         'mahgold_private.admin_list_media(text,integer,bigint)'::regprocedure
+       ) AS definition`
+    );
+    console.log('MEDIA_GALLERY_DIAGNOSTIC', JSON.stringify({
+      galleryLink: galleryLinkDiagnostic.rows[0] || null,
+      functionHasProductMediaPredicate: listFunctionDiagnostic.rows[0]?.definition?.includes('product_media') || false,
+      functionDefinition: listFunctionDiagnostic.rows[0]?.definition || null
+    }));
+
     await c.query('SET ROLE mahgoldi_mahgold_api');
     const list = await c.query('SELECT mahgold_private.admin_list_media($1,50,NULL) AS data', [sessionDigest]);
     const items = list.rows[0].data;
