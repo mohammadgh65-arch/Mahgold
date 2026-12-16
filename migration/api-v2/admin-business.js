@@ -290,6 +290,51 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     } catch(error) { return next(error); }
   });
 
+  // Product gallery reads and writes go through session-checked SECURITY DEFINER functions.
+  router.get('/admin/products/:productId/gallery', requireAdmin, csrf, async (req, res, next) => {
+    const productId = req.params.productId;
+    if (!UUID.test(productId)) return res.status(400).json({ ok:false,error:'invalid_product_id' });
+    try {
+      const result = await pool.query(
+        'SELECT mahgold_private.admin_get_product_gallery($1,$2::uuid) AS data',
+        [digest(req.rawSessionToken), productId]
+      );
+      return res.json({ ok:true,data:{ items:result.rows[0].data } });
+    } catch (error) {
+      if (error.code === '28000') return res.status(401).json({ ok:false,error:'admin_authentication_required' });
+      if (error.code === '22023') return res.status(400).json({ ok:false,error:'invalid_product_gallery_request' });
+      if (error.code === 'P0002') return res.status(404).json({ ok:false,error:'product_not_found' });
+      return next(error);
+    }
+  });
+
+  router.put('/admin/products/:productId/gallery', requireAdmin, csrf, async (req, res, next) => {
+    const productId = req.params.productId;
+    const body = req.body;
+    if (!UUID.test(productId)) return res.status(400).json({ ok:false,error:'invalid_product_id' });
+    if (!body || typeof body !== 'object' || Array.isArray(body) ||
+        Object.keys(body).length !== 1 || !Object.prototype.hasOwnProperty.call(body,'media_ids') ||
+        !Array.isArray(body.media_ids) || body.media_ids.length > 100 ||
+        body.media_ids.some(id => !Number.isSafeInteger(id) || id <= 0) ||
+        new Set(body.media_ids).size !== body.media_ids.length) {
+      return res.status(400).json({ ok:false,error:'invalid_product_gallery_request' });
+    }
+    try {
+      const result = await pool.query(
+        'SELECT mahgold_private.admin_set_product_gallery($1,$2::uuid,$3::bigint[]) AS data',
+        [digest(req.rawSessionToken), productId, body.media_ids]
+      );
+      return res.json({ ok:true,data:result.rows[0].data });
+    } catch (error) {
+      if (error.code === '28000') return res.status(401).json({ ok:false,error:'admin_authentication_required' });
+      if (error.code === '42501') return res.status(403).json({ ok:false,error:'admin_permission_denied' });
+      if (error.code === 'P0002') return res.status(404).json({ ok:false,error:'product_not_found' });
+      if (error.code === '23503') return res.status(409).json({ ok:false,error:'product_gallery_media_unavailable' });
+      if (error.code === '22023') return res.status(400).json({ ok:false,error:'invalid_product_gallery_request' });
+      return next(error);
+    }
+  });
+
   const productFields = new Set([
     'name', 'category', 'description', 'image_url', 'weight_grams', 'karat',
     'price_toman', 'stock', 'is_active', 'pricing_mode', 'tag', 'attributes'
