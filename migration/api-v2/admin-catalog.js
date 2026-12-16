@@ -63,7 +63,7 @@
       const data=await api('/api/admin/products/'+encodeURIComponent(productId)+'/gallery',{headers:headers()});
       galleryItems=Array.isArray(data.data?.items)?data.data.items:[];
       galleryDirty=false;renderProductGallery();
-    }catch(error){galleryLoadFailed=true;$('productGalleryFiles').disabled=true;$('productGalleryStatus').textContent='دریافت گالری ناموفق بود؛ برای جلوگیری از حذف ناخواسته تصاویر، ویرایش گالری تا دریافت مجدد غیرفعال شد: '+error.message;message('دریافت گالری محصول ناموفق بود: '+error.message,'error');renderProductGallery();}
+    }catch(error){galleryLoadFailed=true;$('productGalleryFiles').disabled=true;renderProductGallery();$('productGalleryStatus').textContent='دریافت گالری ناموفق بود؛ برای جلوگیری از حذف ناخواسته تصاویر، ویرایش گالری تا دریافت مجدد غیرفعال شد: '+error.message;message('دریافت گالری محصول ناموفق بود: '+error.message,'error');}
     finally{galleryLoading=false;if(!galleryLoadFailed)$('productGalleryFiles').disabled=false;}
   }
   async function uploadProductGalleryFiles(){
@@ -84,7 +84,7 @@
     if(galleryDirty)message('تصاویر بارگذاری شدند؛ برای اتصال و ثبت ترتیب، محصول را ذخیره کنید.','success');
   }
   function resetProductForm(){
-    editingProductId=null;galleryItems=[];galleryDirty=false;galleryLoading=false;galleryLoadFailed=false;$('productForm').reset();
+    editingProductId=null;galleryItems=[];galleryDirty=false;galleryLoading=false;galleryLoadFailed=false;$('productForm').reset();$('productGalleryFiles').disabled=false;
     $('productCategory').value=categoryItems.some(c=>c.name==='انگشتر')?'انگشتر':(categoryItems[0]?.name||'');
     $('productKarat').value='18';$('productAttributes').value='{}';$('productStock').value='0';$('productActive').checked=true;
     $('productEditorTitle').textContent='محصول جدید';$('productGalleryFiles').value='';renderProductGallery();
