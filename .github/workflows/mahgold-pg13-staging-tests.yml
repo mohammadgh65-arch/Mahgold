@@ -449,6 +449,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/032_admin_talasanj_handoff_session_authorization_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/033_admin_public_store_settings_session_authorization_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/034_admin_inventory_reconciliation_session_authorization_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/036_product_gallery_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-product-gallery-contract.sql
       - name: Assert least privilege and owner transfer after non-superuser migrations
         env:
           PGUSER: mahgold_migrator
