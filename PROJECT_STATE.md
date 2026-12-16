@@ -1,3 +1,13 @@
+## Latest checkpoint — 2026-12-17 (secondary product-gallery media usage guard)
+
+- Chromium admin/payment-safety E2E workflow #846 / run `49913407014` completed successfully, including isolated browser E2E and both best-effort read-only Stage checks. PostgreSQL/Node workflow #1390 / run `49913406940` also completed successfully. These results validate the previous API gallery projection commit, not the new migration below.
+- Added draft migration `migration/037_product_gallery_media_in_use_pg13_DRAFT.sql` (commit `473d1493d81af962b01e1ff1d64b233f1a48cff2`). It preserves the existing three media-admin functions' authentication, response and privilege behavior while extending their reference predicates to include every `mahgold_private.product_media` relation. The migration requires 036 and fails closed if the expected source predicate is absent.
+- Extended `migration/tests/pg13-media-admin-lifecycle.test.js` (commit `b803f7e723e2281da5497dcdeda1b648510064a3`) to verify secondary gallery media appears as `in_use` in list/detail, cannot be deleted while linked, and becomes deletable after the gallery is cleared.
+- Updated `.github/workflows/mahgold-pg13-staging-tests.yml` (commit `9e4bd51bb49b8f429c415d639d2f07a601267302`) to apply migration 037 after 036 in both migration paths. The first job's media lifecycle integration test runs after the migration; the non-superuser path applies both migrations and runs the existing gallery contract regression.
+- Exact-HEAD CI for the new migration/test/workflow commits is pending. Do not claim the new migration or test passed until that run completes.
+- No Stage deployment, shared-hosting database migration, cPanel restart, storefront/admin UI change, Production/main/DNS/Cloudflare Production/Supabase change, or customer/order/payment data mutation occurred.
+- Next: inspect exact-HEAD PostgreSQL/Node CI and Chromium E2E. Fix only any demonstrated failure. Keep migration 037 draft-only until explicitly approved for a separate Stage migration window.
+
 ## Latest checkpoint — 2026-12-17 (product gallery database contract drafted)
 
 - User approved adding multiple product images. Work is limited to the development branch `mahgold-independent-backend-migration`; no Stage deployment, shared-hosting database migration, storefront visual change, Production/main/DNS/Cloudflare Production/Supabase change, or business-data mutation occurred.
