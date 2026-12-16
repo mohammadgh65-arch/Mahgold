@@ -223,7 +223,7 @@ components:
       required: [name, slug, description, icon, sort_order, is_active]
       properties:
         name: { type: string, minLength: 2, maxLength: 80 }
-        slug: { type: string, minLength: 2, maxLength: 64, pattern: '^[a-z0-9]+(-[a-z0-9]+)*
+        slug: { type: string, minLength: 2, maxLength: 64, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
         description: { type: string }
         icon: { type: [string, 'null'] }
         sort_order: { type: integer }
