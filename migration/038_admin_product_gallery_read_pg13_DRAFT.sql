@@ -7,7 +7,7 @@ CREATE OR REPLACE FUNCTION mahgold_private.admin_get_product_gallery(
   p_product_id uuid
 ) RETURNS jsonb
 LANGUAGE plpgsql
-STABLE
+VOLATILE
 SECURITY DEFINER
 SET search_path = pg_catalog, public, mahgold_private
 AS $$
