@@ -269,7 +269,7 @@ test('catalog workspace edits an existing product using manual pricing and sessi
   });
   await page.route('**/api/admin/categories**', route => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ ok: true, data: { items: [], limit: 100, offset: 0, has_more: false } })
+    body: JSON.stringify({ ok: true, data: { items: [{ id:'00000000-0000-4000-8000-000000000011', name:'انگشتر', slug:'rings', description:'', icon:null, sort_order:10, is_active:true }], limit:100, offset:0, has_more:false } })
   }));
   await page.route('**/api/admin/products**', async route => {
     const request = route.request();
@@ -456,7 +456,8 @@ test('catalog workspace creates an approved category with CSRF and session-only 
   await loginAsAdmin(page);
   await page.getByRole('button', { name: 'دسته‌بندی‌ها' }).click();
   await page.getByRole('button', { name: 'دسته جدید' }).click();
-  await page.locator('#categoryName').selectOption({ label: 'گردنبند' });
+  await page.locator('#categoryName').fill('دسته آزمایشی');
+  await page.locator('#categorySlug').fill('test-category');
   await page.locator('#categoryDescription').fill('دسته آزمایشی برای آزمون رابط مدیریت');
   await page.locator('#categorySort').fill('2');
   const response = page.waitForResponse(r =>
@@ -470,7 +471,7 @@ test('catalog workspace creates an approved category with CSRF and session-only 
   assert.equal(categoryPost.headers()['x-csrf-token'], 'category-create-csrf-token');
   assert.equal(categoryPost.headers()['x-admin-step-up'], undefined);
   assert.deepEqual(categoryPost.postDataJSON(), {
-    name: 'گردنبند', slug: 'necklaces',
+    name: 'دسته آزمایشی', slug: 'test-category',
     description: 'دسته آزمایشی برای آزمون رابط مدیریت',
     icon: null, sort_order: 2, is_active: true
   });
