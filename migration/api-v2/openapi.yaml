@@ -217,6 +217,16 @@ components:
         pricing_mode: { type: string, enum: [manual] }
         tag: { type: string }
         attributes: { type: object }
+    AdminProductGalleryUpdateRequest:
+      type: object
+      additionalProperties: false
+      required: [media_ids]
+      properties:
+        media_ids:
+          type: array
+          maxItems: 100
+          uniqueItems: true
+          items: { type: integer, minimum: 1, maximum: 9007199254740991 }
     AdminCategorySaveRequest:
       type: object
       additionalProperties: false
@@ -799,6 +809,41 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/Error' }
+  /api/admin/products/{productId}/gallery:
+    get:
+      tags: [Administrator]
+      operationId: getAdminProductGallery
+      summary: Read ordered gallery media for active or inactive products through a session-checked private projection.
+      security: [{ administratorSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/ProductId' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Administrator]
+      operationId: updateAdminProductGallery
+      summary: Replace ordered media IDs through the audited product gallery database function.
+      security: [{ administratorSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/ProductId' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminProductGalleryUpdateRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
   /api/admin/categories:
     get:
       tags: [Administrator]
