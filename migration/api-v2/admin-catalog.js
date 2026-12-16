@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const $=id=>document.getElementById(id);
-  let csrfToken='',productOffset=0,productHasMore=false,editingProductId=null,editingCategoryId=null,categoryItems=[],galleryItems=[],galleryDirty=false,galleryLoading=false;
+  let csrfToken='',productOffset=0,productHasMore=false,editingProductId=null,editingCategoryId=null,categoryItems=[],galleryItems=[],galleryDirty=false,galleryLoading=false,galleryLoadFailed=false;
   const limit=25;
   function message(text,kind=''){ $('notice').textContent=text;$('notice').className='notice'+(kind?' '+kind:''); }
   async function api(url,options={}){const response=await fetch(url,{credentials:'same-origin',...options,headers:{...(options.headers||{})}});let body={};try{body=await response.json();}catch(_){}if(!response.ok){const e=new Error(body.error||'request_failed');e.status=response.status;throw e;}return body;}
@@ -40,11 +40,11 @@
       text(details,'strong','تصویر '+(index+1));
       text(details,'span',item.width+' × '+item.height+' px','meta');
       const actions=document.createElement('div');actions.className='product-gallery-actions';
-      const up=document.createElement('button');up.type='button';up.className='quiet';up.textContent='بالا';up.setAttribute('aria-label','انتقال تصویر '+(index+1)+' به بالا');up.disabled=index===0;
+      const up=document.createElement('button');up.type='button';up.className='quiet';up.textContent='بالا';up.setAttribute('aria-label','انتقال تصویر '+(index+1)+' به بالا');up.disabled=galleryLoadFailed||index===0;
       up.addEventListener('click',()=>moveProductGalleryImage(index,-1));
-      const down=document.createElement('button');down.type='button';down.className='quiet';down.textContent='پایین';down.setAttribute('aria-label','انتقال تصویر '+(index+1)+' به پایین');down.disabled=index===galleryItems.length-1;
+      const down=document.createElement('button');down.type='button';down.className='quiet';down.textContent='پایین';down.setAttribute('aria-label','انتقال تصویر '+(index+1)+' به پایین');down.disabled=galleryLoadFailed||index===galleryItems.length-1;
       down.addEventListener('click',()=>moveProductGalleryImage(index,1));
-      const remove=document.createElement('button');remove.type='button';remove.className='quiet';remove.textContent='حذف از محصول';remove.setAttribute('aria-label','حذف تصویر '+(index+1)+' از گالری محصول');
+      const remove=document.createElement('button');remove.type='button';remove.className='quiet';remove.textContent='حذف از محصول';remove.setAttribute('aria-label','حذف تصویر '+(index+1)+' از گالری محصول');remove.disabled=galleryLoadFailed;
       remove.addEventListener('click',()=>{galleryItems.splice(index,1);galleryDirty=true;renderProductGallery();});
       actions.append(up,down,remove);details.append(actions);card.append(image,details);list.append(card);
     });
@@ -52,20 +52,22 @@
     $('productGalleryStatus').textContent=galleryDirty?'تغییرات گالری پس از ذخیره محصول ثبت می‌شوند.':(editingProductId?'گالری ذخیره‌شده محصول بارگذاری شد.':'برای محصول جدید، ابتدا محصول را ذخیره کنید تا تصاویر به آن متصل شوند.');
   }
   function moveProductGalleryImage(index,delta){
+    if(galleryLoadFailed||galleryLoading)return;
     const target=index+delta;if(target<0||target>=galleryItems.length)return;
     [galleryItems[index],galleryItems[target]]=[galleryItems[target],galleryItems[index]];
     galleryDirty=true;renderProductGallery();
   }
   async function loadProductGallery(productId){
-    galleryLoading=true;$('productGalleryStatus').textContent='در حال دریافت تصاویر محصول...';
+    galleryLoading=true;galleryLoadFailed=false;$('productGalleryFiles').disabled=true;$('productGalleryStatus').textContent='در حال دریافت تصاویر محصول...';
     try{
       const data=await api('/api/admin/products/'+encodeURIComponent(productId)+'/gallery',{headers:headers()});
       galleryItems=Array.isArray(data.data?.items)?data.data.items:[];
       galleryDirty=false;renderProductGallery();
-    }catch(error){galleryItems=[];renderProductGallery();$('productGalleryStatus').textContent='دریافت گالری ناموفق بود: '+error.message;message('دریافت گالری محصول ناموفق بود: '+error.message,'error');}
-    finally{galleryLoading=false;}
+    }catch(error){galleryLoadFailed=true;$('productGalleryFiles').disabled=true;$('productGalleryStatus').textContent='دریافت گالری ناموفق بود؛ برای جلوگیری از حذف ناخواسته تصاویر، ویرایش گالری تا دریافت مجدد غیرفعال شد: '+error.message;message('دریافت گالری محصول ناموفق بود: '+error.message,'error');renderProductGallery();}
+    finally{galleryLoading=false;if(!galleryLoadFailed)$('productGalleryFiles').disabled=false;}
   }
   async function uploadProductGalleryFiles(){
+    if(galleryLoadFailed||galleryLoading){message('تا زمان دریافت موفق گالری، تغییر تصاویر این محصول مجاز نیست.','error');return;}
     const files=Array.from($('productGalleryFiles').files||[]);
     if(!files.length)return;
     for(const file of files){
@@ -82,12 +84,13 @@
     if(galleryDirty)message('تصاویر بارگذاری شدند؛ برای اتصال و ثبت ترتیب، محصول را ذخیره کنید.','success');
   }
   function resetProductForm(){
-    editingProductId=null;galleryItems=[];galleryDirty=false;galleryLoading=false;$('productForm').reset();
+    editingProductId=null;galleryItems=[];galleryDirty=false;galleryLoading=false;galleryLoadFailed=false;$('productForm').reset();
     $('productCategory').value=categoryItems.some(c=>c.name==='انگشتر')?'انگشتر':(categoryItems[0]?.name||'');
     $('productKarat').value='18';$('productAttributes').value='{}';$('productStock').value='0';$('productActive').checked=true;
     $('productEditorTitle').textContent='محصول جدید';$('productGalleryFiles').value='';renderProductGallery();
   }
   function editProduct(p){
+    galleryItems=[];galleryDirty=false;galleryLoadFailed=false;$('productGalleryFiles').disabled=true;
     editingProductId=p.id;$('productName').value=p.name||'';$('productCategory').value=p.category;
     $('productDescription').value=p.description||'';$('productImage').value=p.image_url||'';
     $('productWeight').value=p.weight_grams;$('productKarat').value=p.karat;$('productPrice').value=p.price_toman;
