@@ -47,13 +47,17 @@ test('products reject unsuccessful and malformed API envelopes', () => {
   assert.throws(() => normalizeProductsResponse(null), /invalid_products_response/);
 });
 
-test('categories accept only the four approved storefront categories', () => {
-  const categories = normalizeCategoriesResponse({ ok: true, categories: [{
-    id: 'c1', name: 'انگشتر', slug: 'rings', sort_order: 2
-  }] });
-  assert.deepEqual(categories, [{
-    id: 'c1', name: 'انگشتر', slug: 'rings', description: '', icon: null, sort_order: 2
-  }]);
+test('categories accept all ten categories supported by the catalog API', () => {
+  const categories = normalizeCategoriesResponse({ ok: true, categories: [
+    { id: 'c1', name: 'انگشتر', slug: 'rings', sort_order: 2 },
+    { id: 'c2', name: 'گوشواره', slug: 'earrings', sort_order: 3 },
+    { id: 'c3', name: 'سرویس طلا', slug: 'sets', sort_order: 4 }
+  ] });
+  assert.deepEqual(categories, [
+    { id: 'c1', name: 'انگشتر', slug: 'rings', description: '', icon: null, sort_order: 2 },
+    { id: 'c2', name: 'گوشواره', slug: 'earrings', description: '', icon: null, sort_order: 3 },
+    { id: 'c3', name: 'سرویس طلا', slug: 'sets', description: '', icon: null, sort_order: 4 }
+  ]);
   assert.throws(() => normalizeCategoriesResponse({ ok: true, categories: [
     { name: 'سکه', slug: 'coins' }
   ] }), /invalid_category_record/);
@@ -74,19 +78,26 @@ test('store settings expose only the public settings projection', () => {
     /invalid_store_settings_response/);
 });
 
-test('gold quote accepts only a live, positive, timestamped 18k quote', () => {
+test('gold quote accepts fresh live provider quotes and fresh manual quotes with matching live flags', () => {
   const quote = normalizeGoldQuoteResponse({ ok: true, quote: {
     symbol: 'gold_18k', title: 'طلای ۱۸ عیار', price_toman: '5000000.00',
     source: 'talasanj', observed_at: '2026-12-15T12:00:00.000Z', is_live: true
   } });
   assert.equal(quote.price_toman, '5000000.00');
   assert.equal(quote.is_live, true);
+  const manualQuote = normalizeGoldQuoteResponse({ ok: true, quote: {
+    symbol: 'gold_18k', title: 'طلای ۱۸ عیار', price_toman: '5100000',
+    source: 'manual', observed_at: '2026-12-15T12:00:00.000Z', is_live: false
+  } });
+  assert.equal(manualQuote.source, 'manual');
+  assert.equal(manualQuote.is_live, false);
   for (const invalid of [
     null,
     { symbol: 'gold18', price_toman: '5000000', observed_at: '2026-12-15T12:00:00.000Z', is_live: true },
     { symbol: 'gold_18k', price_toman: '0', observed_at: '2026-12-15T12:00:00.000Z', is_live: true },
     { symbol: 'gold_18k', price_toman: '5000000', observed_at: 'invalid', is_live: true },
-    { symbol: 'gold_18k', price_toman: '5000000', observed_at: '2026-12-15T12:00:00.000Z', is_live: false }
+    { symbol: 'gold_18k', price_toman: '5000000', source: 'talasanj', observed_at: '2026-12-15T12:00:00.000Z', is_live: false },
+    { symbol: 'gold_18k', price_toman: '5000000', source: 'manual', observed_at: '2026-12-15T12:00:00.000Z', is_live: true }
   ]) {
     assert.throws(() => normalizeGoldQuoteResponse({ ok: true, quote: invalid }),
       error => error.code === 'market_quote_unavailable');

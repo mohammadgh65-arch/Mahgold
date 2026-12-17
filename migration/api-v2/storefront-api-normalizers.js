@@ -1,6 +1,9 @@
 'use strict';
 
-const ALLOWED_CATEGORIES = new Set(['انگشتر', 'گردنبند', 'دستبند', 'النگو']);
+const ALLOWED_CATEGORIES = new Set([
+  'انگشتر', 'گردنبند', 'دستبند', 'النگو', 'گوشواره',
+  'آویز و پلاک', 'زنجیر', 'پابند', 'سرویس طلا', 'سایر زیورآلات'
+]);
 
 class StorefrontApiContractError extends Error {
   constructor(code, message = code) {
@@ -107,7 +110,7 @@ function normalizeGoldQuoteResponse(payload) {
       !(typeof quote.price_toman === 'string' && /^\d+(?:\.\d+)?$/.test(quote.price_toman)) ||
       !Number.isFinite(Number(quote.price_toman)) || Number(quote.price_toman) <= 0 ||
       typeof quote.observed_at !== 'string' || !Number.isFinite(Date.parse(quote.observed_at)) ||
-      quote.is_live !== true) {
+      (quote.source === 'manual' ? quote.is_live !== false : quote.is_live !== true)) {
     throw new StorefrontApiContractError('market_quote_unavailable');
   }
   return {
@@ -116,7 +119,7 @@ function normalizeGoldQuoteResponse(payload) {
     price_toman: quote.price_toman,
     source: typeof quote.source === 'string' ? quote.source : null,
     observed_at: quote.observed_at,
-    is_live: true
+    is_live: quote.is_live
   };
 }
 
