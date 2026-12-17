@@ -640,3 +640,13 @@ This is an append-only operational record. Record only actions supported by repo
 - Replaced those regexes with direct string-presence/absence assertions. This changes only test code.
 - Browser workflow #786 / run `49600359599` pending result; new exact-SHA workflows pending.
 - No runtime, Stage, database, host, Production/main, DNS, Cloudflare config, or business-data changes.
+
+
+## 2026-12-18 — Restrict public media delivery to active product assets
+- Scope/files: `migration/039_public_media_active_product_only_pg13_DRAFT.sql`, `migration/tests/pg13-product-gallery-contract.sql`, `.github/workflows/mahgold-pg13-staging-tests.yml`.
+- Change: public media metadata is now returned only for media linked to an active product through its primary `image_url` or ordered `product_media` gallery relation. Unassigned uploads, media linked only to inactive products, and media removed from a gallery remain private. The public route still requires the separate `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED=1` Stage gate.
+- Tests: extended the PostgreSQL 13 product-gallery contract regression to check active, unassigned, inactive, and cleared-gallery media visibility. Workflow applies migration 039 after 036–038 and runs the regression in its disposable database. Exact-HEAD workflow result is pending; no pass is claimed.
+- Commits: migration `c76d01826eff1eb915e1c2ec190c0d08250bd069`; test `54ff461379a3e46331d91194667e3f369e2bdace`; workflow `78ff96870756e03f8718531d1b286dc77d1c8972`.
+- Host/deployment evidence: none. No Stage migration, environment change, upload, restart, or deployment. No old media was deleted.
+- Remaining work: verify exact-HEAD PostgreSQL 13 and Chromium E2E; after success, prepare a Stage-only rollout plan and request explicit approval for migrations 036–039 plus the public-read environment gate.
+- Retest trigger: any change to migration 039, media metadata projection, product gallery schema, or test workflow.
