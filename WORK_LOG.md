@@ -667,3 +667,10 @@ This is an append-only operational record. Record only actions supported by repo
 - Tests: existing `pg13-media-admin-lifecycle.test.js` covers site-content and category references plus primary/secondary product gallery links; `pg13-public-media-read.test.js` covers runtime-role access for an active product image and denial for an unlinked upload; `pg13-product-gallery-contract.sql` covers inactive/cleared gallery privacy. Exact-HEAD PG13 run `50160839048` and Chromium E2E `50160838739` are pending.
 - Correction history: PG13 run `50160530571` exposed the site-content/category reference regression; broadened the metadata predicate and reran.
 - Host/deployment evidence: none. No Stage migration, env change, upload, restart or deployment. No old media was deleted.
+
+
+## 2026-12-18 — Public media visibility PostgreSQL CI passed
+- Exact tested code/workflow SHA: `9681f93aa670937823ff8ea46cf42c8e36251c55`.
+- PostgreSQL 13.23/Node workflow run `50160839048`: **SUCCESS**. Both primary and non-superuser migration jobs passed. The run includes migration 039, product-gallery visibility contract, public-media runtime-role integration, media admin lifecycle (published site-content/category references and primary/secondary product gallery references), full Node suite, Sharp smoke test, deployment manifest and isolated Stage archive rehearsal.
+- Browser E2E run `50160838739` was cancelled by subsequent documentation-only pushes. Its existing Chromium job was manually re-queued as attempt 2; browser result remains pending.
+- No Stage deployment, database migration, environment change, upload, restart, Production/main/Supabase/DNS/Cloudflare change, or business-data mutation occurred.
