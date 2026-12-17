@@ -1,6 +1,6 @@
--- Stage 62: public media is available only while linked to an active product.
+-- Stage 62: public media is available only while referenced by public storefront content.
 -- PostgreSQL 13 compatible; draft only. Requires migrations 036-038.
--- Keeps unassigned uploads and media of inactive products private.
+-- Keeps unassigned uploads and media of inactive products/categories private.
 BEGIN;
 
 CREATE OR REPLACE FUNCTION mahgold_private.get_public_media_metadata(p_object_key text)
@@ -41,6 +41,17 @@ BEGIN
         JOIN public.products p ON p.id = pm.product_id
         WHERE pm.media_id = m.id
           AND p.is_active = true
+      )
+      OR EXISTS (
+        SELECT 1
+        FROM public.site_content c
+        WHERE position('/media/' || m.object_key in c.content::text) > 0
+      )
+      OR EXISTS (
+        SELECT 1
+        FROM public.categories c
+        WHERE c.is_active = true
+          AND c.icon = '/media/' || m.object_key
       )
     );
 
