@@ -650,3 +650,12 @@ This is an append-only operational record. Record only actions supported by repo
 - Host/deployment evidence: none. No Stage migration, environment change, upload, restart, or deployment. No old media was deleted.
 - Remaining work: verify exact-HEAD PostgreSQL 13 and Chromium E2E; after success, prepare a Stage-only rollout plan and request explicit approval for migrations 036–039 plus the public-read environment gate.
 - Retest trigger: any change to migration 039, media metadata projection, product gallery schema, or test workflow.
+
+
+## 2026-12-18 — Correct public-media integration test ordering
+- Scope/files: `.github/workflows/mahgold-pg13-staging-tests.yml`, `migration/tests/pg13-public-media-read.test.js`.
+- Change: applied migration 039 before the product-gallery regression in both the primary and non-superuser migration paths. Updated the runtime-role public-media integration test to link its fixture image to an active product and verify a separately uploaded unlinked image remains private.
+- Test evidence: initial PG13 run `50160239962` failed because the product-gallery regression was accidentally invoked before gallery migrations. The workflow was corrected; exact-HEAD PG13 run `50160530571` and Chromium E2E `50160530603` are in progress. No success is claimed yet.
+- Commits: runtime integration test `255fe584e04baeed0c4b7ec666ce5545c98ce9c0`; final workflow correction `3ad7d6a53e7ee450b5d48662fa1362a61f428902`.
+- Host/deployment evidence: none. No Stage migration, env change, upload, restart or deployment. No old media was deleted.
+- Remaining work: inspect corrected PG13 and Chromium results, then prepare a Stage-only rollout for explicit approval.
