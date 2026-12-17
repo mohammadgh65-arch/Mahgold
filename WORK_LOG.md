@@ -659,3 +659,11 @@ This is an append-only operational record. Record only actions supported by repo
 - Commits: runtime integration test `255fe584e04baeed0c4b7ec666ce5545c98ce9c0`; final workflow correction `3ad7d6a53e7ee450b5d48662fa1362a61f428902`.
 - Host/deployment evidence: none. No Stage migration, env change, upload, restart or deployment. No old media was deleted.
 - Remaining work: inspect corrected PG13 and Chromium results, then prepare a Stage-only rollout for explicit approval.
+
+
+## 2026-12-18 — Preserve all published storefront media references
+- Scope/files: `migration/039_public_media_storefront_references_pg13_DRAFT.sql`, `migration/api-v2/media-read-router.js` (unchanged), existing PostgreSQL media lifecycle regressions.
+- Change: the initial active-product-only projection was too narrow: existing public behavior also serves images referenced by published site content and active category icons. The final migration preserves those public references while keeping unassigned uploads, inactive product/category assets, and gallery-detached media private. The migration was renamed to reflect the full storefront-reference policy.
+- Tests: existing `pg13-media-admin-lifecycle.test.js` covers site-content and category references plus primary/secondary product gallery links; `pg13-public-media-read.test.js` covers runtime-role access for an active product image and denial for an unlinked upload; `pg13-product-gallery-contract.sql` covers inactive/cleared gallery privacy. Exact-HEAD PG13 run `50160839048` and Chromium E2E `50160838739` are pending.
+- Correction history: PG13 run `50160530571` exposed the site-content/category reference regression; broadened the metadata predicate and reran.
+- Host/deployment evidence: none. No Stage migration, env change, upload, restart or deployment. No old media was deleted.
