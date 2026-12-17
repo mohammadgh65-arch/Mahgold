@@ -460,6 +460,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/036_product_gallery_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/037_product_gallery_media_in_use_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/038_admin_product_gallery_read_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/039_public_media_active_product_only_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-product-gallery-contract.sql
       - name: Assert least privilege and owner transfer after non-superuser migrations
         env:
