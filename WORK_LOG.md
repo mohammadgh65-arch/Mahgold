@@ -674,3 +674,11 @@ This is an append-only operational record. Record only actions supported by repo
 - PostgreSQL 13.23/Node workflow run `50160839048`: **SUCCESS**. Both primary and non-superuser migration jobs passed. The run includes migration 039, product-gallery visibility contract, public-media runtime-role integration, media admin lifecycle (published site-content/category references and primary/secondary product gallery references), full Node suite, Sharp smoke test, deployment manifest and isolated Stage archive rehearsal.
 - Browser E2E run `50160838739` was cancelled by subsequent documentation-only pushes. Its existing Chromium job was manually re-queued as attempt 2; browser result remains pending.
 - No Stage deployment, database migration, environment change, upload, restart, Production/main/Supabase/DNS/Cloudflare change, or business-data mutation occurred.
+
+
+## 2026-12-18 — Public media visibility gate: final CI verification
+- PostgreSQL 13.23/Node workflow run `50160839048`: **SUCCESS**. Jobs `pg13-and-node-tests` and `pg13-non-superuser-migration` both passed.
+- Chromium admin/payment-safety E2E run `50160838739`, attempt 3: **SUCCESS**.
+- Both workflows tested code/workflow SHA `9681f93aa670937823ff8ea46cf42c8e36251c55`. The branch HEAD subsequently advanced through documentation-only updates; no application or migration source changed after the tested SHA.
+- Migrations 036–039 remain draft-only. No Stage database migration, deployment, environment change, upload, cPanel restart, Production/main/DNS/Cloudflare/Supabase change, or customer/order/payment data mutation occurred. No old media was deleted.
+- Next: verify current Stage migration/function state and deployment artifact contents, then present the exact Stage-only rollout for explicit approval.
