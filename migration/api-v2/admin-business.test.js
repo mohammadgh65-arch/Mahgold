@@ -759,7 +759,7 @@ test('admin order status uses canonical underscore tokens and the four-argument 
     method: 'PATCH', headers, body: JSON.stringify({ status: 'awaiting_payment' })
   });
   assert.equal(canonicalToken.status, 200);
-  assert.match(statement, /admin_update_order_status\\(\\$1, \\$2::uuid, \\$3, \\$4\\)/);
+  assert.ok(statement.includes('admin_update_order_status($1, $2::uuid, $3, $4)'));
   assert.deepEqual(values, [digest(RAW_SESSION), ORDER_ID, 'awaiting_payment', '']);
   assert.equal(mutations, 1);
 });
