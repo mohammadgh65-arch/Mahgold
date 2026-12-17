@@ -1,3 +1,12 @@
+## Latest checkpoint — 2026-12-18 (public media visibility scoped to active products; CI pending)
+
+- Added draft PostgreSQL 13 migration `migration/039_public_media_active_product_only_pg13_DRAFT.sql` (commit `c76d01826eff1eb915e1c2ec190c0d08250bd069`). The public metadata projection now returns a media object only when it is referenced by an active product's legacy `image_url` or its `product_media` gallery relation. Unassigned uploads, images belonging only to inactive products, and images removed from a gallery remain private.
+- Extended `migration/tests/pg13-product-gallery-contract.sql` to cover public visibility for active product images and rejection for unassigned, inactive-product, and cleared-gallery media (commit `54ff461379a3e46331d91194667e3f369e2bdace`).
+- Updated `.github/workflows/mahgold-pg13-staging-tests.yml` to apply migration 039 after 036–038 and execute the product-gallery regression in disposable PostgreSQL 13 (workflow commit `78ff96870756e03f8718531d1b286dc77d1c8972`).
+- The public HTTP route remains fail-closed unless Stage environment variable `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED=1` is explicitly enabled. Even when enabled, the new database projection limits delivery to active product assets; it does not expose unassigned media.
+- Exact-HEAD CI and Chromium E2E results are pending. Migrations 036–039 remain draft-only; no Stage upload, environment change, database migration, cPanel restart, or deployment has occurred. No old media was deleted.
+- Next: verify exact-HEAD PostgreSQL 13 and browser workflows. Only after both pass, prepare the Stage-only deployment/migration sequence for explicit confirmation.
+
 ## Latest checkpoint — 2026-12-17 (responsive product gallery CI verified)
 
 - Final development-branch HEAD for this increment: `b672e012f5e0afb56ed9f0c1f6574c3e6932d881`.
