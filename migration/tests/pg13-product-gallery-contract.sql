@@ -7,6 +7,7 @@ DECLARE
   v_product uuid := gen_random_uuid();
   v_media_one bigint;
   v_media_two bigint;
+  v_media_three bigint;
   v_digest text := repeat('a',64);
   v_gallery jsonb;
   v_admin_gallery jsonb;
@@ -36,6 +37,16 @@ BEGIN
     (v_admin,'22222222-2222-4222-8222-222222222222.webp','image/webp',900,900,2048)
   RETURNING id INTO v_media_two;
 
+  INSERT INTO mahgold_private.media_upload_audit(
+    admin_user_id,object_key,mime_type,width,height,byte_size
+  ) VALUES
+    (v_admin,'33333333-3333-4333-8333-333333333333.webp','image/webp',640,640,1536)
+  RETURNING id INTO v_media_three;
+
+  IF mahgold_private.get_public_media_metadata('33333333-3333-4333-8333-333333333333.webp') IS NOT NULL THEN
+    RAISE EXCEPTION 'unassigned_media_must_remain_private';
+  END IF;
+
   v_result := mahgold_private.admin_set_product_gallery(
     v_digest,v_product,ARRAY[v_media_two,v_media_one]::bigint[]
   );
@@ -54,6 +65,11 @@ BEGIN
      OR v_gallery->1->>'key' <> '11111111-1111-4111-8111-111111111111.webp' THEN
     RAISE EXCEPTION 'public_gallery_order_or_projection_invalid';
   END IF;
+  IF mahgold_private.get_public_media_metadata('11111111-1111-4111-8111-111111111111.webp') IS NULL
+     OR mahgold_private.get_public_media_metadata('22222222-2222-4222-8222-222222222222.webp') IS NULL
+     OR mahgold_private.get_public_media_metadata('33333333-3333-4333-8333-333333333333.webp') IS NOT NULL THEN
+    RAISE EXCEPTION 'only_active_product_gallery_media_may_be_public';
+  END IF;
 
   v_admin_gallery := mahgold_private.admin_get_product_gallery(v_digest,v_product);
   IF jsonb_array_length(v_admin_gallery) <> 2
@@ -66,6 +82,10 @@ BEGIN
   IF jsonb_array_length(mahgold_private.get_public_product_gallery(v_product)) <> 0
      OR jsonb_array_length(mahgold_private.admin_get_product_gallery(v_digest,v_product)) <> 2 THEN
     RAISE EXCEPTION 'admin_gallery_must_include_inactive_products_only';
+  END IF;
+  IF mahgold_private.get_public_media_metadata('11111111-1111-4111-8111-111111111111.webp') IS NOT NULL
+     OR mahgold_private.get_public_media_metadata('22222222-2222-4222-8222-222222222222.webp') IS NOT NULL THEN
+    RAISE EXCEPTION 'inactive_product_media_must_be_private';
   END IF;
   UPDATE public.products SET is_active=true WHERE id=v_product;
 
@@ -88,6 +108,10 @@ BEGIN
   SELECT image_url INTO v_image_url FROM public.products WHERE id=v_product;
   IF v_image_url IS NOT NULL THEN
     RAISE EXCEPTION 'legacy_primary_image_not_cleared';
+  END IF;
+  IF mahgold_private.get_public_media_metadata('11111111-1111-4111-8111-111111111111.webp') IS NOT NULL
+     OR mahgold_private.get_public_media_metadata('22222222-2222-4222-8222-222222222222.webp') IS NOT NULL THEN
+    RAISE EXCEPTION 'cleared_gallery_media_must_be_private';
   END IF;
 
   BEGIN
