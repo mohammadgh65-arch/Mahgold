@@ -733,3 +733,34 @@ test('admin product gallery write validates unique media IDs and calls the audit
   assert.deepEqual((await response.json()).data,{product_id:PRODUCT_ID,media_ids:[17,29],image_url:'/media/first.webp'});
   assert.equal(writes,1);
 });
+
+test('admin order status uses canonical underscore tokens and the four-argument session authorization contract', async t => {
+  let statement = '', values = null, mutations = 0;
+  const base = await serve({ async query(sql, params) {
+    if (sql.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    statement = sql;
+    values = params;
+    mutations++;
+    return { rows: [{ data: { order_id: ORDER_ID, previous_status: 'pending', status: 'awaiting_payment' } }] };
+  } }, t);
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION,
+    'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF
+  };
+
+  const legacyToken = await fetch(base + '/api/admin/orders/' + ORDER_ID + '/status', {
+    method: 'PATCH', headers, body: JSON.stringify({ status: 'awaiting-payment' })
+  });
+  assert.equal(legacyToken.status, 400);
+  assert.equal(mutations, 0);
+
+  const canonicalToken = await fetch(base + '/api/admin/orders/' + ORDER_ID + '/status', {
+    method: 'PATCH', headers, body: JSON.stringify({ status: 'awaiting_payment' })
+  });
+  assert.equal(canonicalToken.status, 200);
+  assert.match(statement, /admin_update_order_status\\(\\$1, \\$2::uuid, \\$3, \\$4\\)/);
+  assert.deepEqual(values, [digest(RAW_SESSION), ORDER_ID, 'awaiting_payment', '']);
+  assert.equal(mutations, 1);
+});
+
