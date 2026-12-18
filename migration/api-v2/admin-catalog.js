@@ -13,7 +13,7 @@
     const words={'انگشتر':'ring','گردنبند':'necklace','دستبند':'bracelet','گوشواره':'earring','النگو':'bangle','زنجیر':'chain','پابند':'anklet','سکه':'coin','طلا':'gold'};
     const persianDigits='۰۱۲۳۴۵۶۷۸۹',arabicDigits='٠١٢٣٤٥٦٧٨٩';
     const letters={'آ':'a','ا':'a','ب':'b','پ':'p','ت':'t','ث':'s','ج':'j','چ':'ch','ح':'h','خ':'kh','د':'d','ذ':'z','ر':'r','ز':'z','ژ':'zh','س':'s','ش':'sh','ص':'s','ض':'z','ط':'t','ظ':'z','ع':'','غ':'gh','ف':'f','ق':'q','ک':'k','ك':'k','گ':'g','ل':'l','م':'m','ن':'n','و':'v','ه':'h','ة':'h','ی':'y','ي':'y','ى':'y','ء':'','ؤ':'v','ئ':'y','أ':'a','إ':'a'};
-    return String(value||'').trim().toLowerCase().split(/\\s+/).map(word=>{
+    return String(value||'').trim().toLowerCase().split(/\s+/).map(word=>{
       if(words[word])return words[word];
       return Array.from(word,ch=>{
         if(persianDigits.includes(ch))return String(persianDigits.indexOf(ch));
