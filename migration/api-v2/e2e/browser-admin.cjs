@@ -366,7 +366,7 @@ test('category workspace updates an existing approved category with CSRF and ses
       body: JSON.stringify({ ok: true, data: { items: [{
         id: '00000000-0000-4000-8000-000000000033',
         name: 'گردنبند', slug: 'necklaces', description: categoryDescription,
-        icon: null, sort_order: 2, is_active: true, created_at: '2026-12-01T00:00:00.000Z'
+        icon: '/media/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp', sort_order: 2, is_active: true, created_at: '2026-12-01T00:00:00.000Z'
       }], limit: 100, offset: 0, has_more: false } })
     });
   });
@@ -444,9 +444,10 @@ test('dashboard clearly gates quote changes until pricing numeric and rounding p
 });
 
 
-test('catalog workspace creates an approved category with CSRF and session-only authorization', async () => {
+test('catalog workspace uploads a category image and creates the category with CSRF and session-only authorization', async () => {
   const page = await browser.newPage();
   let categoryPost = null;
+  let categoryMediaUpload = null;
   await page.route('**/api/admin-auth/login/password', async route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ ok: true, csrfToken: 'category-create-csrf-token' })
@@ -455,6 +456,12 @@ test('catalog workspace creates an approved category with CSRF and session-only 
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ ok: true, data: { items: [], limit: 25, offset: 0, has_more: false } })
   }));
+  await page.route('**/api/admin/media', async route => {
+    categoryMediaUpload = route.request();
+    return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({
+      ok: true, media: { id: 501, key: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp', width: 800, height: 800, bytes: 1200 }
+    }) });
+  });
   await page.route('**/api/admin/categories**', async route => {
     if (route.request().method() === 'POST') {
       categoryPost = route.request();
@@ -476,6 +483,8 @@ test('catalog workspace creates an approved category with CSRF and session-only 
   await page.locator('#categoryName').fill('دسته آزمایشی');
   assert.equal(await page.locator('#categorySlug').count(), 0);
   await page.locator('#categoryDescription').fill('دسته آزمایشی برای آزمون رابط مدیریت');
+  await page.locator('#categoryImageFile').setInputFiles({ name: 'ring.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('test-image-bytes') });
+  await page.locator('#categoryImagePreview img').waitFor();
   await page.locator('#categorySort').fill('2');
   const response = page.waitForResponse(r =>
     r.request().method() === 'POST' && r.url().includes('/api/admin/categories')
@@ -483,6 +492,10 @@ test('catalog workspace creates an approved category with CSRF and session-only 
   await page.getByRole('button', { name: 'ذخیره' }).click();
   await response;
 
+  assert.ok(categoryMediaUpload);
+  assert.equal(categoryMediaUpload.method(), 'POST');
+  assert.equal(categoryMediaUpload.headers()['x-csrf-token'], 'category-create-csrf-token');
+  assert.match(categoryMediaUpload.headers()['content-type'], /^multipart\/form-data; boundary=/i);
   assert.ok(categoryPost);
   assert.equal(categoryPost.method(), 'POST');
   assert.equal(categoryPost.headers()['x-csrf-token'], 'category-create-csrf-token');
