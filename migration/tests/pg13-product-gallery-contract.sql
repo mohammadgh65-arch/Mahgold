@@ -5,6 +5,7 @@ DO $mahgold$
 DECLARE
   v_admin uuid := gen_random_uuid();
   v_product uuid := gen_random_uuid();
+  v_category uuid := gen_random_uuid();
   v_media_one bigint;
   v_media_two bigint;
   v_media_three bigint;
@@ -45,6 +46,28 @@ BEGIN
 
   IF mahgold_private.get_public_media_metadata('33333333-3333-4333-8333-333333333333.webp') IS NOT NULL THEN
     RAISE EXCEPTION 'unassigned_media_must_remain_private';
+  END IF;
+
+  INSERT INTO public.categories(id,name,slug,description,icon,sort_order,is_active)
+  VALUES(
+    v_category,
+    'دسته رسانه ' || left(v_category::text,8),
+    replace(v_category::text,'-',''),
+    '',
+    '/media/33333333-3333-4333-8333-333333333333.webp',
+    5,
+    true
+  );
+  IF mahgold_private.get_public_media_metadata('33333333-3333-4333-8333-333333333333.webp') IS NULL THEN
+    RAISE EXCEPTION 'active_category_image_must_be_public';
+  END IF;
+  UPDATE public.categories SET is_active=false WHERE id=v_category;
+  IF mahgold_private.get_public_media_metadata('33333333-3333-4333-8333-333333333333.webp') IS NOT NULL THEN
+    RAISE EXCEPTION 'inactive_category_image_must_remain_private';
+  END IF;
+  UPDATE public.categories SET is_active=true,icon=NULL WHERE id=v_category;
+  IF mahgold_private.get_public_media_metadata('33333333-3333-4333-8333-333333333333.webp') IS NOT NULL THEN
+    RAISE EXCEPTION 'detached_category_image_must_remain_private';
   END IF;
 
   v_result := mahgold_private.admin_set_product_gallery(
