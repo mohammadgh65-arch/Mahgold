@@ -29,7 +29,7 @@ test('catalog limit parser accepts bounded integers only', () => {
 
 test('GET categories returns only active categories in deterministic display order', async t => {
   let query, values;
-  const rows = [{ id: 'c1', name: 'انگشتر', slug: 'rings', sort_order: 10 }];
+  const rows = [{ id: 'c1', name: 'انگشتر', slug: 'rings', description: '', icon: '/media/123e4567-e89b-42d3-a456-426614174000.webp', sort_order: 10 }];
   const base = await serve({ async query(sql, params) {
     query = sql; values = params; return { rows, rowCount: rows.length };
   } }, t);
@@ -38,6 +38,8 @@ test('GET categories returns only active categories in deterministic display ord
   assert.equal(response.status, 200);
   assert.deepEqual(body, { ok: true, categories: rows });
   assert.deepEqual(values, undefined);
+  assert.equal(body.categories[0].icon, '/media/123e4567-e89b-42d3-a456-426614174000.webp');
+  assert.match(query, /SELECT id, name, slug, description, icon, sort_order/);
   assert.match(query, /FROM public\.categories WHERE is_active = true/);
   assert.match(query, /name IN \('انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'\)/);
   assert.match(query, /ORDER BY sort_order ASC, name ASC, id ASC/);
