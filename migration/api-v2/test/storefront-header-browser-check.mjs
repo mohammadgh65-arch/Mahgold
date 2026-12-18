@@ -16,11 +16,10 @@ for (const name of ['index.html', 'grok_1797455465675.jpg']) {
 
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
-  const target = path.resolve(dist, '.' + pathname);
-  if (!target.startsWith(dist + path.sep) && target !== path.join(dist, 'index.html')) {
+  const file = pathname === '/' ? path.join(dist, 'index.html') : path.resolve(dist, '.' + pathname);
+  if (file !== path.join(dist, 'index.html') && !file.startsWith(dist + path.sep)) {
     res.writeHead(403).end(); return;
   }
-  const file = pathname === '/' ? path.join(dist, 'index.html') : target;
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
     res.writeHead(404).end('Not found'); return;
   }
