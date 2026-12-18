@@ -27,9 +27,10 @@ test('catalog UI loads manager-defined categories dynamically and keeps manual-o
  assert.ok(js.includes("'/api/admin/categories?'"));
  assert.ok(js.includes("active:'all',limit:'100',offset:String(offset)"));
  assert.ok(js.includes('populateCategorySelect'));
- assert.ok(js.includes("$('categorySlug').value.trim()"));
+ assert.ok(js.includes('slug=slugifyCategoryName(name)'));
+ assert.ok(!js.includes('categorySlug'));
  assert.match(html,/id="categoryName" required minlength="2" maxlength="80"/);
- assert.match(html,/id="categorySlug" required minlength="2" maxlength="64"/);
+ assert.ok(!html.includes('id="categorySlug"'));
  assert.ok(js.includes("pricing_mode:'manual'"));
  assert.ok(js.includes("'X-CSRF-Token':csrfToken"));
  assert.ok(!js.includes('/api/admin-auth/mfa/step-up'));
@@ -156,7 +157,7 @@ test('category slug is generated automatically for Persian and English names and
  assert.equal(context.slugifyCategoryName('گردنبند'),'grdnbnd');
  assert.equal(context.slugifyCategoryName('دسته ۱۲'),'dsth-12');
  assert.equal(context.slugifyCategoryName('Gold Rings'),'gold-rings');
- assert.equal(context.slugifyCategoryName('زنجیر طلا'),'znjir-tla');
+ assert.equal(context.slugifyCategoryName('زنجیر طلا'),'znjyr-tla');
  assert.ok(js.includes('slug=slugifyCategoryName(name)'),'slug is derived at save time');
  assert.ok(!js.includes('categorySlug'),'there is no manual slug control');
  assert.ok(!js.includes('c.slug'),'category cards do not expose the Latin slug');
