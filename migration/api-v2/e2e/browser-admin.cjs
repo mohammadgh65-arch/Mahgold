@@ -591,7 +591,7 @@ test('catalog product gallery uploads multiple images, reorders them, and persis
   for (const upload of mediaUploads) {
     assert.equal(upload.method(), 'POST');
     assert.equal(upload.headers()['x-csrf-token'], 'product-gallery-csrf-token');
-    assert.match(upload.headers()['content-type'], /^multipart\\/form-data; boundary=/i);
+    assert.ok(upload.headers()['content-type'].includes('multipart/form-data; boundary='));
   }
   assert.ok(productPost);
   assert.equal(productPost.method(), 'POST');
