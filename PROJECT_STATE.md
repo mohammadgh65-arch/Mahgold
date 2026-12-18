@@ -480,3 +480,13 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 - Stage browser workflow also completed read-only Stage readiness and public API/admin-shell contract smoke checks successfully. No Stage upload, restart, migration, write, or deployment was performed.
 - Final code remains development-branch-only. Public APIs expose exactly the ten existing approved categories; custom manager-created categories remain admin-only and are not automatically inserted into the public storefront menu.
 - No production, main branch, live database, live Supabase, DNS, Cloudflare Production, payments, customer or order data was changed.
+
+
+## Latest checkpoint — 2026-12-18 (live Stage editor mismatch detected)
+
+- Added read-only Stage smoke assertions for the visual site-content editor and its CSS, JS, shared theme, and admin-session assets in workflow commit `6435af51799b7a08ee47af97da5d550812e89066`.
+- Exact-HEAD browser workflow run `50257142079` completed with **FAILURE**. The isolated Chromium E2E suite passed 10/10; Stage `/api/ready` returned a healthy API/database response.
+- The Stage read-only smoke reached `/admin/site-content-editor` and received HTML, but that HTML did not contain the expected current visual editor field `id="storeName"`. The check stopped at that mismatch. Thus the current Stage-served editor is not the visual editor version in the development branch (or is otherwise serving different markup); the newer editor CSS/JS/theme asset checks were not reached.
+- This is a confirmed live Stage/source mismatch, not a local browser test failure. Do not weaken the assertion to conceal it.
+- No Stage files, cPanel settings, database state, app process, environment variables, Production/main/DNS/Cloudflare Production/Supabase, customer/order/payment data, or live deployment were changed.
+- Next: reconcile the Stage-served editor against the verified development-branch package, then perform a Stage-only deployment through an available authorized server execution path. Direct cPanel/filesystem write access is not available in this ChatGPT environment.
