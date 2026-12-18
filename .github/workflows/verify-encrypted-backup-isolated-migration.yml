@@ -43,14 +43,19 @@ jobs:
           REQUESTED_RUN_ID: ${{ github.event.inputs.backup_run_id }}
         run: |
           set -euo pipefail
+          cutoff="$(date -u -d '26 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
           if [ -n "${REQUESTED_RUN_ID:-}" ]; then
             run_id="$REQUESTED_RUN_ID"
           else
-            cutoff="$(date -u -d '26 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
             runs="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/431743007/runs?branch=main&status=success&per_page=20")"
             run_id="$(jq -r --arg cutoff "$cutoff" '[.workflow_runs[] | select(.event == "schedule" and .head_branch == "main" and .conclusion == "success" and .created_at >= $cutoff)] | sort_by(.created_at) | last | .id // empty' <<< "$runs")"
             test -n "$run_id" || { echo "No successful scheduled backup from the last 26 hours; refusing to validate an older backup."; exit 1; }
           fi
+          selected_run="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$run_id")"
+          jq -e --arg cutoff "$cutoff" '.event == "schedule" and .head_branch == "main" and .conclusion == "success" and .created_at >= $cutoff' <<< "$selected_run" >/dev/null || {
+            echo "Refusing backup run: it must be a successful scheduled run on main created within the last 26 hours."
+            exit 1
+          }
           artifacts="$(curl -fsS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$run_id/artifacts")"
           expected_name="mahgold-encrypted-db-backup-$run_id"
           jq -e --arg name "$expected_name" '.artifacts[] | select(.name == $name and .expired == false)' <<< "$artifacts" >/dev/null || { echo "Expected non-expired backup artifact not found: $expected_name"; exit 1; }
