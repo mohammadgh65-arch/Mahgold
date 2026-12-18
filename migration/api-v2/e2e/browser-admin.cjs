@@ -337,6 +337,75 @@ test('catalog workspace edits an existing product using manual pricing and sessi
   await page.close();
 });
 
+test('catalog product filters and pagination send the expected query parameters', async () => {
+  const page = await browser.newPage();
+  const productQueries = [];
+  await page.route('**/api/admin-auth/login/password', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, csrfToken: 'catalog-filter-csrf-token' })
+  }));
+  await page.route('**/api/admin/categories**', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, data: { items: [
+      { id: 'cat-ring', name: 'انگشتر', slug: 'rings', description: '', icon: null, sort_order: 1, is_active: true },
+      { id: 'cat-necklace', name: 'گردنبند', slug: 'necklaces', description: '', icon: null, sort_order: 2, is_active: true }
+    ], limit: 100, offset: 0, has_more: false } })
+  }));
+  await page.route('**/api/admin/products**', async route => {
+    const url = new URL(route.request().url());
+    productQueries.push({
+      active: url.searchParams.get('active'),
+      category: url.searchParams.get('category'),
+      limit: url.searchParams.get('limit'),
+      offset: url.searchParams.get('offset')
+    });
+    const offset = Number(url.searchParams.get('offset') || 0);
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, data: {
+        items: [{
+          id: '00000000-0000-4000-8000-000000000099',
+          name: 'محصول فیلتر آزمایشی', category: 'انگشتر', description: '',
+          image_url: null, weight_grams: '1.000', karat: '18.00', price_toman: '1000000',
+          pricing_mode: 'manual', stock: 1, is_active: true, tag: null, attributes: {},
+          created_at: '2026-12-01T00:00:00.000Z', updated_at: '2026-12-01T00:00:00.000Z'
+        }],
+        limit: 25, offset, has_more: offset === 0
+      } })
+    });
+  });
+
+  await page.goto(BASE_URL + '/admin/catalog');
+  await loginAsAdmin(page);
+  await page.getByText('محصول فیلتر آزمایشی').waitFor();
+  assert.equal(productQueries[0].active, 'all');
+  assert.equal(productQueries[0].offset, '0');
+
+  await page.locator('#productActiveFilter').selectOption('inactive');
+  await page.waitForFunction(() => document.getElementById('productPage').textContent === 'صفحه ۱');
+  assert.equal(productQueries.at(-1).active, 'inactive');
+  assert.equal(productQueries.at(-1).offset, '0');
+
+  await page.locator('#productCategoryFilter').selectOption({ label: 'گردنبند' });
+  await page.waitForFunction(() => document.getElementById('productPage').textContent === 'صفحه ۱');
+  assert.equal(productQueries.at(-1).active, 'inactive');
+  assert.equal(productQueries.at(-1).category, 'گردنبند');
+  assert.equal(productQueries.at(-1).offset, '0');
+
+  await page.locator('#nextProducts').click();
+  await page.waitForFunction(() => document.getElementById('productPage').textContent === 'صفحه ۲');
+  assert.equal(productQueries.at(-1).active, 'inactive');
+  assert.equal(productQueries.at(-1).category, 'گردنبند');
+  assert.equal(productQueries.at(-1).limit, '25');
+  assert.equal(productQueries.at(-1).offset, '25');
+  assert.equal(await page.locator('#previousProducts').isEnabled(), true);
+
+  await page.locator('#previousProducts').click();
+  await page.waitForFunction(() => document.getElementById('productPage').textContent === 'صفحه ۱');
+  assert.equal(productQueries.at(-1).offset, '0');
+  await page.close();
+});
+
 test('category workspace edits and deactivates an approved category with CSRF and session-only authorization', async () => {
   const page = await browser.newPage();
   let categoryPatch = null;
