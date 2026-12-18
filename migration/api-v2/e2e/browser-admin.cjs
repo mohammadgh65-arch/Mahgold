@@ -464,7 +464,7 @@ test('catalog displays an empty result and reports product-list API failures', a
   await page.goto(BASE_URL + '/admin/catalog');
   await loginAsAdmin(page);
   await page.locator('#productList').getByText('محصولی برای این فیلتر وجود ندارد.').waitFor();
-  await page.getByRole('status').getByText('۰ محصول دریافت شد.', { exact: true }).waitFor();
+  await page.getByRole('status').getByText('0 محصول دریافت شد.', { exact: true }).waitFor();
 
   productsMode = 'error';
   const failedReload = page.waitForResponse(response =>
