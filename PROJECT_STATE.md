@@ -1,3 +1,16 @@
+## Latest checkpoint — 2026-12-18 (category image management; exact-HEAD CI passed)
+
+- Implemented category image selection in the existing independent admin catalog editor. Managers can choose a JPEG/PNG/WebP image (maximum 8 MiB), preview it, replace it, or detach the current image. The category name/slug workflow and existing layout/theme remain unchanged; the technical `categoryIcon` value is hidden from the form.
+- Reused the existing authenticated + CSRF-protected `POST /api/admin/media` upload pipeline and protected admin media preview route. After upload, the category's existing `icon` field stores only the same-origin `/media/<uuid>.webp` reference. No new media table, route, framework, or database schema was introduced.
+- Updated the storefront compatibility bridge (root and packaged copies kept identical) to merge validated active-category `icon` references from `GET /api/categories` into the existing `categoryImages` map. The storefront's existing category rail and `index.html` markup/styles were not changed.
+- Reused the existing draft migration `039_public_media_storefront_references_pg13_DRAFT.sql`: public media metadata is available only while referenced by an active category (or another existing public reference). Extended PostgreSQL regressions to verify active category images are public and inactive-category/unlinked media remain private.
+- Added/updated catalog UI contract tests, storefront bridge tests, public catalog projection tests, and Chromium category editor regression coverage. The legacy category editor E2E now uses the current image-removal control rather than trying to edit the hidden icon field.
+- Final development branch HEAD: `fe07c25f441cc5a4dc76e98a15e548517465b981`.
+- Exact-HEAD PostgreSQL 13.23/Node workflow run `50296746002`: **SUCCESS**, including the non-superuser migration job. Exact-HEAD Chromium admin/payment-safety E2E workflow run `50296745981`: **SUCCESS**.
+- This is development-branch source and isolated CI evidence only. No Stage upload, cPanel restart, database migration/write, environment-variable change, Production/main/DNS/Cloudflare Production/Supabase change, customer/order/payment mutation, or live deployment occurred.
+- Stage rollout remains separately gated: migration 039 is still draft-only and the public media HTTP route remains disabled unless `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED=1` is explicitly enabled. Do not apply migration 039, change Stage environment, upload files, or restart the app without separate explicit Stage approval.
+- Next: if Stage rollout is requested, first prepare a Stage-only artifact and preservation/reconciliation plan, then obtain explicit approval before applying migration 039 or enabling public media reads.
+
 ## Latest checkpoint — 2026-12-18 (visual site-content editor E2E correction; exact-HEAD CI passed)
 
 - Updated only `migration/api-v2/e2e/browser-admin.cjs` to align the site-content editor browser regression with the current visual editor DOM. The test now fills `#storeName`, clicks the actual “ذخیره محتوای فروشگاه” control, and verifies the PATCH payload, CSRF header, and absence of an unnecessary step-up header.
