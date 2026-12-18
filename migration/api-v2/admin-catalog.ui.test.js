@@ -143,20 +143,22 @@ test('catalog category and inventory-history product selectors traverse every 10
 });
 
 
-test('category slug is generated from Persian and English names and remains manually editable',()=>{
+test('category slug is generated automatically for Persian and English names and is never exposed as a category label',()=>{
  const js=fs.readFileSync(path.join(root,'admin-catalog.js'),'utf8');
+ const html=fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8');
  const start=js.indexOf('  function slugifyCategoryName(value){');
  const end=js.indexOf('  function money(v)',start);
  assert.ok(start>=0&&end>start,'slug generator is present');
  const helper=js.slice(start,end);
  const context={};
  vm.runInNewContext(helper+';globalThis.slugifyCategoryName=slugifyCategoryName;',context);
- assert.equal(context.slugifyCategoryName('انگشتر'),'ring');
- assert.equal(context.slugifyCategoryName('گردنبند'),'necklace');
- assert.equal(context.slugifyCategoryName('Gold Rings'),'gold-rings');
+ assert.equal(context.slugifyCategoryName('انگشتر'),'angshtr');
+ assert.equal(context.slugifyCategoryName('گردنبند'),'grdnbnd');
  assert.equal(context.slugifyCategoryName('دسته ۱۲'),'dsth-12');
- assert.ok(js.includes("$('categoryName').addEventListener('input'"));
- assert.ok(js.includes("$('categorySlug').addEventListener('input'"));
- assert.ok(js.includes('if(!categorySlugManuallyEdited)'));
- assert.match(fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8'),/شناسه لاتین \(خودکار، قابل ویرایش\)/);
+ assert.equal(context.slugifyCategoryName('Gold Rings'),'gold-rings');
+ assert.equal(context.slugifyCategoryName('زنجیر طلا'),'znjir-tla');
+ assert.ok(js.includes('slug=slugifyCategoryName(name)'),'slug is derived at save time');
+ assert.ok(!js.includes('categorySlug'),'there is no manual slug control');
+ assert.ok(!js.includes('c.slug'),'category cards do not expose the Latin slug');
+ assert.ok(!html.includes('id="categorySlug"'),'slug field is not shown to the manager');
 });
