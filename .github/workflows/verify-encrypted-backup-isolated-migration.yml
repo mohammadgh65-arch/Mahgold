@@ -1,3 +1,4 @@
+# Trigger note: keep this workflow path in the push filter so parity-test changes can be validated by touching this file.
 name: Verify encrypted Supabase backup in isolated PostgreSQL (migration branch)
 
 on:
