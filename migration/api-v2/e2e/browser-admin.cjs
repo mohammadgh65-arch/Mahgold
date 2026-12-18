@@ -381,27 +381,57 @@ test('catalog product filters and pagination send the expected query parameters'
   assert.equal(productQueries[0].active, 'all');
   assert.equal(productQueries[0].offset, '0');
 
+  const inactiveFilterResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return response.request().method() === 'GET' &&
+      url.pathname === '/api/admin/products' &&
+      url.searchParams.get('active') === 'inactive' &&
+      url.searchParams.get('offset') === '0';
+  });
   await page.locator('#productActiveFilter').selectOption('inactive');
-  await page.waitForFunction(() => document.getElementById('productPage').textContent === 'صفحه ۱');
+  await inactiveFilterResponse;
   assert.equal(productQueries.at(-1).active, 'inactive');
   assert.equal(productQueries.at(-1).offset, '0');
 
+  const categoryFilterResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return response.request().method() === 'GET' &&
+      url.pathname === '/api/admin/products' &&
+      url.searchParams.get('active') === 'inactive' &&
+      url.searchParams.get('category') === 'گردنبند' &&
+      url.searchParams.get('offset') === '0';
+  });
   await page.locator('#productCategoryFilter').selectOption({ label: 'گردنبند' });
-  await page.waitForFunction(() => document.getElementById('productPage').textContent === 'صفحه ۱');
+  await categoryFilterResponse;
   assert.equal(productQueries.at(-1).active, 'inactive');
   assert.equal(productQueries.at(-1).category, 'گردنبند');
   assert.equal(productQueries.at(-1).offset, '0');
 
+  const nextPageResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return response.request().method() === 'GET' &&
+      url.pathname === '/api/admin/products' &&
+      url.searchParams.get('active') === 'inactive' &&
+      url.searchParams.get('category') === 'گردنبند' &&
+      url.searchParams.get('limit') === '25' &&
+      url.searchParams.get('offset') === '25';
+  });
   await page.locator('#nextProducts').click();
-  await page.waitForFunction(() => document.getElementById('productPage').textContent === 'صفحه ۲');
+  await nextPageResponse;
   assert.equal(productQueries.at(-1).active, 'inactive');
   assert.equal(productQueries.at(-1).category, 'گردنبند');
   assert.equal(productQueries.at(-1).limit, '25');
   assert.equal(productQueries.at(-1).offset, '25');
   assert.equal(await page.locator('#previousProducts').isEnabled(), true);
 
+  const previousPageResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return response.request().method() === 'GET' &&
+      url.pathname === '/api/admin/products' &&
+      url.searchParams.get('offset') === '0';
+  });
   await page.locator('#previousProducts').click();
-  await page.waitForFunction(() => document.getElementById('productPage').textContent === 'صفحه ۱');
+  await previousPageResponse;
   assert.equal(productQueries.at(-1).offset, '0');
   await page.close();
 });
