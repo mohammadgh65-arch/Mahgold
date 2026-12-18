@@ -34,13 +34,13 @@
         <div class="actions"><button id="reloadButton" class="quiet" type="button">بارگذاری مجدد</button><button id="logoutButton" class="quiet" type="button">خروج</button></div>
       </div>
       <div class="editor-tabs" role="tablist" aria-label="بخش‌های محتوای فروشگاه">
-        <button type="button" class="selected" data-tab="general" role="tab" aria-selected="true">اطلاعات عمومی</button>
-        <button type="button" data-tab="hero" role="tab" aria-selected="false">اسلایدر اصلی</button>
-        <button type="button" data-tab="categories" role="tab" aria-selected="false">دسته‌بندی‌ها</button>
-        <button type="button" data-tab="specials" role="tab" aria-selected="false">پیشنهادهای ویژه</button>
+        <button id="tab-general" type="button" class="selected" data-tab="general" role="tab" aria-controls="panel-general" aria-selected="true" tabindex="0">اطلاعات عمومی</button>
+        <button id="tab-hero" type="button" data-tab="hero" role="tab" aria-controls="panel-hero" aria-selected="false" tabindex="-1">اسلایدر اصلی</button>
+        <button id="tab-categories" type="button" data-tab="categories" role="tab" aria-controls="panel-categories" aria-selected="false" tabindex="-1">دسته‌بندی‌ها</button>
+        <button id="tab-specials" type="button" data-tab="specials" role="tab" aria-controls="panel-specials" aria-selected="false" tabindex="-1">پیشنهادهای ویژه</button>
       </div>
 
-      <section class="panel editor-section" data-section="general">
+      <section id="panel-general" class="panel editor-section" data-section="general" role="tabpanel" aria-labelledby="tab-general" tabindex="0">
         <div class="section-heading"><div><h3>اطلاعات عمومی فروشگاه</h3><p class="muted">نام، شعار، پیام‌های بالای سایت و اطلاعات تماس</p></div></div>
         <div class="form-grid">
           <label>نام فروشگاه<input id="storeName" type="text" maxlength="300"></label>
@@ -53,18 +53,18 @@
         </div>
       </section>
 
-      <section class="panel editor-section" data-section="hero" hidden>
+      <section id="panel-hero" class="panel editor-section" data-section="hero" role="tabpanel" aria-labelledby="tab-hero" tabindex="0" hidden>
         <div class="section-heading"><div><h3>تصاویر اسلایدر اصلی</h3><p class="muted">حداکثر ۶ تصویر؛ ترتیب ردیف‌ها ترتیب نمایش در فروشگاه است.</p></div><button id="addHero" class="quiet" type="button">افزودن تصویر</button></div>
         <div id="heroList" class="repeat-list"></div>
         <p class="hint">تصویر را از گوشی یا رایانه انتخاب کنید. پس از بارگذاری، نشانی امن تصویر به‌صورت خودکار ثبت می‌شود.</p>
       </section>
 
-      <section class="panel editor-section" data-section="categories" hidden>
+      <section id="panel-categories" class="panel editor-section" data-section="categories" role="tabpanel" aria-labelledby="tab-categories" tabindex="0" hidden>
         <div class="section-heading"><div><h3>تصاویر دسته‌بندی‌ها</h3><p class="muted">نام دسته‌ها از قرارداد فعلی فروشگاه خوانده می‌شود و اینجا فقط تصویر هر دسته تغییر می‌کند.</p></div></div>
         <div id="categoryList" class="repeat-list"></div>
       </section>
 
-      <section class="panel editor-section" data-section="specials" hidden>
+      <section id="panel-specials" class="panel editor-section" data-section="specials" role="tabpanel" aria-labelledby="tab-specials" tabindex="0" hidden>
         <div class="section-heading"><div><h3>پیشنهادهای ویژه</h3><p class="muted">حداکثر ۳ کارت؛ اطلاعات هر کارت و تصویر آن را ویرایش کنید.</p></div><button id="addSpecial" class="quiet" type="button">افزودن کارت</button></div>
         <div id="specialList" class="repeat-list"></div>
       </section>
