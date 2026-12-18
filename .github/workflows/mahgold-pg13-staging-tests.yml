@@ -552,12 +552,10 @@ jobs:
 
       - name: Upload package to the restricted Stage FTP inbox using Explicit FTPS
         env:
-          STAGE_FTP_HOST: ${{ secrets.STAGE_FTP_HOST }}
           STAGE_FTP_USERNAME: ${{ secrets.STAGE_FTP_USERNAME }}
           STAGE_FTP_PASSWORD: ${{ secrets.STAGE_FTP_PASSWORD }}
         run: |
           set -eu
-          test -n "$STAGE_FTP_HOST"
           test -n "$STAGE_FTP_USERNAME"
           test -n "$STAGE_FTP_PASSWORD"
           curl \
@@ -568,4 +566,4 @@ jobs:
             --ftp-pasv \
             --user "$STAGE_FTP_USERNAME:$STAGE_FTP_PASSWORD" \
             --upload-file /tmp/mahgold-stage-artifact/mahgold-stage-deploy.tar \
-            "ftp://$STAGE_FTP_HOST/mahgold-stage-deploy.tar"
+            "ftp://ci.mitralhost.com/mahgold-stage-deploy.tar"
