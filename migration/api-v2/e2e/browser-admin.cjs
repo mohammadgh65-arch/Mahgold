@@ -422,7 +422,7 @@ test('catalog product filters and pagination send the expected query parameters'
   assert.equal(productQueries.at(-1).category, 'گردنبند');
   assert.equal(productQueries.at(-1).limit, '25');
   assert.equal(productQueries.at(-1).offset, '25');
-  assert.equal(await page.locator('#previousProducts').isEnabled(), true);
+  await page.waitForFunction(() => document.querySelector('#previousProducts')?.disabled === false);
 
   const previousPageResponse = page.waitForResponse(response => {
     const url = new URL(response.url());
