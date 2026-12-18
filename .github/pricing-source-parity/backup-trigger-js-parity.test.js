@@ -66,17 +66,13 @@ async function main() {
       const js = calculateAutoPrice(product, quote, { now: NOW });
       assert.equal(js.ok, true, vector.name + ': ' + JSON.stringify(js));
 
-      if (passed === 0) {
-        await pool.query(
-          'INSERT INTO public.market_quotes(id,symbol,price_toman,source,is_live,observed_at) VALUES(1,$1,$2::numeric,$3,$4,$5::timestamptz)',
-          [quote.symbol, quote.price_toman, quote.source, quote.is_live, quote.observed_at]
-        );
-      } else {
-        await pool.query(
-          'UPDATE public.market_quotes SET price_toman=$1::numeric,source=$2,is_live=$3,observed_at=$4::timestamptz WHERE id=1',
-          [quote.price_toman, quote.source, quote.is_live, quote.observed_at]
-        );
-      }
+      // The behavior fixture already seeds market_quotes.id=1. Reuse that
+      // row for every vector instead of attempting a duplicate primary-key INSERT.
+      const quoteUpdate = await pool.query(
+        'UPDATE public.market_quotes SET price_toman=$1::numeric,source=$2,is_live=$3,observed_at=$4::timestamptz WHERE id=1',
+        [quote.price_toman, quote.source, quote.is_live, quote.observed_at]
+      );
+      assert.equal(quoteUpdate.rowCount, 1, 'Expected the seeded market quote row id=1');
       await pool.query(
         `INSERT INTO public.products(
           id,category,pricing_mode,weight_grams,karat,labor_mode,labor_value,
