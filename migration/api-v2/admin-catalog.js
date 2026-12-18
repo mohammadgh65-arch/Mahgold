@@ -15,7 +15,7 @@
     return Array.from(String(value||'').normalize('NFKC').trim().toLowerCase(),ch=>{
       if(persianDigits.includes(ch))return String(persianDigits.indexOf(ch));
       if(arabicDigits.includes(ch))return String(arabicDigits.indexOf(ch));
-      if(/[\\u064B-\\u065F\\u0670\\u0640]/u.test(ch))return '';
+      if(/[\u064B-\u065F\u0670\u0640]/u.test(ch))return '';
       return Object.prototype.hasOwnProperty.call(letters,ch)?letters[ch]:ch;
     }).join('').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,64).replace(/-+$/,'');
   }
