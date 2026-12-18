@@ -136,6 +136,7 @@ test('content editor rejects failed login and saves with the authenticated sessi
   await page.locator('#workspace').waitFor({ state: 'visible' });
   assert.equal(await page.locator('.mahgold-admin-navigation').isVisible(), true);
   await page.locator('#storeName').fill('فروشگاه آزمایشی');
+  await page.locator('#tab-categories').click();
   const categoryRows = page.locator('#categoryList .category-row');
   await categoryRows.first().waitFor({ state: 'visible' });
   assert.equal(await categoryRows.count(), 11);
