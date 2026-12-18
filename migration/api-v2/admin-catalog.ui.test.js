@@ -3,6 +3,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const root=__dirname;
 
 test('independent catalog workspace is mounted and serves its three assets',()=>{
@@ -23,7 +24,8 @@ test('catalog UI loads manager-defined categories dynamically and keeps manual-o
  const js=fs.readFileSync(path.join(root,'admin-catalog.js'),'utf8');
  const html=fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8');
  assert.ok(js.includes("'/api/admin/products?'"));
- assert.ok(js.includes("'/api/admin/categories?active=all&limit=100&offset=0'"));
+ assert.ok(js.includes("'/api/admin/categories?'"));
+ assert.ok(js.includes("active:'all',limit:'100',offset:String(offset)"));
  assert.ok(js.includes('populateCategorySelect'));
  assert.ok(js.includes("$('categorySlug').value.trim()"));
  assert.match(html,/id="categoryName" required minlength="2" maxlength="80"/);
@@ -89,4 +91,53 @@ test('product gallery editor supports upload, ordered selection and responsive p
  assert.match(css,/@media\(max-width:650px\)/);
  assert.match(css,/@media\(max-width:390px\)/);
  assert.match(css,/grid-template-columns:repeat\(auto-fit,minmax/);
+});
+
+
+test('catalog category and inventory-history product selectors traverse every 100-row page',async()=>{
+ const js=fs.readFileSync(path.join(root,'admin-catalog.js'),'utf8');
+ const categoryStart=js.indexOf('  async function loadCategories(){');
+ const categoryEnd=js.indexOf('\\n  function showTab',categoryStart);
+ assert.ok(categoryStart>=0&&categoryEnd>categoryStart,'loadCategories function is present');
+ const categoryFunction=js.slice(categoryStart,categoryEnd);
+ const categoryRequests=[];
+ const categoryList={replaceChildren(){},append(){}};
+ const categoryContext={
+  URLSearchParams,
+  categoryItems:[],
+  $:id=>id==='categoryList'?categoryList:{value:'',replaceChildren(){},append(){}},
+  headers:()=>({}),renderCategory:item=>item,text(){},populateCategorySelect(){},message(){},showLogin(){},
+  api:async url=>{
+   const offset=Number(new URL('http://local'+url).searchParams.get('offset'));
+   categoryRequests.push(offset);
+   const items=Array.from({length:offset===0?100:1},(_,i)=>({id:'c-'+(offset+i)}));
+   return {data:{items,has_more:offset===0}};
+  }
+ };
+ await vm.runInNewContext('(async()=>{'+categoryFunction+';await loadCategories();return categoryItems.length;})()',categoryContext);
+ assert.deepEqual(categoryRequests,[0,100]);
+ assert.equal(categoryContext.categoryItems.length,101);
+
+ const productsStart=js.indexOf('  async function loadInventoryHistoryProducts(){');
+ const productsEnd=js.indexOf('\\n  async function loadInventoryHistory(){',productsStart);
+ assert.ok(productsStart>=0&&productsEnd>productsStart,'loadInventoryHistoryProducts function is present');
+ const productsFunction=js.slice(productsStart,productsEnd);
+ const productRequests=[],options=[];
+ const select={dataset:{},append(option){options.push(option)}};
+ const productsContext={
+  URLSearchParams,
+  $:id=>id==='inventoryHistoryProduct'?select:null,
+  headers:()=>({}),message(){},
+  document:{createElement:()=>({value:'',textContent:''})},
+  api:async url=>{
+   const offset=Number(new URL('http://local'+url).searchParams.get('offset'));
+   productRequests.push(offset);
+   const items=Array.from({length:offset===0?100:1},(_,i)=>({id:'p-'+(offset+i),name:'product-'+(offset+i)}));
+   return {data:{items,has_more:offset===0}};
+  }
+ };
+ await vm.runInNewContext('(async()=>{'+productsFunction+';await loadInventoryHistoryProducts();})()',productsContext);
+ assert.deepEqual(productRequests,[0,100]);
+ assert.equal(options.length,101);
+ assert.equal(select.dataset.loaded,'yes');
 });
