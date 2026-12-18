@@ -402,7 +402,11 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     } catch (error) {
       if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
       if (error.code === '42501') return res.status(403).json({ ok: false, error: 'admin_permission_denied' });
-      if (error.code === '22023' || error.code === '23505') return res.status(400).json({ ok: false, error: 'invalid_category_request' });
+      if (error.code === '23505') return res.status(409).json({ ok: false, error: 'category_name_or_slug_already_exists' });
+      if (error.code === '22023') {
+        const known = new Set(['invalid_category_request','invalid_category_name','invalid_category_slug','invalid_category_fields','unknown_category_field']);
+        return res.status(400).json({ ok: false, error: known.has(error.message) ? error.message : 'invalid_category_request' });
+      }
       if (error.code === '23514') return res.status(409).json({ ok: false, error: 'category_in_use_or_invalid_transition' });
       if (error.code === 'P0002') return res.status(404).json({ ok: false, error: 'category_not_found' });
       return next(error);
