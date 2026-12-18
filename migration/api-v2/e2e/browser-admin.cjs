@@ -368,7 +368,7 @@ test('category workspace updates an existing approved category with CSRF and ses
   await page.goto(BASE_URL + '/admin/catalog');
   await loginAsAdmin(page);
   await page.getByRole('button', { name: 'دسته‌بندی‌ها' }).click();
-  await page.getByText('necklaces').waitFor();
+  await page.getByText('گردنبند', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'ویرایش' }).click();
   await page.locator('#categoryDescription').fill('توضیح به‌روزشده');
   await page.locator('#categoryIcon').fill('necklace');
