@@ -608,6 +608,8 @@ test('inventory workspace records stock-in and stock-out, rejects negative stock
     product_id: productId, delta_units: 3, reason: 'ثبت ورود آزمایشی کالا'
   });
 
+  // A successful adjustment refreshes the product list and resets the select value.
+  await page.locator('#inventoryProduct').selectOption(productId);
   await page.locator('#inventoryDirection').selectOption('out');
   await page.locator('#inventoryUnits').fill('2');
   await page.locator('#inventoryReason').fill('ثبت خروج آزمایشی کالا');
@@ -621,6 +623,8 @@ test('inventory workspace records stock-in and stock-out, rejects negative stock
   assert.equal(adjustmentRequests[1].postDataJSON().delta_units, -2);
   assert.equal(adjustmentRequests[1].headers()['x-csrf-token'], 'inventory-e2e-csrf-token');
 
+  // The second successful adjustment refreshes the product list again.
+  await page.locator('#inventoryProduct').selectOption(productId);
   await page.locator('#inventoryUnits').fill('7');
   await page.locator('#inventoryReason').fill('خروج بیش از موجودی');
   const rejectedStockOutResponse = page.waitForResponse(response =>
