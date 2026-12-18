@@ -17,6 +17,9 @@ test('independent catalog workspace is mounted and serves its three assets',()=>
 test('catalog page exposes independent admin login, product/category editors and navigation',()=>{
  const html=fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8');
  for(const id of ['authPanel','adminPasswordLoginForm','adminUsername','adminPassword','loginTotp','workspace','productsPanel','categoriesPanel','productList','categoryList','productEditor','categoryEditor','logoutButton'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ['categoryImageFile','categoryImagePreview','categoryImageStatus','categoryImageRemove'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.match(html,/id="categoryImageFile" type="file" accept="image\\/jpeg,image\\/png,image\\/webp"/);
+ assert.match(html,/id="categoryIcon" type="hidden"/);
  for(const link of ['/admin','/admin/site-content-editor','/admin/orders','/admin/media-gallery'])assert.ok(html.includes(link));
 });
 
@@ -31,6 +34,10 @@ test('catalog UI loads manager-defined categories dynamically and keeps manual-o
  assert.ok(!js.includes('categorySlug'));
  assert.match(html,/id="categoryName" required minlength="2" maxlength="80"/);
  assert.ok(!html.includes('id="categorySlug"'));
+ assert.ok(js.includes("api('/api/admin/media'"),'category image uses the existing audited media upload endpoint');
+ assert.ok(js.includes("'/api/admin/media/'+encodeURIComponent(key)+'/content'"),'category previews use the protected admin media route');
+ assert.ok(js.includes("icon='/media/'+media.key"),'category stores the public media reference in its existing icon field');
+ assert.ok(js.includes("$('categoryImageRemove').checked?null"),'manager can detach an existing category image');
  assert.ok(js.includes("pricing_mode:'manual'"));
  assert.ok(js.includes("'X-CSRF-Token':csrfToken"));
  assert.ok(!js.includes('/api/admin-auth/mfa/step-up'));
