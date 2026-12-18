@@ -1,3 +1,12 @@
+## Latest checkpoint — 2026-12-18 (visual site-content editor E2E correction; exact-HEAD CI passed)
+
+- Updated only `migration/api-v2/e2e/browser-admin.cjs` to align the site-content editor browser regression with the current visual editor DOM. The test now fills `#storeName`, clicks the actual “ذخیره محتوای فروشگاه” control, and verifies the PATCH payload, CSRF header, and absence of an unnecessary step-up header.
+- Source commit: `93f84f49edf46fda4601b7cd24d08ef81318023d` (`test(admin): align site content E2E with visual editor`). No application/runtime source, SQL migration, package manifest, or deployment configuration changed in this commit.
+- Exact-HEAD Chromium admin/payment-safety E2E run `50255102789`: **SUCCESS**. Job `Chromium admin and payment-safety E2E` completed successfully.
+- Exact-HEAD PostgreSQL 13.23/Node run `50255102987`: **SUCCESS**. Both `pg13-and-node-tests` and `pg13-non-superuser-migration` completed successfully. The run produced deployment/bootstrap artifacts, but artifact existence is not deployment approval or evidence of Stage compatibility.
+- The branch head was confirmed as `93f84f49edf46fda4601b7cd24d08ef81318023d` when the CI results were checked. No Stage upload, cPanel restart, database migration/write, environment change, Production/main/DNS/Cloudflare Production/Supabase change, customer/order/payment data mutation, or live deployment occurred.
+- Next: inspect the deployment artifact contents and compare them with the current Stage source/state in read-only mode. Do not upload, overwrite, restart, migrate, or deploy without a separate explicit Stage approval.
+
 ## Latest checkpoint — 2026-12-18 (independent admin dashboard visual refresh; CI passed)
 
 - Implemented a dashboard-only UI refinement in `migration/api-v2/admin-dashboard.html` and `migration/api-v2/admin-dashboard.css`. The page now uses a more structured RTL dashboard layout, dark black/gold glass-style surfaces, responsive metric cards, management module cards, and clearer settings/inventory/quote sections.
