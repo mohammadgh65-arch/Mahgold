@@ -503,7 +503,7 @@ test('catalog workspace uploads a category image and creates the category with C
   assert.deepEqual(categoryPost.postDataJSON(), {
     name: 'دسته آزمایشی', slug: 'dsth-azmayshy',
     description: 'دسته آزمایشی برای آزمون رابط مدیریت',
-    icon: null, sort_order: 2, is_active: true
+    icon: '/media/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp', sort_order: 2, is_active: true
   });
   await page.close();
 });
