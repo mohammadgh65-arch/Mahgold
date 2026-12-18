@@ -742,3 +742,58 @@ test('inventory workspace records stock-in and stock-out, rejects negative stock
 
   await page.close();
 });
+
+
+test('inactive categories are excluded from new products but remain available for existing products and product visibility', async () => {
+  const page = await browser.newPage();
+  const productId = '00000000-0000-4000-8000-000000000077';
+  let productPatch = null;
+  await page.route('**/api/admin-auth/login/password', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, csrfToken: 'inactive-category-csrf-token' })
+  }));
+  await page.route('**/api/admin/categories**', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, data: { items: [
+      { id: 'active-cat', name: 'انگشتر', slug: 'rings', description: '', icon: null, sort_order: 1, is_active: true },
+      { id: 'inactive-cat', name: 'دسته قدیمی', slug: 'old-category', description: '', icon: null, sort_order: 2, is_active: false }
+    ], limit: 100, offset: 0, has_more: false } })
+  }));
+  await page.route('**/api/admin/products**', async route => {
+    if (route.request().method() === 'PATCH') {
+      productPatch = route.request();
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, data: { action: 'updated' } }) });
+    }
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, data: { items: [{
+        id: productId, name: 'محصول دسته قدیمی', category: 'دسته قدیمی', description: 'محصول موجود',
+        image_url: null, weight_grams: '1.500', karat: '18.00', price_toman: '1500000',
+        pricing_mode: 'manual', stock: 2, is_active: true, tag: null, attributes: {},
+        created_at: '2026-12-01T00:00:00.000Z', updated_at: '2026-12-01T00:00:00.000Z'
+      }], limit: 25, offset: 0, has_more: false } })
+    });
+  });
+
+  await page.goto(BASE_URL + '/admin/catalog');
+  await loginAsAdmin(page);
+  await page.getByText('محصول دسته قدیمی').waitFor();
+  assert.equal(await page.locator('#productList').getByText('محصول دسته قدیمی').count(), 1);
+  await page.getByRole('button', { name: 'محصول جدید' }).click();
+  const newProductOptions = await page.locator('#productCategory option').evaluateAll(options => options.map(option => ({ value: option.value, text: option.textContent })));
+  assert.equal(newProductOptions.some(option => option.value === 'دسته قدیمی'), false);
+  assert.equal(newProductOptions.some(option => option.value === 'انگشتر'), true);
+  await page.getByRole('button', { name: 'لغو' }).click();
+  await page.getByRole('button', { name: 'ویرایش' }).click();
+  assert.equal(await page.locator('#productCategory').inputValue(), 'دسته قدیمی');
+  assert.equal(await page.locator('#productCategory option').filter({ hasText: 'دسته غیرفعال یا حذف‌شده' }).count(), 1);
+  await page.locator('#productPrice').fill('1600000');
+  const patchResponse = page.waitForResponse(response => response.request().method() === 'PATCH' && response.url().includes('/api/admin/products/' + productId));
+  await page.getByRole('button', { name: 'ذخیره' }).click();
+  await patchResponse;
+  assert.ok(productPatch);
+  assert.equal(productPatch.headers()['x-csrf-token'], 'inactive-category-csrf-token');
+  assert.equal(productPatch.postDataJSON().category, 'دسته قدیمی');
+  assert.equal(productPatch.postDataJSON().price_toman, 1600000);
+  await page.close();
+});
