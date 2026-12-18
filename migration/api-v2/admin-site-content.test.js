@@ -38,3 +38,10 @@ test('visual editor preserves existing storefront limits and supported content f
   assert.match(html,/حداکثر ۳ کارت/);
   for(const unsupported of ['slides','tiles','special_offers'])assert.equal(html.includes('<li><code>'+unsupported+'</code>'),false);
 });
+
+test('category image editor falls back to the exact storefront category defaults when content has no category list',()=>{
+  const names=['همه زیورآلات','انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'];
+  assert.match(js,/const DEFAULT_CATEGORY_NAMES = Object\.freeze\(\[/);
+  assert.match(js,/Array\.isArray\(content\.categories\)&&content\.categories\.length\?content\.categories:DEFAULT_CATEGORY_NAMES/);
+  for(const name of names)assert.ok(js.includes("'"+name+"'"),'missing category '+name);
+});
