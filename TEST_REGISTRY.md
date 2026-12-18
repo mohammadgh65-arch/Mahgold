@@ -178,3 +178,9 @@ Latest parent-commit evidence:
 | Test ID | Area | Evidence | Status | Notes |
 |---|---|---|---|---|
 | STAGE-DOCTOR-API | Local API liveness/readiness and anonymous admin-route authorization boundaries | `stage-doctor.js` + `stage-doctor.test.js`; PG13/Node run #1326 (`49126665890`), exact SHA `61dfd038a541ddfec87ed2107e485db5abd87f4f` | **Passed in CI** | Node suite 305/305; loopback-only origin enforcement; only unauthenticated GETs. Browser E2E #755 (`49126665867`) passed 10/10. Live cPanel execution of the new HTTP checks is still pending; no deployment is implied. |
+
+
+## 2026-12-18 — Admin dashboard visual refresh
+| Test ID | Area | Last known evidence | Status | Retest trigger / note |
+|---|---|---|---|---|
+| ADMIN-DASHBOARD-UI | Independent admin dashboard RTL layout, dark theme, existing metric slots and login shell | Chromium E2E run `50249046732`, exact tested code commit `58750dae977eaa26c27136766c0a7e43cbd1cfdb`; PostgreSQL/Node workflow `50249046757` also succeeded | **Passed in CI** | Browser E2E asserts RTL, dark computed colors, seven existing live metric slots, login controls and navigation. No Stage deployment. Re-run after dashboard HTML/CSS/JS or shared navigation changes. |
