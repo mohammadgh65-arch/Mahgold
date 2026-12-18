@@ -115,7 +115,7 @@ test('content editor rejects failed login and saves with the authenticated sessi
   });
   await page.route('**/api/site-content', route => route.fulfill({
     status: 200, contentType: 'application/json',
-    body: JSON.stringify({ ok: true, content: { slides: [], tiles: [], special_offers: [] } })
+    body: JSON.stringify({ ok: true, content: {} })
   }));
   await page.route('**/api/admin/site-content', async route => {
     saveRequest = route.request();
@@ -136,6 +136,11 @@ test('content editor rejects failed login and saves with the authenticated sessi
   await page.locator('#workspace').waitFor({ state: 'visible' });
   assert.equal(await page.locator('.mahgold-admin-navigation').isVisible(), true);
   await page.locator('#storeName').fill('فروشگاه آزمایشی');
+  const categoryRows = page.locator('#categoryList .category-row');
+  await categoryRows.first().waitFor({ state: 'visible' });
+  assert.equal(await categoryRows.count(), 11);
+  assert.equal((await categoryRows.nth(1).locator('strong').textContent()).trim(), 'انگشتر');
+  assert.equal(await categoryRows.nth(1).locator('input[type="file"]').count(), 1);
   await page.getByRole('button', { name: 'ذخیره محتوای فروشگاه' }).click();
   await page.getByRole('status').getByText(/با موفقیت/).waitFor();
   assert.equal(saveRequest.method(), 'PATCH');
