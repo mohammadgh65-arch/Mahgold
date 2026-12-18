@@ -523,3 +523,9 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 - This is a confirmed live Stage/source mismatch, not a local browser test failure. Do not weaken the assertion to conceal it.
 - No Stage files, cPanel settings, database state, app process, environment variables, Production/main/DNS/Cloudflare Production/Supabase, customer/order/payment data, or live deployment were changed.
 - Next: reconcile the Stage-served editor against the verified development-branch package, then perform a Stage-only deployment through an available authorized server execution path. Direct cPanel/filesystem write access is not available in this ChatGPT environment.
+
+## Header visual-validation follow-up — 2026-12-18
+
+- During code review of the approved logo background key, corrected the SVG alpha matrix so transparency is calculated from all RGB channels rather than blue alone. Commit: `b6000a5514f3c70687a4cb2a45a6f58e74cd9316`.
+- Repository browser E2E workflow is active but no workflow run is associated with this commit yet. No visual browser verification has been completed.
+- The current change remains development-branch only. Stage and Production were not accessed or modified. Do not mark the logo as visually validated until desktop/mobile browser rendering is inspected.
