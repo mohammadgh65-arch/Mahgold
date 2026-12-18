@@ -436,6 +436,48 @@ test('catalog product filters and pagination send the expected query parameters'
   await page.close();
 });
 
+
+test('catalog displays an empty result and reports product-list API failures', async () => {
+  const page = await browser.newPage();
+  let productsMode = 'empty';
+  await page.route('**/api/admin-auth/login/password', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, csrfToken: 'catalog-empty-csrf-token' })
+  }));
+  await page.route('**/api/admin/categories**', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, data: { items: [], limit: 100, offset: 0, has_more: false } })
+  }));
+  await page.route('**/api/admin/products**', route => {
+    if (productsMode === 'error') {
+      return route.fulfill({
+        status: 503, contentType: 'application/json',
+        body: JSON.stringify({ ok: false, error: 'catalog_test_unavailable' })
+      });
+    }
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, data: { items: [], limit: 25, offset: 0, has_more: false } })
+    });
+  });
+
+  await page.goto(BASE_URL + '/admin/catalog');
+  await loginAsAdmin(page);
+  await page.locator('#productList').getByText('محصولی برای این فیلتر وجود ندارد.').waitFor();
+  await page.getByRole('status').getByText('۰ محصول دریافت شد.', { exact: true }).waitFor();
+
+  productsMode = 'error';
+  const failedReload = page.waitForResponse(response =>
+    response.request().method() === 'GET' &&
+    new URL(response.url()).pathname === '/api/admin/products' &&
+    response.status() === 503
+  );
+  await page.locator('#reloadProducts').click();
+  await failedReload;
+  await page.getByRole('status').getByText(/دریافت محصولات ناموفق بود: catalog_test_unavailable/).waitFor();
+  await page.close();
+});
+
 test('category workspace edits and deactivates an approved category with CSRF and session-only authorization', async () => {
   const page = await browser.newPage();
   let categoryPatch = null;
