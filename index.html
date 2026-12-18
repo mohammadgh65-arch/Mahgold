@@ -1431,44 +1431,115 @@ document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if
 renderAll();
 </script>
 <script>
-(async function zarinSupabaseReadOnly(){
-  const PROJECT_URL = 'https://nzvvvpbwavaodhxrnkdr.supabase.co';
-  const PUBLIC_KEY = 'sb_publishable_8UgFkQuDJNNeez2O1CNv3Q_Jf44PrL9';
+(async function mahgoldIndependentCatalog(){
   const badge = document.getElementById('dbStatus');
-  const status = (message, color) => { if (badge) { badge.textContent = message; badge.style.color = color || '#ead6a4'; } };
-  async function getTable(table, query) {
-    const response = await fetch(PROJECT_URL + '/rest/v1/' + table + '?' + query, {
-      headers: { 'apikey': PUBLIC_KEY, 'Authorization': 'Bearer ' + PUBLIC_KEY, 'Accept': 'application/json' }
-    });
-    if (!response.ok) throw new Error(table + ': HTTP ' + response.status + ' ' + (await response.text()).slice(0,180));
-    return response.json();
-  }
-  try {
-    const rows = await getTable('products', 'select=*&is_active=eq.true&order=created_at.desc');
-    if (Array.isArray(rows) && rows.length) {
-      products = rows.map((p, i) => ({
-        id: p.id, name: p.name, cat: p.category, weight: Number(p.weight_grams || 0),
-        karat: Number(p.karat || 18), price: Number(p.price_toman || 0),
-        mode: p.pricing_mode || 'manual', stock: Number(p.stock || 0),
-        icon: '✨', desc: p.description || '', image_url: p.image_url || ''
-      }));
-      renderProducts();
+  const status = (message, color) => {
+    if (badge) {
+      badge.textContent = message;
+      badge.style.color = color || '#ead6a4';
     }
+  };
+  const request = async (path) => {
+    const response = await fetch(path, {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json' },
+      cache: 'no-store'
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body || body.ok !== true) {
+      const reason = body && (body.error || body.reason);
+      throw new Error(path + ': HTTP ' + response.status + (reason ? ' ' + reason : ''));
+    }
+    return body;
+  };
+  try {
+    const [categoryBody, productPages] = await Promise.all([
+      request('/api/categories'),
+      (async () => {
+        const all = [];
+        let cursor = null;
+        for (let page = 0; page < 20; page += 1) {
+          const query = new URLSearchParams({ limit: '100' });
+          if (cursor) query.set('cursor', cursor);
+          const body = await request('/api/products?' + query.toString());
+          if (!Array.isArray(body.products)) throw new Error('catalog_products_invalid');
+          all.push(...body.products);
+          if (!body.has_more) return all;
+          if (typeof body.next_cursor !== 'string' || !body.next_cursor) {
+            throw new Error('catalog_cursor_missing');
+          }
+          cursor = body.next_cursor;
+        }
+        throw new Error('catalog_page_limit_exceeded');
+      })()
+    ]);
+
+    const allowedCategories = ['انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'];
+    const apiCategories = Array.isArray(categoryBody.categories)
+      ? categoryBody.categories.map(item => String(item.name || '').trim()).filter(name => allowedCategories.includes(name))
+      : [];
+    if (apiCategories.length) {
+      window.mahgoldSiteCategories = ['همه زیورآلات', ...new Set(apiCategories)];
+    }
+
+    // Public API deliberately verifies manual prices only. Automatic/unknown prices
+    // remain hidden until the backend exposes an authoritative, audited price contract.
+    const verifiedProducts = productPages.filter(p =>
+      p && p.pricing_mode === 'manual' &&
+      p.pricing_status === 'manual' &&
+      p.pricing_verified === true &&
+      Number.isSafeInteger(Number(p.price_toman)) &&
+      Number(p.price_toman) > 0
+    );
+    products = verifiedProducts.map(p => ({
+      id: p.id,
+      name: p.name,
+      cat: p.category,
+      weight: Number(p.weight_grams || 0),
+      karat: Number(p.karat || 18),
+      price: Number(p.price_toman),
+      mode: 'manual',
+      stock: Math.max(0, Number(p.stock || 0)),
+      icon: '✨',
+      desc: p.description || '',
+      image_url: p.image_url || '',
+      is_active: true
+    }));
+    renderProducts();
+
+    let quoteState = 'نرخ بازار در دسترس نیست';
     try {
-      const quotes = await getTable('market_quotes', 'select=*&order=observed_at.desc');
-      const q = quotes.find(x => /gold18|gold_18|18k|طلای ۱۸|۱۸ عیار/i.test(String(x.symbol)+' '+String(x.title)));
-      if (q && Number(q.price_toman) > 0) {
-        pricing.base = Number(q.price_toman);
-        renderPrices();
-        // Only use the quote for auto-priced demo products if it is explicitly marked live.
-        if (q.is_live === true) { renderProducts(); status('اتصال برقرار است • نرخ ثبت‌شده زنده علامت‌گذاری شده', '#b9f6d0'); }
-        else status('اتصال برقرار است • نرخ ثبت‌شده زنده تأیید نشده', '#ead6a4');
-      } else status('اتصال برقرار است • نرخ بازار هنوز ثبت نشده', '#b9f6d0');
-    } catch (e) { status('محصولات متصل‌اند؛ دریافت نرخ ناموفق بود', '#ffd4a8'); }
-    if (!rows.length) status('اتصال برقرار است • هنوز محصول فعالی در دیتابیس نیست', '#b9f6d0');
-  } catch (e) {
-    console.error('Zarin Supabase connection:', e);
-    status('اتصال برقرار نشد؛ محصولات نمونه نمایش داده می‌شوند', '#ffb4b4');
+      const quoteBody = await request('/api/market-quotes/gold-18k');
+      const quote = quoteBody.quote;
+      if (quote && quote.is_live === true && Number(quote.price_toman) > 0) {
+        pricing.base = Number(quote.price_toman);
+        quoteState = 'نرخ ۱۸ عیار زنده و معتبر';
+      } else {
+        quoteState = 'نرخ ۱۸ عیار تأیید زنده ندارد';
+      }
+    } catch (quoteError) {
+      console.warn('Mahgold independent gold quote unavailable:', quoteError);
+    }
+    renderPrices();
+
+    const hiddenUnverified = productPages.length - verifiedProducts.length;
+    const message = 'کاتالوگ مستقل متصل است • ' + fmt(verifiedProducts.length) +
+      ' محصول با قیمت تأییدشده • ' + fmt(hiddenUnverified) +
+      ' محصول تا تأیید قیمت پنهان • ' + quoteState;
+    status(message, hiddenUnverified ? '#ead6a4' : '#b9f6d0');
+    window.mahgoldCatalogState = {
+      source: 'independent-api',
+      productCount: verifiedProducts.length,
+      hiddenUnverifiedCount: hiddenUnverified,
+      quoteState
+    };
+  } catch (error) {
+    console.error('Mahgold independent catalog connection failed:', error);
+    products = [];
+    renderProducts();
+    window.mahgoldCatalogState = { source: 'independent-api', error: String(error.message || error) };
+    status('دریافت کاتالوگ مستقل ناموفق بود؛ محصولات نمونه نمایش داده نمی‌شوند.', '#ffb4b4');
   }
 })();
 </script>
