@@ -1,3 +1,14 @@
+## Latest checkpoint — 2026-12-18 (category image upload E2E verified; exact-HEAD CI passed)
+
+- Extended the Chromium catalog creation regression to select a JPEG file, verify the local image preview, submit it through the existing multipart media upload endpoint with the admin CSRF token, and verify that the subsequent category POST stores the returned same-origin `/media/<uuid>.webp` reference.
+- Corrected the category creation E2E expected payload to assert the uploaded image reference instead of `icon: null`. The category edit regression continues to verify that an existing category image can be detached by the manager.
+- Final development branch HEAD: `0516c2d99ae59fcf61ff02972887447b94dc3204`.
+- Exact-HEAD Chromium admin/payment-safety E2E run `50297575355`: **SUCCESS**. The browser suite passed, including category image upload and category removal coverage; best-effort Stage checks completed without a reported failure.
+- Exact-HEAD PostgreSQL 13.23/Node workflow run `50297575293`: **SUCCESS**. Both the primary PostgreSQL/Node job and the non-superuser migration job passed, including the category public-media visibility and media lifecycle regressions.
+- An earlier E2E attempt exposed a stale expected `icon: null` assertion and a one-off 30-second navigation timeout in the category edit test. The assertion was corrected; the exact-HEAD rerun passed without further code changes to the runtime.
+- GitHub branch push also produced a Cloudflare Pages **branch preview** for this development branch. This is not a Production deployment. No Stage upload, cPanel restart, Stage database migration/write, Stage environment change, Production/main/DNS/Cloudflare Production/Supabase change, customer/order/payment mutation, or live deployment occurred.
+- Stage rollout remains separately gated: migration 039 is draft-only and the public media HTTP route remains disabled unless `MAHGOLD_MEDIA_PUBLIC_READ_ENABLED=1` is explicitly enabled. Do not apply migration 039, change Stage environment, upload files, or restart the app without separate explicit Stage approval.
+
 ## Latest checkpoint — 2026-12-18 (category image management; exact-HEAD CI passed)
 
 - Implemented category image selection in the existing independent admin catalog editor. Managers can choose a JPEG/PNG/WebP image (maximum 8 MiB), preview it, replace it, or detach the current image. The category name/slug workflow and existing layout/theme remain unchanged; the technical `categoryIcon` value is hidden from the form.
