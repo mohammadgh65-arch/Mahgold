@@ -783,7 +783,7 @@ test('inactive categories are excluded from new products but remain available fo
   const newProductOptions = await page.locator('#productCategory option').evaluateAll(options => options.map(option => ({ value: option.value, text: option.textContent })));
   assert.equal(newProductOptions.some(option => option.value === 'دسته قدیمی'), false);
   assert.equal(newProductOptions.some(option => option.value === 'انگشتر'), true);
-  await page.getByRole('button', { name: 'لغو' }).click();
+  await page.locator('#cancelProduct').click();
   await page.getByRole('button', { name: 'ویرایش' }).click();
   assert.equal(await page.locator('#productCategory').inputValue(), 'دسته قدیمی');
   assert.equal(await page.locator('#productCategory option').filter({ hasText: 'دسته غیرفعال یا حذف‌شده' }).count(), 1);
