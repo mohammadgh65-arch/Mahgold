@@ -376,7 +376,7 @@ test('category workspace updates an existing approved category with CSRF and ses
   await page.getByRole('heading', { name: 'گردنبند', exact: true }).waitFor();
   await page.getByRole('button', { name: 'ویرایش' }).click();
   await page.locator('#categoryDescription').fill('توضیح به‌روزشده');
-  await page.locator('#categoryIcon').fill('necklace');
+  await page.locator('#categoryImageRemove').check();
   await page.locator('#categorySort').fill('7');
   const categoryPatchResponse = page.waitForResponse(response =>
     response.request().method() === 'PATCH' &&
@@ -392,7 +392,7 @@ test('category workspace updates an existing approved category with CSRF and ses
   assert.equal(categoryPatch.headers()['x-admin-step-up'], undefined);
   assert.deepEqual(categoryPatch.postDataJSON(), {
     name: 'گردنبند', slug: 'grdnbnd', description: 'توضیح به‌روزشده',
-    icon: 'necklace', sort_order: 7, is_active: true
+    icon: null, sort_order: 7, is_active: true
   });
   await page.close();
 });
