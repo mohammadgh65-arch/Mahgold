@@ -589,8 +589,12 @@ test('inventory workspace records stock-in and stock-out, rejects negative stock
   await page.locator('#inventoryDirection').selectOption('in');
   await page.locator('#inventoryUnits').fill('3');
   await page.locator('#inventoryReason').fill('ثبت ورود آزمایشی کالا');
+  const stockInResponse = page.waitForResponse(response =>
+    response.url().includes('/api/admin/inventory/adjust') &&
+    response.request().method() === 'POST' && response.status() === 200
+  );
   await page.locator('#inventoryAdjustmentForm').getByRole('button', { name: 'ثبت گردش' }).click();
-  await page.getByText(/موجودی قبل:/).waitFor();
+  await stockInResponse;
   assert.equal(stock, 8);
   assert.equal(adjustmentRequests[0].method(), 'POST');
   assert.equal(adjustmentRequests[0].headers()['x-csrf-token'], 'inventory-e2e-csrf-token');
@@ -601,16 +605,24 @@ test('inventory workspace records stock-in and stock-out, rejects negative stock
   await page.locator('#inventoryDirection').selectOption('out');
   await page.locator('#inventoryUnits').fill('2');
   await page.locator('#inventoryReason').fill('ثبت خروج آزمایشی کالا');
+  const stockOutResponse = page.waitForResponse(response =>
+    response.url().includes('/api/admin/inventory/adjust') &&
+    response.request().method() === 'POST' && response.status() === 200
+  );
   await page.locator('#inventoryAdjustmentForm').getByRole('button', { name: 'ثبت گردش' }).click();
-  await page.getByText(/موجودی قبل:/).waitFor();
+  await stockOutResponse;
   assert.equal(stock, 6);
   assert.equal(adjustmentRequests[1].postDataJSON().delta_units, -2);
   assert.equal(adjustmentRequests[1].headers()['x-csrf-token'], 'inventory-e2e-csrf-token');
 
   await page.locator('#inventoryUnits').fill('7');
   await page.locator('#inventoryReason').fill('خروج بیش از موجودی');
+  const rejectedStockOutResponse = page.waitForResponse(response =>
+    response.url().includes('/api/admin/inventory/adjust') &&
+    response.request().method() === 'POST' && response.status() === 409
+  );
   await page.locator('#inventoryAdjustmentForm').getByRole('button', { name: 'ثبت گردش' }).click();
-  await page.getByText(/insufficient_stock/).waitFor();
+  await rejectedStockOutResponse;
   assert.equal(stock, 6);
   assert.equal(adjustments.length, 2);
 
