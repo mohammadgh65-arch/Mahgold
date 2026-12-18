@@ -509,6 +509,239 @@ test('catalog workspace uploads a category image and creates the category with C
 });
 
 
+
+test('catalog product gallery uploads multiple images, reorders them, and persists the association after product creation', async () => {
+  const page = await browser.newPage();
+  const productId = '00000000-0000-4000-8000-000000000088';
+  const mediaUploads = [];
+  let productPost = null;
+  let galleryPut = null;
+
+  await page.route('**/api/admin-auth/login/password', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, csrfToken: 'product-gallery-csrf-token' })
+  }));
+  await page.route('**/api/admin/categories**', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, data: { items: [
+      { id: 'c1', name: 'انگشتر', slug: 'rings', description: '', icon: null, sort_order: 1, is_active: true }
+    ], limit: 100, offset: 0, has_more: false } })
+  }));
+  await page.route('**/api/admin/media', async route => {
+    const request = route.request();
+    mediaUploads.push(request);
+    const id = 601 + mediaUploads.length - 1;
+    const key = (id === 601 ? 'aaaaaaaa' : 'bbbbbbbb') + '-aaaa-4aaa-8aaa-aaaaaaaaaaaa.webp';
+    return route.fulfill({
+      status: 201, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, media: { id, key, width: 800, height: 800, bytes: 1200 } })
+    });
+  });
+  await page.route('**/api/admin/products**', async route => {
+    const request = route.request();
+    if (request.method() === 'POST') {
+      productPost = request;
+      return route.fulfill({
+        status: 201, contentType: 'application/json',
+        body: JSON.stringify({ ok: true, data: { action: 'created', product_id: productId } })
+      });
+    }
+    if (request.method() === 'PUT' && request.url().endsWith('/gallery')) {
+      galleryPut = request;
+      return route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({ ok: true, data: { items: [] } })
+      });
+    }
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, data: { items: [], limit: 25, offset: 0, has_more: false } })
+    });
+  });
+
+  await page.goto(BASE_URL + '/admin/catalog');
+  await loginAsAdmin(page);
+  await page.getByRole('button', { name: 'محصول جدید' }).click();
+  await page.locator('#productName').fill('انگشتر دارای گالری');
+  await page.locator('#productCategory').selectOption({ label: 'انگشتر' });
+  await page.locator('#productWeight').fill('1.5');
+  await page.locator('#productKarat').fill('18');
+  await page.locator('#productPrice').fill('1500000');
+  await page.locator('#productAttributes').fill('{}');
+  await page.locator('#productGalleryFiles').setInputFiles([
+    { name: 'front.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('front-image-fixture') },
+    { name: 'detail.png', mimeType: 'image/png', buffer: Buffer.from('detail-image-fixture') }
+  ]);
+  await page.getByRole('status').getByText(/تصاویر بارگذاری شدند/).waitFor();
+  assert.equal(await page.locator('#productGalleryList .product-gallery-item').count(), 2);
+  await page.getByRole('button', { name: 'انتقال تصویر 1 به پایین' }).click();
+  await page.getByRole('status').getByText(/تغییرات گالری پس از ذخیره محصول ثبت می‌شوند/).waitFor();
+
+  const productResponse = page.waitForResponse(response =>
+    response.request().method() === 'POST' && response.url().includes('/api/admin/products')
+  );
+  const galleryResponse = page.waitForResponse(response =>
+    response.request().method() === 'PUT' && response.url().endsWith('/gallery')
+  );
+  await page.getByRole('button', { name: 'ذخیره' }).click();
+  await productResponse;
+  await galleryResponse;
+
+  assert.equal(mediaUploads.length, 2);
+  for (const upload of mediaUploads) {
+    assert.equal(upload.method(), 'POST');
+    assert.equal(upload.headers()['x-csrf-token'], 'product-gallery-csrf-token');
+    assert.match(upload.headers()['content-type'], /^multipart\/form-data; boundary=/i);
+  }
+  assert.ok(productPost);
+  assert.equal(productPost.method(), 'POST');
+  assert.equal(productPost.headers()['x-csrf-token'], 'product-gallery-csrf-token');
+  assert.equal(productPost.headers()['x-admin-step-up'], undefined);
+  assert.equal(productPost.postDataJSON().name, 'انگشتر دارای گالری');
+  assert.ok(galleryPut);
+  assert.equal(galleryPut.method(), 'PUT');
+  assert.equal(galleryPut.headers()['x-csrf-token'], 'product-gallery-csrf-token');
+  assert.equal(galleryPut.headers()['x-admin-step-up'], undefined);
+  assert.match(galleryPut.url(), new RegExp('/api/admin/products/' + productId + '/gallery
+  const page = await browser.newPage();
+  const productId = '00000000-0000-4000-8000-000000000077';
+  let stock = 5;
+  const adjustments = [];
+  const adjustmentRequests = [];
+
+  await page.route('**/api/admin-auth/login/password', async route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, csrfToken: 'inventory-e2e-csrf-token' })
+  }));
+
+  await page.route('**/api/admin/products**', async route => {
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, data: { items: [{
+        id: productId, name: 'انگشتر موجودی آزمایشی', category: 'انگشتر',
+        description: '', image_url: null, weight_grams: '2.000', karat: '18.00',
+        price_toman: '2500000', pricing_mode: 'manual', stock,
+        is_active: true, tag: null, attributes: {}
+      }], limit: 100, offset: 0, has_more: false } })
+    });
+  });
+
+  await page.route('**/api/admin/categories**', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, data: { items: [], limit: 100, offset: 0, has_more: false } })
+  }));
+
+  await page.route('**/api/admin/inventory/adjust', async route => {
+    const request = route.request();
+    adjustmentRequests.push(request);
+    const payload = request.postDataJSON();
+    if (payload.delta_units < 0 && Math.abs(payload.delta_units) > stock) {
+      return route.fulfill({
+        status: 409, contentType: 'application/json',
+        body: JSON.stringify({ ok: false, error: 'insufficient_stock' })
+      });
+    }
+    const before = stock;
+    stock += payload.delta_units;
+    const record = {
+      adjustment_id: 'inventory-e2e-' + (adjustments.length + 1),
+      product_id: productId,
+      product_name: 'انگشتر موجودی آزمایشی',
+      delta_units: payload.delta_units,
+      stock_before: before,
+      stock_after: stock,
+      admin_email: 'admin@example.invalid',
+      reason: payload.reason,
+      created_at: new Date('2026-12-18T10:00:00.000Z').toISOString()
+    };
+    adjustments.unshift(record);
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, data: record })
+    });
+  });
+
+  await page.route('**/api/admin/inventory/adjustments**', async route => {
+    const url = new URL(route.request().url());
+    const filtered = url.searchParams.get('product_id')
+      ? adjustments.filter(item => item.product_id === url.searchParams.get('product_id'))
+      : adjustments;
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, data: {
+        items: filtered, total: filtered.length, has_more: false, limit: 50, offset: 0
+      } })
+    });
+  });
+
+  await page.goto(BASE_URL + '/admin/catalog');
+  await loginAsAdmin(page);
+
+  await page.locator('#inventoryTab').click();
+  // The inventory selector is populated asynchronously (also during session bootstrap).
+  // Wait for the fixture product before selecting it to avoid a submit with an empty value.
+  await page.waitForFunction(id => {
+    const select = document.getElementById('inventoryProduct');
+    return !!select && Array.from(select.options).some(option => option.value === id);
+  }, productId);
+  await page.locator('#inventoryProduct').selectOption(productId);
+  await page.locator('#inventoryDirection').selectOption('in');
+  await page.locator('#inventoryUnits').fill('3');
+  await page.locator('#inventoryReason').fill('ثبت ورود آزمایشی کالا');
+  const stockInResponse = page.waitForResponse(response =>
+    response.url().includes('/api/admin/inventory/adjust') &&
+    response.request().method() === 'POST' && response.status() === 200
+  );
+  await page.locator('#inventoryAdjustmentForm').getByRole('button', { name: 'ثبت گردش' }).click();
+  await stockInResponse;
+  assert.equal(stock, 8);
+  assert.equal(adjustmentRequests[0].method(), 'POST');
+  assert.equal(adjustmentRequests[0].headers()['x-csrf-token'], 'inventory-e2e-csrf-token');
+  assert.deepEqual(adjustmentRequests[0].postDataJSON(), {
+    product_id: productId, delta_units: 3, reason: 'ثبت ورود آزمایشی کالا'
+  });
+
+  // A successful adjustment refreshes the product list and resets the select value.
+  await page.locator('#inventoryProduct').selectOption(productId);
+  await page.locator('#inventoryDirection').selectOption('out');
+  await page.locator('#inventoryUnits').fill('2');
+  await page.locator('#inventoryReason').fill('ثبت خروج آزمایشی کالا');
+  const stockOutResponse = page.waitForResponse(response =>
+    response.url().includes('/api/admin/inventory/adjust') &&
+    response.request().method() === 'POST' && response.status() === 200
+  );
+  await page.locator('#inventoryAdjustmentForm').getByRole('button', { name: 'ثبت گردش' }).click();
+  await stockOutResponse;
+  assert.equal(stock, 6);
+  assert.equal(adjustmentRequests[1].postDataJSON().delta_units, -2);
+  assert.equal(adjustmentRequests[1].headers()['x-csrf-token'], 'inventory-e2e-csrf-token');
+
+  // The second successful adjustment refreshes the product list again.
+  await page.locator('#inventoryProduct').selectOption(productId);
+  await page.locator('#inventoryUnits').fill('7');
+  await page.locator('#inventoryReason').fill('خروج بیش از موجودی');
+  const rejectedStockOutResponse = page.waitForResponse(response =>
+    response.url().includes('/api/admin/inventory/adjust') &&
+    response.request().method() === 'POST' && response.status() === 409
+  );
+  await page.locator('#inventoryAdjustmentForm').getByRole('button', { name: 'ثبت گردش' }).click();
+  await rejectedStockOutResponse;
+  assert.equal(stock, 6);
+  assert.equal(adjustments.length, 2);
+
+  await page.getByRole('button', { name: 'سوابق گردش' }).click();
+  await page.locator('#inventoryHistoryRows tr').filter({ hasText: 'ثبت ورود آزمایشی کالا' }).waitFor();
+  await page.locator('#inventoryHistoryRows tr').filter({ hasText: 'ثبت خروج آزمایشی کالا' }).waitFor();
+  assert.equal(await page.locator('#inventoryHistoryRows tr').count(), 2);
+  assert.equal(await page.locator('#inventoryHistoryRows').getByText('admin@example.invalid').count(), 2);
+
+  await page.close();
+});
+));
+  assert.deepEqual(galleryPut.postDataJSON(), { media_ids: [602, 601] });
+  await page.close();
+});
+
 test('inventory workspace records stock-in and stock-out, rejects negative stock, and displays the audit history', async () => {
   const page = await browser.newPage();
   const productId = '00000000-0000-4000-8000-000000000077';
