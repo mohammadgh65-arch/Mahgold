@@ -97,7 +97,7 @@ test('product gallery editor supports upload, ordered selection and responsive p
 test('catalog category and inventory-history product selectors traverse every 100-row page',async()=>{
  const js=fs.readFileSync(path.join(root,'admin-catalog.js'),'utf8');
  const categoryStart=js.indexOf('  async function loadCategories(){');
- const categoryEnd=js.indexOf('\\n  function showTab',categoryStart);
+ const categoryEnd=js.indexOf('\n  function showTab',categoryStart);
  assert.ok(categoryStart>=0&&categoryEnd>categoryStart,'loadCategories function is present');
  const categoryFunction=js.slice(categoryStart,categoryEnd);
  const categoryRequests=[];
@@ -119,7 +119,7 @@ test('catalog category and inventory-history product selectors traverse every 10
  assert.equal(categoryContext.categoryItems.length,101);
 
  const productsStart=js.indexOf('  async function loadInventoryHistoryProducts(){');
- const productsEnd=js.indexOf('\\n  async function loadInventoryHistory(){',productsStart);
+ const productsEnd=js.indexOf('\n  async function loadInventoryHistory(){',productsStart);
  assert.ok(productsStart>=0&&productsEnd>productsStart,'loadInventoryHistoryProducts function is present');
  const productsFunction=js.slice(productsStart,productsEnd);
  const productRequests=[],options=[];
