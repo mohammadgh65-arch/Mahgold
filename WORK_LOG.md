@@ -682,3 +682,15 @@ This is an append-only operational record. Record only actions supported by repo
 - Both workflows tested code/workflow SHA `9681f93aa670937823ff8ea46cf42c8e36251c55`. The branch HEAD subsequently advanced through documentation-only updates; no application or migration source changed after the tested SHA.
 - Migrations 036–039 remain draft-only. No Stage database migration, deployment, environment change, upload, cPanel restart, Production/main/DNS/Cloudflare/Supabase change, or customer/order/payment data mutation occurred. No old media was deleted.
 - Next: verify current Stage migration/function state and deployment artifact contents, then present the exact Stage-only rollout for explicit approval.
+
+
+## 2026-12-18 — Independent admin dashboard visual refinement
+- Scope/files: `migration/api-v2/admin-dashboard.html`, `migration/api-v2/admin-dashboard.css`, `migration/api-v2/e2e/browser-admin.cjs`, `PROJECT_STATE.md`, `WORK_LOG.md`, `TEST_REGISTRY.md`.
+- Change: Reworked only the independent admin dashboard page presentation. Preserved existing JS-consumed element IDs, endpoints, routes, navigation/session mechanism, current feature set, logo asset, and Shabnam-first font stack. Applied dashboard-specific dark black/gold styling after the shared theme without changing the shared theme or other admin pages. No mock sales data, chart, or new feature added.
+- Tests and exact result: Chromium admin/payment-safety E2E run `50249046732` **SUCCESS**; PostgreSQL 13.23/Node run `50249046757` **SUCCESS**, including non-superuser migration job. The first browser attempt failed only on a stale login-button label assertion; corrected it and the exact final commit passed.
+- Commit: HTML `65d3eec6f4ddac449ca54cd17a35f2695a05281a`; CSS `43e9420b10e4b1cca34067fbebe319dc0c95e745`; E2E `1aa5ebab2a9d71420025a3c97d4592ecb0086030`; E2E correction `58750dae977eaa26c27136766c0a7e43cbd1cfdb`; status documentation `d6905449eafe4dcf77cff1717515f60cd5ecbb54`.
+- CI run/link: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/50249046732 ; https://github.com/mohammadgh65-arch/Mahgold/actions/runs/50249046757
+- Host/deployment evidence: No Stage upload, cPanel restart, DB change, environment change, or Production change. Branch source only.
+- Remaining work: User review; separate approval required before Stage packaging/deployment.
+- Retest trigger (if any): Re-run browser E2E after dashboard markup/style/script changes; no database retest needed for dashboard-only CSS/HTML unless API/schema changes.
+
