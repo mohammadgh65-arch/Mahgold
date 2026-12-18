@@ -61,7 +61,11 @@
         <form id="categoryForm" class="form-grid">
           <label>نام دسته<input id="categoryName" required minlength="2" maxlength="80" autocomplete="off"></label>
           <label class="wide">توضیحات<input id="categoryDescription" maxlength="1000"></label>
-          <label>آیکون (اختیاری)<input id="categoryIcon" maxlength="100"></label>
+          <label class="wide">تصویر دسته‌بندی<input id="categoryImageFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <div id="categoryImagePreview" class="category-image-preview wide" aria-live="polite"></div>
+          <p id="categoryImageStatus" class="meta wide" role="status" aria-live="polite">برای دسته، تصویر واقعی زیورآلات با پس‌زمینه خنثی انتخاب کنید؛ حداکثر حجم ۸ مگابایت.</p>
+          <label class="check wide"><input id="categoryImageRemove" type="checkbox"> حذف تصویر فعلی دسته</label>
+          <input id="categoryIcon" type="hidden" value="">
           <label>ترتیب نمایش<input id="categorySort" type="number" min="-100000" max="100000" step="1" value="0"></label>
           <label class="check"><input id="categoryActive" type="checkbox" checked> دسته فعال باشد</label>
           <div class="actions wide"><button type="submit">ذخیره دسته‌بندی</button><button id="cancelCategory" class="quiet" type="button">انصراف</button></div>
