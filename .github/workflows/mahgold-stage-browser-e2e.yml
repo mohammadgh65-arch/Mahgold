@@ -43,6 +43,12 @@ jobs:
         working-directory: migration/api-v2
         run: npx playwright install --with-deps chromium
 
+      - name: Build and verify storefront header in desktop and mobile Chromium
+        working-directory: migration/api-v2
+        run: |
+          node ../../scripts/build-pages.js
+          node test/storefront-header-browser-check.mjs
+
       - name: Run isolated browser E2E
         working-directory: migration/api-v2
         run: npm run test:e2e:browser
