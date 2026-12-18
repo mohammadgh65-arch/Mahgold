@@ -184,3 +184,10 @@ Latest parent-commit evidence:
 | Test ID | Area | Last known evidence | Status | Retest trigger / note |
 |---|---|---|---|---|
 | ADMIN-DASHBOARD-UI | Independent admin dashboard RTL layout, dark theme, existing metric slots and login shell | Chromium E2E run `50249046732`, exact tested code commit `58750dae977eaa26c27136766c0a7e43cbd1cfdb`; PostgreSQL/Node workflow `50249046757` also succeeded | **Passed in CI** | Browser E2E asserts RTL, dark computed colors, seven existing live metric slots, login controls and navigation. No Stage deployment. Re-run after dashboard HTML/CSS/JS or shared navigation changes. |
+
+
+## 2026-12-18 — Visual site-content editor browser regression
+| Test ID | Area | Last known evidence | Status | Retest trigger / note |
+|---|---|---|---|---|
+| ADMIN-SITE-CONTENT-EDITOR-E2E | Visual site-content editor save flow, PATCH payload, CSRF and step-up boundary | Chromium admin/payment-safety E2E run `50255102789`, exact code SHA `93f84f49edf46fda4601b7cd24d08ef81318023d` | **Passed in CI** | Test targets the current `#storeName` field and “ذخیره محتوای فروشگاه” control; verifies PATCH body and headers. Re-run after editor HTML/JS or session/CSRF contract changes. No Stage deployment is implied. |
+| CI-PG13-EXACT-HEAD | PostgreSQL 13.23/Node suite and non-superuser migration path on current editor-test commit | Run `50255102987`, exact head SHA `93f84f49edf46fda4601b7cd24d08ef81318023d`; jobs `pg13-and-node-tests` and `pg13-non-superuser-migration` | **Passed in CI** | This commit changed only browser test code; no SQL/runtime migration was introduced. Re-run after relevant SQL/API/dependency changes. CI success does not prove Stage DB state. |
