@@ -4,65 +4,79 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>مه‌گلد | مدیریت محتوای مستقل</title>
-  <link rel="stylesheet" href="/admin/site-content-editor.css"><link rel="stylesheet" href="/admin/store-theme.css">
+  <title>مه‌گلد | مدیریت محتوای فروشگاه</title>
+  <link rel="stylesheet" href="/admin/site-content-editor.css">
+  <link rel="stylesheet" href="/admin/store-theme.css">
   <script src="/admin/admin-session.js" defer></script>
-  <script src="/admin/site-content-editor.js?v=20261215-2" defer></script>
+  <script src="/admin/site-content-editor.js?v=20261218-visual-1" defer></script>
 </head>
 <body>
   <main class="shell">
-    <header class="topbar"><a class="store-brand" href="/admin" aria-label="مه‌گلد، پنل مدیریت"><span class="store-logo" aria-hidden="true"></span><span>مه‌گلد<small>مدیریت فروشگاه</small></span></a>
-      <div><p class="eyebrow">MAHGOLD · INDEPENDENT ADMIN</p><h1>مدیریت محتوای فروشگاه</h1>
-        <p class="muted">اسلایدر، تصاویر دسته‌بندی و پیشنهادهای ویژه در بک‌اند مستقل</p></div>
-      <nav><a href="/admin">داشبورد</a> <a href="/admin/catalog">محصولات</a> <a href="/admin/orders">سفارش‌ها</a> <a href="/admin/media-gallery">گالری تصاویر</a></nav>
+    <header class="topbar">
+      <a class="store-brand" href="/admin" aria-label="مه‌گلد، پنل مدیریت"><span class="store-logo" aria-hidden="true"></span><span>مه‌گلد<small>مدیریت فروشگاه</small></span></a>
+      <div><p class="eyebrow">MAHGOLD · INDEPENDENT ADMIN</p><h1>مدیریت محتوای فروشگاه</h1><p class="muted">ویرایش ساده متن‌ها، تصاویر و پیشنهادهای فروشگاه</p></div>
+      <nav><a href="/admin">داشبورد</a><a href="/admin/catalog">محصولات</a><a href="/admin/orders">سفارش‌ها</a><a href="/admin/media-gallery">گالری تصاویر</a></nav>
     </header>
 
-    <section class="panel" id="authPanel">
-      <h2>ورود مدیر</h2>
-      <p class="muted">برای ورود، نام کاربری، رمز عبور و کد شش‌رقمی Google Authenticator را وارد کنید.</p>
+    <section class="panel login-panel" id="authPanel">
+      <h2>ورود مدیر</h2><p class="muted">برای ورود، نام کاربری، رمز عبور و کد شش‌رقمی Google Authenticator را وارد کنید.</p>
       <form id="adminPasswordLoginForm" class="stack">
-        <label for="adminUsername">نام کاربری مدیر</label>
-        <input id="adminUsername" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" autocomplete="username" autocapitalize="none" spellcheck="false">
-        <label for="adminPassword">رمز عبور</label>
-        <input id="adminPassword" type="password" required minlength="12" maxlength="256" autocomplete="current-password">
-        <label for="loginTotp">کد شش‌رقمی Google Authenticator یا کد بازیابی</label>
-        <input id="loginTotp" type="text" inputmode="text" maxlength="23" required autocomplete="one-time-code" spellcheck="false">
+        <label for="adminUsername">نام کاربری مدیر</label><input id="adminUsername" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,31}" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <label for="adminPassword">رمز عبور</label><input id="adminPassword" type="password" required minlength="12" maxlength="256" autocomplete="current-password">
+        <label for="loginTotp">کد شش‌رقمی Google Authenticator یا کد بازیابی</label><input id="loginTotp" type="text" inputmode="text" maxlength="23" required autocomplete="one-time-code" spellcheck="false">
         <button type="submit">ورود امن</button>
       </form>
     </section>
 
     <section id="workspace" hidden>
-      <div class="toolbar"><div><h2>محتوای فعلی</h2><p class="muted">فقط JSON معتبر و داده متنی مجاز است؛ HTML و اسکریپت پذیرفته نمی‌شود.</p></div>
-        <button id="logoutButton" class="quiet" type="button">خروج</button></div>
-      <section class="panel stack">
-        <label for="contentJson">ساختار محتوای سایت (JSON)</label>
-        <textarea id="contentJson" spellcheck="false" rows="22"></textarea>
-        <div class="actions">
-          <button id="reloadButton" class="quiet" type="button">بارگذاری مجدد</button>
-          <button id="saveButton" type="button">ذخیره</button>
+      <div class="toolbar">
+        <div><h2>محتوای فروشگاه</h2><p class="muted">اطلاعات را در فرم‌ها تغییر دهید؛ ساختار JSON به‌صورت خودکار در پشت صحنه حفظ می‌شود.</p></div>
+        <div class="actions"><button id="reloadButton" class="quiet" type="button">بارگذاری مجدد</button><button id="logoutButton" class="quiet" type="button">خروج</button></div>
+      </div>
+      <div class="editor-tabs" role="tablist" aria-label="بخش‌های محتوای فروشگاه">
+        <button type="button" class="selected" data-tab="general" role="tab" aria-selected="true">اطلاعات عمومی</button>
+        <button type="button" data-tab="hero" role="tab" aria-selected="false">اسلایدر اصلی</button>
+        <button type="button" data-tab="categories" role="tab" aria-selected="false">دسته‌بندی‌ها</button>
+        <button type="button" data-tab="specials" role="tab" aria-selected="false">پیشنهادهای ویژه</button>
+      </div>
+
+      <section class="panel editor-section" data-section="general">
+        <div class="section-heading"><div><h3>اطلاعات عمومی فروشگاه</h3><p class="muted">نام، شعار، پیام‌های بالای سایت و اطلاعات تماس</p></div></div>
+        <div class="form-grid">
+          <label>نام فروشگاه<input id="storeName" type="text" maxlength="300"></label>
+          <label>شعار فروشگاه<input id="slogan" type="text" maxlength="1000"></label>
+          <label>پیام اطلاع‌رسانی اول<input id="top1" type="text" maxlength="1000"></label>
+          <label>پیام اطلاع‌رسانی دوم<input id="top2" type="text" maxlength="1000"></label>
+          <label>شماره تماس<input id="phone" type="text" maxlength="300" inputmode="tel"></label>
+          <label>نشانی فروشگاه<input id="address" type="text" maxlength="1500"></label>
+          <label class="wide">متن پایین سایت<input id="footer" type="text" maxlength="1500"></label>
         </div>
       </section>
-      <section class="panel stack">
-        <h3>بارگذاری تصویر برای اسلایدر، دسته‌بندی یا پیشنهاد ویژه</h3>
-        <p class="muted">تصویر پس از پاک‌سازی با Sharp به WebP تبدیل می‌شود. نشانی تولیدشده را در فیلد image یا image_url محتوای JSON قرار دهید.</p>
-        <label for="imageFile">انتخاب تصویر</label><input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp">
-        <div class="actions"><button id="uploadButton" type="button">بارگذاری و ساخت نشانی</button><button id="copyUrlButton" class="quiet" type="button" disabled>کپی نشانی</button></div>
-        <code id="uploadedUrl" dir="ltr"></code>
+
+      <section class="panel editor-section" data-section="hero" hidden>
+        <div class="section-heading"><div><h3>تصاویر اسلایدر اصلی</h3><p class="muted">حداکثر ۶ تصویر؛ ترتیب ردیف‌ها ترتیب نمایش در فروشگاه است.</p></div><button id="addHero" class="quiet" type="button">افزودن تصویر</button></div>
+        <div id="heroList" class="repeat-list"></div>
+        <p class="hint">تصویر را از گوشی یا رایانه انتخاب کنید. پس از بارگذاری، نشانی امن تصویر به‌صورت خودکار ثبت می‌شود.</p>
       </section>
-      <section class="panel guidance">
-        <h3>قرارداد محتوای قابل ویرایش</h3>
-        <ul>
-          <li><code>storeName</code>، <code>slogan</code>، <code>top1</code>، <code>top2</code>، <code>phone</code>، <code>address</code> و <code>footer</code>: متن‌های نام فروشگاه، شعار، نوارهای اطلاع‌رسانی و اطلاعات تماس.</li>
-          <li><code>categories</code>: آرایه نام دسته‌ها به ترتیب نمایش؛ نام‌ها باید با دسته‌های فعلی فروشگاه مطابقت داشته باشند.</li>
-          <li><code>categoryImages</code>: شیئی که نام هر دسته را به نشانی تصویر همان دسته متصل می‌کند.</li>
-          <li><code>heroImages</code>: آرایه نشانی تصاویر اسلاید اصلی؛ حداکثر ۶ تصویر.</li>
-          <li><code>specials</code>: آرایه حداکثر ۳ کارت ویژه؛ هر کارت از <code>kicker</code>، <code>title</code>، <code>sub</code>، <code>category</code> و <code>image</code> استفاده می‌کند.</li>
-        </ul>
-        <p class="warning">فروشگاه فعلی همین کلیدها را می‌خواند. کلیدهای دیگری مانند <code>slides</code>، <code>tiles</code> و <code>special_offers</code> در قرارداد فعلی نمایش داده نمی‌شوند. پس از ذخیره موفق، صفحه فروشگاه را تازه‌سازی کنید تا محتوای جدید از <code>/api/site-content</code> دریافت شود. نشانی تصویر باید HTTPS یا مسیر امنی مانند <code>/media/...</code> باشد.</p>
+
+      <section class="panel editor-section" data-section="categories" hidden>
+        <div class="section-heading"><div><h3>تصاویر دسته‌بندی‌ها</h3><p class="muted">نام دسته‌ها از قرارداد فعلی فروشگاه خوانده می‌شود و اینجا فقط تصویر هر دسته تغییر می‌کند.</p></div></div>
+        <div id="categoryList" class="repeat-list"></div>
       </section>
+
+      <section class="panel editor-section" data-section="specials" hidden>
+        <div class="section-heading"><div><h3>پیشنهادهای ویژه</h3><p class="muted">حداکثر ۳ کارت؛ اطلاعات هر کارت و تصویر آن را ویرایش کنید.</p></div><button id="addSpecial" class="quiet" type="button">افزودن کارت</button></div>
+        <div id="specialList" class="repeat-list"></div>
+      </section>
+
+      <section class="panel save-panel">
+        <div><strong>ذخیره تغییرات</strong><p class="muted">ذخیره، محتوای فعلی را در بک‌اند مستقل ثبت می‌کند. برای برگشت از تغییرات ذخیره‌نشده از «بارگذاری مجدد» استفاده کنید.</p></div>
+        <button id="saveButton" type="button">ذخیره محتوای فروشگاه</button>
+      </section>
+      <details class="panel technical-details"><summary>نمایش ساختار فنی JSON (اختیاری)</summary><p class="muted">این بخش برای بررسی فنی است؛ برای ویرایش معمولی نیازی به تغییر JSON ندارید.</p><pre id="jsonPreview" dir="ltr"></pre></details>
     </section>
     <div id="notice" class="notice" role="status" aria-live="polite"></div>
-    <footer>مه‌گلد · مدیریت محتوای مستقل · بدون تغییر نسخه منتشرشده</footer>
+    <footer>مه‌گلد · مدیریت محتوای مستقل</footer>
   </main>
 </body>
 </html>
