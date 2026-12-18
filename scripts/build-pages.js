@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'dist');
-const requiredFiles = ['index.html', 'site-content-bridge.js'];
+const requiredFiles = ['index.html', 'site-content-bridge.js', 'grok_1797455465675.jpg'];
 
 for (const file of requiredFiles) {
   const source = path.join(root, file);
