@@ -585,6 +585,12 @@ test('inventory workspace records stock-in and stock-out, rejects negative stock
   await loginAsAdmin(page);
 
   await page.locator('#inventoryTab').click();
+  // The inventory selector is populated asynchronously (also during session bootstrap).
+  // Wait for the fixture product before selecting it to avoid a submit with an empty value.
+  await page.waitForFunction(id => {
+    const select = document.getElementById('inventoryProduct');
+    return !!select && Array.from(select.options).some(option => option.value === id);
+  }, productId);
   await page.locator('#inventoryProduct').selectOption(productId);
   await page.locator('#inventoryDirection').selectOption('in');
   await page.locator('#inventoryUnits').fill('3');
