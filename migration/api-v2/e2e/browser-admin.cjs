@@ -584,12 +584,12 @@ test('inventory workspace records stock-in and stock-out, rejects negative stock
   await page.goto(BASE_URL + '/admin/catalog');
   await loginAsAdmin(page);
 
-  await page.getByRole('button', { name: 'ثبت گردش' }).click();
+  await page.locator('#inventoryTab').click();
   await page.locator('#inventoryProduct').selectOption(productId);
   await page.locator('#inventoryDirection').selectOption('in');
   await page.locator('#inventoryUnits').fill('3');
   await page.locator('#inventoryReason').fill('ثبت ورود آزمایشی کالا');
-  await page.getByRole('button', { name: 'ثبت گردش' }).click();
+  await page.locator('#inventoryAdjustmentForm').getByRole('button', { name: 'ثبت گردش' }).click();
   await page.getByText(/موجودی قبل:/).waitFor();
   assert.equal(stock, 8);
   assert.equal(adjustmentRequests[0].method(), 'POST');
@@ -601,7 +601,7 @@ test('inventory workspace records stock-in and stock-out, rejects negative stock
   await page.locator('#inventoryDirection').selectOption('out');
   await page.locator('#inventoryUnits').fill('2');
   await page.locator('#inventoryReason').fill('ثبت خروج آزمایشی کالا');
-  await page.getByRole('button', { name: 'ثبت گردش' }).click();
+  await page.locator('#inventoryAdjustmentForm').getByRole('button', { name: 'ثبت گردش' }).click();
   await page.getByText(/موجودی قبل:/).waitFor();
   assert.equal(stock, 6);
   assert.equal(adjustmentRequests[1].postDataJSON().delta_units, -2);
@@ -609,7 +609,7 @@ test('inventory workspace records stock-in and stock-out, rejects negative stock
 
   await page.locator('#inventoryUnits').fill('7');
   await page.locator('#inventoryReason').fill('خروج بیش از موجودی');
-  await page.getByRole('button', { name: 'ثبت گردش' }).click();
+  await page.locator('#inventoryAdjustmentForm').getByRole('button', { name: 'ثبت گردش' }).click();
   await page.getByText(/insufficient_stock/).waitFor();
   assert.equal(stock, 6);
   assert.equal(adjustments.length, 2);
