@@ -2,6 +2,11 @@
 (() => {
   const $ = id => document.getElementById(id);
   const scalarKeys = ['storeName','slogan','top1','top2','phone','address','footer'];
+  // Keep the category-image editor aligned with the storefront's existing defaults.
+  const DEFAULT_CATEGORY_NAMES = Object.freeze([
+    'همه زیورآلات','انگشتر','گردنبند','دستبند','النگو','گوشواره',
+    'آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'
+  ]);
   let csrfToken = '', content = {};
   const esc = value => String(value ?? '');
   function message(value, kind='') { $('notice').textContent=value; $('notice').className='notice'+(kind?' '+kind:''); }
@@ -53,7 +58,7 @@
   }
   function renderCategories(){
     const list=$('categoryList');list.replaceChildren();
-    const categories=Array.isArray(content.categories)?content.categories:[];
+    const categories=Array.isArray(content.categories)&&content.categories.length?content.categories:DEFAULT_CATEGORY_NAMES;
     const images=content.categoryImages&&typeof content.categoryImages==='object'&&!Array.isArray(content.categoryImages)?content.categoryImages:{};
     categories.forEach(name=>{
       const card=document.createElement('article');card.className='repeat-card category-row';
