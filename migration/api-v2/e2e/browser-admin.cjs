@@ -337,7 +337,7 @@ test('catalog workspace edits an existing product using manual pricing and sessi
   await page.close();
 });
 
-test('category workspace updates an existing approved category with CSRF and session-only authorization', async () => {
+test('category workspace edits and deactivates an approved category with CSRF and session-only authorization', async () => {
   const page = await browser.newPage();
   let categoryPatch = null;
   let categoryDescription = 'توضیح اولیه';
@@ -379,6 +379,7 @@ test('category workspace updates an existing approved category with CSRF and ses
   await page.locator('#categoryDescription').fill('توضیح به‌روزشده');
   await page.locator('#categoryImageRemove').check();
   await page.locator('#categorySort').fill('7');
+  await page.locator('#categoryActive').uncheck();
   const categoryPatchResponse = page.waitForResponse(response =>
     response.request().method() === 'PATCH' &&
     response.url().includes('/api/admin/categories/00000000-0000-4000-8000-000000000033')
@@ -393,7 +394,7 @@ test('category workspace updates an existing approved category with CSRF and ses
   assert.equal(categoryPatch.headers()['x-admin-step-up'], undefined);
   assert.deepEqual(categoryPatch.postDataJSON(), {
     name: 'گردنبند', slug: 'grdnbnd', description: 'توضیح به‌روزشده',
-    icon: null, sort_order: 7, is_active: true
+    icon: null, sort_order: 7, is_active: false
   });
   await page.close();
 });
