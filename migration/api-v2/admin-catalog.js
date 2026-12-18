@@ -95,7 +95,8 @@
   }
   function resetProductForm(){
     editingProductId=null;galleryItems=[];galleryDirty=false;galleryLoading=false;galleryLoadFailed=false;$('productForm').reset();$('productGalleryFiles').disabled=false;
-    $('productCategory').value=categoryItems.some(c=>c.name==='انگشتر')?'انگشتر':(categoryItems[0]?.name||'');
+    populateCategorySelect($('productCategory'),false,false);
+    $('productCategory').value=categoryItems.some(c=>c.name==='انگشتر'&&c.is_active)?'انگشتر':(categoryItems.find(c=>c.is_active)?.name||'');
     $('productKarat').value='18';$('productAttributes').value='{}';$('productStock').value='0';$('productActive').checked=true;
     $('productEditorTitle').textContent='محصول جدید';$('productGalleryFiles').value='';renderProductGallery();
   }
