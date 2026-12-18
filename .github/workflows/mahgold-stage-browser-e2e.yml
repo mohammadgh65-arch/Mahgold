@@ -120,6 +120,22 @@ jobs:
           await get('/admin/catalog.js');
           await get('/admin/catalog.css');
 
+          const siteEditor = await get('/admin/site-content-editor');
+          if (!(siteEditor.headers.get('content-type') || '').includes('text/html')) {
+            throw new Error('Stage visual site-content editor did not return HTML');
+          }
+          const siteEditorHtml = await siteEditor.text();
+          for (const required of ['مدیریت محتوای فروشگاه', 'id="storeName"', 'data-tab="general"', 'data-tab="hero"', 'data-tab="categories"', 'data-tab="specials"', '/admin/site-content-editor.css', '/admin/site-content-editor.js']) {
+            if (!siteEditorHtml.includes(required)) {
+              throw new Error(`Stage visual site-content editor is missing required UI contract: ${required}`);
+            }
+          }
+          await get('/admin/site-content-editor.css');
+          await get('/admin/site-content-editor.js');
+          await get('/admin/store-theme.css');
+          await get('/admin/admin-session.js');
+          console.log('Stage visual site-content editor, shared theme, and admin session assets returned successfully.');
+
           const mediaGallery = await get('/admin/media-gallery');
           if (!(mediaGallery.headers.get('content-type') || '').includes('text/html')) {
             throw new Error('Stage media gallery content type mismatch');
