@@ -464,7 +464,16 @@ test('catalog displays an empty result and reports product-list API failures', a
   await page.goto(BASE_URL + '/admin/catalog');
   await loginAsAdmin(page);
   await page.locator('#productList').getByText('محصولی برای این فیلتر وجود ندارد.').waitFor();
-  await page.getByRole('status').getByText('0 محصول دریافت شد.', { exact: true }).waitFor();
+  // Category loading also writes to the shared notice; reload after login settles
+  // so this assertion observes the product-list response rather than that race.
+  const emptyReload = page.waitForResponse(response =>
+    response.request().method() === 'GET' &&
+    new URL(response.url()).pathname === '/api/admin/products' &&
+    response.status() === 200
+  );
+  await page.locator('#reloadProducts').click();
+  await emptyReload;
+  await page.locator('#notice').getByText('0 محصول دریافت شد.', { exact: true }).waitFor();
 
   productsMode = 'error';
   const failedReload = page.waitForResponse(response =>
