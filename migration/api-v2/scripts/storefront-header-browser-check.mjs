@@ -37,7 +37,7 @@ try {
   ]) {
     const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
     const pageErrors = [];
-    page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('pageerror', error => pageErrors.push(error.stack || error.message));
     const response = await page.goto(origin, { waitUntil: 'networkidle' });
     assert.equal(response.status(), 200, `${viewport.name}: storefront did not return HTTP 200`);
 
