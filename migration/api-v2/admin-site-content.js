@@ -1,76 +1,128 @@
 'use strict';
 (() => {
   const $ = id => document.getElementById(id);
-  let csrfToken = '';
-  let lastUploadedUrl = '';
-  function message(text, kind=''){ $('notice').textContent=text; $('notice').className='notice'+(kind?' '+kind:''); }
+  const scalarKeys = ['storeName','slogan','top1','top2','phone','address','footer'];
+  let csrfToken = '', content = {}, lastUploadedUrl = '';
+  const esc = value => String(value ?? '');
+  function message(value, kind='') { $('notice').textContent=value; $('notice').className='notice'+(kind?' '+kind:''); }
   async function api(url, options={}) {
     const response=await fetch(url,{credentials:'same-origin',...options,headers:{...(options.headers||{})}});
     let body={}; try{body=await response.json();}catch(_){}
-    if(!response.ok){const e=new Error(body.error||'request_failed');e.status=response.status;throw e;}
+    if(!response.ok){const error=new Error(body.error||'request_failed');error.status=response.status;throw error;}
     return body;
   }
-  function showWorkspace(){ $('authPanel').hidden=true;window.MahgoldAdminSession.setAuthenticated(true); $('workspace').hidden=false; }
-  function showLogin(){ csrfToken=''; $('workspace').hidden=true; $('authPanel').hidden=false;window.MahgoldAdminSession.setAuthenticated(false); }
+  function showWorkspace(){ $('authPanel').hidden=true;window.MahgoldAdminSession.setAuthenticated(true);$('workspace').hidden=false; }
+  function showLogin(){csrfToken='';$('workspace').hidden=true;$('authPanel').hidden=false;window.MahgoldAdminSession.setAuthenticated(false);}
+  function setValue(id,value){$(id).value=typeof value==='string'||typeof value==='number'?String(value):'';}
+  function uploadControl(currentUrl,onUploaded,labelText='انتخاب تصویر') {
+    const wrap=document.createElement('div');wrap.className='image-control';
+    const preview=document.createElement('img');preview.className='image-preview';preview.alt='پیش‌نمایش تصویر';preview.hidden=true;
+    if(typeof currentUrl==='string'&&currentUrl){preview.src=currentUrl;preview.hidden=false;}
+    const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.setAttribute('aria-label',labelText);
+    const button=document.createElement('label');button.className='file-button';button.append(document.createTextNode(labelText),input);
+    const url=document.createElement('code');url.className='image-url';url.dir='ltr';url.textContent=currentUrl||'تصویری انتخاب نشده است';
+    const status=document.createElement('span');status.className='upload-status';status.setAttribute('role','status');
+    input.addEventListener('change',async()=>{
+      const file=input.files&&input.files[0];if(!file)return;
+      if(file.size>8*1024*1024){status.textContent='حجم فایل نباید بیشتر از ۸ مگابایت باشد.';input.value='';return;}
+      status.textContent='در حال بارگذاری تصویر…';input.disabled=true;
+      try{
+        const form=new FormData();form.append('file',file,file.name);
+        const data=await api('/api/admin/media',{method:'POST',headers:{'X-CSRF-Token':csrfToken},body:form});
+        if(!data.media||!data.media.key)throw new Error('پاسخ بارگذاری فاقد شناسه تصویر است.');
+        const path='/media/'+data.media.key;preview.src=path;preview.hidden=false;url.textContent=path;onUploaded(path);
+        status.textContent='تصویر بارگذاری شد.';
+      }catch(error){status.textContent='بارگذاری ناموفق: '+error.message;}
+      finally{input.disabled=false;input.value='';}
+    });
+    wrap.append(preview,button,url,status);return wrap;
+  }
+  function renderHero(){
+    const list=$('heroList');list.replaceChildren();
+    const images=Array.isArray(content.heroImages)?content.heroImages:[];
+    images.slice(0,6).forEach((value,index)=>{
+      const card=document.createElement('article');card.className='repeat-card';
+      const head=document.createElement('div');head.className='repeat-card-head';
+      const title=document.createElement('strong');title.textContent='تصویر اسلاید '+(index+1);
+      const remove=document.createElement('button');remove.type='button';remove.className='quiet';remove.textContent='حذف از اسلایدر';
+      remove.addEventListener('click',()=>{content.heroImages.splice(index,1);renderHero();});
+      head.append(title,remove);card.append(head,uploadControl(value,path=>{content.heroImages[index]=path;}));list.append(card);
+    });
+    if(!images.length)empty(list,'هنوز تصویری برای اسلایدر ثبت نشده است.');
+    $('addHero').disabled=images.length>=6;
+  }
+  function renderCategories(){
+    const list=$('categoryList');list.replaceChildren();
+    const categories=Array.isArray(content.categories)?content.categories:[];
+    const images=content.categoryImages&&typeof content.categoryImages==='object'&&!Array.isArray(content.categoryImages)?content.categoryImages:{};
+    categories.forEach(name=>{
+      const card=document.createElement('article');card.className='repeat-card category-row';
+      const title=document.createElement('strong');title.textContent=name;
+      card.append(title,uploadControl(images[name]||'',path=>{if(!content.categoryImages||typeof content.categoryImages!=='object'||Array.isArray(content.categoryImages))content.categoryImages={};content.categoryImages[name]=path;},'انتخاب تصویر دسته'));
+      list.append(card);
+    });
+    if(!categories.length)empty(list,'در محتوای فعلی دسته‌ای ثبت نشده است.');
+  }
+  function renderSpecials(){
+    const list=$('specialList');list.replaceChildren();
+    const specials=Array.isArray(content.specials)?content.specials:[];
+    specials.slice(0,3).forEach((item,index)=>{
+      const card=document.createElement('article');card.className='repeat-card';
+      const head=document.createElement('div');head.className='repeat-card-head';
+      const title=document.createElement('strong');title.textContent='کارت پیشنهاد ویژه '+(index+1);
+      const remove=document.createElement('button');remove.type='button';remove.className='quiet';remove.textContent='حذف کارت';remove.addEventListener('click',()=>{content.specials.splice(index,1);renderSpecials();});
+      head.append(title,remove);card.append(head);
+      const fields=document.createElement('div');fields.className='form-grid';
+      for(const [key,label,max] of [['kicker','عنوان کوچک',120],['title','عنوان اصلی',300],['sub','زیرعنوان',500],['category','دسته مرتبط',120]]){
+        const wrap=document.createElement('label');wrap.textContent=label;
+        const input=document.createElement('input');input.type='text';input.maxLength=max;input.value=esc(item&&item[key]);
+        input.addEventListener('input',()=>{if(!content.specials[index]||typeof content.specials[index]!=='object')content.specials[index]={};content.specials[index][key]=input.value;});
+        wrap.append(input);fields.append(wrap);
+      }
+      card.append(fields,uploadControl(item&&item.image||'',path=>{content.specials[index].image=path;},'انتخاب تصویر کارت'));list.append(card);
+    });
+    if(!specials.length)empty(list,'هنوز کارت پیشنهاد ویژه‌ای ثبت نشده است.');
+    $('addSpecial').disabled=specials.length>=3;
+  }
+  function empty(parent,label){const p=document.createElement('p');p.className='empty-state';p.textContent=label;parent.append(p);}
+  function render(){
+    scalarKeys.forEach(key=>setValue(key,content[key]));
+    if(!Array.isArray(content.heroImages))content.heroImages=[];
+    if(!Array.isArray(content.specials))content.specials=[];
+    renderHero();renderCategories();renderSpecials();updatePreview();
+  }
+  function collect(){
+    scalarKeys.forEach(key=>{const value=$(key).value;if(value)content[key]=value;else delete content[key];});
+    return content;
+  }
+  function updatePreview(){ $('jsonPreview').textContent=JSON.stringify(content,null,2); }
   async function loadContent(){
     const data=await api('/api/site-content');
-    const content=data.content&&typeof data.content==='object'&&!Array.isArray(data.content)?data.content:{};
-    $('contentJson').value=JSON.stringify(content,null,2);
-    message('محتوای ذخیره‌شده دریافت شد.','success');
+    content=data.content&&typeof data.content==='object'&&!Array.isArray(data.content)?JSON.parse(JSON.stringify(data.content)):{};
+    render();message('محتوای ذخیره‌شده دریافت شد.','success');
   }
-  $('adminPasswordLoginForm').addEventListener('submit', async event => {
+  document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
+    document.querySelectorAll('[data-tab]').forEach(item=>{const active=item===button;item.classList.toggle('selected',active);item.setAttribute('aria-selected',String(active));});
+    document.querySelectorAll('[data-section]').forEach(section=>{section.hidden=section.dataset.section!==button.dataset.tab;});
+  }));
+  $('addHero').addEventListener('click',()=>{if(content.heroImages.length>=6)return;content.heroImages.push('');renderHero();});
+  $('addSpecial').addEventListener('click',()=>{if(content.specials.length>=3)return;content.specials.push({kicker:'',title:'',sub:'',category:'',image:''});renderSpecials();});
+  scalarKeys.forEach(key=>$(key).addEventListener('input',()=>{content[key]=$(key).value;updatePreview();}));
+  $('adminPasswordLoginForm').addEventListener('submit',async event=>{
     event.preventDefault();
-    try {
-    const data = await window.MahgoldAdminSession.login({ username: $('adminUsername').value, password: $('adminPassword').value, factor: $('loginTotp').value });
-      csrfToken = data.csrfToken;
-      $('adminPassword').value = '';
-      $('loginTotp').value = '';
-      showWorkspace();
-      await loadContent();
-    } catch (error) {
-      $('adminPassword').value = '';
-      $('loginTotp').value = '';
-      message('ورود ناموفق بود؛ نام کاربری، رمز عبور یا کد احراز هویت را بررسی کنید. ' + error.message, 'error');
-    }
-  });
-  $('reloadButton').addEventListener('click',async()=>{try{await loadContent();}catch(error){message(error.message,'error');}});
-  $('saveButton').addEventListener('click',async()=>{
-    let content;
-    try {
-      // Mobile keyboards and copied text can leave a UTF-8 BOM before the JSON.
-      // Remove only that leading marker and surrounding whitespace; preserve content.
-      const rawContent = $('contentJson').value.replace(/^\uFEFF/, '').trim();
-      content = JSON.parse(rawContent || '{}');
-    } catch (error) {
-      return message('ساختار JSON قابل خواندن نیست: ' + error.message, 'error');
-    }
-    if(!content||typeof content!=='object'||Array.isArray(content))return message('ریشه محتوا باید یک شیء JSON باشد.','error');
     try{
-      await api('/api/admin/site-content',{method:'PATCH',
-        headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
-        body:JSON.stringify({content})});
-      message('محتوا با موفقیت در بک‌اند مستقل ذخیره شد.','success');
+      const data=await window.MahgoldAdminSession.login({username:$('adminUsername').value,password:$('adminPassword').value,factor:$('loginTotp').value});
+      csrfToken=data.csrfToken;$('adminPassword').value='';$('loginTotp').value='';showWorkspace();await loadContent();
+    }catch(error){$('adminPassword').value='';$('loginTotp').value='';message('ورود ناموفق بود؛ اطلاعات مدیر یا کد احراز هویت را بررسی کنید.','error');}
+  });
+  $('reloadButton').addEventListener('click',async()=>{try{await loadContent();}catch(error){message('بارگذاری ناموفق بود: '+error.message,'error');}});
+  $('saveButton').addEventListener('click',async()=>{
+    try{
+      const payload=collect();updatePreview();
+      await api('/api/admin/site-content',{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({content:payload})});
+      message('محتوای فروشگاه با موفقیت ذخیره شد.','success');
     }catch(error){message('ذخیره ناموفق بود: '+error.message,'error');}
   });
-  $('uploadButton').addEventListener('click',async()=>{
-    const file=$('imageFile').files[0];if(!file)return message('ابتدا یک تصویر انتخاب کنید.','error');
-    try{
-      const form=new FormData();form.append('file',file,file.name);
-      const data=await api('/api/admin/media',{method:'POST',
-        headers:{'X-CSRF-Token':csrfToken},body:form});
-      if(!data.media||!data.media.key)throw new Error('پاسخ بارگذاری فاقد کلید رسانه است.');
-      lastUploadedUrl=new URL('/media/'+data.media.key,window.location.origin).href;$('uploadedUrl').textContent=lastUploadedUrl;
-      $('copyUrlButton').disabled=false;message('تصویر پاک‌سازی و به WebP تبدیل شد؛ نشانی را در JSON قرار دهید.','success');
-    }catch(error){message('بارگذاری ناموفق بود: '+error.message,'error');}
-  });
-  $('copyUrlButton').addEventListener('click',async()=>{
-    if(!lastUploadedUrl)return;
-    try{await navigator.clipboard.writeText(new URL(lastUploadedUrl,location.origin).href);message('نشانی تصویر کپی شد.','success');}
-    catch(_){message('کپی خودکار در این مرورگر در دسترس نیست. نشانی بالا را دستی کپی کنید.','error');}
-  });
-  $('logoutButton').addEventListener('click',async()=>{
-    try{await api('/api/admin-auth/logout',{method:'POST',headers:{'X-CSRF-Token':csrfToken}});}catch(_){}
-    showLogin();message('از پنل خارج شدید.');
-  });
+  $('logoutButton').addEventListener('click',async()=>{try{await api('/api/admin-auth/logout',{method:'POST',headers:{'X-CSRF-Token':csrfToken}});}catch(_){}showLogin();message('از پنل خارج شدید.');});
   window.MahgoldAdminSession.bootstrap().then(data=>{csrfToken=data.csrfToken;showWorkspace();return loadContent();}).catch(error=>{if(error.status!==401)message('بازیابی نشست مدیر ناموفق بود: '+error.message,'error');});
 })();
