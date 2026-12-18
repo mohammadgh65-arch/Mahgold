@@ -191,3 +191,9 @@ Latest parent-commit evidence:
 |---|---|---|---|---|
 | ADMIN-SITE-CONTENT-EDITOR-E2E | Visual site-content editor save flow, PATCH payload, CSRF and step-up boundary | Chromium admin/payment-safety E2E run `50255102789`, exact code SHA `93f84f49edf46fda4601b7cd24d08ef81318023d` | **Passed in CI** | Test targets the current `#storeName` field and “ذخیره محتوای فروشگاه” control; verifies PATCH body and headers. Re-run after editor HTML/JS or session/CSRF contract changes. No Stage deployment is implied. |
 | CI-PG13-EXACT-HEAD | PostgreSQL 13.23/Node suite and non-superuser migration path on current editor-test commit | Run `50255102987`, exact head SHA `93f84f49edf46fda4601b7cd24d08ef81318023d`; jobs `pg13-and-node-tests` and `pg13-non-superuser-migration` | **Passed in CI** | This commit changed only browser test code; no SQL/runtime migration was introduced. Re-run after relevant SQL/API/dependency changes. CI success does not prove Stage DB state. |
+
+
+## 2026-12-18 — Live Stage visual editor smoke
+| Test ID | Area | Last known evidence | Status | Retest trigger / note |
+|---|---|---|---|---|
+| STAGE-SITE-CONTENT-VISUAL-EDITOR | Live Stage editor HTML contract and editor/theme/session assets | Browser workflow run `50257142079`, workflow commit `6435af51799b7a08ee47af97da5d550812e89066` | **Failed — Stage mismatch** | Stage `/admin/site-content-editor` returned HTML without expected `id="storeName"`; API/database readiness passed. Asset checks after the DOM assertion were not reached. Do not relax the assertion; reconcile Stage files and rerun after Stage-only deployment. |
