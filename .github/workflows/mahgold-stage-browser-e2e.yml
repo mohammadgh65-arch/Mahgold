@@ -47,7 +47,7 @@ jobs:
         working-directory: migration/api-v2
         run: |
           node ../../scripts/build-pages.js
-          node test/storefront-header-browser-check.mjs
+          node scripts/storefront-header-browser-check.mjs
 
       - name: Run isolated browser E2E
         working-directory: migration/api-v2
