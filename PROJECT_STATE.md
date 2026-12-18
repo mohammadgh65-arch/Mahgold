@@ -1,3 +1,12 @@
+## Latest checkpoint — 2026-12-18 (approved storefront header logo integration)
+
+- User approved the second black/gold responsive header concept and instructed that the original logo artwork remain exact while its white image background is adapted to the dark header.
+- Updated only the storefront root `index.html` on development branch `mahgold-independent-backend-migration` (commit `edbef6342a34b942ab849858b5d314fdb3860cfe`). Existing header v73 structure, controls, navigation, breakpoints, and page layout were preserved.
+- Replaced the previous embedded header logo image with the exact repository asset `/grok_1797455465675.jpg` (confirmed source file SHA `3c38e64cf12a80a0e86242142fa673bc0770272e`). Added an inline SVG color-matrix filter to key out the white JPEG background while retaining the source image pixels and applying a restrained gold drop shadow.
+- No logo redraw, font/palette change, navigation change, admin-panel change, database change, Stage upload/restart, Production/main/DNS/Cloudflare Production/Supabase change, or customer/order/payment mutation occurred.
+- Verification status: source edit committed; no exact-HEAD browser/visual CI result is available yet. Do not describe the visual result as browser-verified. Before Stage rollout, inspect the rendered desktop/mobile logo against the approved asset and test fallback behavior for SVG filters.
+- Next: visual verification of the committed header in the development branch preview. Keep Stage and Production untouched unless separately approved.
+
 ## Latest checkpoint — 2026-12-18 (category image upload E2E verified; exact-HEAD CI passed)
 
 - Extended the Chromium catalog creation regression to select a JPEG file, verify the local image preview, submit it through the existing multipart media upload endpoint with the admin CSRF token, and verify that the subsequent category POST stores the returned same-origin `/media/<uuid>.webp` reference.
