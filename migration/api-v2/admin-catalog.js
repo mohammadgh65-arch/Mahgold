@@ -102,7 +102,28 @@
   }
   function renderCategory(c){const card=document.createElement('article');card.className='item';text(card,'h3',c.name);text(card,'div',c.slug+' · '+(c.is_active?'فعال':'غیرفعال')+' · ترتیب '+c.sort_order,'meta');if(c.description)text(card,'p',c.description);const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.type='button';edit.textContent='ویرایش';edit.addEventListener('click',()=>editCategory(c));actions.append(edit);card.append(actions);return card;}
   function populateCategorySelect(select,includeAll){const current=select.value;select.replaceChildren();const first=document.createElement('option');first.value='';first.textContent=includeAll?'همه دسته‌ها':'انتخاب دسته';select.append(first);for(const c of categoryItems){const option=document.createElement('option');option.value=c.name;option.textContent=c.name+(c.is_active?'':' (غیرفعال)');select.append(option);}if(categoryItems.some(c=>c.name===current))select.value=current;else if(!includeAll&&categoryItems.some(c=>c.name==='انگشتر'))select.value='انگشتر';}
-  async function loadCategories(){ $('categoryList').replaceChildren();try{const data=await api('/api/admin/categories?active=all&limit=100&offset=0',{headers:headers()});categoryItems=data.data?.items||[];categoryItems.forEach(c=>$('categoryList').append(renderCategory(c)));if(!categoryItems.length)text($('categoryList'),'p','دسته‌ای ثبت نشده است.','muted');populateCategorySelect($('productCategoryFilter'),true);populateCategorySelect($('productCategory'),false);message(categoryItems.length+' دسته دریافت شد.','success');}catch(e){message('دریافت دسته‌ها ناموفق بود: '+e.message,'error');if(e.status===401||e.status===403)showLogin();}}
+  async function loadCategories(){
+    $('categoryList').replaceChildren();
+    try{
+      const allCategories=[];let offset=0,hasMore=true;
+      while(hasMore){
+        const params=new URLSearchParams({active:'all',limit:'100',offset:String(offset)});
+        const response=await api('/api/admin/categories?'+params.toString(),{headers:headers()});
+        const page=response.data?.items||[];
+        allCategories.push(...page);
+        hasMore=response.data?.has_more===true;
+        if(!page.length&&hasMore)throw new Error('admin_category_pagination_stalled');
+        offset+=page.length;
+        if(hasMore&&offset>100000)throw new Error('admin_category_pagination_limit_exceeded');
+      }
+      categoryItems=allCategories;
+      categoryItems.forEach(c=>$('categoryList').append(renderCategory(c)));
+      if(!categoryItems.length)text($('categoryList'),'p','دسته‌ای ثبت نشده است.','muted');
+      populateCategorySelect($('productCategoryFilter'),true);
+      populateCategorySelect($('productCategory'),false);
+      message(categoryItems.length+' دسته دریافت شد.','success');
+    }catch(e){message('دریافت دسته‌ها ناموفق بود: '+e.message,'error');if(e.status===401||e.status===403)showLogin();}
+  }
   function showTab(which){const products=which==='products',categories=which==='categories',inventory=which==='inventory',history=which==='inventoryHistory';$('productsPanel').hidden=!products;$('categoriesPanel').hidden=!categories;$('inventoryPanel').hidden=!inventory;$('inventoryHistoryPanel').hidden=!history;$('productsTab').className=products?'selected':'quiet';$('categoriesTab').className=categories?'selected':'quiet';$('inventoryTab').className=inventory?'selected':'quiet';$('inventoryHistoryTab').className=history?'selected':'quiet';if(inventory)loadInventoryProducts();if(history){loadInventoryHistoryProducts();loadInventoryHistory();}}
   function resetCategoryForm(){editingCategoryId=null;$('categoryForm').reset();$('categoryName').value='';$('categorySlug').value='';$('categorySort').value=String((categoryItems.length+1)*10);$('categoryActive').checked=true;$('categoryEditorTitle').textContent='دسته جدید';}
   function editCategory(c){editingCategoryId=c.id;$('categoryName').value=c.name;$('categorySlug').value=c.slug;$('categoryDescription').value=c.description||'';$('categoryIcon').value=c.icon||'';$('categorySort').value=c.sort_order;$('categoryActive').checked=c.is_active===true;$('categoryEditorTitle').textContent='ویرایش دسته';$('categoryEditor').hidden=false;$('categoryEditor').scrollIntoView({behavior:'smooth',block:'start'});}
@@ -160,8 +181,18 @@
     const select=$('inventoryHistoryProduct');
     if(select.dataset.loaded==='yes')return;
     try{
-      const data=await api('/api/admin/products?'+new URLSearchParams({limit:'100',offset:'0',active:'all'}),{headers:headers()});
-      for(const p of data.data?.items||[]){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;select.append(o);}
+      const products=[];let offset=0,hasMore=true;
+      while(hasMore){
+        const params=new URLSearchParams({limit:'100',offset:String(offset),active:'all'});
+        const response=await api('/api/admin/products?'+params.toString(),{headers:headers()});
+        const page=response.data?.items||[];
+        products.push(...page);
+        hasMore=response.data?.has_more===true;
+        if(!page.length&&hasMore)throw new Error('admin_inventory_history_product_pagination_stalled');
+        offset+=page.length;
+        if(hasMore&&offset>100000)throw new Error('admin_inventory_history_product_pagination_limit_exceeded');
+      }
+      for(const p of products){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;select.append(o);}
       select.dataset.loaded='yes';
     }catch(error){message('دریافت فهرست محصولات برای سوابق ناموفق بود: '+error.message,'error');}
   }
