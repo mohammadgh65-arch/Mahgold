@@ -43,13 +43,13 @@
       <section id="panel-general" class="panel editor-section" data-section="general" role="tabpanel" aria-labelledby="tab-general" tabindex="0">
         <div class="section-heading"><div><h3>اطلاعات عمومی فروشگاه</h3><p class="muted">نام، شعار، پیام‌های بالای سایت و اطلاعات تماس</p></div></div>
         <div class="form-grid">
-          <label>نام فروشگاه<input id="storeName" type="text" maxlength="300"></label>
-          <label>شعار فروشگاه<input id="slogan" type="text" maxlength="1000"></label>
-          <label>پیام اطلاع‌رسانی اول<input id="top1" type="text" maxlength="1000"></label>
-          <label>پیام اطلاع‌رسانی دوم<input id="top2" type="text" maxlength="1000"></label>
-          <label>شماره تماس<input id="phone" type="text" maxlength="300" inputmode="tel"></label>
-          <label>نشانی فروشگاه<input id="address" type="text" maxlength="1500"></label>
-          <label class="wide">متن پایین سایت<input id="footer" type="text" maxlength="1500"></label>
+          <label>نام فروشگاه<input id="storeName" name="storeName" autocomplete="organization" type="text" maxlength="300"></label>
+          <label>شعار فروشگاه<input id="slogan" name="slogan" autocomplete="off" type="text" maxlength="1000"></label>
+          <label>پیام اطلاع‌رسانی اول<input id="top1" name="top1" autocomplete="off" type="text" maxlength="1000"></label>
+          <label>پیام اطلاع‌رسانی دوم<input id="top2" name="top2" autocomplete="off" type="text" maxlength="1000"></label>
+          <label>شماره تماس<input id="phone" name="phone" autocomplete="tel" type="text" maxlength="300" inputmode="tel"></label>
+          <label>نشانی فروشگاه<input id="address" name="address" autocomplete="street-address" type="text" maxlength="1500"></label>
+          <label class="wide">متن پایین سایت<input id="footer" name="footer" autocomplete="off" type="text" maxlength="1500"></label>
         </div>
       </section>
 
