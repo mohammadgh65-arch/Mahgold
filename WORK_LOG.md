@@ -694,3 +694,14 @@ This is an append-only operational record. Record only actions supported by repo
 - Remaining work: User review; separate approval required before Stage packaging/deployment.
 - Retest trigger (if any): Re-run browser E2E after dashboard markup/style/script changes; no database retest needed for dashboard-only CSS/HTML unless API/schema changes.
 
+
+
+## 2026-12-18 — Visual site-content editor E2E correction and exact-HEAD CI
+- Scope: corrected only `migration/api-v2/e2e/browser-admin.cjs` so the site-content editor test targets the current visual editor controls instead of the removed legacy `#contentJson` textarea.
+- Browser assertions now exercise `#storeName` and the “ذخیره محتوای فروشگاه” button, then verify the PATCH request, CSRF header, no `x-admin-step-up` header, and expected `content` payload shape.
+- Commit: `93f84f49edf46fda4601b7cd24d08ef81318023d` (`test(admin): align site content E2E with visual editor`).
+- Exact-HEAD Chromium admin/payment-safety E2E run `50255102789`: **SUCCESS**; job `Chromium admin and payment-safety E2E` completed successfully.
+- Exact-HEAD PostgreSQL 13.23/Node run `50255102987`: **SUCCESS**; jobs `pg13-and-node-tests` and `pg13-non-superuser-migration` completed successfully.
+- PostgreSQL workflow emitted Stage deployment/bootstrap artifacts. Their presence does not establish that the package is safe/current for Stage or authorize deployment; contents still require inspection.
+- No application/runtime source, SQL migration, package manifest, Stage file, cPanel setting, database, Production/main/DNS/Cloudflare Production/Supabase, customer/order/payment data, or live deployment was changed.
+- Next: read-only inspect the exact deployment artifact and compare its manifest/files against current Stage state; obtain separate explicit approval before any Stage write or restart.
