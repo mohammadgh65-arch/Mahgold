@@ -788,6 +788,8 @@ test('inactive categories are excluded from new products but remain available fo
   assert.equal(await page.locator('#productCategory').inputValue(), 'دسته قدیمی');
   assert.equal(await page.locator('#productCategory option').filter({ hasText: 'دسته غیرفعال یا حذف‌شده' }).count(), 1);
   await page.locator('#productPrice').fill('1600000');
+  // Product visibility is an explicit editable field and must travel with the preserved legacy category.
+  await page.locator('#productActive').uncheck();
   const patchResponse = page.waitForResponse(response => response.request().method() === 'PATCH' && response.url().includes('/api/admin/products/' + productId));
   await page.getByRole('button', { name: 'ذخیره' }).click();
   await patchResponse;
@@ -795,6 +797,7 @@ test('inactive categories are excluded from new products but remain available fo
   assert.equal(productPatch.headers()['x-csrf-token'], 'inactive-category-csrf-token');
   assert.equal(productPatch.postDataJSON().category, 'دسته قدیمی');
   assert.equal(productPatch.postDataJSON().price_toman, 1600000);
+  assert.equal(productPatch.postDataJSON().is_active, false);
 
   // Resetting after a successful legacy-product edit must remove the temporary inactive option.
   await page.getByRole('button', { name: 'محصول جدید' }).click();
