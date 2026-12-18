@@ -169,4 +169,10 @@ test('category slug is generated automatically for Persian and English names and
  assert.ok(!js.includes('categorySlug'),'there is no manual slug control');
  assert.ok(!js.includes('c.slug'),'category cards do not expose the Latin slug');
  assert.ok(!html.includes('id="categorySlug"'),'slug field is not shown to the manager');
+ assert.ok(js.includes('description.length>1000'),'category description length is checked before submit');
+ assert.ok(js.includes('categoryItems.find(item=>item.id!==editingCategoryId&&(item.name===name||item.slug===slug))'),'duplicate category name/slug is caught before submit');
+ assert.ok(js.includes('category_name_or_slug_already_exists'),'duplicate response is translated into a useful manager message');
+ const business=fs.readFileSync(path.join(root,'admin-business.js'),'utf8');
+ assert.ok(business.includes("error.code === '23505') return res.status(409).json({ ok: false, error: 'category_name_or_slug_already_exists' })"));
+ assert.ok(business.includes("known.has(error.message) ? error.message : 'invalid_category_request'"));
 });
