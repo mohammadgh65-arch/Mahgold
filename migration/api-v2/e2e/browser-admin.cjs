@@ -242,7 +242,7 @@ test('catalog workspace loads protected projections and saves products with manu
   await loginAsAdmin(page);
   await page.getByText('گردنبند آزمایشی').waitFor();
   await page.getByRole('button', { name: 'دسته‌بندی‌ها' }).click();
-  await page.getByText('necklaces').waitFor();
+  await page.getByText('گردنبند', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'محصولات' }).click();
   await page.getByRole('button', { name: 'محصول جدید' }).click();
   await page.locator('#productName').fill('انگشتر E2E');
@@ -386,7 +386,7 @@ test('category workspace updates an existing approved category with CSRF and ses
   assert.equal(categoryPatch.headers()['x-csrf-token'], 'category-csrf-token');
   assert.equal(categoryPatch.headers()['x-admin-step-up'], undefined);
   assert.deepEqual(categoryPatch.postDataJSON(), {
-    name: 'گردنبند', slug: 'necklaces', description: 'توضیح به‌روزشده',
+    name: 'گردنبند', slug: 'grdnbnd', description: 'توضیح به‌روزشده',
     icon: 'necklace', sort_order: 7, is_active: true
   });
   await page.close();
@@ -468,7 +468,7 @@ test('catalog workspace creates an approved category with CSRF and session-only 
   await page.getByRole('button', { name: 'دسته‌بندی‌ها' }).click();
   await page.getByRole('button', { name: 'دسته جدید' }).click();
   await page.locator('#categoryName').fill('دسته آزمایشی');
-  await page.locator('#categorySlug').fill('test-category');
+  assert.equal(await page.locator('#categorySlug').count(), 0);
   await page.locator('#categoryDescription').fill('دسته آزمایشی برای آزمون رابط مدیریت');
   await page.locator('#categorySort').fill('2');
   const response = page.waitForResponse(r =>
@@ -482,7 +482,7 @@ test('catalog workspace creates an approved category with CSRF and session-only 
   assert.equal(categoryPost.headers()['x-csrf-token'], 'category-create-csrf-token');
   assert.equal(categoryPost.headers()['x-admin-step-up'], undefined);
   assert.deepEqual(categoryPost.postDataJSON(), {
-    name: 'دسته آزمایشی', slug: 'test-category',
+    name: 'دسته آزمایشی', slug: 'dsth-azmayshy',
     description: 'دسته آزمایشی برای آزمون رابط مدیریت',
     icon: null, sort_order: 2, is_active: true
   });
