@@ -104,8 +104,14 @@ test('bridge adapts only legacy site-content GET to the independent API response
     specials: [{ kicker: 'ویژه', title: 'کارت', sub: 'زیرعنوان', category: 'انگشتر', image: '/media/special.webp' }]
   };
   const updatedAt = '2026-12-15T10:00:00.000Z';
+  const categoryImage = '/media/123e4567-e89b-42d3-a456-426614174000.webp';
   const window = createBridgeContext(async (input, init) => {
     calls.push({ input: String(input), init });
+    if (String(input) === '/api/categories') {
+      return new Response(JSON.stringify({
+        ok: true, categories: [{ name: 'انگشتر', icon: categoryImage }]
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
     return new Response(JSON.stringify({
       ok: true,
       content,
@@ -118,9 +124,14 @@ test('bridge adapts only legacy site-content GET to the independent API response
     { headers: { apikey: 'public-key' } }
   );
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), [{ content, updated_at: updatedAt }]);
-  assert.equal(calls.length, 1);
+  const expectedContent = {
+    ...content,
+    categoryImages: { ...content.categoryImages, انگشتر: categoryImage }
+  };
+  assert.deepEqual(await response.json(), [{ content: expectedContent, updated_at: updatedAt }]);
+  assert.equal(calls.length, 2);
   assert.equal(calls[0].input, '/api/site-content');
+  assert.equal(calls[1].input, '/api/categories');
   assert.equal(calls[0].init.method, 'GET');
   assert.equal(calls[0].init.credentials, 'same-origin');
   assert.equal(calls[0].init.cache, 'no-store');
