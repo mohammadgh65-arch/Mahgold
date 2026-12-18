@@ -795,5 +795,11 @@ test('inactive categories are excluded from new products but remain available fo
   assert.equal(productPatch.headers()['x-csrf-token'], 'inactive-category-csrf-token');
   assert.equal(productPatch.postDataJSON().category, 'دسته قدیمی');
   assert.equal(productPatch.postDataJSON().price_toman, 1600000);
+
+  // Resetting after a successful legacy-product edit must remove the temporary inactive option.
+  await page.getByRole('button', { name: 'محصول جدید' }).click();
+  const optionsAfterLegacyEdit = await page.locator('#productCategory option').evaluateAll(options => options.map(option => option.value));
+  assert.equal(optionsAfterLegacyEdit.includes('دسته قدیمی'), false);
+  assert.equal(optionsAfterLegacyEdit.includes('انگشتر'), true);
   await page.close();
 });
