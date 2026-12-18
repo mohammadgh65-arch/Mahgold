@@ -705,3 +705,12 @@ This is an append-only operational record. Record only actions supported by repo
 - PostgreSQL workflow emitted Stage deployment/bootstrap artifacts. Their presence does not establish that the package is safe/current for Stage or authorize deployment; contents still require inspection.
 - No application/runtime source, SQL migration, package manifest, Stage file, cPanel setting, database, Production/main/DNS/Cloudflare Production/Supabase, customer/order/payment data, or live deployment was changed.
 - Next: read-only inspect the exact deployment artifact and compare its manifest/files against current Stage state; obtain separate explicit approval before any Stage write or restart.
+
+
+## 2026-12-18 — Stage visual content editor mismatch detected
+- Added live Stage read-only checks for `/admin/site-content-editor`, its expected visual editor DOM markers, editor CSS/JS, shared admin theme and session asset. Commit: `6435af51799b7a08ee47af97da5d550812e89066`.
+- Workflow run `50257142079` completed **FAILURE**. Isolated Chromium suite passed 10/10; live Stage `/api/ready` confirmed API and PostgreSQL readiness.
+- Stage editor endpoint returned HTML, but it lacked expected current visual-editor marker `id="storeName"`. The read-only smoke correctly stopped; remaining editor asset checks did not execute. Treat Stage editor as stale/different from branch source until reconciled.
+- Do not weaken the assertion. No server write, upload, restart, DB mutation, environment change or Production change occurred.
+- Next: compare actual Stage files with the verified branch package and deploy only after a supported Stage-only server execution path is available.
+- Evidence: https://github.com/mohammadgh65-arch/Mahgold/actions/runs/50257142079
