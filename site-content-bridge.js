@@ -49,7 +49,7 @@
               for (const category of categoriesPayload.categories) {
                 if (category && typeof category.name === 'string' &&
                     typeof category.icon === 'string' &&
-                    /^\\/media\\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.webp$/i.test(category.icon)) {
+                    /^\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/i.test(category.icon)) {
                   catalogImages[category.name] = category.icon;
                 }
               }
