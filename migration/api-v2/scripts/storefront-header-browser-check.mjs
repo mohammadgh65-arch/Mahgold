@@ -60,7 +60,7 @@ try {
     assert.equal(logoState.src, '/grok_1797455465675.jpg', `${viewport.name}: unexpected logo source`);
     assert.ok(logoState.complete && logoState.naturalWidth > 0, `${viewport.name}: logo image failed to load`);
     assert.ok(logoState.rect.width > 0 && logoState.rect.height > 0, `${viewport.name}: logo has no visible dimensions`);
-    assert.match(logoState.filterRule, /url\\(#mahgold-logo-bg-key\\)/, `${viewport.name}: approved background-key filter rule is missing`);
+    assert.match(logoState.filterRule, /url\("#mahgold-logo-bg-key"\)/, `${viewport.name}: approved background-key filter rule is missing`);
 
     const header = page.locator('header.mahgold-header-v73');
     const headerBox = await header.boundingBox();
