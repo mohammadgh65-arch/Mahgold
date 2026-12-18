@@ -1,3 +1,14 @@
+## Latest checkpoint — 2026-12-18 (independent admin dashboard visual refresh; CI passed)
+
+- Implemented a dashboard-only UI refinement in `migration/api-v2/admin-dashboard.html` and `migration/api-v2/admin-dashboard.css`. The page now uses a more structured RTL dashboard layout, dark black/gold glass-style surfaces, responsive metric cards, management module cards, and clearer settings/inventory/quote sections.
+- Preserved the existing Shabnam-first typography, existing logo asset supplied by the shared admin theme, the current independent admin navigation/session behavior, all existing dashboard DOM IDs consumed by `admin-dashboard.js`, all existing API endpoints, route paths, and current feature availability. No new analytics, charts, fabricated figures, or new admin capabilities were introduced.
+- The dashboard now loads the shared theme before its dashboard-specific stylesheet so the dashboard's approved dark palette is applied without changing the shared theme used by other admin pages.
+- Updated `migration/api-v2/e2e/browser-admin.cjs` to assert the dark theme, RTL direction, seven existing live metric slots, and current login control label.
+- Source commits: HTML `65d3eec6f4ddac449ca54cd17a35f2695a05281a`; CSS `43e9420b10e4b1cca34067fbebe319dc0c95e745`; dashboard E2E assertions `1aa5ebab2a9d71420025a3c97d4592ecb0086030`; E2E label correction `58750dae977eaa26c27136766c0a7e43cbd1cfdb`.
+- Exact final commit CI: Chromium admin/payment-safety E2E run `50249046732`: **SUCCESS**; PostgreSQL 13.23/Node run `50249046757`: **SUCCESS**, including the non-superuser migration job. The initial browser run exposed only an outdated test expectation for the login button label; the assertion was updated and the exact final commit passed.
+- This is development-branch source only. No Stage upload/deployment, cPanel restart, database migration/write, environment change, production/main/DNS/Cloudflare Production/Supabase change, customer/order/payment data mutation, or change to other admin pages occurred.
+- Next: show/review the dashboard implementation, then request separate explicit approval before preparing or deploying a new Stage artifact.
+
 ## Latest checkpoint — 2026-12-18 (public media visibility gate; PostgreSQL and Chromium CI passed)
 
 - Added draft PostgreSQL 13 migration `migration/039_public_media_storefront_references_pg13_DRAFT.sql` (commit `c76d01826eff1eb915e1c2ec190c0d08250bd069`). The public metadata projection now returns a media object only when it is referenced by an active product's legacy `image_url` or `product_media` gallery relation, published site content, or an active category icon. Unassigned uploads, images belonging only to inactive products/categories, and images removed from a gallery remain private.
