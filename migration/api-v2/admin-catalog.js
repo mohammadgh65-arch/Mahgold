@@ -101,7 +101,7 @@
   }
   function editProduct(p){
     galleryItems=[];galleryDirty=false;galleryLoadFailed=false;$('productGalleryFiles').disabled=true;
-    editingProductId=p.id;$('productName').value=p.name||'';$('productCategory').value=p.category;
+    editingProductId=p.id;$('productName').value=p.name||'';if(p.category&&!Array.from($('productCategory').options).some(option=>option.value===p.category)){const legacy=document.createElement('option');legacy.value=p.category;legacy.textContent=p.category+' (دسته غیرفعال یا حذف‌شده)';$('productCategory').append(legacy);}$('productCategory').value=p.category;
     $('productDescription').value=p.description||'';$('productImage').value=p.image_url||'';
     $('productWeight').value=p.weight_grams;$('productKarat').value=p.karat;$('productPrice').value=p.price_toman;
     $('productStock').value=p.stock;$('productTag').value=p.tag||'';
@@ -115,7 +115,7 @@
   function clearCategoryImagePreview(){if(categoryPreviewObjectUrl){URL.revokeObjectURL(categoryPreviewObjectUrl);categoryPreviewObjectUrl=null;}$('categoryImagePreview').replaceChildren();}
   function showCategoryImagePreview(icon){clearCategoryImagePreview();const key=categoryMediaKey(icon);if(key){const image=document.createElement('img');image.className='category-image-preview-thumb';image.alt='پیش‌نمایش تصویر دسته';image.src='/api/admin/media/'+encodeURIComponent(key)+'/content';image.addEventListener('error',()=>{$('categoryImageStatus').textContent='تصویر فعلی قابل دریافت نیست؛ می‌توانید تصویر جدیدی انتخاب کنید.';},{once:true});$('categoryImagePreview').append(image);$('categoryImageStatus').textContent='تصویر فعلی دسته‌بندی';}else{$('categoryImageStatus').textContent=icon?'نماد قبلی دسته حفظ می‌شود؛ با انتخاب تصویر جدید جایگزین خواهد شد.':'برای دسته هنوز تصویری ثبت نشده است.';}}
   function renderCategory(c){const card=document.createElement('article');card.className='item';const key=categoryMediaKey(c.icon);if(key){const image=document.createElement('img');image.className='category-image-card';image.alt='تصویر '+c.name;image.loading='lazy';image.src='/api/admin/media/'+encodeURIComponent(key)+'/content';card.append(image);}text(card,'h3',c.name);text(card,'div',(c.is_active?'فعال':'غیرفعال')+' · ترتیب '+c.sort_order,'meta');if(c.description)text(card,'p',c.description);const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.type='button';edit.textContent='ویرایش';edit.addEventListener('click',()=>editCategory(c));actions.append(edit);card.append(actions);return card;}
-  function populateCategorySelect(select,includeAll){const current=select.value;select.replaceChildren();const first=document.createElement('option');first.value='';first.textContent=includeAll?'همه دسته‌ها':'انتخاب دسته';select.append(first);for(const c of categoryItems){const option=document.createElement('option');option.value=c.name;option.textContent=c.name+(c.is_active?'':' (غیرفعال)');select.append(option);}if(categoryItems.some(c=>c.name===current))select.value=current;else if(!includeAll&&categoryItems.some(c=>c.name==='انگشتر'))select.value='انگشتر';}
+  function populateCategorySelect(select,includeAll,includeInactive){const current=select.value;select.replaceChildren();const first=document.createElement('option');first.value='';first.textContent=includeAll?'همه دسته‌ها':'انتخاب دسته';select.append(first);for(const c of categoryItems){if(!c.is_active&&!includeInactive)continue;const option=document.createElement('option');option.value=c.name;option.textContent=c.name+(c.is_active?'':' (غیرفعال)');select.append(option);}if(Array.from(select.options).some(option=>option.value===current))select.value=current;else if(!includeAll&&categoryItems.some(c=>c.name==='انگشتر'&&c.is_active))select.value='انگشتر';}
   async function loadCategories(){
     $('categoryList').replaceChildren();
     try{
@@ -133,8 +133,8 @@
       categoryItems=allCategories;
       categoryItems.forEach(c=>$('categoryList').append(renderCategory(c)));
       if(!categoryItems.length)text($('categoryList'),'p','دسته‌ای ثبت نشده است.','muted');
-      populateCategorySelect($('productCategoryFilter'),true);
-      populateCategorySelect($('productCategory'),false);
+      populateCategorySelect($('productCategoryFilter'),true,true);
+      populateCategorySelect($('productCategory'),false,false);
       message(categoryItems.length+' دسته دریافت شد.','success');
     }catch(e){message('دریافت دسته‌ها ناموفق بود: '+e.message,'error');if(e.status===401||e.status===403)showLogin();}
   }
