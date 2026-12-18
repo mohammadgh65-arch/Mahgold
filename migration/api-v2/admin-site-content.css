@@ -8,6 +8,7 @@
 .editor-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;margin:8px 0}
 .editor-tabs button{white-space:nowrap;flex:0 0 auto}
 .editor-tabs button.selected{outline:2px solid var(--mg-gold);outline-offset:2px}
+.editor-tabs button:focus-visible,.editor-section button:focus-visible,.editor-section input:focus-visible,.save-panel button:focus-visible,.login-panel input:focus-visible,.login-panel button:focus-visible{outline:2px solid var(--mg-gold);outline-offset:3px}
 .editor-section{min-height:220px}
 .section-heading{margin-bottom:18px}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
