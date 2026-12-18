@@ -2,7 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const scalarKeys = ['storeName','slogan','top1','top2','phone','address','footer'];
-  let csrfToken = '', content = {}, lastUploadedUrl = '';
+  let csrfToken = '', content = {};
   const esc = value => String(value ?? '');
   function message(value, kind='') { $('notice').textContent=value; $('notice').className='notice'+(kind?' '+kind:''); }
   async function api(url, options={}) {
@@ -16,9 +16,9 @@
   function setValue(id,value){$(id).value=typeof value==='string'||typeof value==='number'?String(value):'';}
   function uploadControl(currentUrl,onUploaded,labelText='انتخاب تصویر') {
     const wrap=document.createElement('div');wrap.className='image-control';
-    const preview=document.createElement('img');preview.className='image-preview';preview.alt='پیش‌نمایش تصویر';preview.hidden=true;
+    const preview=document.createElement('img');preview.className='image-preview';preview.alt=labelText+'؛ پیش‌نمایش';preview.width=150;preview.height=100;preview.loading='lazy';preview.decoding='async';preview.hidden=true;
     if(typeof currentUrl==='string'&&currentUrl){preview.src=currentUrl;preview.hidden=false;}
-    const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.setAttribute('aria-label',labelText);
+    const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.setAttribute('aria-label',labelText);input.autocomplete='off';
     const button=document.createElement('label');button.className='file-button';button.append(document.createTextNode(labelText),input);
     const url=document.createElement('code');url.className='image-url';url.dir='ltr';url.textContent=currentUrl||'تصویری انتخاب نشده است';
     const status=document.createElement('span');status.className='upload-status';status.setAttribute('role','status');
@@ -75,7 +75,7 @@
       const fields=document.createElement('div');fields.className='form-grid';
       for(const [key,label,max] of [['kicker','عنوان کوچک',120],['title','عنوان اصلی',300],['sub','زیرعنوان',500],['category','دسته مرتبط',120]]){
         const wrap=document.createElement('label');wrap.textContent=label;
-        const input=document.createElement('input');input.type='text';input.maxLength=max;input.value=esc(item&&item[key]);
+        const input=document.createElement('input');input.type='text';input.name=`specials[${index}][${key}]`;input.autocomplete='off';input.maxLength=max;input.value=esc(item&&item[key]);
         input.addEventListener('input',()=>{if(!content.specials[index]||typeof content.specials[index]!=='object')content.specials[index]={};content.specials[index][key]=input.value;});
         wrap.append(input);fields.append(wrap);
       }
@@ -101,10 +101,31 @@
     content=data.content&&typeof data.content==='object'&&!Array.isArray(data.content)?JSON.parse(JSON.stringify(data.content)):{};
     render();message('محتوای ذخیره‌شده دریافت شد.','success');
   }
-  document.querySelectorAll('[data-tab]').forEach(button=>button.addEventListener('click',()=>{
-    document.querySelectorAll('[data-tab]').forEach(item=>{const active=item===button;item.classList.toggle('selected',active);item.setAttribute('aria-selected',String(active));});
-    document.querySelectorAll('[data-section]').forEach(section=>{section.hidden=section.dataset.section!==button.dataset.tab;});
-  }));
+  const tabButtons=Array.from(document.querySelectorAll('[data-tab]'));
+  const tabPanels=Array.from(document.querySelectorAll('[data-section]'));
+  function activateTab(button,moveFocus=false){
+    tabButtons.forEach(item=>{
+      const active=item===button;
+      item.classList.toggle('selected',active);
+      item.setAttribute('aria-selected',String(active));
+      item.tabIndex=active?0:-1;
+    });
+    tabPanels.forEach(panel=>{panel.hidden=panel.dataset.section!==button.dataset.tab;});
+    if(moveFocus)button.focus();
+  }
+  tabButtons.forEach((button,index)=>{
+    button.addEventListener('click',()=>activateTab(button));
+    button.addEventListener('keydown',event=>{
+      let next=index;
+      if(event.key==='ArrowRight'||event.key==='ArrowDown')next=(index+1)%tabButtons.length;
+      else if(event.key==='ArrowLeft'||event.key==='ArrowUp')next=(index-1+tabButtons.length)%tabButtons.length;
+      else if(event.key==='Home')next=0;
+      else if(event.key==='End')next=tabButtons.length-1;
+      else return;
+      event.preventDefault();
+      activateTab(tabButtons[next],true);
+    });
+  });
   $('addHero').addEventListener('click',()=>{if(content.heroImages.length>=6)return;content.heroImages.push('');renderHero();});
   $('addSpecial').addEventListener('click',()=>{if(content.specials.length>=3)return;content.specials.push({kicker:'',title:'',sub:'',category:'',image:''});renderSpecials();});
   scalarKeys.forEach(key=>$(key).addEventListener('input',()=>{content[key]=$(key).value;updatePreview();}));
