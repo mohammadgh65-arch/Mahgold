@@ -135,13 +135,15 @@ test('content editor rejects failed login and saves with the authenticated sessi
   await loginAsAdmin(page);
   await page.locator('#workspace').waitFor({ state: 'visible' });
   assert.equal(await page.locator('.mahgold-admin-navigation').isVisible(), true);
-  await page.locator('#contentJson').fill(JSON.stringify({ slides: [], tiles: [], special_offers: [] }));
-  await page.getByRole('button', { name: 'ذخیره' }).click();
+  await page.locator('#storeName').fill('فروشگاه آزمایشی');
+  await page.getByRole('button', { name: 'ذخیره محتوای فروشگاه' }).click();
   await page.getByRole('status').getByText(/با موفقیت/).waitFor();
   assert.equal(saveRequest.method(), 'PATCH');
   assert.equal(saveRequest.headers()['x-csrf-token'], 'e2e-csrf-token');
   assert.equal(saveRequest.headers()['x-admin-step-up'], undefined);
-  assert.deepEqual(saveRequest.postDataJSON(), { content: { slides: [], tiles: [], special_offers: [] } });
+  assert.equal(saveRequest.postDataJSON().content.storeName, 'فروشگاه آزمایشی');
+  assert.deepEqual(saveRequest.postDataJSON().content.heroImages, []);
+  assert.deepEqual(saveRequest.postDataJSON().content.specials, []);
   await page.close();
 });
 
