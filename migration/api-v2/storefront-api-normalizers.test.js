@@ -47,18 +47,31 @@ test('products reject unsuccessful and malformed API envelopes', () => {
   assert.throws(() => normalizeProductsResponse(null), /invalid_products_response/);
 });
 
-test('categories accept only the four approved storefront categories', () => {
-  const categories = normalizeCategoriesResponse({ ok: true, categories: [{
-    id: 'c1', name: 'انگشتر', slug: 'rings', sort_order: 2
-  }] });
-  assert.deepEqual(categories, [{
-    id: 'c1', name: 'انگشتر', slug: 'rings', description: '', icon: null, sort_order: 2
-  }]);
+test('categories accept all ten approved storefront categories and reject unapproved public categories', () => {
+  const names = ['انگشتر', 'گردنبند', 'دستبند', 'النگو', 'گوشواره', 'آویز و پلاک', 'زنجیر', 'پابند', 'سرویس طلا', 'سایر زیورآلات'];
+  const categories = normalizeCategoriesResponse({ ok: true, categories: names.map((name, index) => ({
+    id: 'c' + (index + 1), name, slug: 'category-' + (index + 1), sort_order: index + 1
+  })) });
+  assert.equal(categories.length, 10);
+  assert.deepEqual(categories.map(category => category.name), names);
+  assert.deepEqual(categories[0], {
+    id: 'c1', name: 'انگشتر', slug: 'category-1', description: '', icon: null, sort_order: 1
+  });
   assert.throws(() => normalizeCategoriesResponse({ ok: true, categories: [
     { name: 'سکه', slug: 'coins' }
   ] }), /invalid_category_record/);
   assert.throws(() => normalizeCategoriesResponse({ ok: true, categories: null }),
     /invalid_categories_response/);
+});
+
+test('products accept products in each of the ten approved storefront categories', () => {
+  const names = ['انگشتر', 'گردنبند', 'دستبند', 'النگو', 'گوشواره', 'آویز و پلاک', 'زنجیر', 'پابند', 'سرویس طلا', 'سایر زیورآلات'];
+  const products = normalizeProductsResponse({ ok: true, products: names.map((category, index) => ({
+    id: 'p' + (index + 1), name: 'محصول ' + category, category, price_toman: '1000000',
+    pricing_mode: 'manual', pricing_status: 'manual', pricing_verified: true
+  })) });
+  assert.equal(products.length, 10);
+  assert.deepEqual(products.map(product => product.category), names);
 });
 
 test('store settings expose only the public settings projection', () => {
