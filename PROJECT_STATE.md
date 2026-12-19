@@ -529,3 +529,12 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 - During code review of the approved logo background key, corrected the SVG alpha matrix so transparency is calculated from all RGB channels rather than blue alone. Commit: `b6000a5514f3c70687a4cb2a45a6f58e74cd9316`.
 - Repository browser E2E workflow is active but no workflow run is associated with this commit yet. No visual browser verification has been completed.
 - The current change remains development-branch only. Stage and Production were not accessed or modified. Do not mark the logo as visually validated until desktop/mobile browser rendering is inspected.
+
+## Latest checkpoint — 2026-12-19 (independent category page V110)
+
+- Approved storefront architecture: independent home, category, product detail, and cart pages; checkout remains within the existing non-real-payment flow. First implementation stage is the category page only.
+- Added a real `/category/<encoded-category-name>` route backed by Cloudflare Pages `_redirects`, with browser back/forward support and direct URL loading. Existing category rendering, product filtering, sorting, computed pricing, add-to-cart and detail actions continue to use the current storefront runtime.
+- Added the V110 editorial-luxury category-page stylesheet: responsive product grid, refined search/filter panel, clearer product cards and mobile layout. The approved brand mark and current font assets remain in use.
+- Extended the standalone build to copy all CSS/JS assets referenced by the storefront, emit `dist/category/index.html`, and validate the category rewrite and V110 assets.
+- Development branch only. No Stage upload/restart, Production/main/DNS/Cloudflare Production, database, payments, orders or customer data were changed.
+- Verification: source-level build assertions are included; do not claim a browser or local build pass until the exact commit workflow has completed.

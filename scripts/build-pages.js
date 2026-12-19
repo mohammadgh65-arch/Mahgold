@@ -5,7 +5,21 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'dist');
-const requiredFiles = ['index.html', 'site-content-bridge.js', 'grok_1797455465675.jpg'];
+const requiredFiles = [
+  'index.html',
+  'site-content-bridge.js',
+  'grok_1797455465675.jpg',
+  'mahgold-storefront-v103.css',
+  'mahgold-product-detail-v104.css',
+  'mahgold-cart-v105.css',
+  'mahgold-customer-account-v106.css',
+  'mahgold-category-rail-v107.css',
+  'mahgold-special-focus-v108.css',
+  'mahgold-mobile-trust-footer-v109.css',
+  'mahgold-category-page-v110.css',
+  'mahgold-category-page-v110.js',
+  '_redirects'
+];
 
 for (const file of requiredFiles) {
   const source = path.join(root, file);
@@ -20,4 +34,18 @@ for (const file of requiredFiles) {
   fs.copyFileSync(path.join(root, file), path.join(output, file));
 }
 
-console.log('Mahgold standalone storefront assets copied to dist/.');
+const categoryOutput = path.join(output, 'category');
+fs.mkdirSync(categoryOutput, { recursive: true });
+fs.copyFileSync(path.join(output, 'index.html'), path.join(categoryOutput, 'index.html'));
+
+const categoryHtml = fs.readFileSync(path.join(categoryOutput, 'index.html'), 'utf8');
+if (!categoryHtml.includes('/mahgold-category-page-v110.js') ||
+    !categoryHtml.includes('/mahgold-category-page-v110.css')) {
+  throw new Error('Generated category page is missing its navigation or visual assets.');
+}
+const redirectRules = fs.readFileSync(path.join(output, '_redirects'), 'utf8');
+if (!redirectRules.includes('/category/* /category/index.html 200')) {
+  throw new Error('Category route rewrite is missing from the Pages output.');
+}
+
+console.log('Mahgold storefront and direct category routes copied to dist/.');
