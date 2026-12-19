@@ -5,7 +5,7 @@ const ALLOWED_CATEGORIES = new Set(['انگشتر', 'گردنبند', 'دستب�
 function isSafeCategoryName(value) {
   return typeof value === 'string' && value === value.trim() &&
     value.length >= 2 && value.length <= 80 &&
-    !/[<>\\u0000-\\u001f\\u007f]/u.test(value);
+    !/[<>\u0000-\u001f\u007f]/u.test(value);
 }
 
 function isSafeCategorySlug(value) {
