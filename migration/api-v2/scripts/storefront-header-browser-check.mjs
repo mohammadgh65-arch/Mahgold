@@ -82,7 +82,7 @@ try {
       assert.ok(await page.locator('.mh-admin-button').isVisible(), 'mobile: admin control should be visible');
       assert.ok(await page.locator('#customerAccountButton').isVisible(), 'mobile: customer account control should be visible');
     }
-    const categoryButton = page.locator('#categories .cat').first();
+    const categoryButton = page.locator('#categories .cat').filter({ hasText: 'همه زیورآلات' }).first();
     await categoryButton.click();
     await page.waitForURL(url => url.pathname.startsWith('/category/'));
     await page.locator('#categoryPage.entered').waitFor();
