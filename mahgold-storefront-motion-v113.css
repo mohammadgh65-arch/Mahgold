@@ -1,0 +1,36 @@
+/* MAHGOLD V113 — restrained editorial motion layer for the existing storefront.
+   Presentation only: no palette, typography, layout, navigation or commerce behavior changes. */
+html.mahgold-motion-ready #home .mahgold-reveal{
+  opacity:0;
+  transform:translate3d(0,22px,0);
+  transition:opacity .72s cubic-bezier(.2,.7,.2,1),transform .72s cubic-bezier(.2,.7,.2,1);
+  will-change:opacity,transform;
+}
+html.mahgold-motion-ready #home .mahgold-reveal.is-visible{
+  opacity:1;
+  transform:translate3d(0,0,0);
+  will-change:auto;
+}
+#home .mahgold-special-card.mahgold-reveal{transition-delay:var(--mahgold-reveal-delay,0ms),var(--mahgold-reveal-delay,0ms)}
+#home #categories .cat.mahgold-reveal{
+  opacity:0;
+  transition:opacity .55s ease,filter .22s ease,box-shadow .22s ease;
+}
+html.mahgold-motion-ready #home #categories .cat.mahgold-reveal.is-visible{opacity:1}
+#home .mahgold-slogan-wrap.mahgold-hero-copy-enter{
+  animation:mahgoldEditorialRise .95s cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes mahgoldEditorialRise{
+  from{opacity:0;transform:translate3d(0,18px,0);filter:blur(3px)}
+  to{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}
+}
+@media(max-width:760px){
+  html.mahgold-motion-ready #home .mahgold-reveal{transform:translate3d(0,14px,0);transition-duration:.58s}
+}
+@media(prefers-reduced-motion:reduce){
+  html.mahgold-motion-ready #home .mahgold-reveal,
+  html.mahgold-motion-ready #home #categories .cat.mahgold-reveal{
+    opacity:1!important;transform:none!important;transition:none!important;will-change:auto!important;
+  }
+  #home .mahgold-slogan-wrap.mahgold-hero-copy-enter{animation:none!important}
+}
