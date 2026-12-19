@@ -2267,6 +2267,7 @@ main,.section,.hero,.footer{max-width:100%;min-width:0}
   const byId=id=>document.getElementById(id);
   const categoryPage=()=>byId('categoryPage');
   let categoryObserver=null;
+  let categoryCloseTimer=null;
 
   function setCategoryData(){
     document.querySelectorAll('#categories .cat').forEach(button=>{
@@ -2290,6 +2291,7 @@ main,.section,.hero,.footer{max-width:100%;min-width:0}
   }
 
   window.openCategoryPage=function(category){
+    if(categoryCloseTimer!==null){window.clearTimeout(categoryCloseTimer);categoryCloseTimer=null;}
     const selected=String(category||'همه زیورآلات').trim()||'همه زیورآلات';
     window.activeCollectionCategory=selected;
     // currentCat belongs to the original storefront script; update it when available.
@@ -2324,7 +2326,8 @@ main,.section,.hero,.footer{max-width:100%;min-width:0}
     const page=categoryPage();if(!page)return;
     page.classList.remove('entered');page.setAttribute('aria-hidden','true');
     document.body.classList.remove('category-page-open');
-    window.setTimeout(()=>page.classList.remove('show'),680);
+    if(categoryCloseTimer!==null)window.clearTimeout(categoryCloseTimer);
+    categoryCloseTimer=window.setTimeout(()=>{page.classList.remove('show');categoryCloseTimer=null;},680);
   };
 
   // Capture clicks directly from both kinds of medallions. This does not depend on inline JS.
