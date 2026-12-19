@@ -22,7 +22,9 @@ const server = http.createServer((req, res) => {
       ? path.join(dist, 'category', 'index.html')
       : (pathname === '/product' || pathname.startsWith('/product/'))
         ? path.join(dist, 'product', 'index.html')
-        : path.resolve(dist, '.' + pathname);
+        : (pathname === '/cart' || pathname.startsWith('/cart/'))
+          ? path.join(dist, 'cart', 'index.html')
+          : path.resolve(dist, '.' + pathname);
   if (file !== path.join(dist, 'index.html') && !file.startsWith(dist + path.sep)) {
     res.writeHead(403).end(); return;
   }
@@ -142,8 +144,32 @@ try {
     assert.ok(await directProductPage.locator('#mahgoldProductPage .product-detail-price').isVisible(), `\${viewport.name}: direct product URL did not render price`);
     await directProductPage.close();
 
+    await page.evaluate(() => {
+      window.addCart('browser-fixture-001');
+      window.openCart();
+    });
+    await page.waitForURL(url => url.pathname === '/cart');
+    await page.locator('#cartModal.show').waitFor();
+    assert.ok((await page.locator('#cartItems').innerText()).includes('انگشتر آزمایشی مه‌گلد'), `${viewport.name}: cart did not render its selected product`);
+    await page.locator('#cartItems button[onclick*="changeCartQty"][onclick*=",1"]').click();
+    assert.ok((await page.locator('#cartItems').innerText()).includes('تعداد: ۲ عدد'), `${viewport.name}: cart quantity increment did not update`);
+    await page.locator('#cartItems button[onclick*="removeCart"]').click();
+    assert.ok((await page.locator('#cartItems').innerText()).includes('سبد خرید شما خالی است'), `${viewport.name}: cart remove action did not empty the cart`);
+    await page.evaluate(() => window.closeModal('cartModal'));
+    await page.waitForURL(url => url.pathname === '/product/' + 'browser-fixture-001');
+
+    const directCartPage = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+    directCartPage.on('pageerror', error => pageErrors.push(error.stack || error.message));
+    await directCartPage.route('**/api/categories', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, categories: [{ id: 'cat-1', name: 'انگشتر' }] }) }));
+    await directCartPage.route('**/api/products?**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, products: fixtureProducts, has_more: false, next_cursor: null, limit: 100 }) }));
+    const directCartResponse = await directCartPage.goto(origin + '/cart', { waitUntil: 'networkidle' });
+    assert.equal(directCartResponse.status(), 200, `${viewport.name}: direct cart URL did not return HTTP 200`);
+    await directCartPage.locator('#cartModal.show').waitFor();
+    assert.ok((await directCartPage.locator('#cartItems').innerText()).includes('سبد خرید شما خالی است'), `${viewport.name}: direct cart route did not render empty state`);
+    await directCartPage.close();
+
     assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
-    console.log(JSON.stringify({ viewport: viewport.name, result: 'passed', logo: { loaded: true, width: logoState.naturalWidth, height: logoState.naturalHeight }, headerWidth: headerBox.width, categoryRoute: 'passed', directCategoryLoad: 'passed', pageErrors: pageErrors.length }));
+    console.log(JSON.stringify({ viewport: viewport.name, result: 'passed', logo: { loaded: true, width: logoState.naturalWidth, height: logoState.naturalHeight }, headerWidth: headerBox.width, categoryRoute: 'passed', directCategoryLoad: 'passed', productRoute: 'passed', cartRoute: 'passed', directCartLoad: 'passed', pageErrors: pageErrors.length }));
     await page.close();
   }
 } finally {
