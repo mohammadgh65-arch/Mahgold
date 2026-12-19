@@ -414,27 +414,52 @@ test('public store name update requires admin session, CSRF and exact fields', a
 
 
 
-test('admin product writes are manual-only and require an explicit pricing_mode', async t => {
-  let mutations = 0;
-  const base = await serve({ async query(statement) {
+test('admin product API accepts manual and validated auto pricing without accepting mixed contracts', async t => {
+  const calls = [];
+  const base = await serve({ async query(statement, values) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
-    mutations++;
-    return { rows: [{ data: { product_id: PRODUCT_ID, action: 'created' } }] };
+    calls.push({ statement, values });
+    return { rows: [{ data: { product_id: PRODUCT_ID, action: 'created', price_toman: 145071 } }] };
   } }, t);
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
     'X-CSRF-Token': CSRF
   };
   const { pricing_mode, ...withoutMode } = PRODUCT_PAYLOAD;
-  for (const body of [
-    { ...PRODUCT_PAYLOAD, pricing_mode: 'auto' }, withoutMode, { ...PRODUCT_PAYLOAD, category: 'x' }
-  ]) {
+  const invalidBodies = [
+    withoutMode,
+    { ...PRODUCT_PAYLOAD, pricing_mode: 'other' },
+    { ...PRODUCT_PAYLOAD, labor_value: '2.12345' },
+    { ...PRODUCT_PAYLOAD, pricing_mode: 'auto', price_toman: undefined,
+      labor_mode: 'percent', labor_value: '5.0000', seller_profit_percent: '7.0000',
+      commission_percent: '0.0000', vat_percent: '9.0000' },
+    { ...PRODUCT_PAYLOAD, pricing_mode: 'auto', price_toman: undefined,
+      labor_mode: 'percent', labor_value: '5.0000', seller_profit_percent: '7.0000',
+      commission_percent: '0.0000', vat_percent: '10.0000', category: 'سکه' }
+  ];
+  for (const body of invalidBodies) {
     const response = await fetch(base + '/api/admin/products', {
       method: 'POST', headers, body: JSON.stringify(body)
     });
     assert.equal(response.status, 400);
   }
-  assert.equal(mutations, 0);
+  assert.equal(calls.length, 0);
+
+  const autoPayload = {
+    name: 'CI auto ring', category: 'انگشتر', description: 'fixture',
+    weight_grams: 1.25, karat: 18, stock: 0, is_active: true,
+    pricing_mode: 'auto', labor_mode: 'percent', labor_value: '5.0000',
+    seller_profit_percent: '7.0000', commission_percent: '0.0000', vat_percent: '10.0000'
+  };
+  const response = await fetch(base + '/api/admin/products', {
+    method: 'POST', headers, body: JSON.stringify(autoPayload)
+  });
+  assert.equal(response.status, 201);
+  assert.match(calls[0].statement, /admin_save_product/);
+  assert.deepEqual(calls[0].values, [
+    digest(RAW_SESSION), null, null, JSON.stringify(autoPayload)
+  ]);
+  assert.equal(calls.length, 1);
 });
 
 test('admin category writes accept manager-defined names with safe slugs', async t => {
