@@ -1364,8 +1364,48 @@ let products=load('zarin_products',defaultProducts), cart=load('zarin_cart',[]),
 function save(){localStorage.setItem('zarin_products',JSON.stringify(products));localStorage.setItem('zarin_cart',JSON.stringify(cart));localStorage.setItem('zarin_orders',JSON.stringify(orders));localStorage.setItem('zarin_pricing',JSON.stringify(pricing))}
 function computedPrice(p){return p.mode==='auto'?Math.round(pricing.base*p.weight*(p.karat/18)*(1+Number(pricing.markup||0)/100)):Number(p.price)}
 function renderPrices(){const hero=document.getElementById('heroGold');if(hero)hero.textContent='زیبایی در جزئیات'}
-function jewelryType(p){const known=['انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'];const stored=String(p.cat||p.category||'');if(known.includes(stored))return stored;const n=String(p.name||'')+' '+String(p.desc||'');if(/انگشتر/.test(n))return 'انگشتر';if(/گردنبند|گردن.?بند/.test(n))return 'گردنبند';if(/دستبند/.test(n))return 'دستبند';if(/النگو|بنگل/.test(n))return 'النگو';if(/گوشواره/.test(n))return 'گوشواره';if(/پلاک|آویز/.test(n))return 'آویز و پلاک';if(/زنجیر/.test(n))return 'زنجیر';if(/پابند/.test(n))return 'پابند';if(/سرویس/.test(n))return 'سرویس طلا';return 'سایر زیورآلات'}
-function renderCats(){const defaultCats=['همه زیورآلات','انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'];const cats=Array.isArray(window.mahgoldSiteCategories)&&window.mahgoldSiteCategories.length?window.mahgoldSiteCategories:defaultCats;const pics={"انگشتر": "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=640&q=88", "گردنبند": "https://images.unsplash.com/photo-1617171511579-c2711d7a91f6?auto=format&fit=crop&w=640&q=88", "دستبند": "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=640&q=88", "النگو": "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=640&q=88", "گوشواره": "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=640&q=88", "آویز و پلاک": "https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=640&q=88", "زنجیر": "https://images.unsplash.com/photo-1602173574767-37ac01994b2a?auto=format&fit=crop&w=640&q=88", "پابند": "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=640&q=88", "سرویس طلا": "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=640&q=88", "همه زیورآلات": "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=640&q=88", "سایر زیورآلات": "https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=640&q=88"};document.getElementById('categories').innerHTML=cats.map(c=>`<button class="cat ${currentCat===c?'active':''}" onclick="setCat('${c}')"><img src="${(window.mahgoldCategoryImages&&window.mahgoldCategoryImages[c])||pics[c]}" alt="${c}"><span>${c}</span><i>‹</i></button>`).join('');startCategoryAutoplay()}
+function jewelryType(p){
+  const stored=String(p.cat||p.category||'').trim();
+  if(stored.length>=2&&stored.length<=80&&!/[<>\u0000-\u001f\u007f]/u.test(stored))return stored;
+  const n=String(p.name||'')+' '+String(p.desc||'');
+  if(/انگشتر/.test(n))return 'انگشتر';
+  if(/گردنبند|گردن.?بند/.test(n))return 'گردنبند';
+  if(/دستبند/.test(n))return 'دستبند';
+  if(/النگو|بنگل/.test(n))return 'النگو';
+  if(/گوشواره/.test(n))return 'گوشواره';
+  if(/پلاک|آویز/.test(n))return 'آویز و پلاک';
+  if(/زنجیر/.test(n))return 'زنجیر';
+  if(/پابند/.test(n))return 'پابند';
+  if(/سرویس/.test(n))return 'سرویس طلا';
+  return 'سایر زیورآلات';
+}
+function renderCats(){
+  const defaultCats=['انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'];
+  const source=Array.isArray(window.mahgoldSiteCategories)?window.mahgoldSiteCategories:defaultCats;
+  const safeNames=source.filter(name=>typeof name==='string'&&name===name.trim()&&name.length>=2&&name.length<=80&&!/[<>\u0000-\u001f\u007f]/u.test(name)&&name!=='همه زیورآلات');
+  const cats=['همه زیورآلات',...new Set(safeNames)];
+  const pics={"انگشتر":"https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=640&q=88","گردنبند":"https://images.unsplash.com/photo-1617171511579-c2711d7a91f6?auto=format&fit=crop&w=640&q=88","دستبند":"https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=640&q=88","النگو":"https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=640&q=88","گوشواره":"https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=640&q=88","آویز و پلاک":"https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=640&q=88","زنجیر":"https://images.unsplash.com/photo-1602173574767-37ac01994b2a?auto=format&fit=crop&w=640&q=88","پابند":"https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=640&q=88","سرویس طلا":"https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=640&q=88","همه زیورآلات":"https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=640&q=88","سایر زیورآلات":"https://images.unsplash.com/photo-1617038220319-276d3cfab638?auto=format&fit=crop&w=640&q=88"};
+  const rail=document.getElementById('categories');
+  if(!rail)return;
+  rail.replaceChildren();
+  for(const name of cats){
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='cat'+(currentCat===name?' active':'');
+    button.setAttribute('aria-label',name);
+    const image=document.createElement('img');
+    image.alt=name;
+    image.src=(window.mahgoldCategoryImages&&window.mahgoldCategoryImages[name])||pics[name]||pics['سایر زیورآلات'];
+    const label=document.createElement('span');
+    label.textContent=name;
+    const arrow=document.createElement('i');
+    arrow.textContent='‹';
+    button.append(image,label,arrow);
+    button.addEventListener('click',()=>window.setCat(name));
+    rail.append(button);
+  }
+  startCategoryAutoplay();
+}
 let productAutoTimer=null,productAutoResume=null;
 function renderProducts(){renderCats();}
 function moveProducts(direction){const rail=document.getElementById('products');if(!rail)return;const card=rail.querySelector('.product');if(!card)return;const gap=parseFloat(getComputedStyle(rail).gap)||14;rail.scrollBy({left:direction*(card.getBoundingClientRect().width+gap),behavior:'smooth'});pauseProductAutoplay();}
@@ -1498,13 +1538,13 @@ renderAll();
       })()
     ]);
 
-    const allowedCategories = ['انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'];
     const apiCategories = Array.isArray(categoryBody.categories)
-      ? categoryBody.categories.map(item => String(item.name || '').trim()).filter(name => allowedCategories.includes(name))
+      ? categoryBody.categories
+        .map(item => item && typeof item.name === 'string' ? item.name : '')
+        .filter(name => name === name.trim() && name.length >= 2 && name.length <= 80 &&
+          !/[<>\u0000-\u001f\u007f]/u.test(name))
       : [];
-    if (apiCategories.length) {
-      window.mahgoldSiteCategories = ['همه زیورآلات', ...new Set(apiCategories)];
-    }
+    window.mahgoldSiteCategories = [...new Set(apiCategories)];
 
     // Public API deliberately verifies manual prices only. Automatic/unknown prices
     // remain hidden until the backend exposes an authoritative, audited price contract.
