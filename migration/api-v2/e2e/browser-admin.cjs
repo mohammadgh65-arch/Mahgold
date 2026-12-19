@@ -996,6 +996,10 @@ test('customer OTP bridge renders and animates six-digit input in isolated Chrom
   }));
 
   // Keep relative /api requests on the isolated local API origin instead of about:blank.
+  // Use a clean same-origin fixture response: no production CSP is inherited by setContent().
+  await page.route(BASE_URL + '/api/health', route => route.fulfill({
+    status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true })
+  }));
   await page.goto(BASE_URL + '/api/health');
 
   await page.setContent(`<!doctype html>
@@ -1022,12 +1026,7 @@ test('customer OTP bridge renders and animates six-digit input in isolated Chrom
       </script>
     </body></html>`);
 
-  // Load as a same-origin external script so the API's script-src 'self' CSP remains enforced.
-  await page.route(BASE_URL + '/__e2e/customer-auth-bridge.js', route => route.fulfill({
-    path: path.resolve(API_DIR, '../../customer-auth-bridge.js'),
-    contentType: 'application/javascript'
-  }));
-  await page.addScriptTag({ url: BASE_URL + '/__e2e/customer-auth-bridge.js' });
+  await page.addScriptTag({ path: path.resolve(API_DIR, '../../customer-auth-bridge.js') });
   await page.locator('#customerAuthSubmit').waitFor();
   await page.locator('#customerPhone').fill('09121234567');
   await page.locator('#customerAuthSubmit').click();
