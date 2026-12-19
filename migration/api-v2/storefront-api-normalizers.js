@@ -2,6 +2,17 @@
 
 const ALLOWED_CATEGORIES = new Set(['انگشتر', 'گردنبند', 'دستبند', 'النگو', 'گوشواره', 'آویز و پلاک', 'زنجیر', 'پابند', 'سرویس طلا', 'سایر زیورآلات']);
 
+function isSafeCategoryName(value) {
+  return typeof value === 'string' && value === value.trim() &&
+    value.length >= 2 && value.length <= 80 &&
+    !/[<>\\u0000-\\u001f\\u007f]/u.test(value);
+}
+
+function isSafeCategorySlug(value) {
+  return typeof value === 'string' && value.length >= 2 && value.length <= 64 &&
+    /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])$/.test(value) && !value.includes('--');
+}
+
 class StorefrontApiContractError extends Error {
   constructor(code, message = code) {
     super(message);
@@ -29,7 +40,7 @@ function normalizeProductsResponse(payload) {
     if (!product || typeof product !== 'object' || Array.isArray(product) ||
         (typeof product.id !== 'string' && typeof product.id !== 'number') ||
         typeof product.name !== 'string' ||
-        !ALLOWED_CATEGORIES.has(product.category)) {
+        !isSafeCategoryName(product.category)) {
       throw new StorefrontApiContractError('invalid_product_record');
     }
     const pricingMode = ['manual', 'auto'].includes(product.pricing_mode)
@@ -68,8 +79,8 @@ function normalizeCategoriesResponse(payload) {
   }
   return body.categories.map(category => {
     if (!category || typeof category !== 'object' || Array.isArray(category) ||
-        typeof category.name !== 'string' || !ALLOWED_CATEGORIES.has(category.name) ||
-        typeof category.slug !== 'string') {
+        !isSafeCategoryName(category.name) ||
+        !isSafeCategorySlug(category.slug)) {
       throw new StorefrontApiContractError('invalid_category_record');
     }
     return {
@@ -133,6 +144,8 @@ function normalizeSiteContentResponse(payload) {
 
 module.exports = {
   ALLOWED_CATEGORIES,
+  isSafeCategoryName,
+  isSafeCategorySlug,
   StorefrontApiContractError,
   normalizeProductsResponse,
   normalizeCategoriesResponse,
