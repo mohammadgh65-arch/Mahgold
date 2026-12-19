@@ -8,7 +8,9 @@ const {
   normalizeCategoriesResponse,
   normalizeStoreSettingsResponse,
   normalizeGoldQuoteResponse,
-  normalizeSiteContentResponse
+  normalizeSiteContentResponse,
+  isSafeCategoryName,
+  isSafeCategorySlug
 } = require('./storefront-api-normalizers');
 
 test('products unwrap the independent API envelope without inventing prices', () => {
@@ -33,7 +35,7 @@ test('products fail closed for unknown pricing modes and malformed records', () 
   assert.equal(product.pricing_mode, 'unknown');
   assert.equal(product.pricing_verified, false);
   assert.throws(() => normalizeProductsResponse({ ok: true, products: [
-    { id: 'p3', name: 'سکه', category: 'سکه' }
+    { id: 'p3', name: 'محصول نامعتبر', category: '<script>alert(1)</script>' }
   ] }), StorefrontApiContractError);
   assert.throws(() => normalizeProductsResponse({ ok: true, products: [
     { id: 'p4', name: 'النگو', category: 'النگو', price_toman: '12.5' }
@@ -47,25 +49,32 @@ test('products reject unsuccessful and malformed API envelopes', () => {
   assert.throws(() => normalizeProductsResponse(null), /invalid_products_response/);
 });
 
-test('categories accept all ten approved storefront categories and reject unapproved public categories', () => {
-  const names = ['انگشتر', 'گردنبند', 'دستبند', 'النگو', 'گوشواره', 'آویز و پلاک', 'زنجیر', 'پابند', 'سرویس طلا', 'سایر زیورآلات'];
+test('categories accept approved and manager-created public names while rejecting unsafe records', () => {
+  const names = ['انگشتر', 'گردنبند', 'دستبند', 'النگو', 'گوشواره', 'آویز و پلاک', 'زنجیر', 'پابند', 'سرویس طلا', 'سایر زیورآلات', 'دستبند چرمی'];
   const categories = normalizeCategoriesResponse({ ok: true, categories: names.map((name, index) => ({
-    id: 'c' + (index + 1), name, slug: 'category-' + (index + 1), sort_order: index + 1
+    id: 'c' + (index + 1), name, slug: index === 10 ? 'leather-bracelets' : 'category-' + (index + 1), sort_order: index + 1
   })) });
-  assert.equal(categories.length, 10);
+  assert.equal(categories.length, 11);
   assert.deepEqual(categories.map(category => category.name), names);
   assert.deepEqual(categories[0], {
     id: 'c1', name: 'انگشتر', slug: 'category-1', description: '', icon: null, sort_order: 1
   });
   assert.throws(() => normalizeCategoriesResponse({ ok: true, categories: [
-    { name: 'سکه', slug: 'coins' }
+    { name: '<img src=x onerror=alert(1)>', slug: 'unsafe' }
+  ] }), /invalid_category_record/);
+  assert.throws(() => normalizeCategoriesResponse({ ok: true, categories: [
+    { name: 'دستبند چرمی', slug: '-bad-' }
   ] }), /invalid_category_record/);
   assert.throws(() => normalizeCategoriesResponse({ ok: true, categories: null }),
     /invalid_categories_response/);
+  assert.equal(isSafeCategoryName('دستبند چرمی'), true);
+  assert.equal(isSafeCategoryName(' <script> '), false);
+  assert.equal(isSafeCategorySlug('leather-bracelets'), true);
+  assert.equal(isSafeCategorySlug('bad--slug'), false);
 });
 
-test('products accept products in each of the ten approved storefront categories', () => {
-  const names = ['انگشتر', 'گردنبند', 'دستبند', 'النگو', 'گوشواره', 'آویز و پلاک', 'زنجیر', 'پابند', 'سرویس طلا', 'سایر زیورآلات'];
+test('products accept products in all approved and manager-created categories', () => {
+  const names = ['انگشتر', 'گردنبند', 'دستبند', 'النگو', 'گوشواره', 'آویز و پلاک', 'زنجیر', 'پابند', 'سرویس طلا', 'سایر زیورآلات', 'دستبند چرمی'];
   const products = normalizeProductsResponse({ ok: true, products: names.map((category, index) => ({
     id: 'p' + (index + 1), name: 'محصول ' + category, category, price_toman: '1000000',
     pricing_mode: 'manual', pricing_status: 'manual', pricing_verified: true
