@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS mahgold_private.customer_checkout_otp_proofs (
   session_id uuid NOT NULL REFERENCES mahgold_private.auth_sessions(id) ON DELETE CASCADE,
   user_id uuid NOT NULL REFERENCES public.app_users(id) ON DELETE CASCADE,
   destination text NOT NULL,
-  otp_id uuid NOT NULL UNIQUE REFERENCES mahgold_private.auth_otps(id) ON DELETE RESTRICT,
+  otp_id uuid NOT NULL UNIQUE REFERENCES mahgold_private.auth_otps(id) ON DELETE CASCADE,
   verified_at timestamptz NOT NULL DEFAULT now(),
   expires_at timestamptz NOT NULL,
   consumed_at timestamptz,
