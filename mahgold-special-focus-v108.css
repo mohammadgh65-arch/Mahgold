@@ -1,0 +1,21 @@
+/* MahGold V108 — keyboard focus visibility for approved special-offer medallions.
+   Visual geometry, circular shape, palette, typography, imagery and navigation remain unchanged. */
+#special-picks .mahgold-special-card:focus-visible{
+  outline:3px solid #fff0bb!important;
+  outline-offset:6px!important;
+  box-shadow:
+    0 0 0 5px rgba(219,179,94,.18),
+    0 0 0 9px rgba(255,240,187,.22),
+    0 12px 30px rgba(0,0,0,.52)!important;
+}
+@media(max-width:760px){
+  #special-picks .mahgold-special-card:focus-visible{
+    outline-width:2px!important;
+    outline-offset:3px!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #special-picks .mahgold-special-card:focus-visible{
+    transition:none!important;
+  }
+}
