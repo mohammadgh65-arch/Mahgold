@@ -603,3 +603,16 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 
 
 - CI follow-up: the first re-run confirmed PostgreSQL 13 migration/regression and non-superuser checks passed, but legacy storefront unit tests correctly flagged changed bridge semantics (old tests still expected hosted requests to pass through). The browser check also exposed the old signup initializer running after the OTP bridge and restoring an eight-character password constraint. Updated the bridge tests to assert blocked legacy requests, adapted legacy site-content reads before the external-host guard, and moved the customer bridge after the old form initializer but before user interaction. Re-run exact-HEAD CI is required.
+
+
+## Latest checkpoint — 2026-12-20 (manager-created categories published to storefront)
+
+- User approved publishing manager-created categories in the public storefront, including the category navigation rail and category product filter. Only active categories are exposed publicly; inactive categories remain hidden.
+- Public API `GET /api/categories` now returns all active rows from `public.categories`, rather than a hard-coded ten-category subset. Product listing is scoped to products whose category has a matching active category row. Category filters are parameterized and reject unknown/inactive or unsafe names.
+- Storefront normalizers accept safe manager-created category names and validate category slugs. Category names are bounded (2–80 characters), trimmed, and reject markup/control characters.
+- The storefront content bridge merges active category names and approved media icons from the independent API. Root and packaged bridge copies are byte-identical.
+- Storefront category rail now builds buttons and labels with DOM APIs and `textContent`, not HTML interpolation. Custom names are preserved by product classification and therefore work with the existing category page/filter. Existing classes, layout, colors, fonts, logo, navigation structure, and admin UI were not redesigned.
+- Regression coverage includes active manager-created category filtering, rejection of inactive/unknown and unsafe filters, safe normalization, bridge propagation, and Chromium desktop/mobile selection of a synthetic custom category with only its matching product shown.
+- Exact-HEAD CI on `110d1e6a1c0471cc207c0697a33c3519f40ecdb4`: PostgreSQL 13 + Node workflow run `50541821263` **SUCCESS**; Chromium browser E2E run `50541821310` **SUCCESS**. The non-superuser migration checks also passed within the PostgreSQL workflow.
+- Commits for this change are on `mahgold-independent-backend-migration` only. No `main`, Stage upload/restart, Production, DNS, Cloudflare Production, database migration/write, payment, order, or customer data change occurred.
+- Next: wait for explicit approval before any Stage deployment; until then the category support remains source-only on the development branch.
