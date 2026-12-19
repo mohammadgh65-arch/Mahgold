@@ -1,0 +1,46 @@
+(() => {
+  'use strict';
+  const $ = (selector) => document.querySelector(selector);
+  const number = new Intl.NumberFormat('fa-IR');
+  const money = (value) => Number.isFinite(Number(value)) ? number.format(Math.round(Number(value))) + ' تومان' : 'استعلام قیمت';
+  const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const toast = (message) => { const el=$('#toast'); el.textContent=message; el.classList.add('show'); window.setTimeout(()=>el.classList.remove('show'),2300); };
+  async function get(path) {
+    const response = await fetch(path, { credentials:'same-origin', headers:{Accept:'application/json'}, cache:'no-store' });
+    if (!response.ok) throw new Error('request_failed');
+    return response.json();
+  }
+  async function loadCategories() {
+    const root=$('#category-list');
+    try {
+      const payload=await get('/api/categories');
+      const categories=Array.isArray(payload.categories)?payload.categories:[];
+      if (!categories.length) { root.innerHTML='<div class="loading-card">هنوز دسته‌بندی فعالی برای نمایش ثبت نشده است.</div>'; return; }
+      root.innerHTML=categories.slice(0,10).map((item,index)=>'<a class="category-card" href="/new-store/shop/?category='+encodeURIComponent(item.slug||item.name||'')+'"><span class="category-symbol">'+['✧','◇','◈','✦','❖'][index%5]+'</span><strong>'+safe(item.name)+'</strong><small>مشاهده محصولات ←</small></a>').join('');
+    } catch { root.innerHTML='<div class="loading-card">دریافت دسته‌بندی‌ها موقتاً ممکن نیست.</div>'; }
+  }
+  async function loadProducts() {
+    const root=$('#product-grid');
+    try {
+      const payload=await get('/api/products?limit=8');
+      const products=Array.isArray(payload.products)?payload.products:[];
+      if (!products.length) { root.innerHTML=''; $('#products-empty').hidden=false; return; }
+      root.innerHTML=products.slice(0,8).map(product=>{
+        const image=product.image_url?'<img loading="lazy" src="'+safe(product.image_url)+'" alt="'+safe(product.name)+'">':'<span class="product-placeholder">✧</span>';
+        const price=product.pricing_mode==='gold_rate'&&!product.pricing_verified?'استعلام قیمت':money(product.price_toman);
+        return '<article class="product-card"><a href="/new-store/product/?id='+encodeURIComponent(product.id)+'"><div class="product-image">'+image+'</div><div class="product-info"><small>'+safe(product.category||'زیورآلات مه‌گلد')+'</small><h3>'+safe(product.name)+'</h3><div class="product-price"><strong>'+price+'</strong><span>مشاهده جزئیات ←</span></div></div></a></article>';
+      }).join('');
+    } catch { root.innerHTML='<div class="loading-card">دریافت محصولات موقتاً ممکن نیست.</div>'; }
+  }
+  async function loadQuote() {
+    try {
+      const payload=await get('/api/market-quotes/gold-18k');
+      const quote=payload.quote||payload;
+      const value=quote.price_toman??quote.price??quote.value;
+      $('#gold-price').textContent=Number.isFinite(Number(value))?money(value):'اطلاعات در دسترس نیست';
+      if (quote.updated_at) $('#gold-updated').textContent='آخرین به‌روزرسانی: '+new Date(quote.updated_at).toLocaleString('fa-IR');
+    } catch { $('#gold-price').textContent='در حال حاضر در دسترس نیست'; $('#gold-updated').textContent='اطلاعات قیمت از سرویس مستقل دریافت نشد.'; }
+  }
+  $('#menu-toggle').addEventListener('click',()=>{const nav=$('.main-nav');const open=nav.classList.toggle('open');$('#menu-toggle').setAttribute('aria-expanded',String(open));});
+  Promise.all([loadCategories(),loadProducts(),loadQuote()]);
+})();
