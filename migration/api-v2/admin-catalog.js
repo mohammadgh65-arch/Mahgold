@@ -20,7 +20,8 @@
     }).join('').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,64).replace(/-+$/,'');
   }
   function money(v){const n=Number(v);return Number.isSafeInteger(n)?n.toLocaleString('fa-IR')+' تومان':'—';}
-  function renderProduct(p){const card=document.createElement('article');card.className='item';text(card,'h3',p.name);text(card,'div',p.category+' · '+(p.is_active?'فعال':'غیرفعال')+' · '+(p.pricing_mode==='manual'?'قیمت دستی':'قیمت تأییدنشده'),'meta');text(card,'p',money(p.price_toman));text(card,'p','وزن '+p.weight_grams+' گرم · عیار '+p.karat+' · موجودی '+p.stock,'meta');const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.type='button';edit.textContent='ویرایش';edit.addEventListener('click',()=>editProduct(p));actions.append(edit);card.append(actions);return card;}
+  function updatePricingModeUI(){const automatic=$('productPricingMode').value==='auto';$('productPriceField').hidden=automatic;$('productPrice').required=!automatic;$('autoPricingFields').hidden=!automatic;}
+  function renderProduct(p){const card=document.createElement('article');card.className='item';text(card,'h3',p.name);text(card,'div',p.category+' · '+(p.is_active?'فعال':'غیرفعال')+' · '+(p.pricing_mode==='manual'?'قیمت دستی':'قیمت خودکار'),'meta');text(card,'p',money(p.price_toman));text(card,'p','وزن '+p.weight_grams+' گرم · عیار '+p.karat+' · موجودی '+p.stock,'meta');const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.type='button';edit.textContent='ویرایش';edit.addEventListener('click',()=>editProduct(p));actions.append(edit);card.append(actions);return card;}
   async function loadProducts(){ $('productList').replaceChildren();message('در حال دریافت فهرست محصولات...');try{const q=new URLSearchParams({limit:String(limit),offset:String(productOffset),active:$('productActiveFilter').value});if($('productCategoryFilter').value)q.set('category',$('productCategoryFilter').value);const data=await api('/api/admin/products?'+q,{headers:headers()});const items=data.data?.items||[];items.forEach(p=>$('productList').append(renderProduct(p)));productHasMore=data.data?.has_more===true;$('previousProducts').disabled=productOffset===0;$('nextProducts').disabled=!productHasMore;$('productPage').textContent='صفحه '+(Math.floor(productOffset/limit)+1);if(!items.length)text($('productList'),'p','محصولی برای این فیلتر وجود ندارد.','muted');message(items.length+' محصول دریافت شد.','success');}catch(e){message('دریافت محصولات ناموفق بود: '+e.message,'error');if(e.status===401||e.status===403)showLogin();}}
 
   async function loadInventoryProducts(){
@@ -98,6 +99,7 @@
     populateCategorySelect($('productCategory'),false,false);
     $('productCategory').value=categoryItems.some(c=>c.name==='انگشتر'&&c.is_active)?'انگشتر':(categoryItems.find(c=>c.is_active)?.name||'');
     $('productKarat').value='18';$('productAttributes').value='{}';$('productStock').value='0';$('productActive').checked=true;
+    $('productPricingMode').value='manual';$('productLaborMode').value='percent';$('productLaborValue').value='5.0000';$('productSellerProfit').value='7.0000';$('productCommission').value='0.0000';$('productVat').value='10.0000';updatePricingModeUI();
     $('productEditorTitle').textContent='محصول جدید';$('productGalleryFiles').value='';renderProductGallery();
   }
   function editProduct(p){
@@ -105,6 +107,7 @@
     editingProductId=p.id;$('productName').value=p.name||'';if(p.category&&!Array.from($('productCategory').options).some(option=>option.value===p.category)){const legacy=document.createElement('option');legacy.value=p.category;legacy.textContent=p.category+' (دسته غیرفعال یا حذف‌شده)';$('productCategory').append(legacy);}$('productCategory').value=p.category;
     $('productDescription').value=p.description||'';$('productImage').value=p.image_url||'';
     $('productWeight').value=p.weight_grams;$('productKarat').value=p.karat;$('productPrice').value=p.price_toman;
+    $('productPricingMode').value=p.pricing_mode||'manual';$('productLaborMode').value=p.labor_mode||'percent';$('productLaborValue').value=p.labor_value||'0.0000';$('productSellerProfit').value=p.seller_profit_percent||'7.0000';$('productCommission').value=p.commission_percent||'0.0000';$('productVat').value=p.vat_percent||'10.0000';updatePricingModeUI();
     $('productStock').value=p.stock;$('productTag').value=p.tag||'';
     $('productAttributes').value=JSON.stringify(p.attributes||{},null,2);$('productActive').checked=p.is_active===true;
     $('productGalleryFiles').value='';galleryItems=[];galleryDirty=false;
@@ -163,16 +166,31 @@
   $('newProduct').addEventListener('click',()=>{resetProductForm();$('productEditor').hidden=false;$('productEditor').scrollIntoView({behavior:'smooth'});});
   $('cancelProduct').addEventListener('click',()=>{$('productEditor').hidden=true;resetProductForm();});
   $('productGalleryFiles').addEventListener('change',uploadProductGalleryFiles);
+  $('productPricingMode').addEventListener('change',updatePricingModeUI);
   $('productForm').addEventListener('submit',async e=>{
     e.preventDefault();
     if(galleryLoading)return message('لطفاً تا پایان دریافت گالری صبر کنید.','error');
     let attributes;try{attributes=JSON.parse($('productAttributes').value||'{}');}catch(_){return message('JSON ویژگی‌ها معتبر نیست.','error');}
     if(!attributes||typeof attributes!=='object'||Array.isArray(attributes))return message('ویژگی‌ها باید یک شیء JSON باشند.','error');
+    const pricingMode=$('productPricingMode').value;
     const payload={name:$('productName').value.trim(),category:$('productCategory').value,description:$('productDescription').value,
       image_url:$('productImage').value.trim()||null,weight_grams:Number($('productWeight').value),karat:Number($('productKarat').value),
-      price_toman:Number($('productPrice').value),stock:Number($('productStock').value),is_active:$('productActive').checked,
-      pricing_mode:'manual',tag:$('productTag').value.trim()||null,attributes};
-    if(!Number.isSafeInteger(payload.price_toman)||!Number.isSafeInteger(payload.stock))return message('قیمت و موجودی باید عدد صحیح معتبر باشند.','error');
+      stock:Number($('productStock').value),is_active:$('productActive').checked,
+      pricing_mode:pricingMode,tag:$('productTag').value.trim()||null,attributes};
+    if(pricingMode==='manual'){
+      payload.price_toman=Number($('productPrice').value);
+      if(!Number.isSafeInteger(payload.price_toman)||payload.price_toman<0)return message('قیمت دستی باید عدد صحیح معتبر باشد.','error');
+    }else{
+      payload.labor_mode=$('productLaborMode').value;
+      payload.labor_value=$('productLaborValue').value.trim();
+      payload.seller_profit_percent=$('productSellerProfit').value.trim();
+      payload.commission_percent=$('productCommission').value.trim();
+      payload.vat_percent=$('productVat').value.trim();
+      const decimal=/^(0|[1-9][0-9]*)(\\.[0-9]{1,4})?$/;
+      if(![payload.labor_value,payload.seller_profit_percent,payload.commission_percent,payload.vat_percent].every(value=>decimal.test(value)))return message('مقادیر مالی باید اعشار معتبر با حداکثر چهار رقم پس از ممیز باشند.','error');
+      if(payload.vat_percent!=='10.0000'&&payload.vat_percent!=='10')return message('مالیات طبق قرارداد فعلی باید ۱۰ درصد باشد.','error');
+    }
+    if(!Number.isSafeInteger(payload.stock)||payload.stock<0)return message('موجودی باید عدد صحیح معتبر باشد.','error');
     try{
       const saved=await api(editingProductId?'/api/admin/products/'+encodeURIComponent(editingProductId):'/api/admin/products',{
         method:editingProductId?'PATCH':'POST',headers:{'Content-Type':'application/json',...headers()},body:JSON.stringify(payload)});
