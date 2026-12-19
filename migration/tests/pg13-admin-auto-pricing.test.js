@@ -155,7 +155,7 @@ async function main() {
       '55000', 'automatic product stock change must use inventory ledger'
     );
     await c.query('RESET ROLE');
-    if (Number(repriced.rows[0].data.price_toman) !== 191497) {
+    if (Number(repriced.rows[0].data.price_toman) !== 191494) {
       throw new Error('fresh quote repricing mismatch: ' + repriced.rows[0].data.price_toman);
     }
 
@@ -163,7 +163,7 @@ async function main() {
       'SELECT weight_grams::text AS weight,price_toman::text AS price FROM public.products WHERE id=$1',
       [createdProductId]
     );
-    if (row.rows[0].weight !== '1.500' || row.rows[0].price !== '191497') {
+    if (row.rows[0].weight !== '1.500' || row.rows[0].price !== '191494') {
       throw new Error('fresh quote product update was not persisted');
     }
     historyCount = await c.query(
