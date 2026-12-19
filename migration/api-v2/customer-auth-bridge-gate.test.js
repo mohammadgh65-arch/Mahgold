@@ -29,4 +29,14 @@ for (const file of bridgeFiles) {
 
     assert.doesNotThrow(() => vm.runInNewContext(source, context, { filename: file }));
   });
+  test('customer OTP bridge includes animated six-digit input states: ' + path.relative(process.cwd(), file), () => {
+    const source = fs.readFileSync(file, 'utf8');
+    assert.match(source, /mahgold-otp-shell/);
+    assert.match(source, /mahgoldOtpShake/);
+    assert.match(source, /mahgoldOtpSuccess/);
+    assert.match(source, /prefers-reduced-motion/);
+    assert.match(source, /animateOtpState\\('success'\\)/);
+    assert.match(source, /animateOtpState\\('error'\\)/);
+  });
+
 }
