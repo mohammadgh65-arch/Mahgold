@@ -1035,7 +1035,9 @@ test('customer OTP bridge renders and animates six-digit input in isolated Chrom
   assert.equal(await page.locator('#customerPassword').getAttribute('autocomplete'), 'one-time-code');
 
   const code = page.locator('#customerPassword');
-  await code.fill('12a34567');
+  await code.fill('12a345');
+  assert.equal(await code.inputValue(), '12345');
+  await code.fill('1234567');
   assert.equal(await code.inputValue(), '123456');
   assert.equal(await page.locator('.mahgold-otp-slot').count(), 6);
   assert.equal(await page.locator('.mahgold-otp-slot.is-filled').count(), 6);
