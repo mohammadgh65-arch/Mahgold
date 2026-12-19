@@ -34,6 +34,7 @@ DECLARE
   v_tag text;
   v_attributes jsonb;
   v_pricing_mode text;
+  v_recalculate_auto boolean := true;
   v_labor_mode text;
   v_labor_value numeric(14,4);
   v_seller_profit_percent numeric(8,4);
@@ -142,6 +143,21 @@ BEGIN
     RAISE EXCEPTION 'invalid_product_active_flag' USING ERRCODE = '22023';
   END IF;
 
+  IF p_product_id IS NULL THEN
+  ELSE
+    SELECT to_jsonb(p),p.price_toman INTO v_before,v_previous_price
+    FROM public.products p
+    WHERE p.id=p_product_id
+    FOR UPDATE;
+    IF v_before IS NULL THEN
+      RAISE EXCEPTION 'product_not_found' USING ERRCODE='P0002';
+    END IF;
+    IF (v_before->>'stock')::integer IS DISTINCT FROM (p_payload->>'stock')::integer THEN
+      RAISE EXCEPTION 'inventory_adjustment_required' USING ERRCODE='55000';
+    END IF;
+    v_action := 'updated';
+  END IF;
+
   IF v_pricing_mode='manual' THEN
     IF NOT (p_payload ? 'price_toman')
        OR jsonb_typeof(p_payload->'price_toman') <> 'number'
@@ -183,81 +199,101 @@ BEGIN
       RAISE EXCEPTION 'invalid_auto_pricing_configuration' USING ERRCODE='22023';
     END IF;
 
-    SELECT * INTO v_quote
-    FROM public.market_quotes
-    WHERE symbol='gold_18k'
-    FOR SHARE;
+    v_recalculate_auto := p_product_id IS NULL
+      OR v_before->>'pricing_mode' IS DISTINCT FROM 'auto'
+      OR (v_before->>'category') IS DISTINCT FROM (p_payload->>'category')
+      OR (v_before->>'weight_grams')::numeric IS DISTINCT FROM (p_payload->>'weight_grams')::numeric
+      OR (v_before->>'karat')::numeric IS DISTINCT FROM (p_payload->>'karat')::numeric
+      OR v_before->>'labor_mode' IS DISTINCT FROM v_labor_mode
+      OR (v_before->>'labor_value')::numeric IS DISTINCT FROM v_labor_value
+      OR (v_before->>'seller_profit_percent')::numeric IS DISTINCT FROM v_seller_profit_percent
+      OR (v_before->>'commission_percent')::numeric IS DISTINCT FROM v_commission_percent
+      OR (v_before->>'vat_percent')::numeric IS DISTINCT FROM v_vat_percent
+      OR (v_before->>'markup_percent')::numeric IS DISTINCT FROM 0::numeric;
 
-    IF NOT FOUND OR v_quote.price_toman <= 0
-       OR v_quote.observed_at < v_now - interval '5 minutes'
-       OR v_quote.observed_at > v_now + interval '1 minute'
-       OR NOT ((v_quote.source='talasanj' AND v_quote.is_live=true)
-            OR (v_quote.source='manual' AND v_quote.is_live=false)) THEN
-      RAISE EXCEPTION 'gold_quote_stale_or_invalid' USING ERRCODE='22023';
-    END IF;
-
-    SELECT h.id INTO v_quote_history_id
-    FROM mahgold_private.market_quote_history h
-    WHERE h.quote_id=v_quote.id
-      AND h.symbol='gold_18k'
-      AND h.price_toman=v_quote.price_toman
-      AND h.source=v_quote.source
-      AND h.observed_at=v_quote.observed_at
-    ORDER BY h.id DESC
-    LIMIT 1;
-
-    IF v_quote_history_id IS NULL THEN
-      RAISE EXCEPTION 'gold_quote_history_missing' USING ERRCODE='22023';
-    END IF;
-
-    v_weight := (p_payload->>'weight_grams')::numeric(12,3);
-    v_karat := (p_payload->>'karat')::numeric(5,2);
-    v_gold_value := v_weight * v_quote.price_toman * (v_karat / 18.0);
-
-    IF v_labor_mode='per_gram' THEN
-      v_labor := v_weight * v_labor_value;
-    ELSIF v_labor_mode='fixed' THEN
-      v_labor := v_labor_value;
+    IF v_recalculate_auto THEN
+      SELECT * INTO v_quote
+      FROM public.market_quotes
+      WHERE symbol='gold_18k'
+      FOR SHARE;
+  
+      IF NOT FOUND OR v_quote.price_toman <= 0
+         OR v_quote.observed_at < v_now - interval '5 minutes'
+         OR v_quote.observed_at > v_now + interval '1 minute'
+         OR NOT ((v_quote.source='talasanj' AND v_quote.is_live=true)
+              OR (v_quote.source='manual' AND v_quote.is_live=false)) THEN
+        RAISE EXCEPTION 'gold_quote_stale_or_invalid' USING ERRCODE='22023';
+      END IF;
+  
+      SELECT h.id INTO v_quote_history_id
+      FROM mahgold_private.market_quote_history h
+      WHERE h.quote_id=v_quote.id
+        AND h.symbol='gold_18k'
+        AND h.price_toman=v_quote.price_toman
+        AND h.source=v_quote.source
+        AND h.observed_at=v_quote.observed_at
+      ORDER BY h.id DESC
+      LIMIT 1;
+  
+      IF v_quote_history_id IS NULL THEN
+        RAISE EXCEPTION 'gold_quote_history_missing' USING ERRCODE='22023';
+      END IF;
     ELSE
-      v_labor := v_gold_value * v_labor_value / 100.0;
+      v_price := v_previous_price;
     END IF;
 
-    v_profit := (v_gold_value + v_labor) * v_seller_profit_percent / 100.0;
-    v_commission := (v_gold_value + v_labor + v_profit)
-      * v_commission_percent / 100.0;
-    v_vat := (v_labor + v_profit + v_commission) * v_vat_percent / 100.0;
-    v_total := round(v_gold_value + v_labor + v_profit + v_commission + v_vat);
-
-    IF v_total < 0 OR v_total > 9007199254740991 THEN
-      RAISE EXCEPTION 'calculated_price_out_of_range' USING ERRCODE='22003';
-    END IF;
-    v_price := v_total::bigint;
-
-    v_breakdown := jsonb_build_object(
-      'formula_version',1,
-      'gold_rate_toman',v_quote.price_toman,
-      'gold_value_toman',v_gold_value,
-      'labor_toman',v_labor,
-      'seller_profit_toman',v_profit,
-      'commission_toman',v_commission,
-      'vat_toman',v_vat,
-      'quote_id',v_quote.id,
-      'quote_history_id',v_quote_history_id,
-      'quote_source',v_quote.source,
-      'quote_observed_at',v_quote.observed_at,
-      'pricing_inputs',jsonb_build_object(
-        'weight_grams',v_weight,'karat',v_karat,'labor_mode',v_labor_mode,
-        'labor_value',v_labor_value,
-        'seller_profit_percent',v_seller_profit_percent,
-        'commission_percent',v_commission_percent,'vat_percent',v_vat_percent
-      )
-    );
-    v_pricing_configuration := jsonb_build_object(
+          v_weight := (p_payload->>'weight_grams')::numeric(12,3);
+          v_karat := (p_payload->>'karat')::numeric(5,2);
+          v_gold_value := v_weight * v_quote.price_toman * (v_karat / 18.0);
+      
+          IF v_labor_mode='per_gram' THEN
+            v_labor := v_weight * v_labor_value;
+          ELSIF v_labor_mode='fixed' THEN
+            v_labor := v_labor_value;
+          ELSE
+            v_labor := v_gold_value * v_labor_value / 100.0;
+          END IF;
+      
+          v_profit := (v_gold_value + v_labor) * v_seller_profit_percent / 100.0;
+          v_commission := (v_gold_value + v_labor + v_profit)
+            * v_commission_percent / 100.0;
+          v_vat := (v_labor + v_profit + v_commission) * v_vat_percent / 100.0;
+          v_total := round(v_gold_value + v_labor + v_profit + v_commission + v_vat);
+      
+          IF v_total < 0 OR v_total > 9007199254740991 THEN
+            RAISE EXCEPTION 'calculated_price_out_of_range' USING ERRCODE='22003';
+          END IF;
+          v_price := v_total::bigint;
+      
+          v_breakdown := jsonb_build_object(
+            'formula_version',1,
+            'gold_rate_toman',v_quote.price_toman,
+            'gold_value_toman',v_gold_value,
+            'labor_toman',v_labor,
+            'seller_profit_toman',v_profit,
+            'commission_toman',v_commission,
+            'vat_toman',v_vat,
+            'quote_id',v_quote.id,
+            'quote_history_id',v_quote_history_id,
+            'quote_source',v_quote.source,
+            'quote_observed_at',v_quote.observed_at,
+            'pricing_inputs',jsonb_build_object(
+              'weight_grams',v_weight,'karat',v_karat,'labor_mode',v_labor_mode,
+              'labor_value',v_labor_value,
+              'seller_profit_percent',v_seller_profit_percent,
+              'commission_percent',v_commission_percent,'vat_percent',v_vat_percent
+            )
+          );
+          IF v_recalculate_auto THEN
+      v_pricing_configuration := jsonb_build_object(
       'labor_mode',v_labor_mode,'labor_value',v_labor_value::text,
       'seller_profit_percent',v_seller_profit_percent::text,
       'commission_percent',v_commission_percent::text,
       'vat_percent',v_vat_percent::text
     );
+    ELSE
+      v_pricing_configuration := COALESCE(v_before->'pricing_configuration','{}'::jsonb);
+    END IF;
   ELSE
     v_pricing_configuration := '{}'::jsonb;
   END IF;
@@ -313,18 +349,6 @@ BEGIN
     v_action := 'created';
     v_previous_price := NULL;
   ELSE
-    SELECT to_jsonb(p),p.price_toman INTO v_before,v_previous_price
-    FROM public.products p
-    WHERE p.id=p_product_id
-    FOR UPDATE;
-    IF v_before IS NULL THEN
-      RAISE EXCEPTION 'product_not_found' USING ERRCODE='P0002';
-    END IF;
-    IF (v_before->>'stock')::integer IS DISTINCT FROM v_stock THEN
-      RAISE EXCEPTION 'inventory_adjustment_required' USING ERRCODE='55000';
-    END IF;
-    v_stock := (v_before->>'stock')::integer;
-
     UPDATE public.products SET
       name=v_name,category=v_category,description=v_description,
       image_url=v_image_url,weight_grams=v_weight,karat=v_karat,
