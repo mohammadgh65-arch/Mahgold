@@ -12,6 +12,15 @@ ALTER TABLE mahgold_private.auth_otps
   ADD CONSTRAINT auth_otps_purpose_check
   CHECK (purpose IN ('login','admin_login','verify_email','verify_phone','admin_step_up','checkout'));
 
+-- Checkout challenges are explicitly bound to the customer session that requested them.
+ALTER TABLE mahgold_private.auth_otps
+  ADD COLUMN IF NOT EXISTS session_id uuid REFERENCES mahgold_private.auth_sessions(id) ON DELETE CASCADE;
+ALTER TABLE mahgold_private.auth_otps
+  DROP CONSTRAINT IF EXISTS auth_otps_checkout_binding_check;
+ALTER TABLE mahgold_private.auth_otps
+  ADD CONSTRAINT auth_otps_checkout_binding_check
+  CHECK (purpose <> 'checkout' OR (channel = 'sms' AND user_id IS NOT NULL AND session_id IS NOT NULL));
+
 -- A successful checkout OTP verification creates a short-lived, session-bound,
 -- one-use authorization record. OTP codes themselves are never stored here.
 CREATE TABLE IF NOT EXISTS mahgold_private.customer_checkout_otp_proofs (
@@ -76,6 +85,7 @@ BEGIN
   FROM mahgold_private.auth_otps o
   WHERE o.id = p_otp_id
     AND o.user_id = v_user_id
+    AND o.session_id = v_session_id
     AND o.channel = 'sms'
     AND o.purpose = 'checkout'
     AND o.consumed_at IS NOT NULL
