@@ -1,0 +1,65 @@
+name: Mahgold site-content seed PostgreSQL 13 regression
+
+on:
+  push:
+    branches:
+      - mahgold-independent-backend-migration
+    paths:
+      - "migration/tests/fixtures/site-content-seed.sql"
+      - ".github/workflows/mahgold-site-content-seed-pg13.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  site-content-seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:13.23
+        env:
+          POSTGRES_USER: mahgold_ci
+          POSTGRES_PASSWORD: mahgold_ci_ephemeral_only
+          POSTGRES_DB: mahgold_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mahgold_ci -d mahgold_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: mahgold_ci
+      PGPASSWORD: mahgold_ci_ephemeral_only
+      PGDATABASE: mahgold_ci
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+      - name: Confirm isolated PostgreSQL 13
+        run: |
+          psql -v ON_ERROR_STOP=1 -Atc "SHOW server_version_num" |
+            awk '$1 >= 130000 && $1 < 140000 { ok=1 } END { exit !ok }'
+      - name: Build disposable schema and required roles
+        run: |
+          psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-role-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
+      - name: Verify initial insert
+        run: psql -v ON_ERROR_STOP=1 -f migration/tests/fixtures/site-content-seed.sql
+      - name: Verify idempotent rerun
+        run: psql -v ON_ERROR_STOP=1 -f migration/tests/fixtures/site-content-seed.sql
+      - name: Verify conflicting content is never overwritten
+        shell: bash
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "UPDATE public.site_content SET content = jsonb_build_object('sentinel','keep-me') WHERE id=1"
+          if psql -v ON_ERROR_STOP=1 -f migration/tests/fixtures/site-content-seed.sql; then
+            echo "ERROR: seed unexpectedly overwrote conflicting content"
+            exit 1
+          fi
+          actual="$(psql -v ON_ERROR_STOP=1 -Atc "SELECT content::text FROM public.site_content WHERE id=1")"
+          expected='{"sentinel": "keep-me"}'
+          test "$actual" = "$expected"
+          echo "Conflicting row preserved; overwrite correctly refused."
