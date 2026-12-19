@@ -1570,6 +1570,7 @@ renderAll();
       is_active: true
     }));
     renderProducts();
+    if (typeof applyCollectionFilters === 'function') applyCollectionFilters();
 
     let quoteState = 'نرخ بازار در دسترس نیست';
     try {
