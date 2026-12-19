@@ -51,10 +51,18 @@ try {
       weight_grams: 2.1, karat: 18, price_toman: 12500000, pricing_mode: 'manual',
       pricing_status: 'manual', pricing_verified: true, stock: 3,
       description: 'محصول آزمایشی برای آزمون مسیر مستقل جزئیات و سبد خرید.', image_url: ''
+    }, {
+      id: 'browser-fixture-002', name: 'دستبند چرمی آزمایشی', category: 'دستبند چرمی',
+      weight_grams: 3.2, karat: 18, price_toman: 18500000, pricing_mode: 'manual',
+      pricing_status: 'manual', pricing_verified: true, stock: 2,
+      description: 'محصول آزمایشی در دسته سفارشی مدیر.', image_url: ''
     }];
     await page.route('**/api/categories', route => route.fulfill({
       status: 200, contentType: 'application/json',
-      body: JSON.stringify({ ok: true, categories: [{ id: 'cat-1', name: 'انگشتر' }] })
+      body: JSON.stringify({ ok: true, categories: [
+        { id: 'cat-1', name: 'انگشتر', slug: 'rings' },
+        { id: 'cat-2', name: 'دستبند چرمی', slug: 'leather-bracelets' }
+      ] })
     }));
     await page.route('**/api/products?**', route => route.fulfill({
       status: 200, contentType: 'application/json',
@@ -100,6 +108,18 @@ try {
       assert.ok(await page.locator('.mh-admin-button').isVisible(), 'mobile: admin control should be visible');
       assert.ok(await page.locator('#customerAccountButton').isVisible(), 'mobile: customer account control should be visible');
     }
+    const customCategoryButton = page.locator('#categories .cat').filter({ hasText: 'دستبند چرمی' }).first();
+    await customCategoryButton.waitFor({ state: 'visible' });
+    await customCategoryButton.click();
+    await page.waitForURL(url => url.pathname === '/category/' + encodeURIComponent('دستبند چرمی'));
+    await page.locator('#categoryPage.entered').waitFor();
+    const customCategoryRows = page.locator('#categoryPageProducts .category-product');
+    assert.equal(await customCategoryRows.count(), 1, `${viewport.name}: custom category filter returned unrelated products`);
+    assert.ok((await customCategoryRows.first().innerText()).includes('دستبند چرمی آزمایشی'),
+      `${viewport.name}: custom category product was not rendered`);
+    await page.evaluate(() => window.openCategoryPage('همه زیورآلات'));
+    await page.locator('#categoryPage.entered').waitFor();
+
     // V113 motion regression: home-page reveal, hero entrance, and dynamic category tiles.
     const motionState = await page.evaluate(() => ({
       ready: document.documentElement.classList.contains('mahgold-motion-ready'),
@@ -141,7 +161,10 @@ try {
 
     const directPage = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
     directPage.on('pageerror', error => pageErrors.push(error.stack || error.message));
-    await directPage.route('**/api/categories', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, categories: [{ id: 'cat-1', name: 'انگشتر' }] }) }));
+    await directPage.route('**/api/categories', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, categories: [
+        { id: 'cat-1', name: 'انگشتر', slug: 'rings' },
+        { id: 'cat-2', name: 'دستبند چرمی', slug: 'leather-bracelets' }
+      ] }) }));
     await directPage.route('**/api/products?**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, products: fixtureProducts, has_more: false, next_cursor: null, limit: 100 }) }));
     const directResponse = await directPage.goto(origin + '/category/%D9%87%D9%85%D9%87%20%D8%B2%DB%8C%D9%88%D8%B1%D8%A2%D9%84%D8%A7%D8%AA', { waitUntil: 'networkidle' });
     assert.equal(directResponse.status(), 200, `${viewport.name}: direct category URL did not return HTTP 200`);
@@ -164,7 +187,10 @@ try {
 
     const directProductPage = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
     directProductPage.on('pageerror', error => pageErrors.push(error.stack || error.message));
-    await directProductPage.route('**/api/categories', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, categories: [{ id: 'cat-1', name: 'انگشتر' }] }) }));
+    await directProductPage.route('**/api/categories', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, categories: [
+        { id: 'cat-1', name: 'انگشتر', slug: 'rings' },
+        { id: 'cat-2', name: 'دستبند چرمی', slug: 'leather-bracelets' }
+      ] }) }));
     await directProductPage.route('**/api/products?**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, products: fixtureProducts, has_more: false, next_cursor: null, limit: 100 }) }));
     const directProductResponse = await directProductPage.goto(origin + productPath, { waitUntil: 'networkidle' });
     assert.equal(directProductResponse.status(), 200, `\${viewport.name}: direct product URL did not return HTTP 200`);
@@ -188,7 +214,10 @@ try {
 
     const directCartPage = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
     directCartPage.on('pageerror', error => pageErrors.push(error.stack || error.message));
-    await directCartPage.route('**/api/categories', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, categories: [{ id: 'cat-1', name: 'انگشتر' }] }) }));
+    await directCartPage.route('**/api/categories', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, categories: [
+        { id: 'cat-1', name: 'انگشتر', slug: 'rings' },
+        { id: 'cat-2', name: 'دستبند چرمی', slug: 'leather-bracelets' }
+      ] }) }));
     await directCartPage.route('**/api/products?**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, products: fixtureProducts, has_more: false, next_cursor: null, limit: 100 }) }));
     const directCartResponse = await directCartPage.goto(origin + '/cart', { waitUntil: 'networkidle' });
     assert.equal(directCartResponse.status(), 200, `${viewport.name}: direct cart URL did not return HTTP 200`);
@@ -210,7 +239,10 @@ try {
     reducedPage.on('pageerror', error => { throw error; });
     await reducedPage.route('**/api/categories', route => route.fulfill({
       status: 200, contentType: 'application/json',
-      body: JSON.stringify({ ok: true, categories: [{ id: 'cat-1', name: 'انگشتر' }] })
+      body: JSON.stringify({ ok: true, categories: [
+        { id: 'cat-1', name: 'انگشتر', slug: 'rings' },
+        { id: 'cat-2', name: 'دستبند چرمی', slug: 'leather-bracelets' }
+      ] })
     }));
     await reducedPage.route('**/api/products?**', route => route.fulfill({
       status: 200, contentType: 'application/json',
