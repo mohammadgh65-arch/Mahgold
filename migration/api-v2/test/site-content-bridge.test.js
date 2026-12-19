@@ -57,6 +57,23 @@ test('V102 storefront loads the bridge synchronously before legacy storefront sc
     'bridge script must not be deferred or async');
 });
 
+test('storefront category rendering supports dynamic names without HTML interpolation', () => {
+  const index = fs.readFileSync(indexPath, 'utf8');
+  const start = index.indexOf('function renderCats(){');
+  const end = index.indexOf('let productAutoTimer=null', start);
+  assert.ok(start >= 0 && end > start, 'dynamic category renderer must exist');
+  const renderer = index.slice(start, end);
+  assert.ok(renderer.includes('rail.replaceChildren()'));
+  assert.ok(renderer.includes('label.textContent=name'));
+  assert.ok(renderer.includes("button.addEventListener('click',()=>window.setCat(name))"));
+  assert.doesNotMatch(renderer, /innerHTML/);
+  assert.ok(index.includes('window.mahgoldSiteCategories = [...new Set(apiCategories)]'));
+  assert.ok(index.includes("const stored=String(p.cat||p.category||'').trim()"),
+    'custom product categories must be preserved by the collection filter');
+  const packagedBridge = fs.readFileSync(path.join(root, 'migration', 'api-v2', 'site-content-bridge.js'), 'utf8');
+  assert.equal(bridgeSource, packagedBridge, 'root and packaged storefront bridges must remain byte-identical');
+});
+
 test('customer auth bridge parses and uses only independent cookie-session APIs', () => {
   const customerPath = path.join(root, 'customer-auth-bridge.js');
   const source = fs.readFileSync(customerPath, 'utf8');
