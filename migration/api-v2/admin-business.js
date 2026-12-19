@@ -4,6 +4,8 @@ const crypto = require('node:crypto');
 const express = require('express');
 const { createRequireAdmin } = require('./admin-auth');
 const { isExactNumericTypmodInput } = require('./numeric-typmod');
+const { validatePrivatePricingConfig } = require('./pricing-contract');
+const { JEWELRY_CATEGORIES } = require('./pricing');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CATEGORY_NAME_PATTERN = /^[^\u0000-\u001f\u007f<>]{2,80}$/u;
@@ -337,20 +339,35 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
 
   const productFields = new Set([
     'name', 'category', 'description', 'image_url', 'weight_grams', 'karat',
-    'price_toman', 'stock', 'is_active', 'pricing_mode', 'tag', 'attributes'
+    'price_toman', 'stock', 'is_active', 'pricing_mode', 'tag', 'attributes',
+    'labor_mode', 'labor_value', 'seller_profit_percent', 'commission_percent', 'vat_percent'
   ]);
 
   async function saveProduct(req, res, next, productId) {
     const body = req.body;
+    const autoPricing = body && body.pricing_mode === 'auto';
+    const privateFields = ['labor_mode','labor_value','seller_profit_percent','commission_percent','vat_percent'];
+    const hasPrivateFields = body && privateFields.some(name => Object.prototype.hasOwnProperty.call(body,name));
+    const privatePricing = autoPricing ? validatePrivatePricingConfig(Object.fromEntries(
+      privateFields.map(name => [name, body[name]])
+    )) : null;
+    const validMode = body && (body.pricing_mode === 'manual' || autoPricing);
+    const validPrice = body && (autoPricing
+      ? !Object.prototype.hasOwnProperty.call(body,'price_toman')
+      : Number.isSafeInteger(body.price_toman) && body.price_toman >= 0);
+    const validPricingFields = body && (autoPricing
+      ? JEWELRY_CATEGORIES.has(body.category) && privatePricing?.ok === true
+      : !hasPrivateFields);
     if (!body || typeof body !== 'object' || Array.isArray(body) ||
         Object.keys(body).some(name => !productFields.has(name)) ||
-        !isValidCategoryName(body.category) || body.pricing_mode !== 'manual' ||
-        !Number.isSafeInteger(body.price_toman) || body.price_toman < 0 ||
+        !isValidCategoryName(body.category) || !validMode || !validPrice || !validPricingFields ||
         !Number.isSafeInteger(body.stock) || body.stock < 0 ||
         typeof body.weight_grams !== 'number' || !Number.isFinite(body.weight_grams) || body.weight_grams < 0 ||
         !isExactNumericTypmodInput(String(body.weight_grams), 12, 3) || body.weight_grams > 999999999 ||
         typeof body.karat !== 'number' || !Number.isFinite(body.karat) || body.karat <= 0 || body.karat > 24 ||
-        !isExactNumericTypmodInput(String(body.karat), 5, 2)) {
+        !isExactNumericTypmodInput(String(body.karat), 5, 2) ||
+        typeof body.name !== 'string' || typeof body.description !== 'string' ||
+        typeof body.is_active !== 'boolean') {
       return res.status(400).json({ ok: false, error: 'invalid_product_request' });
     }
     try {
@@ -362,7 +379,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     } catch (error) {
       if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
       if (error.code === '42501') return res.status(403).json({ ok: false, error: 'admin_permission_denied' });
-      if (error.code === '22023' || error.code === '23514') return res.status(400).json({ ok: false, error: 'invalid_product_request' });
+      if (error.code === '22023' || error.code === '22003' || error.code === '23514') return res.status(400).json({ ok: false, error: 'invalid_product_request' });
       if (error.code === 'P0002') return res.status(404).json({ ok: false, error: 'product_not_found' });
       if (error.code === '55000') return res.status(409).json({ ok: false, error: 'inventory_adjustment_required' });
       return next(error);
