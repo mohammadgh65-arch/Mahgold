@@ -8,6 +8,7 @@ const output = path.join(root, 'dist');
 const requiredFiles = [
   'index.html',
   'site-content-bridge.js',
+  'customer-auth-bridge.js',
   'grok_1797455465675.jpg',
   'mahgold-storefront-v103.css',
   'mahgold-product-detail-v104.css',
