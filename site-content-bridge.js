@@ -47,13 +47,18 @@
             if (categoriesPayload && categoriesPayload.ok === true &&
                 Array.isArray(categoriesPayload.categories)) {
               const catalogImages = {};
+              const publicCategoryNames = [];
               for (const category of categoriesPayload.categories) {
-                if (category && typeof category.name === 'string' &&
-                    typeof category.icon === 'string' &&
-                    /^\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/i.test(category.icon)) {
+                if (!category || typeof category.name !== 'string' ||
+                    category.name !== category.name.trim() || category.name.length < 2 ||
+                    category.name.length > 80 || /[<>\\u0000-\\u001f\\u007f]/u.test(category.name)) continue;
+                publicCategoryNames.push(category.name);
+                if (typeof category.icon === 'string' &&
+                    /^\\/media\\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.webp$/i.test(category.icon)) {
                   catalogImages[category.name] = category.icon;
                 }
               }
+              payload.content.categories = [...new Set(publicCategoryNames)];
               const existingImages = payload.content.categoryImages &&
                 typeof payload.content.categoryImages === 'object' &&
                 !Array.isArray(payload.content.categoryImages)
