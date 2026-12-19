@@ -100,6 +100,34 @@ try {
       assert.ok(await page.locator('.mh-admin-button').isVisible(), 'mobile: admin control should be visible');
       assert.ok(await page.locator('#customerAccountButton').isVisible(), 'mobile: customer account control should be visible');
     }
+    // V113 motion regression: home-page reveal, hero entrance, and dynamic category tiles.
+    const motionState = await page.evaluate(() => ({
+      ready: document.documentElement.classList.contains('mahgold-motion-ready'),
+      revealedSections: document.querySelectorAll('#home > section.mahgold-reveal').length,
+      heroAnimation: getComputedStyle(document.querySelector('#home .mahgold-slogan-wrap')).animationName,
+      initialCategoryCount: document.querySelectorAll('#categories .cat.mahgold-reveal').length
+    }));
+    assert.ok(motionState.ready, `${viewport.name}: V113 motion layer did not initialize`);
+    assert.ok(motionState.revealedSections > 0, `${viewport.name}: V113 did not mark home sections for reveal`);
+    assert.equal(motionState.heroAnimation, 'mahgoldEditorialRise', `${viewport.name}: hero-copy entrance animation is missing`);
+    assert.ok(motionState.initialCategoryCount > 0, `${viewport.name}: existing category tiles were not registered for reveal`);
+
+    await page.evaluate(() => {
+      const host = document.querySelector('#categories');
+      const tile = document.createElement('a');
+      tile.className = 'cat';
+      tile.dataset.v113MotionTest = 'dynamic';
+      tile.textContent = 'دسته آزمایشی پویا';
+      host.append(tile);
+    });
+    const dynamicTile = page.locator('#categories .cat[data-v113-motion-test="dynamic"]');
+    await dynamicTile.waitFor({ state: 'attached' });
+    await dynamicTile.evaluate(el => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+    await page.waitForFunction(() => {
+      const tile = document.querySelector('#categories .cat[data-v113-motion-test="dynamic"]');
+      return tile?.classList.contains('mahgold-reveal') && tile.classList.contains('is-visible');
+    }, null, { timeout: 5000 });
+
     const categoryButton = page.locator('#categories .cat').filter({ hasText: 'همه زیورآلات' }).first();
     await categoryButton.click();
     await page.waitForURL(url => url.pathname.startsWith('/category/'));
