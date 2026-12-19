@@ -186,7 +186,7 @@
       payload.seller_profit_percent=$('productSellerProfit').value.trim();
       payload.commission_percent=$('productCommission').value.trim();
       payload.vat_percent=$('productVat').value.trim();
-      const decimal=/^(0|[1-9][0-9]*)(\\.[0-9]{1,4})?$/;
+      const decimal=/^(0|[1-9][0-9]*)(\.[0-9]{1,4})?$/;
       if(![payload.labor_value,payload.seller_profit_percent,payload.commission_percent,payload.vat_percent].every(value=>decimal.test(value)))return message('مقادیر مالی باید اعشار معتبر با حداکثر چهار رقم پس از ممیز باشند.','error');
       if(payload.vat_percent!=='10.0000'&&payload.vat_percent!=='10')return message('مالیات طبق قرارداد فعلی باید ۱۰ درصد باشد.','error');
     }
