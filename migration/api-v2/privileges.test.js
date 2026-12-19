@@ -21,13 +21,12 @@ const grants = fs.readFileSync(path.join(migrationRoot, '003_runtime_privileges_
 const privilegeSql = fs.readFileSync(path.join(migrationRoot, 'tests', 'pg13-privileges-regression.sql'), 'utf8');
 
 test('public customer registration relies on database customer default and never supplies role', () => {
-  assert.match(apiAuth, /INSERT INTO public\.app_users \(email, email_verified_at\)/);
+  assert.doesNotMatch(apiAuth, /INSERT INTO public\.app_users \(email, email_verified_at\)/);
   assert.match(apiAuth, /INSERT INTO public\.app_users \(phone, phone_verified_at, preferred_auth_method\)/);
   assert.doesNotMatch(apiAuth, /INSERT INTO public\.app_users \([^)]*\brole\b/);
 });
 
 test('runtime role cannot insert or update app_users.role', () => {
-  assert.match(grants, /GRANT INSERT \(email,email_verified_at\)\s+ON public\.app_users TO mahgoldi_mahgold_api/);
   assert.match(grants, /GRANT INSERT \(phone,phone_verified_at,preferred_auth_method\)\s+ON public\.app_users TO mahgoldi_mahgold_api/);
   assert.doesNotMatch(grants, /GRANT INSERT \([^)]*\brole\b[^)]*\)\s+ON public\.app_users/);
   assert.doesNotMatch(grants, /GRANT UPDATE \([^)]*\brole\b[^)]*\)\s+ON public\.app_users/);
