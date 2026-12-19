@@ -20,7 +20,9 @@ const server = http.createServer((req, res) => {
     ? path.join(dist, 'index.html')
     : (pathname === '/category' || pathname.startsWith('/category/'))
       ? path.join(dist, 'category', 'index.html')
-      : path.resolve(dist, '.' + pathname);
+      : (pathname === '/product' || pathname.startsWith('/product/'))
+        ? path.join(dist, 'product', 'index.html')
+        : path.resolve(dist, '.' + pathname);
   if (file !== path.join(dist, 'index.html') && !file.startsWith(dist + path.sep)) {
     res.writeHead(403).end(); return;
   }
@@ -42,6 +44,20 @@ try {
     const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.stack || error.message));
+    const fixtureProducts = [{
+      id: 'browser-fixture-001', name: 'انگشتر آزمایشی مه‌گلد', category: 'انگشتر',
+      weight_grams: 2.1, karat: 18, price_toman: 12500000, pricing_mode: 'manual',
+      pricing_status: 'manual', pricing_verified: true, stock: 3,
+      description: 'محصول آزمایشی برای آزمون مسیر مستقل جزئیات و سبد خرید.', image_url: ''
+    }];
+    await page.route('**/api/categories', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, categories: [{ id: 'cat-1', name: 'انگشتر' }] })
+    }));
+    await page.route('**/api/products?**', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, products: fixtureProducts, has_more: false, next_cursor: null, limit: 100 })
+    }));
     const response = await page.goto(origin, { waitUntil: 'networkidle' });
     assert.equal(response.status(), 200, `${viewport.name}: storefront did not return HTTP 200`);
 
@@ -95,6 +111,8 @@ try {
 
     const directPage = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
     directPage.on('pageerror', error => pageErrors.push(error.stack || error.message));
+    await directPage.route('**/api/categories', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, categories: [{ id: 'cat-1', name: 'انگشتر' }] }) }));
+    await directPage.route('**/api/products?**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, products: fixtureProducts, has_more: false, next_cursor: null, limit: 100 }) }));
     const directResponse = await directPage.goto(origin + '/category/%D9%87%D9%85%D9%87%20%D8%B2%DB%8C%D9%88%D8%B1%D8%A2%D9%84%D8%A7%D8%AA', { waitUntil: 'networkidle' });
     assert.equal(directResponse.status(), 200, `${viewport.name}: direct category URL did not return HTTP 200`);
     await directPage.locator('#categoryPage.entered').waitFor();
@@ -116,6 +134,8 @@ try {
 
     const directProductPage = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
     directProductPage.on('pageerror', error => pageErrors.push(error.stack || error.message));
+    await directProductPage.route('**/api/categories', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, categories: [{ id: 'cat-1', name: 'انگشتر' }] }) }));
+    await directProductPage.route('**/api/products?**', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, products: fixtureProducts, has_more: false, next_cursor: null, limit: 100 }) }));
     const directProductResponse = await directProductPage.goto(origin + productPath, { waitUntil: 'networkidle' });
     assert.equal(directProductResponse.status(), 200, `\${viewport.name}: direct product URL did not return HTTP 200`);
     await directProductPage.locator('#mahgoldProductPage.is-visible .product-detail-info h2').waitFor({ timeout: 10000 });
