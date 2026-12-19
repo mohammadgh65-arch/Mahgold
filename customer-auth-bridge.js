@@ -7,6 +7,9 @@
  * history. Admin authentication/catalog and checkout/payment are untouched.
  */
 (() => {
+  // Fail closed until an explicit, reviewed rollout enables the customer bridge.
+  if (typeof window === 'undefined' || window.MAHGOLD_CUSTOMER_AUTH_BRIDGE_ENABLED !== true) return;
+
   const API = '/api';
   const GUEST_KEY = 'mahgold_guest_cart_v1';
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
