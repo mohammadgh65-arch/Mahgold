@@ -89,12 +89,7 @@
       return nativeFetch(input, init);
     }
 
-    if (/supabase/i.test(url.hostname)) {
-      return blockedResponse('external_database_connection_disabled');
-    }
-
-    if (url.origin === window.location.origin &&
-        method === 'GET' && url.pathname === LEGACY_CONTENT_PATH) {
+    if (method === 'GET' && url.pathname === LEGACY_CONTENT_PATH) {
       return loadContent().then(payload => {
         const row = { content: payload.content };
         if (payload.updated_at) row.updated_at = payload.updated_at;
@@ -115,6 +110,10 @@
           }
         }
       ));
+    }
+
+    if (/supabase/i.test(url.hostname)) {
+      return blockedResponse('external_database_connection_disabled');
     }
 
     if (url.origin === window.location.origin &&
