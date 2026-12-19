@@ -8,7 +8,8 @@
   const isCategoryPath=()=>location.pathname.startsWith(prefix);
   const categoryFromPath=()=>{
     if(!isCategoryPath())return '';
-    const raw=location.pathname.slice(prefix.length).replace(/\/$/,'');
+    let raw=location.pathname.slice(prefix.length);
+    if(raw.endsWith('/'))raw=raw.slice(0,-1);
     if(!raw)return 'همه زیورآلات';
     try{return decodeURIComponent(raw).trim()||'همه زیورآلات';}
     catch(_error){return 'همه زیورآلات';}
