@@ -4,3 +4,4 @@
 /product/* /product/index.html 200
 /cart /cart/index.html 200
 /cart/* /cart/index.html 200
+/new-store /new-store/index.html 200
