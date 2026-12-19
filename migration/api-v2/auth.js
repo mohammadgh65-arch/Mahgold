@@ -358,7 +358,7 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp, sendCh
     }
     const destination = normalize('sms', req.body && req.body.destination);
     const code = req.body && req.body.code;
-    if (!destination || typeof code !== 'string' || !/^\\d{6}$/.test(code)) {
+    if (!destination || typeof code !== 'string' || !/^\d{6}$/.test(code)) {
       return res.status(400).json({ ok: false, error: 'invalid_verification' });
     }
     if (req.auth.phone_verified_at && req.auth.phone !== destination) {
