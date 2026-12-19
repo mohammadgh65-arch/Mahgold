@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS mahgold_private.customer_checkout_otp_proofs (
   verified_at timestamptz NOT NULL DEFAULT now(),
   expires_at timestamptz NOT NULL,
   consumed_at timestamptz,
-  CHECK (left(destination, 1) = '+' AND length(destination) BETWEEN 9 AND 16 AND substring(destination FROM 2) ~ '^[1-9][0-9]*
+  CHECK (left(destination, 1) = '+' AND length(destination) BETWEEN 9 AND 16 AND substring(destination FROM 2 FOR 1) BETWEEN '1' AND '9' AND translate(substring(destination FROM 2), '0123456789', '') = ''),
   CHECK (expires_at > verified_at)
 );
 
