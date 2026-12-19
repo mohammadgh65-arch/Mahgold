@@ -1,0 +1,122 @@
+/* MahGold customer account and order-history refinement.
+   Scoped to the existing customer authentication modal; no auth/order logic changes. */
+#customerAuthModal .dialog{
+  width:min(100% - 24px, 560px);
+  max-height:min(88vh, 820px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+#customerAuthModal .dialog-head{
+  position:sticky;
+  top:0;
+  z-index:2;
+  padding-bottom:14px;
+  background:inherit;
+}
+#customerAuthModal #customerAuthLoggedOut,
+#customerAuthModal #customerAuthLoggedIn{
+  min-width:0;
+}
+#customerAuthModal #customerAuthLoggedOut > .sub{
+  margin:4px 0 16px;
+  line-height:1.95;
+}
+#customerAuthModal .admin-tabs{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:8px;
+  margin:14px 0 18px;
+}
+#customerAuthModal .admin-tabs button{
+  min-height:44px;
+}
+#customerAuthModal #customerAuthForm{
+  gap:12px;
+}
+#customerAuthModal #customerAuthForm .field{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  min-width:0;
+}
+#customerAuthModal #customerAuthForm input{
+  width:100%;
+  min-height:46px;
+}
+#customerAuthModal #customerAuthStatus{
+  overflow-wrap:anywhere;
+}
+#customerAuthModal #customerWelcome{
+  margin:4px 0 16px;
+  padding:13px 15px;
+  border:1px solid var(--line, #e8dfcf);
+  border-radius:12px;
+  line-height:1.9;
+  overflow-wrap:anywhere;
+}
+#customerAuthModal #customerOrderHistory{
+  display:grid;
+  gap:12px;
+  max-height:46vh;
+  overflow-y:auto;
+  padding:2px 3px 4px;
+  scrollbar-gutter:stable;
+}
+#customerAuthModal #customerOrderHistory h3{
+  margin:2px 0 0;
+  font-size:16px;
+  line-height:1.8;
+}
+#customerAuthModal #customerOrderHistory section{
+  display:grid;
+  gap:7px;
+  margin:0 !important;
+  padding:14px !important;
+  border:1px solid var(--line, #e8dfcf) !important;
+  border-radius:14px !important;
+  background:rgba(255,255,255,.62);
+  line-height:1.9;
+  overflow-wrap:anywhere;
+}
+#customerAuthModal #customerOrderHistory section > strong{
+  font-size:14px;
+}
+#customerAuthModal #customerOrderHistory section > div{
+  font-size:13px;
+}
+#customerAuthModal #customerOrderHistory section small{
+  color:var(--muted, #777064);
+  font-size:11px;
+}
+#customerAuthModal #customerAuthLoggedIn > button{
+  min-height:44px;
+  margin:4px 4px 0 0;
+}
+#customerAuthModal button:focus-visible,
+#customerAuthModal input:focus-visible{
+  outline:2px solid var(--gold, #c9a45c);
+  outline-offset:3px;
+}
+@media (max-width:520px){
+  #customerAuthModal .dialog{
+    width:calc(100% - 16px);
+    max-height:calc(100dvh - 20px);
+    padding:16px;
+  }
+  #customerAuthModal #customerOrderHistory{
+    max-height:42vh;
+  }
+  #customerAuthModal #customerAuthLoggedIn > button{
+    width:100%;
+    margin:6px 0 0;
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  #customerAuthModal *,
+  #customerAuthModal *::before,
+  #customerAuthModal *::after{
+    scroll-behavior:auto !important;
+    animation-duration:.01ms !important;
+    transition-duration:.01ms !important;
+  }
+}
