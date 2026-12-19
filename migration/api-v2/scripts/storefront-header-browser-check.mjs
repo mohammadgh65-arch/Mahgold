@@ -101,6 +101,27 @@ try {
     assert.ok(await directPage.locator('#categoryPageProducts .category-product').count() > 0, `${viewport.name}: direct category URL did not render products`);
     await directPage.close();
 
+    const detailButton = page.locator('#categoryPageProducts [onclick*="showDetails"]').first();
+    await detailButton.waitFor({ state: 'visible' });
+    await detailButton.click();
+    await page.waitForURL(url => url.pathname.startsWith('/product/'));
+    await page.locator('#mahgoldProductPage.is-visible .product-detail-info h2').waitFor();
+    const productPath = new URL(page.url()).pathname;
+    assert.ok(await page.locator('#mahgoldProductPage .product-detail-price').isVisible(), `\${viewport.name}: standalone product price is missing`);
+    assert.ok(await page.locator('#mahgoldProductPage .product-detail-actions button').count() >= 2, `\${viewport.name}: product actions are missing`);
+    await page.goBack();
+    await page.locator('#categoryPage.entered').waitFor();
+    await page.goForward();
+    await page.locator('#mahgoldProductPage.is-visible .product-detail-info h2').waitFor();
+
+    const directProductPage = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+    directProductPage.on('pageerror', error => pageErrors.push(error.stack || error.message));
+    const directProductResponse = await directProductPage.goto(origin + productPath, { waitUntil: 'networkidle' });
+    assert.equal(directProductResponse.status(), 200, `\${viewport.name}: direct product URL did not return HTTP 200`);
+    await directProductPage.locator('#mahgoldProductPage.is-visible .product-detail-info h2').waitFor({ timeout: 10000 });
+    assert.ok(await directProductPage.locator('#mahgoldProductPage .product-detail-price').isVisible(), `\${viewport.name}: direct product URL did not render price`);
+    await directProductPage.close();
+
     assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
     console.log(JSON.stringify({ viewport: viewport.name, result: 'passed', logo: { loaded: true, width: logoState.naturalWidth, height: logoState.naturalHeight }, headerWidth: headerBox.width, categoryRoute: 'passed', directCategoryLoad: 'passed', pageErrors: pageErrors.length }));
     await page.close();
