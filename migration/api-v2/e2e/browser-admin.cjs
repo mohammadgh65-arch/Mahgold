@@ -957,3 +957,116 @@ test('inactive categories are excluded from new products but remain available fo
   assert.equal(optionsAfterLegacyEdit.includes('انگشتر'), true);
   await page.close();
 });
+
+test('customer OTP bridge renders and animates six-digit input in isolated Chromium without enabling storefront rollout', async () => {
+  const page = await browser.newPage({ viewport: { width: 375, height: 812 } });
+  let verifyAttempts = 0;
+
+  await page.route('**/api/auth/me', route => route.fulfill({
+    status: 401, contentType: 'application/json',
+    body: JSON.stringify({ ok: false, error: 'authentication_required' })
+  }));
+  await page.route('**/api/auth/otp/request', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, expiresIn: 300 })
+  }));
+  await page.route('**/api/auth/otp/verify', route => {
+    verifyAttempts += 1;
+    if (verifyAttempts === 1) {
+      return route.fulfill({
+        status: 401, contentType: 'application/json',
+        body: JSON.stringify({ ok: false, error: 'invalid_or_expired_code' })
+      });
+    }
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({
+        ok: true, csrfToken: 'otp-e2e-csrf-token',
+        user: { id: '00000000-0000-4000-8000-000000000099', role: 'customer', phone: '+989121234567' }
+      })
+    });
+  });
+  await page.route('**/api/cart', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, data: [] })
+  }));
+  await page.route('**/api/orders', route => route.fulfill({
+    status: 200, contentType: 'application/json',
+    body: JSON.stringify({ ok: true, data: [] })
+  }));
+
+  await page.setContent(`<!doctype html>
+    <html lang="fa" dir="rtl"><head><meta charset="utf-8"></head><body>
+      <section id="customerAuthModal">
+        <div class="admin-tabs"><button id="customerSignupTab"></button><button id="customerLoginTab"></button></div>
+        <div id="customerAuthLoggedOut">
+          <p class="sub">ورود مشتری</p>
+          <form id="customerAuthForm">
+            <label id="customerIdentifierLabel">شناسه <input id="customerPhone"></label>
+            <div id="customerNameField"><input></div>
+            <label>رمز عبور <input id="customerPassword"></label>
+            <button id="customerAuthSubmit" type="submit">ورود</button>
+            <output id="customerAuthStatus" role="status"></output>
+          </form>
+        </div>
+        <div id="customerAuthLoggedIn" style="display:none"><span id="customerWelcome"></span><div id="customerOrderHistory"></div></div>
+        <button id="customerAccountButton"></button><span id="cartCount"></span>
+      </section>
+      <script>
+        window.MAHGOLD_CUSTOMER_AUTH_BRIDGE_ENABLED = true;
+        window.cart = []; window.products = []; window.orders = []; window.pricing = {};
+        window.toast = () => {};
+      </script>
+    </body></html>`);
+
+  await page.addScriptTag({ path: path.resolve(API_DIR, '../../customer-auth-bridge.js') });
+  await page.locator('#customerAuthSubmit').waitFor();
+  await page.locator('#customerPhone').fill('09121234567');
+  await page.locator('#customerAuthSubmit').click();
+  const shell = page.locator('.mahgold-otp-shell');
+  await shell.waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#customerPassword').getAttribute('autocomplete'), 'one-time-code');
+
+  const code = page.locator('#customerPassword');
+  await code.fill('12a34567');
+  assert.equal(await code.inputValue(), '123456');
+  assert.equal(await page.locator('.mahgold-otp-slot').count(), 6);
+  assert.equal(await page.locator('.mahgold-otp-slot.is-filled').count(), 6);
+  assert.equal(await page.locator('.mahgold-otp-slots').innerText(), '123456');
+
+  await page.locator('#customerAuthSubmit').click();
+  await shell.waitFor({ state: 'visible' });
+  await page.waitForFunction(() => document.querySelector('.mahgold-otp-shell')?.classList.contains('is-error'));
+  assert.equal(await page.locator('.mahgold-otp-slots').evaluate(node => getComputedStyle(node).animationName), 'mahgoldOtpShake');
+
+  await page.locator('#customerAuthSubmit').click();
+  await page.waitForFunction(() => document.querySelector('.mahgold-otp-shell')?.classList.contains('is-success'));
+  assert.equal(await page.locator('.mahgold-otp-slot').count(), 6);
+  assert.ok((await page.locator('.mahgold-otp-slot').evaluateAll(nodes =>
+    nodes.every(node => getComputedStyle(node).animationName === 'mahgoldOtpSuccess')
+  )));
+  assert.equal(verifyAttempts, 2);
+
+  const mobileMetrics = await page.locator('.mahgold-otp-slot').first().evaluate(node => ({
+    height: getComputedStyle(node).height,
+    gap: getComputedStyle(node.parentElement).columnGap
+  }));
+  assert.equal(mobileMetrics.height, '48px');
+  assert.equal(mobileMetrics.gap, '4px');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('.mahgold-otp-shell').evaluate(node => node.classList.add('is-error'));
+  assert.equal(await page.locator('.mahgold-otp-slots').evaluate(node => getComputedStyle(node).animationName), 'none');
+  assert.ok(await page.locator('.mahgold-otp-slot').first().evaluate(node => getComputedStyle(node).transform === 'none'));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const desktopMetrics = await page.locator('.mahgold-otp-slot').first().evaluate(node => ({
+    height: getComputedStyle(node).height,
+    gap: getComputedStyle(node.parentElement).columnGap
+  }));
+  assert.equal(desktopMetrics.height, '54px');
+  assert.equal(desktopMetrics.gap, '7px');
+  await page.close();
+});
+
