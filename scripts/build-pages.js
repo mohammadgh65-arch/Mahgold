@@ -18,6 +18,8 @@ const requiredFiles = [
   'mahgold-mobile-trust-footer-v109.css',
   'mahgold-category-page-v110.css',
   'mahgold-category-page-v110.js',
+  'mahgold-product-page-v111.css',
+  'mahgold-product-page-v111.js',
   '_redirects'
 ];
 
@@ -38,12 +40,24 @@ const categoryOutput = path.join(output, 'category');
 fs.mkdirSync(categoryOutput, { recursive: true });
 fs.copyFileSync(path.join(output, 'index.html'), path.join(categoryOutput, 'index.html'));
 
+const productOutput = path.join(output, 'product');
+fs.mkdirSync(productOutput, { recursive: true });
+fs.copyFileSync(path.join(output, 'index.html'), path.join(productOutput, 'index.html'));
+
+const productHtml = fs.readFileSync(path.join(productOutput, 'index.html'), 'utf8');
+if (!productHtml.includes('/mahgold-product-page-v111.js') || !productHtml.includes('/mahgold-product-page-v111.css')) {
+  throw new Error('Generated product page is missing its navigation or visual assets.');
+}
+
 const categoryHtml = fs.readFileSync(path.join(categoryOutput, 'index.html'), 'utf8');
 if (!categoryHtml.includes('/mahgold-category-page-v110.js') ||
     !categoryHtml.includes('/mahgold-category-page-v110.css')) {
   throw new Error('Generated category page is missing its navigation or visual assets.');
 }
 const redirectRules = fs.readFileSync(path.join(output, '_redirects'), 'utf8');
+if (!redirectRules.includes('/product/* /product/index.html 200')) {
+  throw new Error('Product route rewrite is missing from the Pages output.');
+}
 if (!redirectRules.includes('/category/* /category/index.html 200')) {
   throw new Error('Category route rewrite is missing from the Pages output.');
 }
