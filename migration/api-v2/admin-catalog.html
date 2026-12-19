@@ -7,7 +7,7 @@
   <script src="/admin/catalog.js" defer></script>
 </head>
 <body><main class="shell">
-  <header class="topbar"><a class="store-brand" href="/admin" aria-label="مه‌گلد، پنل مدیریت"><span class="store-logo" aria-hidden="true"></span><span>مه‌گلد<small>مدیریت فروشگاه</small></span></a><div><p class="eyebrow">MAHGOLD · INDEPENDENT ADMIN</p><h1>مدیریت محصولات و دسته‌بندی‌ها</h1><p class="muted">کاتالوگ مستقل · قیمت‌گذاری دستی · کنترل دسترسی مدیر</p></div>
+  <header class="topbar"><a class="store-brand" href="/admin" aria-label="مه‌گلد، پنل مدیریت"><span class="store-logo" aria-hidden="true"></span><span>مه‌گلد<small>مدیریت فروشگاه</small></span></a><div><p class="eyebrow">MAHGOLD · INDEPENDENT ADMIN</p><h1>مدیریت محصولات و دسته‌بندی‌ها</h1><p class="muted">کاتالوگ مستقل · قیمت‌گذاری دستی و خودکار · کنترل دسترسی مدیر</p></div>
     <nav><a href="/admin">داشبورد</a><a href="/admin/site-content-editor">محتوای فروشگاه</a><a href="/admin/orders">سفارش‌ها</a><a href="/admin/media-gallery">گالری تصاویر</a></nav>
   </header>
   <section class="panel" id="authPanel">
@@ -24,7 +24,7 @@
       </form>
     </section>
   <section id="workspace" hidden>
-    <div class="toolbar"><div><h2>کاتالوگ</h2><p class="muted">ده دسته فعلی فروشگاه و دسته‌های تعریف‌شده توسط مدیر در کاتالوگ قابل مدیریت‌اند. قیمت‌گذاری خودکار فعال نیست.</p></div><button id="logoutButton" class="quiet" type="button">خروج</button></div>
+    <div class="toolbar"><div><h2>کاتالوگ</h2><p class="muted">ده دسته فعلی فروشگاه و دسته‌های تعریف‌شده توسط مدیر در کاتالوگ قابل مدیریت‌اند. قیمت‌گذاری دستی و خودکار از همین فرم قابل انتخاب است.</p></div><button id="logoutButton" class="quiet" type="button">خروج</button></div>
     <div class="tabs"><button id="productsTab" type="button" class="selected">محصولات</button><button id="categoriesTab" type="button" class="quiet">دسته‌بندی‌ها</button><button id="inventoryTab" type="button" class="quiet">ثبت گردش</button><button id="inventoryHistoryTab" type="button" class="quiet">سوابق گردش</button></div>
     <section id="productsPanel">
       <div class="panel filters"><label for="productActiveFilter">وضعیت</label><select id="productActiveFilter"><option value="all">همه</option><option value="active">فعال</option><option value="inactive">غیرفعال</option></select><label for="productCategoryFilter">دسته</label><select id="productCategoryFilter"><option value="">همه دسته‌ها</option></select><button id="reloadProducts" class="quiet" type="button">بارگذاری مجدد</button><button id="newProduct" type="button">محصول جدید</button></div>
@@ -45,7 +45,40 @@
           </section>
           <label>وزن (گرم)<input id="productWeight" type="number" min="0" max="999999999" step="0.001" required></label>
           <label>عیار<input id="productKarat" type="number" min="0.01" max="24" step="0.01" value="18" required></label>
-          <label>قیمت (تومان)<input id="productPrice" type="number" min="0" max="9007199254740991" step="1" required></label>
+          <label>روش قیمت‌گذاری
+            <select id="productPricingMode" required>
+              <option value="manual">دستی</option>
+              <option value="auto">خودکار بر اساس نرخ طلای ۱۸ عیار</option>
+            </select>
+          </label>
+          <label id="productPriceField">قیمت (تومان)
+            <input id="productPrice" type="number" min="0" max="9007199254740991" step="1" required>
+          </label>
+          <section id="autoPricingFields" class="wide" hidden>
+            <h4>تنظیمات مالی قیمت‌گذاری خودکار</h4>
+            <p class="muted">این مقادیر فقط در بخش مدیریت نگهداری می‌شوند و در اطلاعات عمومی محصول نمایش داده نمی‌شوند. مالیات فعلاً طبق قرارداد مصوب ۱۰٪ است.</p>
+            <div class="form-grid">
+              <label>نوع اجرت
+                <select id="productLaborMode">
+                  <option value="percent">درصدی از ارزش طلا</option>
+                  <option value="per_gram">مبلغ به‌ازای هر گرم</option>
+                  <option value="fixed">مبلغ ثابت</option>
+                </select>
+              </label>
+              <label>مقدار اجرت
+                <input id="productLaborValue" type="text" inputmode="decimal" maxlength="20" value="5.0000" pattern="(0|[1-9][0-9]*)(\\.[0-9]{1,4})?">
+              </label>
+              <label>سود فروشنده (درصد)
+                <input id="productSellerProfit" type="text" inputmode="decimal" maxlength="20" value="7.0000" pattern="(0|[1-9][0-9]*)(\\.[0-9]{1,4})?">
+              </label>
+              <label>کمیسیون (درصد)
+                <input id="productCommission" type="text" inputmode="decimal" maxlength="20" value="0.0000" pattern="(0|[1-9][0-9]*)(\\.[0-9]{1,4})?">
+              </label>
+              <label>مالیات (درصد)
+                <input id="productVat" type="text" inputmode="decimal" maxlength="20" value="10.0000" readonly>
+              </label>
+            </div>
+          </section>
           <label>موجودی (فقط از بخش گردش موجودی تغییر می‌کند)<input id="productStock" type="number" min="0" max="2147483647" step="1" required readonly></label>
           <label>برچسب<input id="productTag" maxlength="100"></label>
           <label>ویژگی‌ها (JSON)<textarea id="productAttributes" rows="2">{}</textarea></label>
