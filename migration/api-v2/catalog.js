@@ -8,7 +8,7 @@ const ALLOWED_CATEGORIES = Object.freeze(['انگشتر','گردنبند','دس�
 function isValidCategoryName(value) {
   return typeof value === 'string' && value === value.trim() &&
     value.length >= 2 && value.length <= 80 &&
-    !/[<>\\u0000-\\u001f\\u007f]/u.test(value);
+    !/[<>\u0000-\u001f\u007f]/u.test(value);
 }
 const PUBLIC_PRODUCT_FIELDS = Object.freeze([
   'id', 'name', 'category', 'description', 'image_url', 'gallery_images', 'weight_grams',
