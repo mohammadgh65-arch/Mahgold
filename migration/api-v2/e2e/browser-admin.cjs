@@ -995,6 +995,9 @@ test('customer OTP bridge renders and animates six-digit input in isolated Chrom
     body: JSON.stringify({ ok: true, data: [] })
   }));
 
+  // Keep relative /api requests on the isolated local API origin instead of about:blank.
+  await page.goto(BASE_URL + '/api/health');
+
   await page.setContent(`<!doctype html>
     <html lang="fa" dir="rtl"><head><meta charset="utf-8"></head><body>
       <section id="customerAuthModal">
