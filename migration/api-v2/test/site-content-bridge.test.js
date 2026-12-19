@@ -111,7 +111,10 @@ test('bridge adapts only legacy site-content GET to the independent API response
     calls.push({ input: String(input), init });
     if (String(input) === '/api/categories') {
       return new Response(JSON.stringify({
-        ok: true, categories: [{ name: 'انگشتر', icon: categoryImage }]
+        ok: true, categories: [
+          { name: 'انگشتر', icon: categoryImage },
+          { name: 'دستبند چرمی', slug: 'leather-bracelets', icon: null }
+        ]
       }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
     return new Response(JSON.stringify({
@@ -128,12 +131,14 @@ test('bridge adapts only legacy site-content GET to the independent API response
   assert.equal(response.status, 200);
   const expectedContent = {
     ...content,
-    categoryImages: { ...content.categoryImages, انگشتر: categoryImage }
+    categoryImages: { ...content.categoryImages, انگشتر: categoryImage },
+    categories: ['انگشتر', 'دستبند چرمی']
   };
   assert.deepEqual(await response.json(), [{ content: expectedContent, updated_at: updatedAt }]);
   assert.equal(calls.length, 2);
   assert.equal(calls[0].input, '/api/site-content');
   assert.equal(calls[1].input, '/api/categories');
+  assert.deepEqual(expectedContent.categories, ['انگشتر', 'دستبند چرمی']);
   assert.equal(calls[0].init.method, 'GET');
   assert.equal(calls[0].init.credentials, 'same-origin');
   assert.equal(calls[0].init.cache, 'no-store');
