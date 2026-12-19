@@ -22,6 +22,8 @@ const requiredFiles = [
   'mahgold-product-page-v111.js',
   'mahgold-cart-page-v112.css',
   'mahgold-cart-page-v112.js',
+  'mahgold-storefront-motion-v113.css',
+  'mahgold-storefront-motion-v113.js',
   '_redirects'
 ];
 
