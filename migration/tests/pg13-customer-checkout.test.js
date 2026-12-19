@@ -25,6 +25,24 @@ async function checkout(db, token, key, details = contact) {
   );
 }
 
+async function grantCheckoutOtp(db, userId, token, phone = contact.phone) {
+  const session = await db.query(
+    'SELECT id FROM mahgold_private.auth_sessions WHERE token_digest=$1 AND revoked_at IS NULL',
+    [token]
+  );
+  if (session.rowCount !== 1) throw new Error('checkout OTP fixture session missing');
+  const otpId = randomUUID();
+  await db.query(
+    "INSERT INTO mahgold_private.auth_otps(id,user_id,session_id,destination,channel,purpose,code_digest,expires_at,consumed_at,attempts) " +
+    "VALUES($1,$2,$3,$4,'sms','checkout',$5,now()+interval '5 minutes',now(),0)",
+    [otpId, userId, session.rows[0].id, phone, digest('ci-verified-checkout-otp-' + otpId)]
+  );
+  await db.query(
+    'SELECT mahgold_private.grant_customer_checkout_otp($1,$2::uuid)',
+    [token, otpId]
+  );
+}
+
 async function main() {
   const db = client(), db2 = client();
   await Promise.all([db.connect(), db2.connect()]);
@@ -56,8 +74,16 @@ async function main() {
       [userA, productAuto]
     );
 
-    // A cart containing any auto-priced item fails closed before an order/stock write.
+    // A customer without a checkout-specific SMS proof cannot enter the checkout worker.
     let rejected = false;
+    try { await checkout(db, tokenB, randomUUID()); }
+    catch (error) { rejected = error.code === '28000' && error.message === 'checkout_otp_required'; if (!rejected) throw error; }
+    if (!rejected) throw new Error('checkout without a verified SMS OTP must fail closed');
+
+    await grantCheckoutOtp(db, userA, tokenA);
+
+    // A cart containing any auto-priced item fails closed before an order/stock write.
+    rejected = false;
     try { await checkout(db, tokenA, autoKey); }
     catch (error) { rejected = error.code === '0A000'; if (!rejected) throw error; }
     if (!rejected) throw new Error('auto-priced cart must fail closed until source pricing parity is approved');
@@ -123,6 +149,9 @@ async function main() {
     try { await checkout(db, tokenB, key); }
     catch (error) { conflict = error.code === 'P0001'; if (!conflict) throw error; }
     if (!conflict) throw new Error('different customer reused another customer idempotency key');
+
+    // A fresh checkout attempt requires a fresh, session-bound SMS proof.
+    await grantCheckoutOtp(db, userA, tokenA);
 
     // Insufficient stock must leave cart, stock, order claim and all dependent rows untouched.
     await db.query('INSERT INTO public.customer_cart_items(user_id,product_id,quantity) VALUES($1,$2,2)', [userA, productShort]);
