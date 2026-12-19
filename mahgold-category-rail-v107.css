@@ -1,0 +1,34 @@
+/* MahGold V107 — category rail interaction refinement.
+   Preserve existing tile dimensions, colors, typography, images and navigation logic. */
+#categories.categories{
+  scroll-snap-type:x proximity!important;
+  scroll-padding-inline:12px;
+}
+#categories.categories .cat{
+  scroll-snap-align:start;
+  scroll-snap-stop:normal;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:pan-x;
+}
+#categories.categories .cat.active{
+  filter:brightness(1.12)!important;
+  border-color:#f1d18a!important;
+  box-shadow:0 10px 24px #0005,0 0 0 2px #d5b36b66,0 0 20px #d5b36b35!important;
+}
+#categories.categories .cat.active img{
+  border-color:#f1d18a!important;
+  box-shadow:0 0 0 3px #d5b36b45,0 0 18px #e0b95788!important;
+}
+#categories.categories .cat:focus-visible{
+  outline:2px solid #e5c477!important;
+  outline-offset:4px!important;
+  border-radius:18px!important;
+}
+@media(prefers-reduced-motion:reduce){
+  #categories.categories{scroll-behavior:auto!important}
+  #categories.categories .cat,
+  #categories.categories .cat img{
+    transition:none!important;
+    scroll-behavior:auto!important;
+  }
+}
