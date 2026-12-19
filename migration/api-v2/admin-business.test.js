@@ -507,9 +507,10 @@ test('admin product catalog read requires administrator session and CSRF and ret
   assert.deepEqual(args,['انگشتر','all',2,0]);
   assert.match(sql,/FROM public\.products/);
   assert.match(sql,/EXISTS \(SELECT 1 FROM public\.categories/);
-  assert.doesNotMatch(sql,/seller_profit_percent|commission_percent|markup_percent|labor_value|vat_percent/);
+  assert.match(sql,/p\\.seller_profit_percent/); assert.match(sql,/p\\.labor_value/);
   assert.equal(body.data.items[0].is_active,false);
-  assert.equal(Object.hasOwn(body.data.items[0],'seller_profit_percent'),false);
+  assert.equal(body.data.items[0].seller_profit_percent,'7.0000');
+  assert.equal(body.data.items[0].commission_percent,'2.0');
   assert.equal(body.data.has_more,false);
 });
 
