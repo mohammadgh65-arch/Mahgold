@@ -316,6 +316,18 @@ jobs:
         run: node migration/tests/pg13-provider-handoff.test.js
       - name: Apply Stage 46A site content administration
         run: psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
+      - name: Test recovered site-content seed insert, idempotency, and overwrite protection
+        shell: bash
+        run: |
+          psql -v ON_ERROR_STOP=1 -f migration/tests/fixtures/site-content-seed.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/fixtures/site-content-seed.sql
+          psql -v ON_ERROR_STOP=1 -c "UPDATE public.site_content SET content = jsonb_build_object('sentinel','keep-me') WHERE id=1"
+          if psql -v ON_ERROR_STOP=1 -f migration/tests/fixtures/site-content-seed.sql; then
+            echo "ERROR: seed unexpectedly overwrote conflicting content"
+            exit 1
+          fi
+          psql -v ON_ERROR_STOP=1 -Atc "SELECT content = jsonb_build_object('sentinel','keep-me') FROM public.site_content WHERE id=1" | grep -qx t
+          echo "Insert, idempotent rerun, and overwrite protection passed."
       - name: Apply Stage 45C media upload audit
         run: psql -v ON_ERROR_STOP=1 -f migration/016_media_upload_audit_pg13_DRAFT.sql
       - name: Apply Stage 46C public store settings
