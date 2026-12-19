@@ -68,6 +68,91 @@
     if (node) node.textContent = message || '';
   }
 
+  let otpShell = null;
+  let otpSlots = [];
+  let otpMotionTimer = null;
+  let otpVerificationAccepted = false;
+
+  function installOtpVisual(code, label) {
+    if (!code || !label || otpShell) return;
+    if (!document.getElementById('mahgold-otp-motion-styles')) {
+      const style = document.createElement('style');
+      style.id = 'mahgold-otp-motion-styles';
+      style.textContent = `
+        #customerAuthModal .field .mahgold-otp-shell{position:relative;display:block;width:100%;min-height:54px;margin-top:7px;direction:ltr}
+        #customerAuthModal .field input.mahgold-otp-native{position:absolute!important;inset:0!important;z-index:2!important;width:100%!important;height:54px!important;min-height:54px!important;margin:0!important;padding:0!important;border:0!important;border-radius:10px!important;background:transparent!important;color:transparent!important;caret-color:transparent!important;opacity:.025!important;box-shadow:none!important;outline:none!important;font-size:16px!important;letter-spacing:0!important;cursor:text!important}
+        #customerAuthModal .mahgold-otp-slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;width:100%;min-height:54px;direction:ltr;pointer-events:none}
+        #customerAuthModal .mahgold-otp-slot{display:grid;place-items:center;min-width:0;height:54px;border:1px solid #80602f;border-radius:10px;background:#100d08;color:#fff4d8;font-size:21px;font-weight:700;line-height:1;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease,background .18s ease}
+        #customerAuthModal .mahgold-otp-slot.is-filled{border-color:#d8b66b;background:linear-gradient(145deg,#241a0d,#171109);box-shadow:inset 0 0 0 1px #d8b66b25,0 0 12px #d8b66b18}
+        #customerAuthModal .mahgold-otp-slot.is-current{transform:translateY(-2px);border-color:#f2dfad;box-shadow:0 0 0 2px #d8b66b25,0 5px 15px #0006}
+        #customerAuthModal .mahgold-otp-shell.is-error .mahgold-otp-slots{animation:mahgoldOtpShake .38s ease}
+        #customerAuthModal .mahgold-otp-shell.is-error .mahgold-otp-slot{border-color:#b77a64}
+        #customerAuthModal .mahgold-otp-shell.is-success .mahgold-otp-slot{border-color:#f2dfad;background:linear-gradient(145deg,#3a2a12,#1c1409);box-shadow:0 0 15px #d8b66b45;animation:mahgoldOtpSuccess .32s ease both}
+        #customerAuthModal .mahgold-otp-shell.is-success .mahgold-otp-slot:nth-child(2){animation-delay:.025s}
+        #customerAuthModal .mahgold-otp-shell.is-success .mahgold-otp-slot:nth-child(3){animation-delay:.05s}
+        #customerAuthModal .mahgold-otp-shell.is-success .mahgold-otp-slot:nth-child(4){animation-delay:.075s}
+        #customerAuthModal .mahgold-otp-shell.is-success .mahgold-otp-slot:nth-child(5){animation-delay:.1s}
+        #customerAuthModal .mahgold-otp-shell.is-success .mahgold-otp-slot:nth-child(6){animation-delay:.125s}
+        @keyframes mahgoldOtpShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+        @keyframes mahgoldOtpSuccess{0%{transform:scale(.94)}65%{transform:scale(1.06)}100%{transform:scale(1)}}
+        @media(max-width:380px){#customerAuthModal .mahgold-otp-slots{gap:4px}#customerAuthModal .mahgold-otp-slot{height:48px;font-size:18px}}
+        @media(prefers-reduced-motion:reduce){#customerAuthModal .mahgold-otp-slot,#customerAuthModal .mahgold-otp-shell.is-error .mahgold-otp-slots,#customerAuthModal .mahgold-otp-shell.is-success .mahgold-otp-slot{animation:none!important;transition:none!important;transform:none!important}}
+      `;
+      document.head.appendChild(style);
+    }
+
+    otpShell = document.createElement('div');
+    otpShell.className = 'mahgold-otp-shell';
+    otpShell.hidden = true;
+    otpShell.setAttribute('dir', 'ltr');
+    const slots = document.createElement('div');
+    slots.className = 'mahgold-otp-slots';
+    slots.setAttribute('aria-hidden', 'true');
+    otpSlots = [];
+    for (let index = 0; index < 6; index += 1) {
+      const slot = document.createElement('span');
+      slot.className = 'mahgold-otp-slot';
+      slots.appendChild(slot);
+      otpSlots.push(slot);
+    }
+    code.classList.add('mahgold-otp-native');
+    code.style.display = '';
+    code.setAttribute('aria-label', 'کد یک‌بارمصرف شش‌رقمی');
+    label.insertBefore(otpShell, code);
+    otpShell.append(code, slots);
+    code.addEventListener('input', () => {
+      const clean = String(code.value || '').replace(/[^0-9]/g, '').slice(0, 6);
+      if (code.value !== clean) code.value = clean;
+      renderOtpVisual();
+    });
+    code.addEventListener('focus', renderOtpVisual);
+    code.addEventListener('blur', renderOtpVisual);
+    renderOtpVisual();
+  }
+
+  function renderOtpVisual() {
+    if (!otpShell || !otpSlots.length) return;
+    const value = String(codeField()?.value || '').replace(/[^0-9]/g, '').slice(0, 6);
+    otpSlots.forEach((slot, index) => {
+      slot.textContent = value[index] || '';
+      slot.classList.toggle('is-filled', index < value.length);
+      slot.classList.toggle('is-current', document.activeElement === codeField() && index === Math.min(value.length, 5));
+    });
+  }
+
+  function animateOtpState(state) {
+    if (!otpShell) return;
+    window.clearTimeout(otpMotionTimer);
+    otpShell.classList.remove('is-error', 'is-success');
+    if (state === 'error' || state === 'success') {
+      void otpShell.offsetWidth;
+      otpShell.classList.add('is-' + state);
+      if (state === 'error') {
+        otpMotionTimer = window.setTimeout(() => otpShell?.classList.remove('is-error'), 520);
+      }
+    }
+  }
+
   function configureAuthForm() {
     const form = document.getElementById('customerAuthForm');
     const identifierLabel = document.getElementById('customerIdentifierLabel');
@@ -102,6 +187,7 @@
     code.placeholder = 'پس از دریافت پیامک، کد ۶ رقمی را وارد کنید';
     code.required = false;
     code.style.display = 'none';
+    installOtpVisual(code, passwordLabel);
     if (passwordLabel.firstChild?.nodeType === Node.TEXT_NODE) {
       passwordLabel.firstChild.textContent = 'کد یک‌بارمصرف';
     }
@@ -112,7 +198,11 @@
 
   function showOtpPhase() {
     otpRequested = true;
+    otpVerificationAccepted = false;
     codeField().style.display = '';
+    if (otpShell) otpShell.hidden = false;
+    renderOtpVisual();
+    animateOtpState('');
     codeField().required = true;
     phoneField().readOnly = true;
     submit().textContent = 'تأیید کد و ورود';
@@ -125,6 +215,9 @@
     otpDestination = '';
     codeField().value = '';
     codeField().style.display = 'none';
+    otpVerificationAccepted = false;
+    if (otpShell) otpShell.hidden = true;
+    animateOtpState('');
     codeField().required = false;
     phoneField().readOnly = false;
     submit().textContent = 'دریافت کد پیامکی';
@@ -313,6 +406,8 @@
         if (!verified.user || verified.user.role !== 'customer' || !verified.csrfToken) {
           throw new Error('پاسخ احراز هویت معتبر نیست.');
         }
+        otpVerificationAccepted = true;
+        animateOtpState('success');
         csrfToken = verified.csrfToken;
         customerSession = { user: verified.user };
         await readRemoteCart();
@@ -328,6 +423,7 @@
         }
       }
     } catch (error) {
+      if (otpRequested && !otpVerificationAccepted && codeField()?.value) animateOtpState('error');
       setStatus('خطا: ' + String(error.message || error));
       if (typeof toast === 'function' && /otp_delivery_not_configured|otp_delivery_failed/.test(String(error.message))) {
         // The inline status remains the authoritative delivery state.
