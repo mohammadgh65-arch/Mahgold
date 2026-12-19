@@ -76,8 +76,35 @@ BEGIN
     RAISE EXCEPTION 'unknown_product_field' USING ERRCODE = '22023';
   END IF;
 
+  SELECT u.id INTO v_admin
+  FROM mahgold_private.auth_sessions s
+  JOIN public.app_users u ON u.id=s.user_id
+  JOIN public.store_admins a ON a.user_id=u.id
+  WHERE s.token_digest=p_session_digest
+    AND s.revoked_at IS NULL AND s.expires_at > v_now
+    AND u.is_active=true AND u.role='admin'
+  FOR SHARE OF s,u,a;
+
+  IF v_admin IS NULL THEN
+    RAISE EXCEPTION 'admin_authentication_required' USING ERRCODE='28000';
+  END IF;
+
+  IF p_step_up_digest IS NOT NULL THEN
+    UPDATE mahgold_private.admin_step_up
+    SET consumed_at=v_now
+    WHERE user_id=v_admin AND proof_digest=p_step_up_digest
+      AND action_scope='product.catalog'
+      AND consumed_at IS NULL AND revoked_at IS NULL
+      AND expires_at > v_now
+    RETURNING id INTO v_proof_id;
+    IF v_proof_id IS NULL THEN
+      RAISE EXCEPTION 'admin_step_up_required' USING ERRCODE='42501';
+    END IF;
+  END IF;
+
   v_pricing_mode := p_payload->>'pricing_mode';
-  IF v_pricing_mode NOT IN ('manual','auto') THEN
+  IF jsonb_typeof(p_payload->'pricing_mode') IS DISTINCT FROM 'string'
+     OR v_pricing_mode NOT IN ('manual','auto') THEN
     RAISE EXCEPTION 'invalid_product_pricing_mode' USING ERRCODE='22023';
   END IF;
 
@@ -131,6 +158,7 @@ BEGIN
          'طلای زینتی','انگشتر','گردنبند','دستبند','النگو','گوشواره',
          'آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'
        )
+       OR jsonb_typeof(p_payload->'labor_mode') IS DISTINCT FROM 'string'
        OR p_payload->>'labor_mode' NOT IN ('percent','per_gram','fixed')
        OR jsonb_typeof(p_payload->'labor_value') <> 'string'
        OR (p_payload->>'labor_value') !~ '^(0|[1-9][0-9]*)([.][0-9]{1,4})?$'
@@ -252,32 +280,6 @@ BEGIN
       THEN (SELECT count(*) FROM jsonb_object_keys(p_payload->'attributes')) > 64 ELSE false END
   ) THEN
     RAISE EXCEPTION 'invalid_product_attributes' USING ERRCODE = '22023';
-  END IF;
-
-  SELECT u.id INTO v_admin
-  FROM mahgold_private.auth_sessions s
-  JOIN public.app_users u ON u.id=s.user_id
-  JOIN public.store_admins a ON a.user_id=u.id
-  WHERE s.token_digest=p_session_digest
-    AND s.revoked_at IS NULL AND s.expires_at > v_now
-    AND u.is_active=true AND u.role='admin'
-  FOR SHARE OF s,u,a;
-
-  IF v_admin IS NULL THEN
-    RAISE EXCEPTION 'admin_authentication_required' USING ERRCODE='28000';
-  END IF;
-
-  IF p_step_up_digest IS NOT NULL THEN
-    UPDATE mahgold_private.admin_step_up
-    SET consumed_at=v_now
-    WHERE user_id=v_admin AND proof_digest=p_step_up_digest
-      AND action_scope='product.catalog'
-      AND consumed_at IS NULL AND revoked_at IS NULL
-      AND expires_at > v_now
-    RETURNING id INTO v_proof_id;
-    IF v_proof_id IS NULL THEN
-      RAISE EXCEPTION 'admin_step_up_required' USING ERRCODE='42501';
-    END IF;
   END IF;
 
   v_name := btrim(p_payload->>'name');
