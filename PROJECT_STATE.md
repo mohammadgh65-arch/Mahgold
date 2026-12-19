@@ -1,3 +1,15 @@
+## Latest checkpoint — 2026-12-20 (new storefront V1 home implemented; preview pending)
+
+- User requested accelerating replacement storefront delivery. Scope remains public storefront only; existing storefront, admin panel, Node/PostgreSQL backend, APIs, authentication, and existing product/order data are preserved.
+- Added isolated frontend files under `storefront-v2/`: `index.html`, `storefront.css`, and `storefront.js`. The new home uses the approved existing logo asset `/grok_1797455465675.jpg`; no replacement logo was invented.
+- Added the isolated page to the existing Cloudflare Pages build output at `dist/new-store/` through `scripts/build-pages.js`; added the `/new-store` rewrite in `_redirects`. Existing root storefront build and routes remain intact.
+- Home page sections: premium hero, value/trust ticker, 18K gold quote panel, dynamic active-category tiles, active product cards, editorial/about section, and responsive navigation.
+- Frontend reads `GET /api/categories`, `GET /api/products?limit=8`, and `GET /api/market-quotes/gold-18k`; category selection filters products via the existing `category` query parameter. No new backend endpoint or database change.
+- Commits for this delivery: `9809edc7454ba8620662c1a924497bd9f9765ac7`, `44e48e01b91542bcac89773b42aa0d492a2c88e7`, `7cab3e3b1444ded8e8bfaacf360461cd2ee9bec4`, `235d77ab2ea02ffedf9c3f667eb927607555ca77`, `f10797103b481920e71c476e493020cca6d4429a`, `489915ad878bd88f03844fbbbbbf5275927c6fb0`, `8986d8ec0c4dca8aacde3dbfdb4312e4618a964d`, `5bca8a166289da276a35d6a8d3f5a02962f3eb59`, `89789ae48d4257137b2ab3df10c847b00849ad03`, `cca6abc92d1c88669b1e7a072093971f1fc57732`.
+- A browser E2E workflow started for an earlier commit but was cancelled during Chromium installation; no successful build/browser validation is claimed yet. Must run/confirm build and browser checks on current HEAD before visual acceptance.
+- No Stage deployment/restart, Production/main/DNS/Cloudflare Production/Supabase changes, database migration/write, payment, or customer/order mutation occurred. Cloudflare Preview deployment for the new commit has not been verified.
+- Next: verify current HEAD build and isolated home route in Preview; then implement the dedicated shop/catalog page as the next single task.
+
 ## Latest checkpoint — 2026-12-19 (V113 motion regression and CI fully passed)
 
 - Added focused Chromium regression assertions to `migration/api-v2/scripts/storefront-header-browser-check.mjs` on the development branch: V113 motion initialization, home section reveal registration, hero entrance animation, dynamically inserted category reveal, and `prefers-reduced-motion` fallback.
