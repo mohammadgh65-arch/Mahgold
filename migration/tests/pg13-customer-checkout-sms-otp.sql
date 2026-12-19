@@ -21,6 +21,11 @@ BEGIN
     RAISE EXCEPTION 'session-bound checkout OTP proof table is missing';
   END IF;
 
+  IF (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid = to_regclass('mahgold_private.customer_checkout_otp_proofs'))
+     <> 'mahgoldi_mahgold_stage' THEN
+    RAISE EXCEPTION 'checkout OTP proof table must be owned by the Stage owner role';
+  END IF;
+
   IF NOT EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema = 'mahgold_private'
