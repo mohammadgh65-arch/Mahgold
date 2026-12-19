@@ -79,7 +79,7 @@ test('products accept products in all approved and manager-created categories', 
     id: 'p' + (index + 1), name: 'محصول ' + category, category, price_toman: '1000000',
     pricing_mode: 'manual', pricing_status: 'manual', pricing_verified: true
   })) });
-  assert.equal(products.length, 10);
+  assert.equal(products.length, 11);
   assert.deepEqual(products.map(product => product.category), names);
 });
 
