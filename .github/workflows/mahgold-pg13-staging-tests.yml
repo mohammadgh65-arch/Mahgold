@@ -4,19 +4,21 @@ on:
   push:
     branches:
       - mahgold-independent-backend-migration
+      - ci/mahgold-pricing-deadlock-20261219
     paths:
       - "migration/**"
       - ".github/workflows/mahgold-pg13-staging-tests.yml"
   pull_request:
     branches:
       - mahgold-independent-backend-migration
+      - ci/mahgold-pricing-deadlock-20261219
     paths:
       - "migration/**"
       - ".github/workflows/mahgold-pg13-staging-tests.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   pg13-and-node-tests:
@@ -156,23 +158,6 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-pricing-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-numeric-capacity-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-order-arithmetic-regression.sql
-      - name: Generate npm lockfile when absent
-        working-directory: migration/api-v2
-        run: |
-          if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          fi
-      - name: Commit generated lockfile on the migration branch
-        if: github.event_name == 'push' && github.ref == 'refs/heads/mahgold-independent-backend-migration'
-        working-directory: migration/api-v2
-        run: |
-          git add package-lock.json
-          if ! git diff --cached --quiet; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "build: add reproducible API dependency lockfile"
-            git push origin HEAD:mahgold-independent-backend-migration
-          fi
       - name: Install API dependencies from lockfile
         working-directory: migration/api-v2
         run: npm ci --no-audit --no-fund
@@ -319,6 +304,8 @@ jobs:
         run: node migration/tests/pg13-admin-auto-pricing.test.js
       - name: Run Stage 43D concurrent distinct Talasanj observation regression
         run: node migration/tests/pg13-talasanj-concurrent-observations.test.js
+      - name: Run admin-save vs Talasanj-ingest deadlock regression
+        run: node migration/tests/pg13-admin-talasanj-deadlock.test.js
       - name: Run Stage 43H HTTP-to-PostgreSQL Talasanj sync integration regression
         run: node migration/tests/pg13-talasanj-sync-http-integration.test.js
       - name: Run Stage 43I MFA-gated manual quote integration regression

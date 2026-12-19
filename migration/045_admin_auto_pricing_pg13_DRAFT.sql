@@ -141,25 +141,6 @@ BEGIN
     RAISE EXCEPTION 'invalid_product_active_flag' USING ERRCODE='22023';
   END IF;
 
-  -- Lock and inspect the product before any quote read. Non-pricing edits to
-  -- an auto-priced product must not fail just because the market quote is stale.
-  IF p_product_id IS NULL THEN
-    v_action := 'created';
-    v_previous_price := NULL;
-  ELSE
-    SELECT to_jsonb(p),p.price_toman INTO v_before,v_previous_price
-    FROM public.products p
-    WHERE p.id=p_product_id
-    FOR UPDATE;
-    IF v_before IS NULL THEN
-      RAISE EXCEPTION 'product_not_found' USING ERRCODE='P0002';
-    END IF;
-    IF (v_before->>'stock')::integer IS DISTINCT FROM (p_payload->>'stock')::integer THEN
-      RAISE EXCEPTION 'inventory_adjustment_required' USING ERRCODE='55000';
-    END IF;
-    v_action := 'updated';
-  END IF;
-
   IF v_pricing_mode='manual' THEN
     IF NOT (p_payload ? 'price_toman')
        OR jsonb_typeof(p_payload->'price_toman') IS DISTINCT FROM 'number'
@@ -202,6 +183,73 @@ BEGIN
       RAISE EXCEPTION 'invalid_auto_pricing_configuration' USING ERRCODE='22023';
     END IF;
 
+    v_pricing_configuration := jsonb_build_object(
+      'labor_mode',v_labor_mode,'labor_value',v_labor_value::text,
+      'seller_profit_percent',v_seller_profit_percent::text,
+      'commission_percent',v_commission_percent::text,
+      'vat_percent',v_vat_percent::text
+    );
+
+  END IF;
+
+  IF p_payload ? 'image_url' AND p_payload->'image_url' <> 'null'::jsonb
+     AND (jsonb_typeof(p_payload->'image_url') IS DISTINCT FROM 'string'
+       OR length(p_payload->>'image_url') > 2048
+       OR (p_payload->>'image_url') !~ '^https://[^[:space:]]+$|^/media/[A-Za-z0-9._/-]+$') THEN
+    RAISE EXCEPTION 'invalid_product_image_url' USING ERRCODE='22023';
+  END IF;
+
+  IF p_payload ? 'tag' AND p_payload->'tag' <> 'null'::jsonb
+     AND (jsonb_typeof(p_payload->'tag') IS DISTINCT FROM 'string' OR length(p_payload->>'tag') > 100) THEN
+    RAISE EXCEPTION 'invalid_product_tag' USING ERRCODE='22023';
+  END IF;
+
+  IF p_payload ? 'attributes' AND (
+    jsonb_typeof(p_payload->'attributes') IS DISTINCT FROM 'object'
+    OR CASE WHEN jsonb_typeof(p_payload->'attributes')='object'
+      THEN (SELECT count(*) FROM jsonb_object_keys(p_payload->'attributes')) > 64 ELSE false END
+  ) THEN
+    RAISE EXCEPTION 'invalid_product_attributes' USING ERRCODE='22023';
+  END IF;
+
+  v_name := btrim(p_payload->>'name');
+  v_category := p_payload->>'category';
+  v_description := p_payload->>'description';
+  v_image_url := CASE WHEN p_payload->'image_url' IS NULL OR p_payload->'image_url'='null'::jsonb
+    THEN NULL ELSE p_payload->>'image_url' END;
+  v_weight := (p_payload->>'weight_grams')::numeric(12,3);
+  v_karat := (p_payload->>'karat')::numeric(5,2);
+  v_stock := (p_payload->>'stock')::integer;
+  v_is_active := (p_payload->>'is_active')::boolean;
+  v_tag := CASE WHEN p_payload->'tag' IS NULL OR p_payload->'tag'='null'::jsonb
+    THEN NULL ELSE p_payload->>'tag' END;
+  v_attributes := COALESCE(p_payload->'attributes','{}'::jsonb);
+
+  -- Serialize automatic saves with Talasanj ingest before either path locks a product or quote.
+  IF v_pricing_mode='auto' THEN
+    PERFORM pg_advisory_xact_lock(hashtext('mahgold:quote:talasanj:gold_18k'));
+  END IF;
+
+  -- Lock and inspect the product before any quote read. Non-pricing edits to
+  -- an auto-priced product must not fail just because the market quote is stale.
+  IF p_product_id IS NULL THEN
+    v_action := 'created';
+    v_previous_price := NULL;
+  ELSE
+    SELECT to_jsonb(p),p.price_toman INTO v_before,v_previous_price
+    FROM public.products p
+    WHERE p.id=p_product_id
+    FOR UPDATE;
+    IF v_before IS NULL THEN
+      RAISE EXCEPTION 'product_not_found' USING ERRCODE='P0002';
+    END IF;
+    IF (v_before->>'stock')::integer IS DISTINCT FROM (p_payload->>'stock')::integer THEN
+      RAISE EXCEPTION 'inventory_adjustment_required' USING ERRCODE='55000';
+    END IF;
+    v_action := 'updated';
+  END IF;
+
+  IF v_pricing_mode='auto' THEN
     v_recalculate_auto := p_product_id IS NULL
       OR v_before->>'pricing_mode' IS DISTINCT FROM 'auto'
       OR v_before->>'category' IS DISTINCT FROM p_payload->>'category'
@@ -213,13 +261,6 @@ BEGIN
       OR (v_before->>'commission_percent')::numeric IS DISTINCT FROM v_commission_percent
       OR (v_before->>'vat_percent')::numeric IS DISTINCT FROM v_vat_percent
       OR (v_before->>'markup_percent')::numeric IS DISTINCT FROM 0::numeric;
-
-    v_pricing_configuration := jsonb_build_object(
-      'labor_mode',v_labor_mode,'labor_value',v_labor_value::text,
-      'seller_profit_percent',v_seller_profit_percent::text,
-      'commission_percent',v_commission_percent::text,
-      'vat_percent',v_vat_percent::text
-    );
 
     IF v_recalculate_auto THEN
       SELECT * INTO v_quote
@@ -295,39 +336,6 @@ BEGIN
       v_price := v_previous_price;
     END IF;
   END IF;
-
-  IF p_payload ? 'image_url' AND p_payload->'image_url' <> 'null'::jsonb
-     AND (jsonb_typeof(p_payload->'image_url') IS DISTINCT FROM 'string'
-       OR length(p_payload->>'image_url') > 2048
-       OR (p_payload->>'image_url') !~ '^https://[^[:space:]]+$|^/media/[A-Za-z0-9._/-]+$') THEN
-    RAISE EXCEPTION 'invalid_product_image_url' USING ERRCODE='22023';
-  END IF;
-
-  IF p_payload ? 'tag' AND p_payload->'tag' <> 'null'::jsonb
-     AND (jsonb_typeof(p_payload->'tag') IS DISTINCT FROM 'string' OR length(p_payload->>'tag') > 100) THEN
-    RAISE EXCEPTION 'invalid_product_tag' USING ERRCODE='22023';
-  END IF;
-
-  IF p_payload ? 'attributes' AND (
-    jsonb_typeof(p_payload->'attributes') IS DISTINCT FROM 'object'
-    OR CASE WHEN jsonb_typeof(p_payload->'attributes')='object'
-      THEN (SELECT count(*) FROM jsonb_object_keys(p_payload->'attributes')) > 64 ELSE false END
-  ) THEN
-    RAISE EXCEPTION 'invalid_product_attributes' USING ERRCODE='22023';
-  END IF;
-
-  v_name := btrim(p_payload->>'name');
-  v_category := p_payload->>'category';
-  v_description := p_payload->>'description';
-  v_image_url := CASE WHEN p_payload->'image_url' IS NULL OR p_payload->'image_url'='null'::jsonb
-    THEN NULL ELSE p_payload->>'image_url' END;
-  v_weight := (p_payload->>'weight_grams')::numeric(12,3);
-  v_karat := (p_payload->>'karat')::numeric(5,2);
-  v_stock := (p_payload->>'stock')::integer;
-  v_is_active := (p_payload->>'is_active')::boolean;
-  v_tag := CASE WHEN p_payload->'tag' IS NULL OR p_payload->'tag'='null'::jsonb
-    THEN NULL ELSE p_payload->>'tag' END;
-  v_attributes := COALESCE(p_payload->'attributes','{}'::jsonb);
 
   IF p_product_id IS NULL THEN
     IF v_stock <> 0 THEN
