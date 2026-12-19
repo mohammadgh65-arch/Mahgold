@@ -1,3 +1,13 @@
+## Latest checkpoint — 2026-12-19 (Veyrelle-inspired storefront motion layer v113)
+
+- User explicitly approved implementation and GitHub commits on `mahgold-independent-backend-migration`; scope is the public storefront only.
+- Added `mahgold-storefront-motion-v113.css` and `mahgold-storefront-motion-v113.js`. The CSS provides restrained section/card reveal transitions and a hero-copy entrance; the JS uses IntersectionObserver, observes dynamically rendered category tiles, and falls back to immediately visible content when reduced motion is requested or the API is unavailable.
+- Linked both assets from the root `index.html`; updated `scripts/build-pages.js` required asset list so the files are copied to `dist/`.
+- Preserved existing logo artwork/header effects, hero slideshow behavior, colors, fonts, layout, navigation, product/cart logic, admin UI, API, database and all runtime dependencies. No React/Tailwind/shadcn setup or new dependency was introduced.
+- Commits: CSS `b40ac1946c775426748480b468dde39092087c0b`; JS `11a196ccd5359a3a42f39d2746c421be12436db3`; index integration `fd76e01c1496a4b18049350475a11af8b404fb2d`; build manifest `044be0f399efcf1a7a18da71f748cf4e33eab91d`.
+- Build and browser verification are pending. Do not claim visual/E2E success until exact-HEAD checks complete. No Stage upload/restart, Production/main/DNS/Cloudflare Production/Supabase changes, database migration/write, or customer/order/payment mutation occurred.
+- Next: verify exact-HEAD CI/build and inspect desktop/mobile preview before any Stage rollout (which requires separate explicit approval).
+
 ## Latest checkpoint — 2026-12-18 (approved storefront header logo integration)
 
 - User approved the second black/gold responsive header concept and instructed that the original logo artwork remain exact while its white image background is adapted to the dark header.
