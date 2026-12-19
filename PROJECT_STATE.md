@@ -600,3 +600,6 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 
 
 - CI follow-up: the first exact-HEAD PostgreSQL/Node workflow reached the source/package parity gate and found the packaged `migration/api-v2/site-content-bridge.js` had not yet been synchronized with the root storefront adapter. The PostgreSQL migration/regression steps passed; Node tests were skipped after this parity failure. The package copy has now been synchronized. Re-run exact-HEAD CI before calling the disconnection complete.
+
+
+- CI follow-up: the first re-run confirmed PostgreSQL 13 migration/regression and non-superuser checks passed, but legacy storefront unit tests correctly flagged changed bridge semantics (old tests still expected hosted requests to pass through). The browser check also exposed the old signup initializer running after the OTP bridge and restoring an eight-character password constraint. Updated the bridge tests to assert blocked legacy requests, adapted legacy site-content reads before the external-host guard, and moved the customer bridge after the old form initializer but before user interaction. Re-run exact-HEAD CI is required.
