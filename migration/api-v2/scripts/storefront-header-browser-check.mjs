@@ -16,7 +16,11 @@ for (const name of ['index.html', 'grok_1797455465675.jpg']) {
 
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
-  const file = pathname === '/' ? path.join(dist, 'index.html') : path.resolve(dist, '.' + pathname);
+  const file = pathname === '/'
+    ? path.join(dist, 'index.html')
+    : (pathname === '/category' || pathname.startsWith('/category/'))
+      ? path.join(dist, 'category', 'index.html')
+      : path.resolve(dist, '.' + pathname);
   if (file !== path.join(dist, 'index.html') && !file.startsWith(dist + path.sep)) {
     res.writeHead(403).end(); return;
   }
@@ -78,8 +82,27 @@ try {
       assert.ok(await page.locator('.mh-admin-button').isVisible(), 'mobile: admin control should be visible');
       assert.ok(await page.locator('#customerAccountButton').isVisible(), 'mobile: customer account control should be visible');
     }
+    const categoryButton = page.locator('#categories .cat').first();
+    await categoryButton.click();
+    await page.waitForURL(url => url.pathname.startsWith('/category/'));
+    await page.locator('#categoryPage.entered').waitFor();
+    assert.ok(await page.locator('#categoryPageProducts .category-product').count() > 0, `${viewport.name}: category page did not render products`);
+    assert.ok(await page.locator('#collectionSearch').isVisible(), `${viewport.name}: category search is not visible`);
+    await page.goBack();
+    await page.waitForFunction(() => !document.body.classList.contains('category-page-open'));
+    await page.goForward();
+    await page.locator('#categoryPage.entered').waitFor();
+
+    const directPage = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+    directPage.on('pageerror', error => pageErrors.push(error.stack || error.message));
+    const directResponse = await directPage.goto(origin + '/category/%D9%87%D9%85%D9%87%20%D8%B2%DB%8C%D9%88%D8%B1%D8%A2%D9%84%D8%A7%D8%AA', { waitUntil: 'networkidle' });
+    assert.equal(directResponse.status(), 200, `${viewport.name}: direct category URL did not return HTTP 200`);
+    await directPage.locator('#categoryPage.entered').waitFor();
+    assert.ok(await directPage.locator('#categoryPageProducts .category-product').count() > 0, `${viewport.name}: direct category URL did not render products`);
+    await directPage.close();
+
     assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
-    console.log(JSON.stringify({ viewport: viewport.name, result: 'passed', logo: { loaded: true, width: logoState.naturalWidth, height: logoState.naturalHeight }, headerWidth: headerBox.width, pageErrors: pageErrors.length }));
+    console.log(JSON.stringify({ viewport: viewport.name, result: 'passed', logo: { loaded: true, width: logoState.naturalWidth, height: logoState.naturalHeight }, headerWidth: headerBox.width, categoryRoute: 'passed', directCategoryLoad: 'passed', pageErrors: pageErrors.length }));
     await page.close();
   }
 } finally {
