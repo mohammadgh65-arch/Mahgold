@@ -586,3 +586,14 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 - Extended desktop/mobile Chromium coverage for cart route navigation, selected product rendering, quantity increment, remove action, and direct cart URL load.
 - No new checkout/payment behavior, pricing logic, product data, database schema, Stage or Production deployment was introduced.
 - Verification pending for commit containing V112: isolated PostgreSQL 13 and Node CI plus Chromium E2E. Earlier PostgreSQL run for commit `8080b405bb135d7400c196372c0fc9c82b27b806` passed; its Chromium runner remained in progress with no updated timestamp, so it is not counted as a pass.
+
+
+## 2026-12-19 — Supabase runtime disconnection (development branch)
+
+- Removed the embedded Supabase project URL and publishable key from the storefront source. Legacy constants now resolve only to the same-origin host with an empty legacy key.
+- The storefront compatibility guard maps the remaining legacy site-content GET to `/api/site-content`, blocks legacy same-origin PostgREST/Auth/Storage routes, and rejects residual requests to hosted Supabase endpoints before any network request is sent.
+- Enabled and packaged the independent customer bridge before legacy form listeners. Customer authentication, cart persistence, order history and checkout now use the Node API; checkout submits to `POST /api/checkout` with CSRF and an idempotency key. Payment remains disabled.
+- Removed the obsolete V33 customer-cart/checkout script. The storefront's management entry now routes to the existing independent `/admin` application; the legacy embedded manager is not the active admin surface.
+- Removed the scheduled Supabase backup workflow from this development branch. This does not alter the default branch's scheduled workflow; disabling that workflow there would require a separately authorized default-branch change.
+- Added regression coverage for credential removal, blocked legacy routes, independent checkout ownership, asset packaging and workflow removal.
+- All changes are development-branch source only. No Stage upload/restart, Production/main change, live database, live Supabase project, DNS, Cloudflare Production, customer/order data, or payment configuration was changed. Exact-HEAD CI remains pending.
