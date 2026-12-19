@@ -1566,7 +1566,7 @@ renderAll();
   }
 })();
 </script>
-<script src="/customer-auth-bridge.js?v=independent-1"></script>
+
 <script>
 const MAHGOLD_API_ORIGIN=window.location.origin;
 const LEGACY_API_KEY_DISABLED='';
@@ -1587,6 +1587,7 @@ async function refreshProducts(includeInactive=false){let rows;if(includeInactiv
 document.getElementById('adminLoginForm').addEventListener('submit',async e=>{e.preventDefault();const out=document.getElementById('adminLoginStatus');const button=e.submitter||document.querySelector('#adminLoginForm button[type=submit]');button.disabled=true;out.textContent='در حال بررسی حساب مدیر…';try{const payload=await authRequest('/auth/v1/token?grant_type=password',{email:document.getElementById('adminEmail').value.trim().toLowerCase(),password:document.getElementById('adminPassword').value});if(!payload.access_token||!payload.user?.id)throw new Error('پاسخ احراز هویت ناقص است.');adminSession=payload;let ar;try{ar=await fetch(MAHGOLD_API_ORIGIN+'/rest/v1/store_admins?select=user_id&user_id=eq.'+encodeURIComponent(payload.user.id),{headers:{apikey:LEGACY_API_KEY_DISABLED,Authorization:'Bearer '+payload.access_token,Accept:'application/json'}});}catch(networkError){throw new Error('ورود انجام شد اما ارتباط با جدول دسترسی مدیر برقرار نشد؛ شبکه یا دسترسی مرورگر را بررسی کنید. '+String(networkError.message||networkError));}if(!ar.ok)throw new Error('بررسی مجوز مدیر ناموفق شد: HTTP '+ar.status+' '+(await ar.text()).slice(0,500));const admins=await ar.json();if(!admins.length){await fetch(MAHGOLD_API_ORIGIN+'/auth/v1/logout',{method:'POST',headers:{apikey:LEGACY_API_KEY_DISABLED,Authorization:'Bearer '+payload.access_token}});adminSession=null;throw new Error('این حساب در جدول مدیران فروشگاه ثبت نشده است.');}document.getElementById('adminIdentity').textContent='مدیر: '+(payload.user.email||'حساب تأییدشده');document.getElementById('adminPassword').value='';syncAdminView();await refreshProducts(true);renderAdmin();await loadStoreSettings();out.textContent='';toast('ورود مدیر موفق بود.');}catch(err){adminSession=null;syncAdminView();out.textContent='خطا: '+friendlyDbError(err.message);console.error('MahGold admin login',err);}finally{button.disabled=false;}});
 async function adminLogout(){const session=adminSession;adminSession=null;syncAdminView();document.getElementById('adminLoginStatus').textContent='از پنل خارج شدید.';if(session){try{await fetch(MAHGOLD_API_ORIGIN+'/auth/v1/logout',{method:'POST',headers:{apikey:LEGACY_API_KEY_DISABLED,Authorization:'Bearer '+session.access_token}})}catch(e){}}}
 </script>
+<script src="/customer-auth-bridge.js?v=independent-1"></script>
 
 <script>
 (()=>{
