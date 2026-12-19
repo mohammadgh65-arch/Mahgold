@@ -22,10 +22,6 @@ function token() {
 function normalize(channel, value) {
   if (typeof value !== 'string') return null;
   const raw = value.trim();
-  if (channel === 'email') {
-    const email = raw.toLowerCase();
-    return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
-  }
   if (channel === 'sms') {
     let phone = raw.replace(/[\s()-]/g, '');
     if (/^09\d{9}$/.test(phone)) phone = '+98' + phone.slice(1);
@@ -93,6 +89,7 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp, sendCh
 
   router.post('/otp/request', async (req, res, next) => {
     const channel = req.body && req.body.channel;
+    if (channel !== 'sms') return res.status(400).json({ ok: false, error: 'unsupported_auth_channel' });
     const destination = normalize(channel, req.body && req.body.destination);
     if (!destination) return res.status(400).json({ ok: false, error: 'invalid_destination' });
     if (typeof sendOtp !== 'function') {
@@ -163,6 +160,7 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp, sendCh
 
   router.post('/otp/verify', async (req, res, next) => {
     const channel = req.body && req.body.channel;
+    if (channel !== 'sms') return res.status(400).json({ ok: false, error: 'unsupported_auth_channel' });
     const destination = normalize(channel, req.body && req.body.destination);
     const code = req.body && req.body.code;
     if (!destination || typeof code !== 'string' || !/^\d{6}$/.test(code)) {
@@ -204,24 +202,14 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp, sendCh
 
       await client.query('UPDATE mahgold_private.auth_otps SET consumed_at = now() WHERE id = $1', [challenge.id]);
       let userResult;
-      if (channel === 'email') {
-        userResult = await client.query(
-          'INSERT INTO public.app_users (email, email_verified_at) VALUES ($1, now()) ' +
-          'ON CONFLICT (email) WHERE email IS NOT NULL DO UPDATE ' +
-          'SET email_verified_at = COALESCE(public.app_users.email_verified_at, now()), updated_at = now() ' +
-          'RETURNING id, email, phone, full_name, role, is_active',
-          [destination]
-        );
-      } else {
-        userResult = await client.query(
-          'INSERT INTO public.app_users (phone, phone_verified_at, preferred_auth_method) ' +
-          'VALUES ($1, now(), \'phone\') ' +
-          'ON CONFLICT (phone) WHERE phone IS NOT NULL DO UPDATE ' +
-          'SET phone_verified_at = COALESCE(public.app_users.phone_verified_at, now()), updated_at = now() ' +
-          'RETURNING id, email, phone, full_name, role, is_active',
-          [destination]
-        );
-      }
+      userResult = await client.query(
+        'INSERT INTO public.app_users (phone, phone_verified_at, preferred_auth_method) ' +
+        'VALUES ($1, now(), \'phone\') ' +
+        'ON CONFLICT (phone) WHERE phone IS NOT NULL DO UPDATE ' +
+        'SET phone_verified_at = COALESCE(public.app_users.phone_verified_at, now()), updated_at = now() ' +
+        'RETURNING id, email, phone, full_name, role, is_active',
+        [destination]
+      );
 
       const user = userResult.rows[0];
       if (!user.is_active || user.role !== 'customer') {
