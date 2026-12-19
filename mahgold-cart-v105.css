@@ -200,7 +200,6 @@
   font-weight:900!important;
 }
 #cartModal #checkoutForm{
-  display:grid!important;
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
   gap:12px!important;
   margin-top:15px!important;
