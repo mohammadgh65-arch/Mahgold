@@ -1,2 +1,4 @@
 /category /category/index.html 200
 /category/* /category/index.html 200
+/product /product/index.html 200
+/product/* /product/index.html 200
