@@ -1,3 +1,15 @@
+## Latest checkpoint — 2026-12-19 (V113 motion regression and CI fully passed)
+
+- Added focused Chromium regression assertions to `migration/api-v2/scripts/storefront-header-browser-check.mjs` on the development branch: V113 motion initialization, home section reveal registration, hero entrance animation, dynamically inserted category reveal, and `prefers-reduced-motion` fallback.
+- Test commits: `6854a7759bd51a63001a2046c9ccfbfc6cdd5dec` (motion/dynamic-category checks) and `ffcdcade7354816955f1befc32db19ddd17cb582` (reduced-motion checks).
+- Workflow run `50523127570` on exact HEAD `ffcdcade7354816955f1befc32db19ddd17cb582`: **SUCCESS**. Browser build/header/motion test passed at desktop and mobile; dynamic category observation passed; reduced-motion test passed (hero animation disabled, category immediately visible).
+- Storefront browser checks: desktop and mobile each passed logo load, category route/direct load, product route, cart route/direct load, and recorded 0 uncaught page errors.
+- Isolated browser E2E: **16/16 passed, 0 failed, 0 skipped**.
+- Read-only Stage checks: API/PostgreSQL readiness passed; public health, categories/products response contracts, site-content API and storefront bridge, admin shell/editor/assets, media gallery, and anonymous private-media authorization boundaries all passed. Observed Stage public catalog count remains 1 category and 0 products; no data was written or changed.
+- CI emitted a Node.js DEP0169 deprecation warning for `url.parse()`; it did not fail tests and is unrelated to V113. No changes were made to runtime storefront code, visuals, API, database, admin, or dependencies in these test commits.
+- No Stage upload/restart or Production/main/DNS/Cloudflare Production/Supabase changes occurred. No database migration/write or customer/order/payment mutation occurred.
+- Next: visual acceptance of V113 on a preview surface before considering deployment. Stage rollout requires separate explicit user approval.
+
 ## Latest checkpoint — 2026-12-19 (Veyrelle-inspired storefront motion layer v113; CI passed)
 
 - User explicitly approved implementation and GitHub commits on `mahgold-independent-backend-migration`; scope is the public storefront only.
