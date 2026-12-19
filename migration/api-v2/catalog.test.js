@@ -27,31 +27,35 @@ test('catalog limit parser accepts bounded integers only', () => {
 });
 
 
-test('GET categories returns only active categories in deterministic display order', async t => {
-  let query, values;
-  const rows = [{ id: 'c1', name: 'انگشتر', slug: 'rings', description: '', icon: '/media/123e4567-e89b-42d3-a456-426614174000.webp', sort_order: 10 }];
-  const base = await serve({ async query(sql, params) {
-    query = sql; values = params; return { rows, rowCount: rows.length };
+test('GET categories returns every active category in deterministic display order', async t => {
+  let query;
+  const rows = [
+    { id: 'c1', name: 'انگشتر', slug: 'rings', description: '', icon: null, sort_order: 10 },
+    { id: 'c2', name: 'دستبند چرمی', slug: 'leather-bracelets', description: '', icon: null, sort_order: 20 }
+  ];
+  const base = await serve({ async query(sql) {
+    query = sql; return { rows, rowCount: rows.length };
   } }, t);
   const response = await fetch(base + '/api/categories');
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.deepEqual(body, { ok: true, categories: rows });
-  assert.deepEqual(values, undefined);
-  assert.equal(body.categories[0].icon, '/media/123e4567-e89b-42d3-a456-426614174000.webp');
-  assert.match(query, /SELECT id, name, slug, description, icon, sort_order/);
-  assert.match(query, /FROM public\.categories WHERE is_active = true/);
-  assert.match(query, /name IN \('انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'\)/);
+  assert.match(query, /FROM public\\.categories WHERE is_active = true/);
   assert.match(query, /ORDER BY sort_order ASC, name ASC, id ASC/);
+  assert.doesNotMatch(query, /name IN/);
 });
 
 test('GET products uses parameterized filters and returns only active catalog rows', async t => {
-  let query, values;
+  let query, values, categoryLookupValues;
   const rows = [{
     id: 'p1', name: 'Ring', category: 'انگشتر', price_toman: '1250000',
     pricing_mode: 'manual', stock: 4, seller_profit_percent: '7.0000'
   }];
   const base = await serve({ async query(sql, params) {
+    if (sql.startsWith('SELECT 1 FROM public.categories')) {
+      categoryLookupValues = params;
+      return { rows: [{ '?column?': 1 }], rowCount: 1 };
+    }
     query = sql; values = params; return { rows, rowCount: rows.length };
   } }, t);
   const response = await fetch(base + '/api/products?category=' + encodeURIComponent('انگشتر') + '&limit=12');
@@ -62,16 +66,19 @@ test('GET products uses parameterized filters and returns only active catalog ro
     id: 'p1', name: 'Ring', category: 'انگشتر', price_toman: '1250000',
     pricing_mode: 'manual', stock: 4, pricing_status: 'manual', pricing_verified: true
   }]);
+  assert.deepEqual(categoryLookupValues, ['انگشتر']);
   assert.deepEqual(values, ['انگشتر', null, null, 13]);
   assert.match(query, /is_active = true/);
+  assert.match(query, /EXISTS \\(SELECT 1 FROM public\\.categories c/);
+  assert.match(query, /c\\.is_active = true/);
+  assert.doesNotMatch(query, /category IN/);
   assert.match(query, /pricing_mode/);
-  assert.match(query, /category IN \('انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'\)/);
-  assert.match(query, /category = \$1/);
-  assert.match(query, /mahgold_private\.get_public_product_gallery\(id\) AS gallery_images/); 
+  assert.match(query, /category = \\$1/);
+  assert.match(query, /mahgold_private\\.get_public_product_gallery\\(id\\) AS gallery_images/);
   assert.match(query, /created_at::text AS cursor_created_at/);
-  assert.match(query, /created_at < \$2::timestamptz/);
-  assert.match(query, /created_at = \$2::timestamptz AND id > \$3::uuid/);
-  assert.match(query, /LIMIT \$4/);
+  assert.match(query, /created_at < \\$2::timestamptz/);
+  assert.match(query, /created_at = \\$2::timestamptz AND id > \\$3::uuid/);
+  assert.match(query, /LIMIT \\$4/);
   assert.doesNotMatch(query, /seller_profit_percent|commission_percent|labor_value/);
 });
 
@@ -130,10 +137,45 @@ test('GET products does not verify zero-priced manual products', async t => {
   assert.equal(body.products[0].pricing_verified, false);
 });
 
-test('GET products rejects categories outside the ten approved storefront categories before querying the database', async t => {
+test('GET products accepts an active manager-created category and filters its products', async t => {
+  const category = 'دستبند چرمی';
+  const product = { id: 'custom-p1', name: 'دستبند چرم و طلا', category,
+    price_toman: '2500000', pricing_mode: 'manual', stock: 3 };
+  let productQuery, lookupCount = 0;
+  const base = await serve({ async query(sql, params) {
+    if (sql.startsWith('SELECT 1 FROM public.categories')) {
+      lookupCount += 1;
+      assert.deepEqual(params, [category]);
+      return { rows: [{ '?column?': 1 }], rowCount: 1 };
+    }
+    productQuery = sql;
+    return { rows: [product], rowCount: 1 };
+  } }, t);
+  const response = await fetch(base + '/api/products?category=' + encodeURIComponent(category));
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.products[0].category, category);
+  assert.equal(lookupCount, 1);
+  assert.match(productQuery, /c\\.is_active = true/);
+});
+
+test('GET products rejects inactive or unknown categories before querying products', async t => {
+  let productQuery = false;
+  const base = await serve({ async query(sql) {
+    if (sql.startsWith('SELECT 1 FROM public.categories')) return { rows: [], rowCount: 0 };
+    productQuery = true;
+    return { rows: [], rowCount: 0 };
+  } }, t);
+  const response = await fetch(base + '/api/products?category=' + encodeURIComponent('دستبند چرمی'));
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { ok: false, error: 'invalid_catalog_query' });
+  assert.equal(productQuery, false);
+});
+
+test('GET products rejects unsafe category filters before querying the database', async t => {
   let queried = false;
   const base = await serve({ async query() { queried = true; return { rows: [], rowCount: 0 }; } }, t);
-  const response = await fetch(base + '/api/products?category=' + encodeURIComponent('سکه'));
+  const response = await fetch(base + '/api/products?category=' + encodeURIComponent('<script>alert(1)</script>'));
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { ok: false, error: 'invalid_catalog_query' });
   assert.equal(queried, false);
