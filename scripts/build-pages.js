@@ -20,6 +20,8 @@ const requiredFiles = [
   'mahgold-category-page-v110.js',
   'mahgold-product-page-v111.css',
   'mahgold-product-page-v111.js',
+  'mahgold-cart-page-v112.css',
+  'mahgold-cart-page-v112.js',
   '_redirects'
 ];
 
@@ -44,6 +46,15 @@ const productOutput = path.join(output, 'product');
 fs.mkdirSync(productOutput, { recursive: true });
 fs.copyFileSync(path.join(output, 'index.html'), path.join(productOutput, 'index.html'));
 
+const cartOutput = path.join(output, 'cart');
+fs.mkdirSync(cartOutput, { recursive: true });
+fs.copyFileSync(path.join(output, 'index.html'), path.join(cartOutput, 'index.html'));
+
+const cartHtml = fs.readFileSync(path.join(cartOutput, 'index.html'), 'utf8');
+if (!cartHtml.includes('/mahgold-cart-page-v112.js') || !cartHtml.includes('/mahgold-cart-page-v112.css')) {
+  throw new Error('Generated cart page is missing its navigation or visual assets.');
+}
+
 const productHtml = fs.readFileSync(path.join(productOutput, 'index.html'), 'utf8');
 if (!productHtml.includes('/mahgold-product-page-v111.js') || !productHtml.includes('/mahgold-product-page-v111.css')) {
   throw new Error('Generated product page is missing its navigation or visual assets.');
@@ -55,6 +66,9 @@ if (!categoryHtml.includes('/mahgold-category-page-v110.js') ||
   throw new Error('Generated category page is missing its navigation or visual assets.');
 }
 const redirectRules = fs.readFileSync(path.join(output, '_redirects'), 'utf8');
+if (!redirectRules.includes('/cart/* /cart/index.html 200')) {
+  throw new Error('Cart route rewrite is missing from the Pages output.');
+}
 if (!redirectRules.includes('/product/* /product/index.html 200')) {
   throw new Error('Product route rewrite is missing from the Pages output.');
 }
@@ -62,4 +76,4 @@ if (!redirectRules.includes('/category/* /category/index.html 200')) {
   throw new Error('Category route rewrite is missing from the Pages output.');
 }
 
-console.log('Mahgold storefront and direct category routes copied to dist/.');
+console.log('Mahgold storefront and direct category, product and cart routes copied to dist/.');
