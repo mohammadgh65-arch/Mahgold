@@ -34,6 +34,9 @@ CREATE TABLE IF NOT EXISTS mahgold_private.customer_checkout_otp_proofs (
   CHECK (expires_at > verified_at)
 );
 
+ALTER TABLE mahgold_private.customer_checkout_otp_proofs
+  OWNER TO mahgoldi_mahgold_stage;
+
 CREATE UNIQUE INDEX IF NOT EXISTS customer_checkout_otp_one_active_per_session_uq
   ON mahgold_private.customer_checkout_otp_proofs(session_id)
   WHERE consumed_at IS NULL;
