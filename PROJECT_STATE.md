@@ -597,3 +597,6 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 - Removed the scheduled Supabase backup workflow from this development branch. This does not alter the default branch's scheduled workflow; disabling that workflow there would require a separately authorized default-branch change.
 - Added regression coverage for credential removal, blocked legacy routes, independent checkout ownership, asset packaging and workflow removal.
 - All changes are development-branch source only. No Stage upload/restart, Production/main change, live database, live Supabase project, DNS, Cloudflare Production, customer/order data, or payment configuration was changed. Exact-HEAD CI remains pending.
+
+
+- CI follow-up: the first exact-HEAD PostgreSQL/Node workflow reached the source/package parity gate and found the packaged `migration/api-v2/site-content-bridge.js` had not yet been synchronized with the root storefront adapter. The PostgreSQL migration/regression steps passed; Node tests were skipped after this parity failure. The package copy has now been synchronized. Re-run exact-HEAD CI before calling the disconnection complete.
