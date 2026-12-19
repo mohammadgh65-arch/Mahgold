@@ -1,25 +1,29 @@
 'use strict';
 
 /*
- * Mahgold V102 compatibility adapter.
- * The storefront loads this script synchronously from its document head,
- * before legacy inline storefront code. Cloudflare Pages proxies /api paths;
- * the Stage cPanel API serves this asset and endpoint on the same origin.
- *
- * Only legacy GET /rest/v1/site_content is adapted to PostgREST's expected
- * array shape [{ content }]. Writes and all other Supabase traffic pass
- * through unchanged. No storefront markup, styles or business logic is owned
- * by this adapter.
+ * Mahgold independent-backend compatibility guard.
+ * Legacy site-content reads are adapted to the Node API.
+ * All other legacy PostgREST/Auth/Storage routes are blocked locally.
  */
 (() => {
-  const LEGACY_PATH = '/rest/v1/site_content';
-  const API_PATH = '/api/site-content';
+  const LEGACY_CONTENT_PATH = '/rest/v1/site_content';
+  const API_CONTENT_PATH = '/api/site-content';
   const nativeFetch = window.fetch.bind(window);
   let contentRequest = null;
 
+  function blockedResponse(error, status = 410) {
+    return Promise.resolve(new Response(JSON.stringify({ ok: false, error }), {
+      status,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store'
+      }
+    }));
+  }
+
   function loadContent() {
     if (!contentRequest) {
-      contentRequest = nativeFetch(API_PATH, {
+      contentRequest = nativeFetch(API_CONTENT_PATH, {
         method: 'GET',
         credentials: 'same-origin',
         cache: 'no-store',
@@ -31,9 +35,6 @@
             typeof payload.content !== 'object' || Array.isArray(payload.content)) {
           throw new Error('invalid_independent_site_content_response');
         }
-        // Category images are owned by the catalog records. Merge only validated
-        // public /media references; a category endpoint failure must not block
-        // the existing site-content document or its legacy defaults.
         try {
           const categoriesResponse = await nativeFetch('/api/categories', {
             method: 'GET',
@@ -61,7 +62,7 @@
             }
           }
         } catch (_) {
-          // Existing site content remains available when catalog images are not.
+          // A category image failure must not hide valid site content.
         }
         return payload;
       }).catch(error => {
@@ -71,6 +72,8 @@
     }
     return contentRequest;
   }
+
+  window.MAHGOLD_CUSTOMER_AUTH_BRIDGE_ENABLED = true;
 
   window.fetch = function(input, init) {
     let url;
@@ -86,48 +89,43 @@
       return nativeFetch(input, init);
     }
 
-    // Stop only obsolete customer-session restore calls. Admin password
-    // login and unrelated Supabase traffic remain untouched.
-    if (url.hostname.endsWith('.supabase.co') &&
-        (url.pathname === '/auth/v1/user' ||
-         (url.pathname === '/auth/v1/token' && url.searchParams.get('grant_type') === 'refresh_token'))) {
-      return Promise.resolve(new Response(JSON.stringify({ error: 'legacy_customer_session_disabled' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json; charset=utf-8' }
-      }));
+    if (/supabase/i.test(url.hostname)) {
+      return blockedResponse('external_database_connection_disabled');
     }
 
-    if (method !== 'GET' || url.pathname !== LEGACY_PATH ||
-        !url.hostname.endsWith('.supabase.co')) {
-      return nativeFetch(input, init);
+    if (url.origin === window.location.origin &&
+        method === 'GET' && url.pathname === LEGACY_CONTENT_PATH) {
+      return loadContent().then(payload => {
+        const row = { content: payload.content };
+        if (payload.updated_at) row.updated_at = payload.updated_at;
+        return new Response(JSON.stringify([row]), {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store'
+          }
+        });
+      }).catch(() => new Response(
+        JSON.stringify([{ message: 'Independent site content is unavailable' }]),
+        {
+          status: 503,
+          headers: {
+            'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'no-store'
+          }
+        }
+      ));
     }
 
-    return loadContent().then(payload => {
-      const row = { content: payload.content };
-      if (payload.updated_at) row.updated_at = payload.updated_at;
-      return new Response(JSON.stringify([row]), {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'no-store'
-        }
-      });
-    }).catch(() => new Response(
-      JSON.stringify([{ message: 'Independent site content is unavailable' }]),
-      {
-        status: 503,
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Cache-Control': 'no-store'
-        }
-      }
-    ));
+    if (url.origin === window.location.origin &&
+        /^\/(?:rest\/v1|auth\/v1|storage\/v1)(?:\/|$)/.test(url.pathname)) {
+      return blockedResponse('legacy_backend_route_disabled');
+    }
+
+    return nativeFetch(input, init);
   };
-  // Load after parsing so the bridge can replace the legacy customer flow.
+
   document.addEventListener('DOMContentLoaded', () => {
-    const script = document.createElement('script');
-    script.src = '/customer-auth-bridge.js';
-    script.async = false;
-    document.head.appendChild(script);
+    window.openAdmin = () => window.location.assign('/admin');
   }, { once: true });
 })();
