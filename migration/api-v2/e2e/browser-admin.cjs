@@ -1041,7 +1041,7 @@ test('customer OTP bridge renders and animates six-digit input in isolated Chrom
   assert.equal(await code.inputValue(), '123456');
   assert.equal(await page.locator('.mahgold-otp-slot').count(), 6);
   assert.equal(await page.locator('.mahgold-otp-slot.is-filled').count(), 6);
-  assert.equal(await page.locator('.mahgold-otp-slots').innerText(), '123456');
+  assert.equal(await page.locator('.mahgold-otp-slot').evaluateAll(nodes => nodes.map(node => node.textContent).join('')), '123456');
 
   await page.locator('#customerAuthSubmit').click();
   await shell.waitFor({ state: 'visible' });
