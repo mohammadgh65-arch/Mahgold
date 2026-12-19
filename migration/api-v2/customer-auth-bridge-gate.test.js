@@ -35,8 +35,8 @@ for (const file of bridgeFiles) {
     assert.match(source, /mahgoldOtpShake/);
     assert.match(source, /mahgoldOtpSuccess/);
     assert.match(source, /prefers-reduced-motion/);
-    assert.match(source, /animateOtpState\('success'\)/);
-    assert.match(source, /animateOtpState\('error'\)/);
+    assert.ok(source.includes("animateOtpState('success')"));
+    assert.ok(source.includes("animateOtpState('error')"));
   });
 
 }
