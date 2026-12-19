@@ -1,12 +1,15 @@
-## Latest checkpoint — 2026-12-19 (Veyrelle-inspired storefront motion layer v113)
+## Latest checkpoint — 2026-12-19 (Veyrelle-inspired storefront motion layer v113; CI passed)
 
 - User explicitly approved implementation and GitHub commits on `mahgold-independent-backend-migration`; scope is the public storefront only.
 - Added `mahgold-storefront-motion-v113.css` and `mahgold-storefront-motion-v113.js`. The CSS provides restrained section/card reveal transitions and a hero-copy entrance; the JS uses IntersectionObserver, observes dynamically rendered category tiles, and falls back to immediately visible content when reduced motion is requested or the API is unavailable.
 - Linked both assets from the root `index.html`; updated `scripts/build-pages.js` required asset list so the files are copied to `dist/`.
 - Preserved existing logo artwork/header effects, hero slideshow behavior, colors, fonts, layout, navigation, product/cart logic, admin UI, API, database and all runtime dependencies. No React/Tailwind/shadcn setup or new dependency was introduced.
-- Commits: CSS `b40ac1946c775426748480b468dde39092087c0b`; JS `11a196ccd5359a3a42f39d2746c421be12436db3`; index integration `fd76e01c1496a4b18049350475a11af8b404fb2d`; build manifest `044be0f399efcf1a7a18da71f748cf4e33eab91d`.
-- Build and browser verification are pending. Do not claim visual/E2E success until exact-HEAD checks complete. No Stage upload/restart, Production/main/DNS/Cloudflare Production/Supabase changes, database migration/write, or customer/order/payment mutation occurred.
-- Next: verify exact-HEAD CI/build and inspect desktop/mobile preview before any Stage rollout (which requires separate explicit approval).
+- Commits: CSS `b40ac1946c775426748480b468dde39092087c0b`; JS `11a196ccd5359a3a42f39d2746c421be12436db3`; index integration `fd76e01c1496a4b18049350475a11af8b404fb2d`; build manifest `044be0f399efcf1a7a18da71f748cf4e33eab91d`; status update `f2a07e2c6f749975c1710c0eab3c32784ae6c844`.
+- Exact-HEAD workflow run `50522642129`, attempt 2, on code commit `044be0f399efcf1a7a18da71f748cf4e33eab91d`: **SUCCESS**. Chromium storefront header checks passed at desktop (1425px) and mobile (375px), logo loaded, category/product/cart routes and direct loads passed, and browser page errors were zero.
+- Isolated admin/payment-safety browser E2E: **16/16 passed, 0 failed**. Read-only Stage checks passed: API/PostgreSQL readiness, health, public categories/products contract, site-content API and bridge, admin shell/assets, and anonymous denial for private media routes. Stage smoke returned 1 category and 0 public products; this is not a CI failure but should be reviewed as a content/catalog state before any visual acceptance.
+- Static review of V113 CSS/JS and asset wiring found the intended home-page scope, reduced-motion handling, dynamic category observation, and no new dependencies. Important limitation: CI's Chromium desktop/mobile viewport checks verify the header and existing routes; they do not yet constitute a dedicated visual assertion of the V113 reveal/hero animations. No screenshot artifacts were produced.
+- No Stage upload/restart, Production/main/DNS/Cloudflare Production/Supabase changes, database migration/write, or customer/order/payment mutation occurred. The Stage checks above were read-only.
+- Next: add/execute a focused browser regression for V113 reveal behavior (including reduced-motion and dynamically rendered categories), then perform visual preview review before considering Stage rollout. Stage rollout requires separate explicit approval.
 
 ## Latest checkpoint — 2026-12-18 (approved storefront header logo integration)
 
