@@ -117,8 +117,8 @@ try {
     assert.equal(await customCategoryRows.count(), 1, `${viewport.name}: custom category filter returned unrelated products`);
     assert.ok((await customCategoryRows.first().innerText()).includes('دستبند چرمی آزمایشی'),
       `${viewport.name}: custom category product was not rendered`);
-    await page.evaluate(() => window.openCategoryPage('همه زیورآلات'));
-    await page.locator('#categoryPage.entered').waitFor();
+    await page.goBack();
+    await page.waitForFunction(() => !document.body.classList.contains('category-page-open'));
 
     // V113 motion regression: home-page reveal, hero entrance, and dynamic category tiles.
     const motionState = await page.evaluate(() => ({
