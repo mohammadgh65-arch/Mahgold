@@ -4,7 +4,7 @@
  * Mahgold customer identity bridge.
  * Loaded after the legacy storefront scripts. It replaces only customer
  * authentication, customer session restoration, cart persistence and order
- * history. Admin authentication/catalog and checkout/payment are untouched.
+ * history and server-side checkout. Admin authentication/catalog remain in the independent admin app.
  */
 (() => {
   // Fail closed until an explicit, reviewed rollout enables the customer bridge.
@@ -56,7 +56,12 @@
         rate_limit_exceeded: 'تعداد درخواست‌ها بیش از حد مجاز است؛ بعداً دوباره تلاش کنید.',
         invalid_or_expired_code: 'کد واردشده نادرست است یا اعتبار آن پایان یافته است.',
         authentication_required: 'نشست مشتری معتبر نیست؛ دوباره وارد شوید.',
-        csrf_validation_failed: 'اعتبار امنیتی درخواست منقضی شده است؛ دوباره تلاش کنید.'
+        csrf_validation_failed: 'اعتبار امنیتی درخواست منقضی شده است؛ دوباره تلاش کنید.',
+        insufficient_stock: 'موجودی یکی از محصولات برای تعداد درخواستی کافی نیست.',
+        cart_empty: 'سبد خرید خالی است.',
+        product_unavailable: 'یکی از محصولات دیگر قابل سفارش نیست.',
+        auto_pricing_parity_unverified: 'قیمت خودکار هنوز تأیید نهایی نشده است؛ سفارش ثبت نشد.',
+        idempotency_conflict: 'درخواست ثبت سفارش تکراری یا ناسازگار است؛ سبد را تازه‌سازی کنید.'
       };
       throw new Error(messages[payload.error] || 'درخواست ناموفق بود (' + response.status + ').');
     }
@@ -433,10 +438,97 @@
     }
   }
 
+  function createIdempotencyKey() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+    return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) +
+      '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+  }
+
+  async function handleCheckoutSubmit(event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const form = event.currentTarget;
+    if (!customerSession?.user?.id) {
+      if (typeof closeModal === 'function') closeModal('cartModal');
+      if (typeof openCustomerAuth === 'function') openCustomerAuth();
+      if (typeof toast === 'function') toast('برای ثبت سفارش ابتدا وارد حساب مشتری شوید.');
+      return;
+    }
+    if (!Array.isArray(cart) || !cart.length) {
+      if (typeof toast === 'function') toast('سبد خرید خالی است.');
+      return;
+    }
+
+    const button = form.querySelector('button[type="submit"],button:not([type])');
+    const oldText = button ? button.textContent : '';
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'در حال ثبت امن سفارش…';
+    }
+    let orderCreated = false;
+    try {
+      const customerName = String(document.getElementById('buyerName')?.value || '').trim();
+      const customerPhone = String(document.getElementById('buyerPhone')?.value || '').trim();
+      const shippingAddress = String(document.getElementById('buyerAddress')?.value || '').trim();
+      const customerNote = String(document.getElementById('buyerNote')?.value || '').trim();
+      if (!customerName || !customerPhone || !shippingAddress) {
+        throw new Error('نام، شماره موبایل و نشانی کامل تحویل را وارد کنید.');
+      }
+
+      const result = await request('/checkout', {
+        method: 'POST',
+        csrf: true,
+        headers: { 'Idempotency-Key': createIdempotencyKey() },
+        body: { customerName, customerPhone, shippingAddress, customerNote }
+      });
+      const order = result && result.data ? result.data : {};
+      orderCreated = true;
+      cart = [];
+      try {
+        await syncRemoteCart();
+      } catch (syncError) {
+        console.warn('Mahgold checkout succeeded but remote cart cleanup needs retry:', syncError);
+      }
+      renderCartIfOpen();
+      if (typeof form.reset === 'function') form.reset();
+      if (typeof closeModal === 'function') closeModal('cartModal');
+      const orderNumber = order.order_number || order.orderNumber || order.order_id || order.id;
+      const total = Number(order.total_toman ?? order.totalToman);
+      const details = [
+        orderNumber ? 'شماره ' + String(orderNumber) : '',
+        Number.isFinite(total) && total > 0 ? 'مبلغ ' + (typeof fmt === 'function' ? fmt(total) : total.toLocaleString('fa-IR')) + ' تومان' : ''
+      ].filter(Boolean).join(' — ');
+      if (typeof toast === 'function') {
+        toast('سفارش با موفقیت ثبت و موجودی رزرو شد.' + (details ? ' ' + details + '.' : '') + ' پرداخت آنلاین هنوز فعال نیست.');
+      }
+    } catch (error) {
+      console.error('Mahgold independent checkout:', error);
+      if (typeof toast === 'function') {
+        toast((orderCreated ? 'سفارش ثبت شد، اما پاک‌سازی سبد کامل نشد: ' : 'ثبت سفارش انجام نشد: ') +
+          String(error.message || error).slice(0, 220));
+      }
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = oldText || 'ثبت سفارش و رزرو موجودی';
+      }
+    }
+  }
+
   function install() {
     configureAuthForm();
     const form = document.getElementById('customerAuthForm');
     if (form) form.addEventListener('submit', handleAuthSubmit, true);
+
+    const checkoutForm = document.getElementById('checkoutForm');
+    if (checkoutForm) checkoutForm.addEventListener('submit', handleCheckoutSubmit, true);
 
     window.setCustomerAuthMode = function() {
       showPhonePhase();
@@ -486,7 +578,9 @@
     restoreSession();
   }
 
-  if (document.readyState === 'loading') {
+  if (document.getElementById('customerAuthForm') && document.getElementById('checkoutForm')) {
+    install();
+  } else if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', install, { once: true });
   } else {
     install();
