@@ -76,8 +76,8 @@ async function main() {
     const history = await c.query(
       "INSERT INTO mahgold_private.market_quote_history(" +
       "quote_id,symbol,price_toman,source,observed_at,observation_fingerprint) " +
-      "VALUES($1,'gold_18k',100000,'talasanj',$2,$3) RETURNING id",
-      [quoteId, quote.rows[0].observed_at, fingerprint]
+      "SELECT id,symbol,price_toman,source,observed_at,$2 FROM public.market_quotes WHERE id=$1 RETURNING id",
+      [quoteId, fingerprint]
     );
     quoteHistoryIds.push(history.rows[0].id);
 
@@ -143,8 +143,8 @@ async function main() {
     const freshHistory = await c.query(
       "INSERT INTO mahgold_private.market_quote_history(" +
       "quote_id,symbol,price_toman,source,observed_at,observation_fingerprint) " +
-      "VALUES($1,'gold_18k',110000,'talasanj',$2,$3) RETURNING id",
-      [quoteId, freshQuote.rows[0].observed_at, freshFingerprint]
+      "SELECT id,symbol,price_toman,source,observed_at,$2 FROM public.market_quotes WHERE id=$1 RETURNING id",
+      [quoteId, freshFingerprint]
     );
     quoteHistoryIds.push(freshHistory.rows[0].id);
 
