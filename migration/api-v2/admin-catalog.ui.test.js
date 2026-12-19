@@ -23,7 +23,7 @@ test('catalog page exposes independent admin login, product/category editors and
  for(const link of ['/admin','/admin/site-content-editor','/admin/orders','/admin/media-gallery'])assert.ok(html.includes(link));
 });
 
-test('catalog UI loads manager-defined categories dynamically and keeps manual-only product writes',()=>{
+test('catalog UI supports manager-defined categories and manual/automatic pricing',()=>{
  const js=fs.readFileSync(path.join(root,'admin-catalog.js'),'utf8');
  const html=fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8');
  assert.ok(js.includes("'/api/admin/products?'"));
@@ -38,7 +38,15 @@ test('catalog UI loads manager-defined categories dynamically and keeps manual-o
  assert.ok(js.includes("'/api/admin/media/'+encodeURIComponent(key)+'/content'"),'category previews use the protected admin media route');
  assert.ok(js.includes("icon='/media/'+media.key"),'category stores the public media reference in its existing icon field');
  assert.ok(js.includes("$('categoryImageRemove').checked?null"),'manager can detach an existing category image');
- assert.ok(js.includes("pricing_mode:'manual'"));
+ assert.ok(html.includes('id="productPricingMode"'));
+ assert.ok(html.includes('id="autoPricingFields"'));
+ for(const id of ['productLaborMode','productLaborValue','productSellerProfit','productCommission','productVat'])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.ok(js.includes('pricing_mode:pricingMode'));
+ assert.ok(js.includes("if(pricingMode==='manual')"));
+ assert.ok(js.includes('payload.labor_value='));
+ assert.ok(js.includes('payload.seller_profit_percent='));
+ assert.ok(js.includes('updatePricingModeUI()'));
+ assert.ok(!js.includes("pricing_mode:'manual'"));
  assert.ok(js.includes("'X-CSRF-Token':csrfToken"));
  assert.ok(!js.includes('/api/admin-auth/mfa/step-up'));
  assert.ok(!js.includes('X-Admin-Step-Up'));
