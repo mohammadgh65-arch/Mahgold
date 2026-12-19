@@ -1022,7 +1022,12 @@ test('customer OTP bridge renders and animates six-digit input in isolated Chrom
       </script>
     </body></html>`);
 
-  await page.addScriptTag({ path: path.resolve(API_DIR, '../../customer-auth-bridge.js') });
+  // Load as a same-origin external script so the API's script-src 'self' CSP remains enforced.
+  await page.route(BASE_URL + '/__e2e/customer-auth-bridge.js', route => route.fulfill({
+    path: path.resolve(API_DIR, '../../customer-auth-bridge.js'),
+    contentType: 'application/javascript'
+  }));
+  await page.addScriptTag({ url: BASE_URL + '/__e2e/customer-auth-bridge.js' });
   await page.locator('#customerAuthSubmit').waitFor();
   await page.locator('#customerPhone').fill('09121234567');
   await page.locator('#customerAuthSubmit').click();
