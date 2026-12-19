@@ -129,13 +129,13 @@ components:
       additionalProperties: false
       required: [destination]
       properties:
-        destination: { type: string, pattern: '^\\+989[0-9]{9}$' }
+        destination: { type: string, pattern: '^\+989[0-9]{9}$' }
     CheckoutOtpVerifyRequest:
       type: object
       additionalProperties: false
       required: [destination, code]
       properties:
-        destination: { type: string, pattern: '^\\+989[0-9]{9}$' }
+        destination: { type: string, pattern: '^\+989[0-9]{9}$' }
         code: { type: string, pattern: '^[0-9]{6}$' }
     CustomerOtpRequest:
       type: object
