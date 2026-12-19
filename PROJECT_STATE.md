@@ -552,3 +552,12 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 - Follow-up CI diagnosis: V111 browser workflow reached the build step successfully; the failure was the pre-existing category test clicking the first category tile, which can be a narrow category with no seeded products in the browser fixture. The test now explicitly selects the “همه زیورآلات” tile so product assertions are deterministic. This is a test-only correction; storefront behavior is unchanged.
 
 - Browser CI follow-up: PostgreSQL 13 + Node suite passed. Chromium reached the category assertions but the isolated browser server has no live catalog API, so the public API correctly returned no verified products. Updated the browser harness to provide a deterministic, explicitly synthetic verified-product API fixture, and added `/product/*` SPA fallback to its local test server. This is test harness only; no application or Stage data changed.
+
+## V112 — standalone cart route (2026-12-19)
+- Added `/cart` as a direct storefront route while reusing the existing cart DOM, render function, quantity controls, inventory limits, customer session, remote cart synchronization, and server-side order/reservation submission.
+- Added browser-history behavior: opening the cart from another page pushes `/cart`; closing returns to the previous route; direct `/cart` entry renders the existing empty/populated cart surface and closes safely to the storefront.
+- Added `mahgold-cart-page-v112.js` and `mahgold-cart-page-v112.css`; loaded them from `index.html`.
+- Added `/cart` and `/cart/*` rewrite rules and `dist/cart/index.html` output/asset checks in `scripts/build-pages.js`.
+- Extended desktop/mobile Chromium coverage for cart route navigation, selected product rendering, quantity increment, remove action, and direct cart URL load.
+- No new checkout/payment behavior, pricing logic, product data, database schema, Stage or Production deployment was introduced.
+- Verification pending for commit containing V112: isolated PostgreSQL 13 and Node CI plus Chromium E2E. Earlier PostgreSQL run for commit `8080b405bb135d7400c196372c0fc9c82b27b806` passed; its Chromium runner remained in progress with no updated timestamp, so it is not counted as a pass.
