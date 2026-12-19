@@ -150,7 +150,7 @@ test('checkout OTP request and verification are session-bound and issue a one-us
 test('checkout OTP endpoints reject missing CSRF before touching the database', async t => {
   let queried = false;
   const pool = {
-    async query() { queried = true; return { rowCount: 0, rows: [] }; },
+    async query() { queried = true; return { rowCount: 1, rows: [sessionRow()] }; },
     async connect() { throw new Error('must not connect'); }
   };
   const base = await serve(pool, async () => {}, t);
