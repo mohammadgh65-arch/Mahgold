@@ -22,6 +22,15 @@ BEGIN
   END IF;
 
   IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'mahgold_private'
+      AND table_name = 'auth_otps'
+      AND column_name = 'session_id'
+  ) THEN
+    RAISE EXCEPTION 'checkout OTP challenges must store their requesting session';
+  END IF;
+
+  IF NOT EXISTS (
     SELECT 1 FROM pg_indexes
     WHERE schemaname = 'mahgold_private'
       AND indexname = 'customer_checkout_otp_one_active_per_session_uq'
@@ -107,7 +116,8 @@ BEGIN
 
   IF position('consumed_at IS NOT NULL' IN pg_get_functiondef(v_grant)) = 0
      OR position('purpose = ''checkout''' IN pg_get_functiondef(v_grant)) = 0
-     OR position('channel = ''sms''' IN pg_get_functiondef(v_grant)) = 0 THEN
+     OR position('channel = ''sms''' IN pg_get_functiondef(v_grant)) = 0
+     OR position('session_id = v_session_id' IN pg_get_functiondef(v_grant)) = 0 THEN
     RAISE EXCEPTION 'proof grant function does not require a consumed checkout SMS challenge';
   END IF;
 END
