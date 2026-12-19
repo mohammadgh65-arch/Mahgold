@@ -16,7 +16,7 @@
       const payload=await get('/api/categories');
       const categories=Array.isArray(payload.categories)?payload.categories:[];
       if (!categories.length) { root.innerHTML='<div class="loading-card">هنوز دسته‌بندی فعالی برای نمایش ثبت نشده است.</div>'; return; }
-      root.innerHTML=categories.slice(0,10).map((item,index)=>'<a class="category-card" href="/new-store/shop/?category='+encodeURIComponent(item.slug||item.name||'')+'"><span class="category-symbol">'+['✧','◇','◈','✦','❖'][index%5]+'</span><strong>'+safe(item.name)+'</strong><small>مشاهده محصولات ←</small></a>').join('');
+      root.innerHTML=categories.slice(0,10).map((item,index)=>'<a class="category-card" href="#products" data-category="'+encodeURIComponent(item.slug||item.name||'')+'"><span class="category-symbol">'+['✧','◇','◈','✦','❖'][index%5]+'</span><strong>'+safe(item.name)+'</strong><small>مشاهده محصولات ←</small></a>').join('');
     } catch { root.innerHTML='<div class="loading-card">دریافت دسته‌بندی‌ها موقتاً ممکن نیست.</div>'; }
   }
   async function loadProducts() {
@@ -28,7 +28,7 @@
       root.innerHTML=products.slice(0,8).map(product=>{
         const image=product.image_url?'<img loading="lazy" src="'+safe(product.image_url)+'" alt="'+safe(product.name)+'">':'<span class="product-placeholder">✧</span>';
         const price=product.pricing_mode==='gold_rate'&&!product.pricing_verified?'استعلام قیمت':money(product.price_toman);
-        return '<article class="product-card"><a href="/new-store/product/?id='+encodeURIComponent(product.id)+'"><div class="product-image">'+image+'</div><div class="product-info"><small>'+safe(product.category||'زیورآلات مه‌گلد')+'</small><h3>'+safe(product.name)+'</h3><div class="product-price"><strong>'+price+'</strong><span>مشاهده جزئیات ←</span></div></div></a></article>';
+        return '<article class="product-card"><a href="#products" data-product="'+encodeURIComponent(product.id)+'"><div class="product-image">'+image+'</div><div class="product-info"><small>'+safe(product.category||'زیورآلات مه‌گلد')+'</small><h3>'+safe(product.name)+'</h3><div class="product-price"><strong>'+price+'</strong><span>مشاهده جزئیات ←</span></div></div></a></article>';
       }).join('');
     } catch { root.innerHTML='<div class="loading-card">دریافت محصولات موقتاً ممکن نیست.</div>'; }
   }
