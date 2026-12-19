@@ -254,7 +254,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
       return res.status(400).json({ ok:false,error:'invalid_admin_product_list_request' });
     try {
       const result = await pool.query(
-        'SELECT p.id,p.name,p.category,p.description,p.image_url,p.weight_grams,p.karat,p.price_toman,p.pricing_mode,p.stock,p.is_active,p.tag,p.attributes,p.created_at,p.updated_at ' +
+        'SELECT p.id,p.name,p.category,p.description,p.image_url,p.weight_grams,p.karat,p.price_toman,p.pricing_mode,p.stock,p.is_active,p.tag,p.attributes,p.labor_mode,p.labor_value,p.seller_profit_percent,p.commission_percent,p.vat_percent,p.created_at,p.updated_at ' +
         'FROM public.products p WHERE EXISTS (SELECT 1 FROM public.categories c WHERE c.name=p.category) ' +
         'AND ($1::text IS NULL OR p.category=$1) AND ($2::text=\'all\' OR p.is_active=($2::text=\'active\')) ' +
         'ORDER BY p.created_at DESC,p.id ASC LIMIT $3 OFFSET $4',
@@ -266,7 +266,9 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         image_url:row.image_url,weight_grams:row.weight_grams,karat:row.karat,
         price_toman:row.price_toman,pricing_mode:row.pricing_mode,stock:row.stock,
         is_active:row.is_active,tag:row.tag,attributes:row.attributes,
-        created_at:row.created_at,updated_at:row.updated_at
+        labor_mode:row.labor_mode,labor_value:row.labor_value,
+        seller_profit_percent:row.seller_profit_percent,commission_percent:row.commission_percent,
+        vat_percent:row.vat_percent,created_at:row.created_at,updated_at:row.updated_at
       }));
       return res.json({ok:true,data:{items,limit:page.limit,offset:page.offset,has_more:hasMore}});
     } catch(error) { return next(error); }
