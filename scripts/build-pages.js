@@ -79,4 +79,10 @@ if (!redirectRules.includes('/category/* /category/index.html 200')) {
   throw new Error('Category route rewrite is missing from the Pages output.');
 }
 
-console.log('Mahgold storefront and direct category, product and cart routes copied to dist/.');
+const newStoreOutput = path.join(output, 'new-store');
+fs.mkdirSync(newStoreOutput, { recursive: true });
+for (const file of ['index.html', 'storefront.css', 'storefront.js']) {
+  fs.copyFileSync(path.join(root, 'storefront-v2', file), path.join(newStoreOutput, file));
+}
+
+console.log('Mahgold storefront, direct category/product/cart routes, and isolated new-store home copied to dist/.');
