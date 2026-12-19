@@ -39,3 +39,5 @@ END;
 $mahgold_site_content_seed$;
 
 COMMIT;
+
+-- Regression workflow consumes this fixture only in a disposable PostgreSQL service.
