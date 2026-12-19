@@ -26,6 +26,7 @@
       if (categoryName) query.set('category', categoryName);
       const payload=await get('/api/products?' + query.toString());
       const products=Array.isArray(payload.products)?payload.products:[];
+      $('#products-empty').hidden=products.length>0;
       if (!products.length) { root.innerHTML=''; $('#products-empty').hidden=false; return; }
       root.innerHTML=products.slice(0,8).map(product=>{
         const image=product.image_url?'<img loading="lazy" src="'+safe(product.image_url)+'" alt="'+safe(product.name)+'">':'<span class="product-placeholder">✧</span>';
