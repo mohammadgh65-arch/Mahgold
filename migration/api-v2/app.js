@@ -117,8 +117,7 @@ app.get('/api/ready', async (_req, res) => {
 app.use('/api/auth', createAuthRouter({
   pool,
   otpHmacSecret: process.env.OTP_HMAC_SECRET,
-  rateHmacSecret: process.env.RATE_HMAC_SECRET,
-  sendOtp: emailMailer ? emailMailer.sendCustomerOtp : undefined
+  rateHmacSecret: process.env.RATE_HMAC_SECRET
 }));
 
 const talasanjClient = process.env.TALASANJ_KEY
