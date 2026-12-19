@@ -200,6 +200,44 @@ try {
     console.log(JSON.stringify({ viewport: viewport.name, result: 'passed', logo: { loaded: true, width: logoState.naturalWidth, height: logoState.naturalHeight }, headerWidth: headerBox.width, categoryRoute: 'passed', directCategoryLoad: 'passed', productRoute: 'passed', cartRoute: 'passed', directCartLoad: 'passed', pageErrors: pageErrors.length }));
     await page.close();
   }
+  // V113 accessibility regression: reduced-motion users see content immediately without entrance animation.
+  const reducedContext = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce'
+  });
+  try {
+    const reducedPage = await reducedContext.newPage();
+    reducedPage.on('pageerror', error => { throw error; });
+    await reducedPage.route('**/api/categories', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, categories: [{ id: 'cat-1', name: 'انگشتر' }] })
+    }));
+    await reducedPage.route('**/api/products?**', route => route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, products: [], has_more: false, next_cursor: null, limit: 100 })
+    }));
+    const reducedResponse = await reducedPage.goto(origin, { waitUntil: 'networkidle' });
+    assert.equal(reducedResponse.status(), 200, 'reduced-motion: storefront did not return HTTP 200');
+    await reducedPage.waitForFunction(() =>
+      document.documentElement.classList.contains('mahgold-motion-ready') &&
+      document.querySelector('#categories .cat.mahgold-reveal')
+    );
+    const reducedState = await reducedPage.evaluate(() => {
+      const hero = document.querySelector('#home .mahgold-slogan-wrap');
+      const category = document.querySelector('#categories .cat.mahgold-reveal');
+      return {
+        heroAnimation: hero ? getComputedStyle(hero).animationName : 'missing',
+        categoryOpacity: category ? getComputedStyle(category).opacity : 'missing',
+        categoryVisible: Boolean(category?.classList.contains('is-visible'))
+      };
+    });
+    assert.equal(reducedState.heroAnimation, 'none', 'reduced-motion: hero entrance animation should be disabled');
+    assert.equal(reducedState.categoryOpacity, '1', 'reduced-motion: category tiles should remain visible');
+    assert.ok(reducedState.categoryVisible, 'reduced-motion: category tiles should be marked immediately visible');
+    console.log(JSON.stringify({ viewport: 'mobile-reduced-motion', result: 'passed', ...reducedState }));
+  } finally {
+    await reducedContext.close();
+  }
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
