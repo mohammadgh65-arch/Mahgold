@@ -21,7 +21,7 @@ function createBridgeContext(nativeFetch) {
     head: { appendChild(node) { appended.push(node); } }
   };
   const window = {
-    location: { origin: 'https://stage.mah-gold.ir' },
+    location: { origin: 'https://stage.mah-gold.ir', assign(value) { window.__adminRedirect = value; } },
     fetch: nativeFetch
   };
   vm.runInNewContext(bridgeSource, {
@@ -70,22 +70,24 @@ test('customer auth bridge parses and uses only independent cookie-session APIs'
   assert.ok(source.includes('code.minLength = 6'), 'six-digit OTP must not inherit the legacy eight-character password minimum');
   assert.ok(source.includes("'X-CSRF-Token'"));
   assert.ok(!source.includes('access_token'));
-  assert.ok(!source.includes('/checkout'));
+  assert.ok(source.includes('/checkout'), 'checkout must use the independent customer API');
+  assert.ok(source.includes('Idempotency-Key'));
 });
 
-test('bridge loads the customer auth adapter after parsing and blocks obsolete customer session restore', async () => {
-  const window = createBridgeContext(async () => new Response('legacy-pass-through', { status: 200 }));
+test('bridge enables the independent customer adapter, redirects admin, and blocks hosted database calls', async () => {
+  const window = createBridgeContext(async () => new Response('unexpected-network', { status: 200 }));
+  assert.equal(window.MAHGOLD_CUSTOMER_AUTH_BRIDGE_ENABLED, true);
   assert.equal(typeof window.__documentListeners.DOMContentLoaded.callback, 'function');
   window.__documentListeners.DOMContentLoaded.callback();
-  assert.equal(window.__appendedScripts.length, 1);
-  assert.equal(window.__appendedScripts[0].src, '/customer-auth-bridge.js');
-  assert.equal(window.__appendedScripts[0].async, false);
+  assert.equal(typeof window.openAdmin, 'function');
+  window.openAdmin();
+  assert.equal(window.__adminRedirect, '/admin');
 
   const oldUser = await window.fetch('https://project.supabase.co/auth/v1/user', {
     headers: { Authorization: 'Bearer obsolete-customer-token' }
   });
-  assert.equal(oldUser.status, 401);
-  assert.equal(await oldUser.text(), JSON.stringify({ error: 'legacy_customer_session_disabled' }));
+  assert.equal(oldUser.status, 410);
+  assert.equal(await oldUser.text(), JSON.stringify({ ok: false, error: 'external_database_connection_disabled' }));
 });
 
 test('bridge adapts only legacy site-content GET to the independent API response', async () => {
@@ -157,33 +159,24 @@ test('empty independent content preserves the storefront legacy defaults', async
   }
 });
 
-test('bridge passes through writes and unrelated Supabase endpoints unchanged', async () => {
+test('bridge blocks all legacy writes and unrelated hosted database endpoints', async () => {
   const calls = [];
   const window = createBridgeContext(async (input, init) => {
     calls.push({ input: String(input), method: init?.method || 'GET' });
-    return new Response('legacy-pass-through', { status: 200 });
+    return new Response('unexpected-network', { status: 200 });
   });
 
   const write = await window.fetch(
     'https://project.supabase.co/rest/v1/site_content?id=eq.1',
     { method: 'PATCH', body: JSON.stringify({ content: { slogan: 'new' } }) }
   );
-  assert.equal(await write.text(), 'legacy-pass-through');
+  assert.equal(write.status, 410);
+  assert.deepEqual(await write.json(), { ok: false, error: 'external_database_connection_disabled' });
 
-  const products = await window.fetch(
-    'https://project.supabase.co/rest/v1/products?select=*'
-  );
-  assert.equal(await products.text(), 'legacy-pass-through');
-  assert.deepEqual(calls, [
-    {
-      input: 'https://project.supabase.co/rest/v1/site_content?id=eq.1',
-      method: 'PATCH'
-    },
-    {
-      input: 'https://project.supabase.co/rest/v1/products?select=*',
-      method: 'GET'
-    }
-  ]);
+  const products = await window.fetch('https://project.supabase.co/rest/v1/products?select=*');
+  assert.equal(products.status, 410);
+  assert.deepEqual(await products.json(), { ok: false, error: 'external_database_connection_disabled' });
+  assert.deepEqual(calls, []);
 });
 
 test('bridge fails closed when independent content is unavailable or malformed', async () => {
