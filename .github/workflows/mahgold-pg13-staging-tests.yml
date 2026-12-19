@@ -85,6 +85,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/004_customer_business_functions_pg13_DRAFT.sql
       - name: Apply atomic customer checkout function
         run: psql -v ON_ERROR_STOP=1 -f migration/005_customer_checkout_pg13_DRAFT.sql
+      - name: Apply session-bound checkout SMS OTP authorization draft
+        run: psql -v ON_ERROR_STOP=1 -f migration/046_customer_checkout_sms_otp_pg13_DRAFT.sql
       - name: Apply guest-scope checkout function
         run: psql -v ON_ERROR_STOP=1 -f migration/006_guest_checkout_pg13_DRAFT.sql
       - name: Apply MFA-gated admin order status function
@@ -95,6 +97,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-checkout-privileges.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-checkout-sms-otp.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-guest-checkout-privileges.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-admin-order-status-privileges.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-idempotency-retention.sql
@@ -109,6 +112,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/003_runtime_privileges_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/004_customer_business_functions_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/005_customer_checkout_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/046_customer_checkout_sms_otp_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/006_guest_checkout_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/007_admin_order_status_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/008_reservation_expiry_worker_pg13_DRAFT.sql
@@ -437,6 +441,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/003_runtime_privileges_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/004_customer_business_functions_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/005_customer_checkout_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/046_customer_checkout_sms_otp_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/006_guest_checkout_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/007_admin_order_status_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/008_reservation_expiry_worker_pg13_DRAFT.sql
