@@ -40,7 +40,7 @@ test('GET categories returns every active category in deterministic display orde
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.deepEqual(body, { ok: true, categories: rows });
-  assert.match(query, /FROM public\\.categories WHERE is_active = true/);
+  assert.match(query, /FROM public\.categories WHERE is_active = true/);
   assert.match(query, /ORDER BY sort_order ASC, name ASC, id ASC/);
   assert.doesNotMatch(query, /name IN/);
 });
@@ -69,16 +69,16 @@ test('GET products uses parameterized filters and returns only active catalog ro
   assert.deepEqual(categoryLookupValues, ['انگشتر']);
   assert.deepEqual(values, ['انگشتر', null, null, 13]);
   assert.match(query, /is_active = true/);
-  assert.match(query, /EXISTS \\(SELECT 1 FROM public\\.categories c/);
-  assert.match(query, /c\\.is_active = true/);
+  assert.match(query, /EXISTS \(SELECT 1 FROM public\.categories c/);
+  assert.match(query, /c\.is_active = true/);
   assert.doesNotMatch(query, /category IN/);
   assert.match(query, /pricing_mode/);
-  assert.match(query, /category = \\$1/);
-  assert.match(query, /mahgold_private\\.get_public_product_gallery\\(id\\) AS gallery_images/);
+  assert.match(query, /category = \$1/);
+  assert.match(query, /mahgold_private\.get_public_product_gallery\(id\) AS gallery_images/);
   assert.match(query, /created_at::text AS cursor_created_at/);
-  assert.match(query, /created_at < \\$2::timestamptz/);
-  assert.match(query, /created_at = \\$2::timestamptz AND id > \\$3::uuid/);
-  assert.match(query, /LIMIT \\$4/);
+  assert.match(query, /created_at < \$2::timestamptz/);
+  assert.match(query, /created_at = \$2::timestamptz AND id > \$3::uuid/);
+  assert.match(query, /LIMIT \$4/);
   assert.doesNotMatch(query, /seller_profit_percent|commission_percent|labor_value/);
 });
 
@@ -156,7 +156,7 @@ test('GET products accepts an active manager-created category and filters its pr
   assert.equal(response.status, 200);
   assert.equal(body.products[0].category, category);
   assert.equal(lookupCount, 1);
-  assert.match(productQuery, /c\\.is_active = true/);
+  assert.match(productQuery, /c\.is_active = true/);
 });
 
 test('GET products rejects inactive or unknown categories before querying products', async t => {
