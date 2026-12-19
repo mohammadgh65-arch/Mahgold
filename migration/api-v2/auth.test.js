@@ -4,11 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { normalizeDestination } = require('./auth');
 
-test('normalizes and validates email destinations', () => {
-  assert.equal(normalizeDestination('email', '  User@Example.COM '), 'user@example.com');
+test('rejects email as a customer login OTP destination', () => {
+  assert.equal(normalizeDestination('email', 'User@Example.COM'), null);
   assert.equal(normalizeDestination('email', 'not-an-email'), null);
-  assert.equal(normalizeDestination('email', 'a@b'), null);
-  assert.equal(normalizeDestination('email', 'x'.repeat(250) + '@example.com'), null);
 });
 
 test('normalizes supported Iranian mobile formats', () => {
