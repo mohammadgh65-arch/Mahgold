@@ -1,6 +1,6 @@
 'use strict';
 
-const ALLOWED_CATEGORIES = new Set(['انگشتر', 'گردنبند', 'دستبند', 'النگو']);
+const ALLOWED_CATEGORIES = new Set(['انگشتر', 'گردنبند', 'دستبند', 'النگو', 'گوشواره', 'آویز و پلاک', 'زنجیر', 'پابند', 'سرویس طلا', 'سایر زیورآلات']);
 
 class StorefrontApiContractError extends Error {
   constructor(code, message = code) {
