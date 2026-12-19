@@ -4,6 +4,12 @@ const express = require('express');
 const { validateGoldQuote } = require('./pricing');
 
 const ALLOWED_CATEGORIES = Object.freeze(['انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات']);
+
+function isValidCategoryName(value) {
+  return typeof value === 'string' && value === value.trim() &&
+    value.length >= 2 && value.length <= 80 &&
+    !/[<>\\u0000-\\u001f\\u007f]/u.test(value);
+}
 const PUBLIC_PRODUCT_FIELDS = Object.freeze([
   'id', 'name', 'category', 'description', 'image_url', 'gallery_images', 'weight_grams',
   'karat', 'price_toman', 'stock', 'tag', 'attributes'
@@ -113,7 +119,6 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
       const result = await pool.query(
         'SELECT id, name, slug, description, icon, sort_order ' +
         'FROM public.categories WHERE is_active = true ' +
-        "AND name IN ('انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات') " +
         'ORDER BY sort_order ASC, name ASC, id ASC'
       );
       return res.json({ ok: true, categories: result.rows });
@@ -124,18 +129,28 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
     const limit = parseLimit(req.query.limit);
     const category = req.query.category === undefined ? null : req.query.category;
     const parsedCursor = parseCursor(req.query.cursor);
-    if (limit === null || !parsedCursor.ok || (category !== null &&
-        (typeof category !== 'string' || !ALLOWED_CATEGORIES.includes(category)))) {
+    if (limit === null || !parsedCursor.ok ||
+        (category !== null && !isValidCategoryName(category))) {
       return res.status(400).json({ ok: false, error: 'invalid_catalog_query' });
     }
     const cursor = parsedCursor.cursor;
     try {
+      if (category !== null) {
+        const categoryResult = await pool.query(
+          'SELECT 1 FROM public.categories WHERE is_active = true AND name = $1 LIMIT 1',
+          [category]
+        );
+        if (!categoryResult.rowCount) {
+          return res.status(400).json({ ok: false, error: 'invalid_catalog_query' });
+        }
+      }
       const result = await pool.query(
         'SELECT id, name, category, description, image_url, weight_grams, karat, ' +
         'price_toman, pricing_mode, stock, tag, attributes, ' +
         'mahgold_private.get_public_product_gallery(id) AS gallery_images, created_at::text AS cursor_created_at ' +
         'FROM public.products WHERE is_active = true ' +
-        "AND category IN ('انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات') " +
+        'AND EXISTS (SELECT 1 FROM public.categories c ' +
+        'WHERE c.name = public.products.category AND c.is_active = true) ' +
         'AND ($1::text IS NULL OR category = $1) ' +
         'AND ($2::timestamptz IS NULL OR created_at < $2::timestamptz ' +
         'OR (created_at = $2::timestamptz AND id > $3::uuid)) ' +
