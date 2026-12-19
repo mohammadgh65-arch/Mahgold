@@ -59,7 +59,7 @@ function equalHex(a, b) {
   return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
 }
 
-function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
+function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp, sendCheckoutSmsOtp }) {
   if (!pool || typeof pool.connect !== 'function') throw new Error('pool is required');
   requireSecret(otpHmacSecret, 'OTP_HMAC_SECRET');
   requireSecret(rateHmacSecret, 'RATE_HMAC_SECRET');
@@ -260,6 +260,192 @@ function createAuthRouter({ pool, otpHmacSecret, rateHmacSecret, sendOtp }) {
     } finally { if (client) client.release(); }
   });
 
+  // Checkout OTP is deliberately separate from login OTP. It is bound to the
+  // current authenticated customer session and cannot create or replace a login session.
+  router.post('/checkout/otp/request', session, csrf, async (req, res, next) => {
+    if (req.auth.role !== 'customer') {
+      return res.status(403).json({ ok: false, error: 'customer_account_required' });
+    }
+    const destination = normalize('sms', req.body && req.body.destination);
+    if (!destination) return res.status(400).json({ ok: false, error: 'invalid_destination' });
+    if (req.auth.phone_verified_at && req.auth.phone !== destination) {
+      return res.status(409).json({ ok: false, error: 'verified_phone_mismatch' });
+    }
+    if (typeof sendCheckoutSmsOtp !== 'function') {
+      return res.status(503).json({ ok: false, error: 'checkout_sms_delivery_not_configured' });
+    }
+
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+    const ip = getClientIp(req);
+    let client;
+    let challengeId;
+    try {
+      client = await pool.connect();
+      await client.query('BEGIN');
+      const activeSession = await client.query(
+        'SELECT id FROM mahgold_private.auth_sessions ' +
+        'WHERE id = $1 AND user_id = $2 AND token_digest = $3 ' +
+        'AND revoked_at IS NULL AND expires_at > now() FOR UPDATE',
+        [req.auth.session_id, req.auth.user_id,
+          crypto.createHash('sha256').update(req.rawSessionToken).digest('hex')]
+      );
+      if (activeSession.rowCount !== 1) {
+        await client.query('ROLLBACK');
+        return res.status(401).json({ ok: false, error: 'authentication_required' });
+      }
+
+      const byDestination = await limit(client, 'checkout-otp-destination:' + destination, 3, 3600);
+      const byIp = await limit(client, 'checkout-otp-ip:' + ip, 10, 3600);
+      if (!byDestination || !byIp) {
+        await client.query('ROLLBACK');
+        return res.status(429).json({ ok: false, error: 'rate_limit_exceeded' });
+      }
+
+      const recent = await client.query(
+        'SELECT 1 FROM mahgold_private.auth_otps WHERE destination = $1 AND purpose = $2 ' +
+        'AND created_at > now() - ($3 * interval \'1 second\') LIMIT 1',
+        [destination, 'checkout', RESEND_SECONDS]
+      );
+      if (recent.rowCount) {
+        await client.query('ROLLBACK');
+        return res.status(429).json({ ok: false, error: 'resend_cooldown' });
+      }
+
+      await client.query(
+        'UPDATE mahgold_private.auth_otps SET consumed_at = now() ' +
+        'WHERE destination = $1 AND purpose = $2 AND consumed_at IS NULL',
+        [destination, 'checkout']
+      );
+      const digest = mac(otpHmacSecret, destination + ':checkout:' + code);
+      const inserted = await client.query(
+        'INSERT INTO mahgold_private.auth_otps ' +
+        '(user_id, session_id, destination, channel, purpose, code_digest, expires_at, request_ip_digest) ' +
+        'VALUES ($1, $2, $3, \'sms\', \'checkout\', $4, now() + ($5 * interval \'1 second\'), $6) ' +
+        'RETURNING id',
+        [req.auth.user_id, req.auth.session_id, destination, digest, OTP_SECONDS,
+          mac(rateHmacSecret, 'ip:' + ip)]
+      );
+      challengeId = inserted.rows[0].id;
+      await client.query('COMMIT');
+    } catch (error) {
+      try { await client.query('ROLLBACK'); } catch (_) {}
+      return next(error);
+    } finally { if (client) client.release(); }
+
+    try {
+      await sendCheckoutSmsOtp({ destination, code, expiresInSeconds: OTP_SECONDS });
+      return res.status(202).json({
+        ok: true,
+        message: 'If this destination can receive a code, one has been sent.'
+      });
+    } catch (error) {
+      try {
+        await pool.query(
+          'UPDATE mahgold_private.auth_otps SET consumed_at = now() WHERE id = $1 AND consumed_at IS NULL',
+          [challengeId]
+        );
+      } catch (dbError) {
+        console.error('Could not invalidate checkout OTP after delivery failure:', dbError.message);
+      }
+      console.error('Checkout SMS OTP delivery failed:', error.message);
+      return res.status(503).json({ ok: false, error: 'otp_delivery_failed' });
+    }
+  });
+
+  router.post('/checkout/otp/verify', session, csrf, async (req, res, next) => {
+    if (req.auth.role !== 'customer') {
+      return res.status(403).json({ ok: false, error: 'customer_account_required' });
+    }
+    const destination = normalize('sms', req.body && req.body.destination);
+    const code = req.body && req.body.code;
+    if (!destination || typeof code !== 'string' || !/^\\d{6}$/.test(code)) {
+      return res.status(400).json({ ok: false, error: 'invalid_verification' });
+    }
+    if (req.auth.phone_verified_at && req.auth.phone !== destination) {
+      return res.status(409).json({ ok: false, error: 'verified_phone_mismatch' });
+    }
+
+    let client;
+    try {
+      client = await pool.connect();
+      await client.query('BEGIN');
+      const activeSession = await client.query(
+        'SELECT id FROM mahgold_private.auth_sessions ' +
+        'WHERE id = $1 AND user_id = $2 AND token_digest = $3 ' +
+        'AND revoked_at IS NULL AND expires_at > now() FOR UPDATE',
+        [req.auth.session_id, req.auth.user_id,
+          crypto.createHash('sha256').update(req.rawSessionToken).digest('hex')]
+      );
+      if (activeSession.rowCount !== 1) {
+        await client.query('ROLLBACK');
+        return res.status(401).json({ ok: false, error: 'authentication_required' });
+      }
+
+      const found = await client.query(
+        'SELECT id, code_digest, attempts, expires_at FROM mahgold_private.auth_otps ' +
+        'WHERE user_id = $1 AND session_id = $2 AND destination = $3 ' +
+        'AND channel = \'sms\' AND purpose = \'checkout\' AND consumed_at IS NULL ' +
+        'ORDER BY created_at DESC LIMIT 1 FOR UPDATE',
+        [req.auth.user_id, req.auth.session_id, destination]
+      );
+      if (found.rowCount !== 1) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ ok: false, error: 'invalid_or_expired_code' });
+      }
+
+      const challenge = found.rows[0];
+      if (new Date(challenge.expires_at).getTime() <= Date.now() ||
+          challenge.attempts >= MAX_ATTEMPTS) {
+        await client.query(
+          'UPDATE mahgold_private.auth_otps SET consumed_at = now() WHERE id = $1',
+          [challenge.id]
+        );
+        await client.query('COMMIT');
+        return res.status(400).json({ ok: false, error: 'invalid_or_expired_code' });
+      }
+
+      const candidate = mac(otpHmacSecret, destination + ':checkout:' + code);
+      if (!equalHex(candidate, challenge.code_digest)) {
+        await client.query(
+          'UPDATE mahgold_private.auth_otps SET attempts = attempts + 1, ' +
+          'consumed_at = CASE WHEN attempts + 1 >= $2 THEN now() ELSE consumed_at END WHERE id = $1',
+          [challenge.id, MAX_ATTEMPTS]
+        );
+        await client.query('COMMIT');
+        return res.status(400).json({ ok: false, error: 'invalid_or_expired_code' });
+      }
+
+      await client.query(
+        'UPDATE mahgold_private.auth_otps SET consumed_at = now() WHERE id = $1',
+        [challenge.id]
+      );
+      const phoneUpdate = await client.query(
+        'UPDATE public.app_users SET phone = $2, phone_verified_at = COALESCE(phone_verified_at, now()), ' +
+        'preferred_auth_method = CASE WHEN phone IS NULL THEN \'phone\' ELSE preferred_auth_method END, ' +
+        'updated_at = now() WHERE id = $1 AND (phone_verified_at IS NULL OR phone = $2) RETURNING id',
+        [req.auth.user_id, destination]
+      );
+      if (phoneUpdate.rowCount !== 1) {
+        await client.query('ROLLBACK');
+        return res.status(409).json({ ok: false, error: 'verified_phone_mismatch' });
+      }
+
+      const tokenDigest = crypto.createHash('sha256').update(req.rawSessionToken).digest('hex');
+      await client.query(
+        'SELECT mahgold_private.grant_customer_checkout_otp($1, $2::uuid)',
+        [tokenDigest, challenge.id]
+      );
+      await client.query('COMMIT');
+      return res.json({ ok: true, verified: true, expiresInSeconds: 300 });
+    } catch (error) {
+      try { await client.query('ROLLBACK'); } catch (_) {}
+      if (error.code === '28000' && error.message === 'invalid_or_expired_checkout_otp') {
+        return res.status(400).json({ ok: false, error: 'invalid_or_expired_code' });
+      }
+      return next(error);
+    } finally { if (client) client.release(); }
+  });
+
   // Re-issue a CSRF token for an existing HttpOnly-cookie session after page reload.
   // The raw token is returned once; only its HMAC digest is stored server-side.
   router.get('/csrf', session, async (req, res, next) => {
@@ -307,7 +493,7 @@ function createCustomerSessionMiddleware(pool) {
       const tokenDigest = crypto.createHash('sha256').update(raw).digest('hex');
       const result = await pool.query(
         'SELECT s.id AS session_id, s.user_id, s.csrf_digest, s.expires_at, ' +
-        'u.email, u.phone, u.full_name, u.role, u.is_active ' +
+        'u.email, u.phone, u.phone_verified_at, u.full_name, u.role, u.is_active ' +
         'FROM mahgold_private.auth_sessions s JOIN public.app_users u ON u.id = s.user_id ' +
         'WHERE s.token_digest = $1 AND s.revoked_at IS NULL AND s.expires_at > now() AND u.is_active = true',
         [tokenDigest]
