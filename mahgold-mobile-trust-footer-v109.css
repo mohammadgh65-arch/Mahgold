@@ -1,0 +1,36 @@
+/* MAHGOLD V109 — mobile readability and footer flow correction.
+   Existing trust copy, footer content, palette, typography, assets and behavior remain unchanged. */
+@media(max-width:640px){
+  .mahgold-compact-footer .wrap{
+    grid-template-columns:minmax(0,1fr)!important;
+  }
+  .mahgold-compact-footer .mahgold-contact-panel,
+  .mahgold-compact-footer .mahgold-footer-signature{
+    grid-column:1!important;
+    width:100%;
+  }
+  .mahgold-compact-footer .mahgold-footer-signature{
+    justify-content:center!important;
+  }
+}
+@media(max-width:380px){
+  .mahgold-v102-trust-item{
+    min-height:88px!important;
+  }
+  .mahgold-v102-trust-item small{
+    display:block!important;
+    font-size:8px!important;
+    line-height:1.55!important;
+    overflow-wrap:anywhere;
+  }
+  .mahgold-v102-trust-item strong{
+    font-size:9px!important;
+    line-height:1.55!important;
+  }
+  .mahgold-v102-trust-icon{
+    width:26px!important;
+    height:26px!important;
+    flex-basis:26px!important;
+    font-size:13px!important;
+  }
+}
