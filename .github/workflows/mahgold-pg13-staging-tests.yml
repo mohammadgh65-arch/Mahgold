@@ -117,6 +117,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/011_inventory_reconciliation_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/012_admin_product_mutations_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/035_admin_product_inventory_ledger_guard_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/035_admin_product_inventory_ledger_guard_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/013_admin_category_mutations_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/014_talasanj_quote_persistence_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
@@ -128,10 +129,14 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/037_product_gallery_media_in_use_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/038_admin_product_gallery_read_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/039_public_media_storefront_references_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/044_admin_product_price_history_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/045_admin_auto_pricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/020_admin_order_list_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/044_admin_product_price_history_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/045_admin_auto_pricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
@@ -304,6 +309,8 @@ jobs:
         run: node migration/tests/pg13-quote-mutation-privileges.test.js
       - name: Run Stage 43C atomic repricing and rollback regression
         run: node migration/tests/pg13-atomic-talasanj-repricing.test.js
+      - name: Run Stage 45 administrator automatic pricing and audit regression
+        run: node migration/tests/pg13-admin-auto-pricing.test.js
       - name: Run Stage 43D concurrent distinct Talasanj observation regression
         run: node migration/tests/pg13-talasanj-concurrent-observations.test.js
       - name: Run Stage 43H HTTP-to-PostgreSQL Talasanj sync integration regression
@@ -446,6 +453,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/044_admin_product_price_history_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/045_admin_auto_pricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
