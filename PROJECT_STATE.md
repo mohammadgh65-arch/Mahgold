@@ -538,3 +538,13 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 - Extended the standalone build to copy all CSS/JS assets referenced by the storefront, emit `dist/category/index.html`, and validate the category rewrite and V110 assets.
 - Development branch only. No Stage upload/restart, Production/main/DNS/Cloudflare Production, database, payments, orders or customer data were changed.
 - Verification: route parser and build script passed JavaScript syntax checks; a mocked browser-history check confirmed direct route initialization, category pushState and back navigation. Extended the Chromium storefront browser check to exercise category navigation, back/forward and direct category URL loading at desktop and mobile sizes. Await exact-commit CI before marking browser verification complete.
+
+## Latest checkpoint — 2026-12-19 (independent product detail page V111)
+
+- Added standalone product detail route `/product/{id}` on development branch `mahgold-independent-backend-migration`. The page reuses the existing `showDetails` product renderer, verified product price, stock/specification content, existing add-to-cart action and current cart flow; no parallel pricing or inventory logic was introduced.
+- Product detail is now a full page with a responsive editorial layout coordinated with category page V110. Browser back/forward and direct URL loading are handled; the previous product-detail modal is hidden and no longer used as the user-facing detail surface.
+- Added product route rewrites to `_redirects`, product page output packaging to `scripts/build-pages.js`, and Chromium coverage for product click navigation, price/actions, history navigation, and direct product URL loading on desktop and mobile.
+- Files: `index.html`, `mahgold-product-page-v111.js`, `mahgold-product-page-v111.css`, `_redirects`, `scripts/build-pages.js`, `migration/api-v2/scripts/storefront-header-browser-check.mjs`.
+- This is development-branch source only. No Stage upload/restart, database migration/write, Production/main/DNS/Cloudflare Production/Supabase change, customer/order/payment data mutation, or deployment occurred.
+- Verification: JavaScript/build syntax and exact-HEAD CI are pending. The prior category-page Chromium run had a failure in its storefront header/build verification stage; that failure has not been diagnosed here and must be kept distinct from V111 product-page coverage. Do not claim category or product browser verification passed until CI completes.
+- Next: run exact-HEAD Chromium and PostgreSQL/Node workflows; diagnose any browser/build failure before considering Stage rollout. Keep Stage and Production untouched.
