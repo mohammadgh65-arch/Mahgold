@@ -550,3 +550,5 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 - Next: run exact-HEAD Chromium and PostgreSQL/Node workflows; diagnose any browser/build failure before considering Stage rollout. Keep Stage and Production untouched.
 
 - Follow-up CI diagnosis: V111 browser workflow reached the build step successfully; the failure was the pre-existing category test clicking the first category tile, which can be a narrow category with no seeded products in the browser fixture. The test now explicitly selects the “همه زیورآلات” tile so product assertions are deterministic. This is a test-only correction; storefront behavior is unchanged.
+
+- Browser CI follow-up: PostgreSQL 13 + Node suite passed. Chromium reached the category assertions but the isolated browser server has no live catalog API, so the public API correctly returned no verified products. Updated the browser harness to provide a deterministic, explicitly synthetic verified-product API fixture, and added `/product/*` SPA fallback to its local test server. This is test harness only; no application or Stage data changed.
