@@ -267,7 +267,7 @@
         const image = product.image_url
           ? '<img loading="lazy" src="' + safe(product.image_url) + '" alt="' + safe(product.name) + '" class="product-image">'
           : '<div class="product-image product-placeholder" aria-hidden="true">✦</div>';
-        const price = product.pricing_mode === 'gold_rate' && !product.pricing_verified ? 'استعلام قیمت' : money(product.price_toman);
+        const price = product.pricing_mode === 'manual' && product.pricing_verified === true ? money(product.price_toman) : 'استعلام قیمت';
         return '<article class="product-card fade-up">' + image +
           '<div class="product-info"><span class="product-index">0' + (index + 1) + '</span>' +
           '<h3 class="product-name">' + safe(product.name) + '</h3>' +
