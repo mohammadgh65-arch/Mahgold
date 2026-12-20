@@ -91,7 +91,7 @@ if (!fs.existsSync(newStoreLogoSource) || !fs.statSync(newStoreLogoSource).isFil
 }
 fs.copyFileSync(newStoreLogoSource, path.join(newStoreOutput, newStoreLogoImage));
 
-const newStoreHeroImage = 'IMG_۲۰۲۶۱۲۲۰_۱۷۵۳۵۵.jpg';
+const newStoreHeroImage = '1797776617566.jpg';
 const newStoreHeroSource = path.join(root, 'storefront-v2', newStoreHeroImage);
 if (!fs.existsSync(newStoreHeroSource) || !fs.statSync(newStoreHeroSource).isFile()) {
   throw new Error('Required new-store hero image is missing: ' + newStoreHeroImage);
