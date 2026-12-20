@@ -637,3 +637,13 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 - Commits: HTML `b64423400f515d1243a77c324ec4892a45750da6`; CSS `42752fd83b68a1ff134748897406693339e9963b`.
 - Current source HEAD at checkpoint: `42752fd83b68a1ff134748897406693339e9963b`. No Stage deploy/restart, Production/main/DNS/Cloudflare Production/Supabase changes, database writes/migrations, payment, or customer/order changes.
 - Next: wait for the exact-HEAD Preview build, then inspect the Preview visually before asking for acceptance. Do not start another page or section before user approval.
+
+
+## Latest checkpoint — 2026-12-20 (conceptual Mahgold home Hero implemented; visual review pending)
+
+- User approved executing a concept-led Hero redesign after rejecting the previous single-photo banner as insufficiently designed.
+- Replaced the photo banner in `storefront-v2/index.html` with an original inline SVG still-life scene: a fine gold necklace with a ruby-toned pendant, sculptural velvet folds, warm spotlight, and restrained editorial labeling. This is original artwork authored for Mahgold; no Veyrelle source assets or third-party template code were copied.
+- Replaced only the final Hero-specific CSS override in `storefront-v2/storefront.css` with a responsive art-directed composition, controlled reveal animation, and reduced-motion fallback. Existing palette direction, approved logo, font declarations, navigation, all non-Hero sections, API calls, catalog/cart logic, admin, backend and database remain unchanged.
+- Commits: Hero markup `e9188fe7341267cb9dce57ad38808223d4794dc8`; Hero styling `5230d84ea7931a21d23453180e87dd19ecf6e2cb`.
+- Development branch only. No Stage upload/restart, Production/main/DNS/Cloudflare Production/Supabase changes, database migration/write, payment, or customer/order data mutation occurred.
+- Next: verify the exact-HEAD build and obtain the Cloudflare Pages Preview URL; then pause for the user's visual acceptance. Do not start another storefront section until this Hero is approved.
