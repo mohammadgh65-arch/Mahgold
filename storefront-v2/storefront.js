@@ -2,6 +2,7 @@
   'use strict';
   const $ = (selector) => document.querySelector(selector);
   const number = new Intl.NumberFormat('fa-IR');
+  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const money = (value) => Number.isFinite(Number(value)) ? number.format(Math.round(Number(value))) + ' تومان' : 'استعلام قیمت';
   const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const toast = (message) => { const el=$('#toast'); el.textContent=message; el.classList.add('show'); window.setTimeout(()=>el.classList.remove('show'),2300); };
@@ -9,6 +10,39 @@
     const response = await fetch(path, { credentials:'same-origin', headers:{Accept:'application/json'}, cache:'no-store' });
     if (!response.ok) throw new Error('request_failed');
     return response.json();
+  }
+  let revealObserver = null;
+  const reveal = (element, delay = 0) => {
+    if (!element || element.dataset.motionReady === '1') return;
+    element.dataset.motionReady = '1';
+    if (delay) element.style.transitionDelay = delay + 'ms';
+    if (reducedMotion || !('IntersectionObserver' in window)) { element.classList.add('is-visible'); return; }
+    revealObserver?.observe(element);
+  };
+  function installMotion() {
+    document.documentElement.classList.add('mg-v2-motion-ready');
+    if (!reducedMotion && 'IntersectionObserver' in window) {
+      revealObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        });
+      }, { rootMargin:'0px 0px -8% 0px', threshold:.08 });
+    }
+    document.querySelectorAll('.section,.editorial,.site-footer').forEach((item,index)=>reveal(item,index*65));
+    document.querySelectorAll('.category-card,.product-card').forEach((item,index)=>reveal(item,(index%4)*75));
+    const observeDynamic = (selector) => {
+      const target = $(selector);
+      if (!target || !('MutationObserver' in window)) return;
+      new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
+        if (node.nodeType !== 1) return;
+        if (node.matches?.('.category-card,.product-card')) reveal(node);
+        node.querySelectorAll?.('.category-card,.product-card').forEach(child=>reveal(child));
+      }))).observe(target,{childList:true,subtree:true});
+    };
+    observeDynamic('#category-list');
+    observeDynamic('#product-grid');
   }
   async function loadCategories() {
     const root=$('#category-list');
@@ -44,7 +78,8 @@
       if (quote.observed_at) $('#gold-updated').textContent='آخرین به‌روزرسانی: '+new Date(quote.observed_at).toLocaleString('fa-IR');
     } catch { $('#gold-price').textContent='در حال حاضر در دسترس نیست'; $('#gold-updated').textContent='اطلاعات قیمت از سرویس مستقل دریافت نشد.'; }
   }
-  $('#category-list').addEventListener('click',(event)=>{ const link=event.target.closest('[data-category]'); if(!link)return; event.preventDefault(); loadProducts(link.dataset.category); $('#products').scrollIntoView({behavior:'smooth'}); });
+  $('#category-list').addEventListener('click',(event)=>{ const link=event.target.closest('[data-category]'); if(!link)return; event.preventDefault(); loadProducts(link.dataset.category); $('#products').scrollIntoView({behavior:reducedMotion?'auto':'smooth'}); });
   $('#menu-toggle').addEventListener('click',()=>{const nav=$('.main-nav');const open=nav.classList.toggle('open');$('#menu-toggle').setAttribute('aria-expanded',String(open));});
+  installMotion();
   Promise.all([loadCategories(),loadProducts(),loadQuote()]);
 })();
