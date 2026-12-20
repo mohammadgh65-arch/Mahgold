@@ -19,7 +19,7 @@ const mime = {
 };
 
 for (const name of ['index.html', 'storefront.css', 'storefront.js']) {
-  assert.ok(fs.existsSync(path.join(dist, name)), \`dist/new-store is missing \${name}\`);
+  assert.ok(fs.existsSync(path.join(dist, name)), `dist/new-store is missing ${name}`);
 }
 assert.ok(fs.existsSync(path.join(root, 'dist', 'grok_1797455465675.jpg')), 'new-store logo asset is missing from dist');
 
@@ -45,7 +45,7 @@ const server = http.createServer((req, res) => {
 });
 
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-const origin = \`http://127.0.0.1:\${server.address().port}\`;
+const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ headless: true });
 try {
   for (const viewport of [
@@ -92,12 +92,12 @@ try {
     await page.route('https://images.unsplash.com/**', route => route.abort());
 
     const response = await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
-    assert.equal(response.status(), 200, \`\${viewport.name}: /new-store/ did not return HTTP 200\`);
+    assert.equal(response.status(), 200, `${viewport.name}: /new-store/ did not return HTTP 200`);
     await page.locator('#product-grid .product-card').first().waitFor();
     await page.locator('#category-list .category-tile').first().waitFor();
     await page.waitForFunction(() => document.querySelector('#gold-price')?.textContent?.includes('۷٬۶۵۴٬۳۲۱'));
 
-    assert.equal(await page.locator('#product-grid .product-card').count(), 2, \`\${viewport.name}: initial products did not render\`);
+    assert.equal(await page.locator('#product-grid .product-card').count(), 2, `${viewport.name}: initial products did not render`);
     assert.ok((await page.locator('#product-grid').innerText()).includes('انگشتر آزمایشی مه‌گلد'), 'product fixture missing from collection');
     assert.equal(await page.locator('#category-list .category-tile').count(), 2, 'API categories did not render');
     assert.ok(apiCalls.includes('/api/categories'), 'categories API was not requested');
@@ -128,12 +128,12 @@ try {
       await page.locator('#main-nav a[href="#atelier"]').click();
       assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'mobile navigation did not close after link selection');
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
-      assert.ok(width <= viewport.width + 2, \`mobile horizontal overflow: \${width}px > \${viewport.width}px\`);
+      assert.ok(width <= viewport.width + 2, `mobile horizontal overflow: ${width}px > ${viewport.width}px`);
     } else {
       assert.ok(await page.locator('#main-nav').isVisible(), 'desktop navigation is not visible');
     }
 
-    assert.deepEqual(pageErrors, [], \`\${viewport.name}: uncaught browser errors: \${pageErrors.join('; ')}\`);
+    assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
     console.log(JSON.stringify({
       viewport: viewport.name,
       result: 'passed',
