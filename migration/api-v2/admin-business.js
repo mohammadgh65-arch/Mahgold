@@ -360,17 +360,36 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     const validPricingFields = body && (autoPricing
       ? JEWELRY_CATEGORIES.has(body.category) && privatePricing?.ok === true
       : !hasPrivateFields);
-    if (!body || typeof body !== 'object' || Array.isArray(body) ||
-        Object.keys(body).some(name => !productFields.has(name)) ||
-        !isValidCategoryName(body.category) || !validMode || !validPrice || !validPricingFields ||
-        !Number.isSafeInteger(body.stock) || body.stock < 0 ||
-        typeof body.weight_grams !== 'number' || !Number.isFinite(body.weight_grams) || body.weight_grams < 0 ||
-        !isExactNumericTypmodInput(String(body.weight_grams), 12, 3) || body.weight_grams > 999999999 ||
-        typeof body.karat !== 'number' || !Number.isFinite(body.karat) || body.karat <= 0 || body.karat > 24 ||
-        !isExactNumericTypmodInput(String(body.karat), 5, 2) ||
-        typeof body.name !== 'string' || typeof body.description !== 'string' ||
-        typeof body.is_active !== 'boolean') {
-      return res.status(400).json({ ok: false, error: 'invalid_product_request' });
+    let validationError = null;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      validationError = 'invalid_product_fields';
+    } else if (Object.keys(body).some(name => !productFields.has(name))) {
+      validationError = 'unknown_product_field';
+    } else if (!isValidCategoryName(body.category)) {
+      validationError = 'invalid_product_category';
+    } else if (!validMode) {
+      validationError = 'invalid_product_pricing_mode';
+    } else if (!validPrice) {
+      validationError = autoPricing ? 'invalid_auto_pricing_configuration' : 'invalid_manual_product_price';
+    } else if (!validPricingFields) {
+      validationError = 'invalid_auto_pricing_configuration';
+    } else if (!Number.isSafeInteger(body.stock) || body.stock < 0) {
+      validationError = 'invalid_product_stock';
+    } else if (typeof body.weight_grams !== 'number' || !Number.isFinite(body.weight_grams) ||
+        body.weight_grams < 0 || !isExactNumericTypmodInput(String(body.weight_grams), 12, 3) ||
+        body.weight_grams > 999999999) {
+      validationError = 'invalid_product_weight';
+    } else if (typeof body.karat !== 'number' || !Number.isFinite(body.karat) ||
+        body.karat <= 0 || body.karat > 24 || !isExactNumericTypmodInput(String(body.karat), 5, 2)) {
+      validationError = 'invalid_product_karat';
+    } else if (typeof body.name !== 'string' || !body.name.trim() ||
+        typeof body.description !== 'string') {
+      validationError = 'invalid_product_fields';
+    } else if (typeof body.is_active !== 'boolean') {
+      validationError = 'invalid_product_active_flag';
+    }
+    if (validationError) {
+      return res.status(400).json({ ok: false, error: validationError });
     }
     try {
       const result = await pool.query(
