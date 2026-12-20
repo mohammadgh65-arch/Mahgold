@@ -818,3 +818,48 @@ test('admin product save exposes allow-listed database validation reasons withou
     assert.deepEqual(await response.json(), { ok: false, error: item.error });
   }
 });
+
+
+test('admin product save returns precise validation errors before database writes', async t => {
+  const cases = [
+    { name: 'unknown field', mutate: body => { body.unexpected = true; }, error: 'unknown_product_field' },
+    { name: 'invalid category', mutate: body => { body.category = ''; }, error: 'invalid_product_category' },
+    { name: 'invalid pricing mode', mutate: body => { body.pricing_mode = 'automatic'; }, error: 'invalid_product_pricing_mode' },
+    { name: 'invalid manual price', mutate: body => { body.price_toman = -1; }, error: 'invalid_manual_product_price' },
+    { name: 'invalid stock', mutate: body => { body.stock = -1; }, error: 'invalid_product_stock' },
+    { name: 'invalid weight', mutate: body => { body.weight_grams = '1.2'; }, error: 'invalid_product_weight' },
+    { name: 'invalid karat', mutate: body => { body.karat = 0; }, error: 'invalid_product_karat' },
+    { name: 'invalid name', mutate: body => { body.name = '  '; }, error: 'invalid_product_fields' },
+    { name: 'invalid active flag', mutate: body => { body.is_active = 'yes'; }, error: 'invalid_product_active_flag' },
+    { name: 'invalid auto pricing configuration', mutate: body => {
+      body.pricing_mode = 'auto';
+      delete body.price_toman;
+      body.labor_mode = 'percent';
+      body.labor_value = 'bad';
+      body.seller_profit_percent = '2';
+      body.commission_percent = '1';
+      body.vat_percent = '10';
+    }, error: 'invalid_auto_pricing_configuration' }
+  ];
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION,
+    'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF
+  };
+  for (const item of cases) {
+    let writes = 0;
+    const base = await serve({ async query(statement) {
+      if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+      writes++;
+      throw new Error('database must not be called for invalid payload');
+    } }, t);
+    const payload = structuredClone(PRODUCT_PAYLOAD);
+    item.mutate(payload);
+    const response = await fetch(base + '/api/admin/products', {
+      method: 'POST', headers, body: JSON.stringify(payload)
+    });
+    assert.equal(response.status, 400, item.name);
+    assert.deepEqual(await response.json(), { ok: false, error: item.error }, item.name);
+    assert.equal(writes, 0, item.name);
+  }
+});
