@@ -1,0 +1,68 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const number = new Intl.NumberFormat('fa-IR');
+  const safeUrl = value => {
+    try { const url = new URL(String(value || ''), location.origin); return url.origin === location.origin || /^https?:$/.test(url.protocol) ? url.href : ''; }
+    catch { return ''; }
+  };
+  const setText = (id, value) => { $(id).textContent = value == null || value === '' ? '—' : String(value); };
+  const formatWeight = value => Number.isFinite(Number(value)) ? number.format(Number(value)) + ' گرم' : '—';
+  const formatMoney = value => Number.isFinite(Number(value)) ? number.format(Math.round(Number(value))) + ' تومان' : 'استعلام قیمت';
+  const id = new URLSearchParams(location.search).get('id') || '';
+  const status = $('product-detail-status');
+  const showError = message => { status.hidden = false; status.textContent = message; $('product-detail').hidden = true; };
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    showError('شناسه محصول معتبر نیست. از صفحه مجموعه‌ها محصول موردنظر را انتخاب کنید.');
+    return;
+  }
+  async function load() {
+    try {
+      const response = await fetch('/api/products/' + encodeURIComponent(id), {
+        credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store'
+      });
+      if (response.status === 404) throw new Error('not_found');
+      if (!response.ok) throw new Error('request_failed');
+      const payload = await response.json();
+      const product = payload.product;
+      if (!payload.ok || !product || product.id !== id) throw new Error('invalid_response');
+      document.title = product.name + ' | مه‌گلد';
+      setText('product-breadcrumb-name', product.name);
+      setText('product-category', product.category);
+      setText('product-name', product.name);
+      const verified = product.pricing_mode === 'manual' && product.pricing_verified === true;
+      setText('product-price', verified ? formatMoney(product.price_toman) : 'استعلام قیمت');
+      setText('product-price-note', verified ? 'قیمت ثبت‌شده و تأییدشده در سامانه مه‌گلد' : 'قیمت این محصول نیازمند استعلام و تأیید نهایی است.');
+      setText('product-weight', formatWeight(product.weight_grams));
+      setText('product-karat', product.karat ? number.format(Number(product.karat)) + ' عیار' : '—');
+      setText('product-stock', Number(product.stock) > 0 ? 'موجود' : 'ناموجود');
+      setText('product-id-short', String(product.id).slice(0, 8).toUpperCase());
+      setText('product-description', product.description || 'توضیحات تکمیلی این محصول ثبت نشده است.');
+      const gallery = Array.isArray(product.gallery_images) ? product.gallery_images : [];
+      const candidates = [product.image_url, ...gallery.map(item => typeof item === 'string' ? item : item?.url || item?.image_url)].filter(Boolean);
+      const urls = [...new Set(candidates.map(safeUrl).filter(Boolean))];
+      const main = $('product-main-image');
+      if (urls.length) {
+        main.src = urls[0]; main.alt = product.name; main.hidden = false;
+        $('product-thumbs').replaceChildren();
+        urls.slice(1).forEach((url, index) => {
+          const thumb = document.createElement('img');
+          thumb.className = 'product-thumb'; thumb.src = url; thumb.alt = product.name + ' - تصویر ' + number.format(index + 2);
+          thumb.tabIndex = 0; thumb.setAttribute('role', 'button');
+          const select = () => { main.src = url; };
+          thumb.addEventListener('click', select);
+          thumb.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(); } });
+          $('product-thumbs').append(thumb);
+        });
+      } else {
+        main.hidden = true;
+        $('product-thumbs').textContent = 'تصویری برای این محصول ثبت نشده است.';
+      }
+      status.hidden = true;
+      $('product-detail').hidden = false;
+    } catch (error) {
+      showError(error.message === 'not_found' ? 'این محصول در دسترس نیست یا از فروشگاه خارج شده است.' : 'دریافت اطلاعات محصول موقتاً ممکن نیست. لطفاً دوباره تلاش کنید.');
+    }
+  }
+  load();
+})();
