@@ -884,3 +884,32 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
     color-mix(in srgb,var(--band-dark) 88%,var(--band-main) 12%),
     color-mix(in srgb,var(--band-dark) 97%,var(--band-main) 3%)) !important;
 }
+
+
+/* Make the existing Mahgold brand mark more prominent without altering its artwork. */
+.reference-storefront .logo{
+  min-width:190px;
+}
+.reference-storefront .mahgold-logo{
+  height:78px !important;
+  max-width:112px !important;
+  padding:4px;
+  border:1px solid color-mix(in srgb,var(--metal-mid) 72%,transparent);
+  border-radius:12px;
+  background:color-mix(in srgb,var(--band-dark) 72%,transparent);
+  filter:drop-shadow(0 3px 8px color-mix(in srgb,var(--metal-mid) 38%,transparent))
+         drop-shadow(0 0 16px color-mix(in srgb,var(--metal-mid) 22%,transparent)) !important;
+}
+.reference-storefront .header.scrolled .mahgold-logo{
+  height:62px !important;
+}
+@media(max-width:700px){
+  .reference-storefront .mahgold-logo{
+    height:58px !important;
+    max-width:88px !important;
+    padding:3px;
+  }
+  .reference-storefront .header.scrolled .mahgold-logo{
+    height:50px !important;
+  }
+}
