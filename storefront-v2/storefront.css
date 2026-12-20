@@ -1113,7 +1113,17 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 }
 .reference-storefront .hero-bg .admin-hero-slide.is-active{opacity:1}
 .reference-storefront .category-tile[data-has-image="true"]{
-  background-repeat:no-repeat;border-color:rgba(245,230,200,.32);
+  position:relative;isolation:isolate;overflow:hidden;border-color:rgba(245,230,200,.32);
+}
+.reference-storefront .category-tile .category-image{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:.62;
+}
+.reference-storefront .category-tile[data-has-image="true"]::after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(12,9,8,.28),rgba(12,9,8,.88));
+}
+.reference-storefront .category-tile[data-has-image="true"]>*:not(.category-image){
+  position:relative;z-index:1;
 }
 .reference-storefront .specials-band{
   padding:92px 48px;background:linear-gradient(180deg,#0f0b09,#1a0f12);
@@ -1125,10 +1135,17 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   min-height:310px;padding:28px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;
   gap:10px;color:var(--cream);text-decoration:none;background-color:var(--dark-2);
   background-position:center;background-size:cover;background-repeat:no-repeat;
-  border:1px solid rgba(212,175,55,.22);position:relative;overflow:hidden;
+  border:1px solid rgba(212,175,55,.22);position:relative;overflow:hidden;isolation:isolate;
   transition:transform .3s,border-color .3s;
 }
 .reference-storefront .special-card:hover{transform:translateY(-5px);border-color:var(--gold)}
+.reference-storefront .special-card .special-image{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;
+}
+.reference-storefront .special-card::after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(8,6,5,.08),rgba(8,6,5,.88));
+}
 .reference-storefront .special-card .special-kicker{font-size:12px;color:var(--gold);position:relative;z-index:1}
 .reference-storefront .special-card strong{font-size:clamp(20px,2.2vw,28px);font-weight:500;line-height:1.6;position:relative;z-index:1}
 .reference-storefront .special-card small{font-size:13px;color:var(--cream-soft);line-height:1.8;position:relative;z-index:1}
