@@ -130,9 +130,23 @@ try {
     assert.ok((await page.locator('#product-grid').innerText()).includes('دستبند چرمی آزمایشی'), 'category selection did not filter products');
     assert.ok(apiCalls.some(call => new URL(call, origin).searchParams.get('category') === 'دستبند چرمی'), 'category filter was not sent to API');
 
+    const defaultPaletteVisuals = await page.evaluate(() => ({
+      bandBackground: getComputedStyle(document.querySelector('.hero-band')).backgroundImage,
+      headerBackground: getComputedStyle(document.querySelector('#header')).backgroundColor,
+      bandHeight: document.querySelector('.hero-band').getBoundingClientRect().height,
+      bandWidth: document.querySelector('.hero-band').getBoundingClientRect().width
+    }));
+    assert.ok(defaultPaletteVisuals.bandHeight >= (viewport.name === 'mobile' ? 120 : 150), `${viewport.name}: center hero band is not wider/taller as requested`);
+    assert.ok(defaultPaletteVisuals.bandWidth >= viewport.width - 2, `${viewport.name}: center hero band does not span the viewport`);
     await page.locator('.skin-dot[data-skin="rose"]').click();
     assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-rose')), 'rose skin did not apply');
     assert.ok(await page.locator('.skin-dot[data-skin="rose"]').evaluate(el => el.classList.contains('active')), 'selected skin indicator did not update');
+    const rosePaletteVisuals = await page.evaluate(() => ({
+      bandBackground: getComputedStyle(document.querySelector('.hero-band')).backgroundImage,
+      headerBackground: getComputedStyle(document.querySelector('#header')).backgroundColor
+    }));
+    assert.notEqual(rosePaletteVisuals.bandBackground, defaultPaletteVisuals.bandBackground, 'hero band background did not respond to selected palette');
+    assert.notEqual(rosePaletteVisuals.headerBackground, defaultPaletteVisuals.headerBackground, 'header background did not respond to selected palette');
     await page.locator('.skin-dot[data-skin="default"]').click();
     assert.ok(!(await page.locator('body').evaluate(el => el.classList.contains('skin-rose'))), 'default skin did not restore');
 
