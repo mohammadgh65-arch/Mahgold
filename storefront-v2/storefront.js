@@ -268,10 +268,10 @@
           ? '<img loading="lazy" src="' + safe(product.image_url) + '" alt="' + safe(product.name) + '" class="product-image">'
           : '<div class="product-image product-placeholder" aria-hidden="true">✦</div>';
         const price = product.pricing_mode === 'manual' && product.pricing_verified === true ? money(product.price_toman) : 'استعلام قیمت';
-        return '<article class="product-card fade-up">' + image +
+        return '<a class="product-card fade-up" href="/new-store/product.html?id=' + encodeURIComponent(product.id) + '" aria-label="مشاهده جزئیات ' + safe(product.name) + '">' + image +
           '<div class="product-info"><span class="product-index">0' + (index + 1) + '</span>' +
           '<h3 class="product-name">' + safe(product.name) + '</h3>' +
-          '<div class="product-price">' + price + '</div></div></article>';
+          '<div class="product-price">' + price + '</div><span class="product-more">مشاهده جزئیات ←</span></div></a>';
       }).join('');
       installDynamicReveals(root);
     } catch {
