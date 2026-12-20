@@ -41,13 +41,71 @@
   function installSkinSwitcher() {
     const switcher = $('.skin-switcher');
     if (!switcher) return;
+
+    const paletteStyle = document.createElement('style');
+    paletteStyle.textContent = `
+      .reference-storefront .skin-switcher{
+        opacity:.34;filter:saturate(.72);
+        transition:opacity .45s ease,filter .45s ease,transform .45s ease;
+      }
+      .reference-storefront .skin-switcher.is-engaged,
+      .reference-storefront .skin-switcher:focus-within{
+        opacity:1;filter:saturate(1.12);
+      }
+      .reference-storefront .skin-switcher .skin-dot{transition:transform .22s ease,filter .22s ease}
+      .reference-storefront .skin-switcher.is-engaged .skin-dot.active{
+        transform:scale(1.16);filter:brightness(1.18);
+      }
+      @media(prefers-reduced-motion:reduce){
+        .reference-storefront .skin-switcher,.reference-storefront .skin-switcher .skin-dot{transition:none}
+      }`;
+    document.head.appendChild(paletteStyle);
+
+    let idleTimer = 0;
+    const engage = () => {
+      switcher.classList.add('is-engaged');
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        if (!switcher.matches(':hover') && !switcher.contains(document.activeElement)) {
+          switcher.classList.remove('is-engaged');
+        }
+      }, 2400);
+    };
+    switcher.addEventListener('pointerenter', engage);
+    switcher.addEventListener('pointermove', engage, { passive:true });
+    switcher.addEventListener('pointerdown', engage);
+    switcher.addEventListener('touchstart', engage, { passive:true });
+    switcher.addEventListener('focusin', engage);
+    switcher.addEventListener('focusout', () => window.setTimeout(engage, 0));
     switcher.addEventListener('click', (event) => {
       const dot = event.target.closest('[data-skin]');
       if (!dot) return;
+      engage();
       switcher.querySelectorAll('.skin-dot').forEach((item) => item.classList.remove('active'));
       dot.classList.add('active');
-      document.body.classList.remove('skin-rose','skin-burgundy','skin-emerald','skin-navy','skin-champagne');
-      if (dot.dataset.skin !== 'default') document.body.classList.add('skin-' + dot.dataset.skin);
+
+      const themes = {
+        default: {gold:'#d4af37',goldLight:'#fff0b8',bandMain:'#8a641c',bandDark:'#30200b',base:'#8f681d',mid:'#d4af37',hi:'#fff0b8',low:'#6f4d13',shadow:'rgba(20,12,4,.32)'},
+        rose: {gold:'#c7837b',goldLight:'#ffe0d3',bandMain:'#815052',bandDark:'#452b30',base:'#89504d',mid:'#c7837b',hi:'#ffe0d3',low:'#62383c',shadow:'rgba(35,12,18,.3)'},
+        burgundy: {gold:'#bd7567',goldLight:'#f8d4b5',bandMain:'#743b43',bandDark:'#3f2029',base:'#713c37',mid:'#bd7567',hi:'#f8d4b5',low:'#51252b',shadow:'rgba(35,8,18,.32)'},
+        emerald: {gold:'#75a98b',goldLight:'#e0f3d9',bandMain:'#315c4a',bandDark:'#172f28',base:'#285542',mid:'#75a98b',hi:'#e0f3d9',low:'#173c31',shadow:'rgba(5,25,18,.3)'},
+        navy: {gold:'#789fca',goldLight:'#e4f2ff',bandMain:'#344e70',bandDark:'#1b2b42',base:'#2c4664',mid:'#789fca',hi:'#e4f2ff',low:'#1b304a',shadow:'rgba(5,15,32,.32)'},
+        champagne: {gold:'#c9ae82',goldLight:'#fff4d8',bandMain:'#75634c',bandDark:'#403528',base:'#806743',mid:'#c9ae82',hi:'#fff4d8',low:'#5b472d',shadow:'rgba(30,22,10,.28)'}
+      };
+      const theme = themes[dot.dataset.skin] || themes.default;
+      const root = document.body;
+      root.classList.remove('skin-rose','skin-burgundy','skin-emerald','skin-navy','skin-champagne');
+      if (dot.dataset.skin !== 'default') root.classList.add('skin-' + dot.dataset.skin);
+      root.style.setProperty('--gold', theme.gold);
+      root.style.setProperty('--gold-light', theme.goldLight);
+      root.style.setProperty('--band-main', theme.bandMain);
+      root.style.setProperty('--band-dark', theme.bandDark);
+      root.style.setProperty('--metal-base', theme.base);
+      root.style.setProperty('--metal-mid', theme.mid);
+      root.style.setProperty('--metal-hi', theme.hi);
+      root.style.setProperty('--metal-low', theme.low);
+      root.style.setProperty('--metal-shadow', theme.shadow);
+      root.style.setProperty('--metal-gradient', `linear-gradient(112deg,${theme.low} 0%,${theme.base} 22%,${theme.hi} 43%,${theme.mid} 58%,${theme.hi} 72%,${theme.low} 100%)`);
     });
   }
 
