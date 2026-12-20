@@ -50,6 +50,27 @@ jobs:
           node scripts/storefront-header-browser-check.mjs
           node scripts/new-store-browser-check.mjs
 
+      - name: Package verified new storefront for Stage-only upload
+        if: success()
+        working-directory: migration/api-v2
+        run: |
+          test -s dist/new-store/index.html
+          test -s dist/new-store/storefront.css
+          test -s dist/new-store/grok_1797711581684.jpg
+          cd dist
+          zip -qr ../../mahgold-stage-new-store.zip new-store
+          cd ../..
+          unzip -l mahgold-stage-new-store.zip
+
+      - name: Upload Stage-only new-store package
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mahgold-stage-new-store
+          path: migration/api-v2/mahgold-stage-new-store.zip
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Run isolated browser E2E
         working-directory: migration/api-v2
         run: npm run test:e2e:browser
