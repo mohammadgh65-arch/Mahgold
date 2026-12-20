@@ -213,13 +213,17 @@ test('payment endpoints remain unimplemented in the isolated API process', async
 
 test('catalog workspace loads protected projections and saves products with manual pricing plus session-only authorization', async () => {
   const page = await browser.newPage();
-  let productWrite = null;
+  let productWrite = null, stepUpRequest = null;
   await page.route('**/api/admin-auth/login/password', async route => {
     const body = route.request().postDataJSON();
     if (body.username === 'invalid-user') {
       return route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'invalid_credentials_or_mfa' }) });
     }
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, csrfToken: 'catalog-csrf-token' }) });
+  });
+  await page.route('**/api/admin-auth/step-up', async route => {
+    stepUpRequest = route.request();
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proof: 'catalog-step-up-proof-012345678901234567890123456789' }) });
   });
   await page.route('**/api/admin/products**', async route => {
     const request = route.request();
@@ -261,10 +265,17 @@ test('catalog workspace loads protected projections and saves products with manu
   assert.equal(await page.locator('#productStock').isEditable(), false);
   await page.locator('#productAttributes').fill('{}');
   await page.getByRole('button', { name: 'ذخیره' }).click();
+  await page.locator('#productStepUpDialog').waitFor({ state: 'visible' });
+  await page.locator('#productStepUpPassword').fill('E2E-admin-password-2026');
+  await page.locator('#productStepUpTotp').fill('123456');
+  await page.locator('#productStepUpConfirm').click();
   await page.waitForFunction(() => document.getElementById('notice').textContent.includes('محصول دریافت شد'));
+  assert.equal(stepUpRequest.method(), 'POST');
+  assert.equal(stepUpRequest.headers()['x-csrf-token'], 'catalog-csrf-token');
+  assert.deepEqual(stepUpRequest.postDataJSON(), { password: 'E2E-admin-password-2026', totp: '123456' });
   assert.equal(productWrite.method(), 'POST');
   assert.equal(productWrite.headers()['x-csrf-token'], 'catalog-csrf-token');
-  assert.equal(productWrite.headers()['x-admin-step-up'], undefined);
+  assert.equal(productWrite.headers()['x-admin-step-up'], 'catalog-step-up-proof-012345678901234567890123456789');
   assert.equal(productWrite.postDataJSON().pricing_mode, 'manual');
   assert.equal(productWrite.postDataJSON().category, 'انگشتر');
   assert.equal(productWrite.postDataJSON().stock, 0);
@@ -275,7 +286,7 @@ test('catalog workspace loads protected projections and saves products with manu
 
 test('catalog workspace edits an existing product using manual pricing and session-only authorization', async () => {
   const page = await browser.newPage();
-  let productPatch = null;
+  let productPatch = null, stepUpRequest = null;
   let currentPrice = '2500000';
   await page.route('**/api/admin-auth/login/password', async route => {
     const body = route.request().postDataJSON();
@@ -288,6 +299,10 @@ test('catalog workspace edits an existing product using manual pricing and sessi
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ ok: true, data: { items: [{ id:'00000000-0000-4000-8000-000000000011', name:'انگشتر', slug:'rings', description:'', icon:null, sort_order:10, is_active:true }], limit:100, offset:0, has_more:false } })
   }));
+  await page.route('**/api/admin-auth/step-up', async route => {
+    stepUpRequest = route.request();
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proof: 'product-edit-step-up-proof-01234567890123456789' }) });
+  });
   await page.route('**/api/admin/products**', async route => {
     const request = route.request();
     if (request.method() === 'PATCH') {
@@ -323,12 +338,19 @@ test('catalog workspace edits an existing product using manual pricing and sessi
     response.url().includes('/api/admin/products/00000000-0000-4000-8000-000000000044')
   );
   await page.getByRole('button', { name: 'ذخیره' }).click();
+  await page.locator('#productStepUpDialog').waitFor({ state: 'visible' });
+  await page.locator('#productStepUpPassword').fill('E2E-admin-password-2026');
+  await page.locator('#productStepUpTotp').fill('123456');
+  await page.locator('#productStepUpConfirm').click();
   await productPatchResponse;
 
+  assert.ok(stepUpRequest);
+  assert.equal(stepUpRequest.headers()['x-csrf-token'], 'product-edit-csrf-token');
+  assert.deepEqual(stepUpRequest.postDataJSON(), { password: 'E2E-admin-password-2026', totp: '123456' });
   assert.ok(productPatch);
   assert.equal(productPatch.method(), 'PATCH');
   assert.equal(productPatch.headers()['x-csrf-token'], 'product-edit-csrf-token');
-  assert.equal(productPatch.headers()['x-admin-step-up'], undefined);
+  assert.equal(productPatch.headers()['x-admin-step-up'], 'product-edit-step-up-proof-01234567890123456789');
   assert.deepEqual(productPatch.postDataJSON(), {
     name: 'انگشتر ویرایش‌شده', category: 'انگشتر', description: 'توضیح قبلی',
     image_url: null, weight_grams: 2.5, karat: 18, price_toman: 2750000,
@@ -607,6 +629,10 @@ test('catalog workspace uploads a category image and creates the category with C
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ ok: true, data: { items: [], limit: 25, offset: 0, has_more: false } })
   }));
+  await page.route('**/api/admin-auth/step-up', async route => {
+    stepUpRequest = route.request();
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, proof: 'product-gallery-step-up-proof-012345678901234567' }) });
+  });
   await page.route('**/api/admin/media', async route => {
     categoryMediaUpload = route.request();
     return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({
@@ -667,6 +693,7 @@ test('catalog product gallery uploads multiple images, reorders them, and persis
   const mediaUploads = [];
   let productPost = null;
   let galleryPut = null;
+  let stepUpRequest = null;
 
   await page.route('**/api/admin-auth/login/password', route => route.fulfill({
     status: 200, contentType: 'application/json',
@@ -735,6 +762,10 @@ test('catalog product gallery uploads multiple images, reorders them, and persis
     response.request().method() === 'PUT' && response.url().endsWith('/gallery')
   );
   await page.getByRole('button', { name: 'ذخیره' }).click();
+  await page.locator('#productStepUpDialog').waitFor({ state: 'visible' });
+  await page.locator('#productStepUpPassword').fill('E2E-admin-password-2026');
+  await page.locator('#productStepUpTotp').fill('123456');
+  await page.locator('#productStepUpConfirm').click();
   await productResponse;
   await galleryResponse;
 
@@ -744,10 +775,13 @@ test('catalog product gallery uploads multiple images, reorders them, and persis
     assert.equal(upload.headers()['x-csrf-token'], 'product-gallery-csrf-token');
     assert.ok(upload.headers()['content-type'].includes('multipart/form-data; boundary='));
   }
+  assert.ok(stepUpRequest);
+  assert.equal(stepUpRequest.headers()['x-csrf-token'], 'product-gallery-csrf-token');
+  assert.deepEqual(stepUpRequest.postDataJSON(), { password: 'E2E-admin-password-2026', totp: '123456' });
   assert.ok(productPost);
   assert.equal(productPost.method(), 'POST');
   assert.equal(productPost.headers()['x-csrf-token'], 'product-gallery-csrf-token');
-  assert.equal(productPost.headers()['x-admin-step-up'], undefined);
+  assert.equal(productPost.headers()['x-admin-step-up'], 'product-gallery-step-up-proof-012345678901234567');
   assert.equal(productPost.postDataJSON().name, 'انگشتر دارای گالری');
   assert.ok(galleryPut);
   assert.equal(galleryPut.method(), 'PUT');
