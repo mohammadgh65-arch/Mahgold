@@ -58,8 +58,8 @@ jobs:
           test -s dist/new-store/storefront.css
           test -s dist/new-store/grok_1797711581684.jpg
           cd dist
-          zip -qr ../../mahgold-stage-new-store.zip new-store
-          cd ../..
+          zip -qr ../mahgold-stage-new-store.zip new-store
+          cd ..
           unzip -l mahgold-stage-new-store.zip
 
       - name: Upload Stage-only new-store package
