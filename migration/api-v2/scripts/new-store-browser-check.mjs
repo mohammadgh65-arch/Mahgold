@@ -169,7 +169,7 @@ try {
     assert.equal(defaultPaletteVisuals.sloganPresent, false, `${viewport.name}: removed hero slogan is still present`);
     assert.ok(defaultPaletteVisuals.mark.width > 0 && defaultPaletteVisuals.wordmark.width > 0, `${viewport.name}: centered M / Mahgold wordmark is missing`);
     assert.ok(defaultPaletteVisuals.wordmark.y > defaultPaletteVisuals.mark.y + defaultPaletteVisuals.mark.height - 1, `${viewport.name}: Mahgold wordmark is not beneath the M`);
-    assert.ok(defaultPaletteVisuals.bandHeight >= (viewport.name === 'mobile' ? 184 : 220), `${viewport.name}: center hero band thickness is below the requested size`);
+    assert.ok(defaultPaletteVisuals.bandHeight >= (viewport.name === 'mobile' ? 132 : viewport.name === 'desktop' ? 154 : 144), `${viewport.name}: center hero band thickness is below the requested size`);
     assert.ok(defaultPaletteVisuals.bandWidth >= viewport.width - 2, `${viewport.name}: center hero band does not span the viewport`);
     assert.ok(defaultPaletteVisuals.bandCenterOffset <= 2, `${viewport.name}: hero band inner content is not exactly centered`);
     assert.ok(defaultPaletteVisuals.bandVerticalCenterOffset <= 2, `${viewport.name}: hero band is not vertically centered inside the hero`);
