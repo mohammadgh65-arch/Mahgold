@@ -197,6 +197,8 @@ try {
     assert.ok(page.url().includes('product.html?id='), 'product detail URL is not addressable');
     await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
     await page.locator('#product-grid .product-card').first().waitFor();
+    await page.locator('#category-list .category-tile').first().waitFor();
+    await page.locator('#special-grid .special-card').first().waitFor();
     assert.equal(await page.locator('#category-list .category-tile').count(), 2, 'API categories did not render');
     assert.ok(apiCalls.includes('/api/site-content'), 'site content API was not requested');
     assert.ok(apiCalls.includes('/api/categories'), 'categories API was not requested');
