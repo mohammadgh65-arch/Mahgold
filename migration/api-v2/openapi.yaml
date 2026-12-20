@@ -723,7 +723,7 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/AdminMfaEnrollmentConfirm' }
         '400': { $ref: '#/components/responses/Error' }
-  /api/admin-auth/mfa/step-up:
+  /api/admin-auth/step-up:
     post:
       tags: [Administrator]
       operationId: createAdminMfaStepUp
