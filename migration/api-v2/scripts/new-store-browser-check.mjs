@@ -172,7 +172,8 @@ try {
     assert.ok((await page.locator('.reference-footer small').innerText()).includes('متن پایین آزمایشی'), 'admin footer text was not applied');
     assert.equal(await page.locator('#heroBg .admin-hero-slide').count(), 1, 'admin hero image was not rendered');
     assert.ok((await page.locator('#heroBg .admin-hero-slide').first().getAttribute('src')).includes('/media/'), 'admin hero image path was not applied');
-    assert.ok((await page.locator('#category-list [data-category="دستبند چرمی"]').evaluate(el => getComputedStyle(el).backgroundImage)).includes('/media/'), 'admin category image was not applied');
+    assert.ok((await page.locator('#category-list [data-category="دستبند چرمی"] .category-image').getAttribute('src')).includes('/media/'), 'admin category image was not applied');
+    assert.ok((await page.locator('#special-grid .special-card .special-image').first().getAttribute('src')).includes('/media/'), 'admin special image was not applied');
     assert.equal(await page.locator('#special-grid .special-card').count(), 2, 'admin special cards were not rendered');
     assert.ok((await page.locator('#special-grid').innerText()).includes('هدیه آزمایشی'), 'admin special card content was not applied');
     await page.locator('#product-grid .product-card').first().waitFor();
