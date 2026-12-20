@@ -587,3 +587,28 @@ jobs:
             --user "$STAGE_FTP_USERNAME:$STAGE_FTP_PASSWORD" \
             --upload-file /tmp/mahgold-stage-artifact/mahgold-stage-deploy.tar \
             "ftp://ci.mitralhost.com/mahgold-stage-deploy.tar"
+
+      - name: Read back uploaded Stage package and verify remote SHA-256
+        env:
+          STAGE_FTP_USERNAME: ${{ secrets.STAGE_FTP_USERNAME }}
+          STAGE_FTP_PASSWORD: ${{ secrets.STAGE_FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          expected_sha="$(sha256sum /tmp/mahgold-stage-artifact/mahgold-stage-deploy.tar | awk '{print $1}')"
+          curl \
+            --fail \
+            --show-error \
+            --silent \
+            --retry 2 \
+            --retry-all-errors \
+            --connect-timeout 20 \
+            --max-time 180 \
+            --ftp-ssl-reqd \
+            --ftp-pasv \
+            --user "$STAGE_FTP_USERNAME:$STAGE_FTP_PASSWORD" \
+            --output /tmp/mahgold-stage-artifact/mahgold-stage-deploy.remote.tar \
+            "ftp://ci.mitralhost.com/mahgold-stage-deploy.tar"
+          actual_sha="$(sha256sum /tmp/mahgold-stage-artifact/mahgold-stage-deploy.remote.tar | awk '{print $1}')"
+          test "$actual_sha" = "$expected_sha"
+          echo "Remote FTPS read-back SHA-256 verified: $actual_sha"
+
