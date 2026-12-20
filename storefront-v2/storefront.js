@@ -325,10 +325,15 @@
         const imagePath = safeContentImage(item && item.icon) ||
           safeContentImage(siteContent.categoryImages && siteContent.categoryImages[tile.dataset.category]);
         if (imagePath) {
+          const image = document.createElement('img');
+          image.className = 'category-image';
+          image.src = imagePath;
+          image.alt = '';
+          image.loading = 'lazy';
+          image.decoding = 'async';
+          image.setAttribute('aria-hidden', 'true');
           tile.dataset.hasImage = 'true';
-          tile.style.backgroundImage = 'linear-gradient(180deg,rgba(12,9,8,.28),rgba(12,9,8,.88)),url("' + imagePath + '")';
-          tile.style.backgroundSize = 'cover';
-          tile.style.backgroundPosition = 'center';
+          tile.prepend(image);
         }
       });
       installDynamicReveals(root);
@@ -402,7 +407,14 @@
       card.dataset.specialCategory = typeof item.category === 'string' ? item.category.trim() : '';
       const imagePath = safeContentImage(item.image);
       if (imagePath) {
-        card.style.backgroundImage = 'linear-gradient(180deg,rgba(8,6,5,.08),rgba(8,6,5,.88)),url("' + imagePath + '")';
+        const image = document.createElement('img');
+        image.className = 'special-image';
+        image.src = imagePath;
+        image.alt = '';
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        image.setAttribute('aria-hidden', 'true');
+        card.append(image);
       }
       const kicker = document.createElement('span');
       kicker.className = 'special-kicker';
