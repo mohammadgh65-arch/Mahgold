@@ -69,5 +69,5 @@ test('one authenticated admin panel exposes every existing management module wit
  }
  assert.ok(dashboard.includes('با یک بار ورود'));
  assert.ok(session.includes('MahgoldAdminSession'));
- assert.doesNotMatch(auth,/mfa\/step-up|requireStepUp|admin_step_up|X-Admin-Step-Up/);
+ assert.match(auth,/router\.post\(['"]\/step-up['"]/);
 });
