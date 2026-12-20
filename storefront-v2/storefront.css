@@ -783,11 +783,15 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 }
 
 
-/* Slightly narrower centered hero glass band. */
+/* Full horizontal span; reduce only the vertical thickness of the centered glass band. */
 .reference-storefront .hero-band{
-  width:88vw;
-  max-width:1500px;
+  width:100vw;
+  max-width:none;
+  min-height:154px;
+}
+@media(max-width:900px){
+  .reference-storefront .hero-band{min-height:144px}
 }
 @media(max-width:700px){
-  .reference-storefront .hero-band{width:94vw}
+  .reference-storefront .hero-band{min-height:132px}
 }
