@@ -107,7 +107,7 @@ try {
     await page.locator('#category-list [data-category="دستبند چرمی"]').click();
     await page.waitForFunction(() => document.querySelectorAll('#product-grid .product-card').length === 1);
     assert.ok((await page.locator('#product-grid').innerText()).includes('دستبند چرمی آزمایشی'), 'category selection did not filter products');
-    assert.ok(apiCalls.some(call => call.includes('category=') && decodeURIComponent(call).includes('دستبند چرمی')), 'category filter was not sent to API');
+    assert.ok(apiCalls.some(call => new URL(call, origin).searchParams.get('category') === 'دستبند چرمی'), 'category filter was not sent to API');
 
     await page.locator('.skin-dot[data-skin="rose"]').click();
     assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-rose')), 'rose skin did not apply');
