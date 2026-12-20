@@ -120,6 +120,13 @@ try {
     assert.ok((await page.locator('#builder-selection').innerText()).includes('ساده'), 'design configurator lost other selected values');
 
     if (viewport.name === 'mobile') {
+      // The header intentionally hides while scrolling down; return to the top
+      // before testing its menu control so the test exercises the visible state.
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForFunction(() => {
+        const header = document.querySelector('#header');
+        return window.scrollY < 10 && header && !header.classList.contains('hide');
+      });
       const toggle = page.locator('#menu-toggle');
       assert.ok(await toggle.isVisible(), 'mobile menu button is not visible');
       await toggle.click();
