@@ -147,7 +147,9 @@ try {
     const autoPricedCard = page.locator('#product-grid .product-card').filter({ hasText:'دستبند چرمی آزمایشی' });
     assert.equal(await autoPricedCard.locator('.product-price').innerText(), 'استعلام قیمت', `${viewport.name}: unverified automatic price must not be displayed as a confirmed amount`);
     const firstProductLink = page.locator('#product-grid .product-card').first();
-    assert.match(await firstProductLink.getAttribute('href'), /product\\.html\\?id=123e4567-e89b-42d3-a456-426614174000/, 'product card does not link to its detail page');
+    const productLinkUrl = new URL(await firstProductLink.getAttribute('href'), origin);
+    assert.equal(productLinkUrl.pathname, '/new-store/product.html', 'product card does not link to the detail page route');
+    assert.equal(productLinkUrl.searchParams.get('id'), '123e4567-e89b-42d3-a456-426614174000', 'product card does not preserve the product id in its detail link');
     await firstProductLink.click();
     await page.waitForSelector('#product-detail:not([hidden])');
     assert.equal(await page.locator('#product-name').innerText(), 'انگشتر آزمایشی مه‌گلد');
