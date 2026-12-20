@@ -1,3 +1,12 @@
+## Latest checkpoint — 2026-12-20 (hero parallax and magnetic button motion)
+
+- Added lightweight scroll parallax to the existing storefront-v2 hero background, capped to a subtle offset and limited to non-touch pointer environments.
+- Added magnetic pointer response to existing `.btn` elements on fine-pointer devices; hover lift remains intact and transforms reset on pointer leave/blur.
+- Both effects are disabled when `prefers-reduced-motion: reduce` is active. No new dependency, asset, HTML element, route, API, backend, database, admin, logo, font, or palette change.
+- Source changes are committed on the development branch; exact commit SHAs are available in branch history.
+- Verification pending: run exact-HEAD build and Chromium checks for desktop/mouse, mobile/touch, and reduced-motion behavior. No Stage or Production deployment/action.
+- Next: inspect the exact-HEAD workflow result and fix only any regression attributable to these two motion additions.
+
 ## Latest checkpoint — 2026-12-20 (new storefront V1 home implemented; preview pending)
 
 - User requested accelerating replacement storefront delivery. Scope remains public storefront only; existing storefront, admin panel, Node/PostgreSQL backend, APIs, authentication, and existing product/order data are preserved.
