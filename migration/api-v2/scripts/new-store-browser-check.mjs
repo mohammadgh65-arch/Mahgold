@@ -71,6 +71,26 @@ try {
     await page.route('**/api/**', async route => {
       const url = new URL(route.request().url());
       apiCalls.push(url.pathname + url.search);
+      if (url.pathname === '/api/site-content') {
+        return route.fulfill({
+          status: 200, contentType: 'application/json',
+          body: JSON.stringify({ ok: true, content: {
+            storeName: 'مه‌گلد آزمایش پنل',
+            slogan: 'شعار مدیریت‌شده از پنل',
+            top1: 'پیام اول مدیریت',
+            top2: 'پیام دوم مدیریت',
+            phone: 'تماس: 02100000000',
+            address: 'نشانی آزمایشی فروشگاه',
+            footer: 'متن پایین آزمایشی',
+            heroImages: ['/media/550e8400-e29b-41d4-a716-446655440000.webp'],
+            categoryImages: { 'دستبند چرمی': '/media/550e8400-e29b-41d4-a716-446655440000.webp' },
+            specials: [
+              { kicker: 'انتخاب ویژه', title: 'هدیه آزمایشی', sub: 'از مجموعه انگشتر', category: 'انگشتر', image: '/media/550e8400-e29b-41d4-a716-446655440000.webp' },
+              { kicker: 'ظرافت روزانه', title: 'دستبند منتخب', sub: 'برای استایل روزمره', category: 'دستبند چرمی', image: '' }
+            ]
+          } })
+        });
+      }
       if (url.pathname === '/api/categories') {
         return route.fulfill({
           status: 200, contentType: 'application/json',
@@ -113,6 +133,9 @@ try {
       }
       return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ ok: false }) });
     });
+    await page.route('**/media/**', route => route.fulfill({
+      status: 200, contentType: 'image/jpeg', path: path.join(dist, heroImageName)
+    }));
     await page.route('https://fonts.googleapis.com/**', route => route.abort());
     await page.route('https://fonts.gstatic.com/**', route => route.abort());
     await page.route('https://images.unsplash.com/**', route => route.abort());
@@ -138,6 +161,20 @@ try {
     });
     assert.ok(heroVisual.backgroundImage.includes('/new-store/' + heroImageName), `${viewport.name}: visible hero layer is not using the uploaded satin image`);
     assert.ok(heroVisual.width > 0 && heroVisual.height > 0 && heroVisual.visible, `${viewport.name}: hero image layer has no visible dimensions`);
+    await page.locator('.special-card').first().waitFor();
+    assert.ok(apiCalls.includes('/api/site-content'), `${viewport.name}: site content API was not requested`);
+    assert.equal(await page.title(), 'مه‌گلد آزمایش پنل | طلا و جواهرات', `${viewport.name}: admin store name was not applied`);
+    assert.equal(await page.locator('.hero-subtitle').innerText(), 'شعار مدیریت‌شده از پنل', `${viewport.name}: admin slogan was not applied`);
+    assert.ok((await page.locator('.marquee-content').innerText()).includes('پیام اول مدیریت'), 'first admin announcement was not applied');
+    assert.ok((await page.locator('.marquee-content').innerText()).includes('پیام دوم مدیریت'), 'second admin announcement was not applied');
+    assert.ok((await page.locator('.private-grid .private-item:last-child p').innerText()).includes('02100000000'), 'admin contact phone was not applied');
+    assert.ok((await page.locator('.private-grid .private-item:last-child p').innerText()).includes('نشانی آزمایشی'), 'admin contact address was not applied');
+    assert.ok((await page.locator('.reference-footer small').innerText()).includes('متن پایین آزمایشی'), 'admin footer text was not applied');
+    assert.equal(await page.locator('#heroBg .admin-hero-slide').count(), 1, 'admin hero image was not rendered');
+    assert.ok((await page.locator('#heroBg .admin-hero-slide').first().getAttribute('src')).includes('/media/'), 'admin hero image path was not applied');
+    assert.ok((await page.locator('#category-list [data-category="دستبند چرمی"]').evaluate(el => getComputedStyle(el).backgroundImage)).includes('/media/'), 'admin category image was not applied');
+    assert.equal(await page.locator('#special-grid .special-card').count(), 2, 'admin special cards were not rendered');
+    assert.ok((await page.locator('#special-grid').innerText()).includes('هدیه آزمایشی'), 'admin special card content was not applied');
     await page.locator('#product-grid .product-card').first().waitFor();
     await page.locator('#category-list .category-tile').first().waitFor();
     await page.waitForFunction(() => document.querySelector('#gold-price')?.textContent?.includes('۷٬۶۵۴٬۳۲۱'));
@@ -160,6 +197,7 @@ try {
     await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
     await page.locator('#product-grid .product-card').first().waitFor();
     assert.equal(await page.locator('#category-list .category-tile').count(), 2, 'API categories did not render');
+    assert.ok(apiCalls.includes('/api/site-content'), 'site content API was not requested');
     assert.ok(apiCalls.includes('/api/categories'), 'categories API was not requested');
     assert.ok(apiCalls.some(call => call.startsWith('/api/products?limit=8')), 'products API was not requested');
     assert.ok(apiCalls.includes('/api/market-quotes/gold-18k'), '18k gold quote API was not requested');
@@ -169,6 +207,11 @@ try {
     assert.ok((await page.locator('#product-grid').innerText()).includes('دستبند چرمی آزمایشی'), 'category selection did not filter products');
     assert.ok(apiCalls.some(call => new URL(call, origin).searchParams.get('category') === 'دستبند چرمی'), 'category filter was not sent to API');
 
+    await page.locator('#special-grid .special-card').first().click();
+    await page.waitForFunction(() => document.querySelectorAll('#product-grid .product-card').length === 1);
+    assert.ok(apiCalls.some(call => new URL(call, origin).searchParams.get('category') === 'انگشتر'), 'special card did not filter the linked catalog category');
+    await page.locator('#category-list [data-category="دستبند چرمی"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('#product-grid .product-card').length === 1);
     const defaultPaletteVisuals = await page.evaluate(() => {
       const band = document.querySelector('.hero-band');
       const inner = document.querySelector('.hero-band-inner');
