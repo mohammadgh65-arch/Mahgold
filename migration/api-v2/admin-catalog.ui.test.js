@@ -184,3 +184,17 @@ test('category slug is generated automatically for Persian and English names and
  assert.ok(business.includes("error.code === '23505') return res.status(409).json({ ok: false, error: 'category_name_or_slug_already_exists' })"));
  assert.ok(business.includes("known.has(error.message) ? error.message : 'invalid_category_request'"));
 });
+
+
+test('admin catalog shows the validated live 18k gold quote and a stale/unavailable state',()=>{
+ const html=fs.readFileSync(path.join(root,'admin-catalog.html'),'utf8');
+ const js=fs.readFileSync(path.join(root,'admin-catalog.js'),'utf8');
+ for(const id of ['goldQuoteTitle','goldQuotePrice','goldQuoteStatus','goldQuoteObservedAt','refreshGoldQuote'])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.ok(js.includes("api('/api/market-quotes/gold-18k'"));
+ assert.ok(js.includes("cache:'no-store'"));
+ assert.ok(js.includes('gold_quote_stale'));
+ assert.ok(js.includes('quoteUnavailableReason(error.reason)'));
+ assert.ok(js.includes("quote.is_live===true?'نرخ زنده تأییدشده':'نرخ معتبر ثبت‌شده'"));
+ assert.ok(js.includes("$('refreshGoldQuote').addEventListener('click',loadGoldQuote)"));
+ assert.ok(js.includes('loadInventoryProducts(),loadGoldQuote()'));
+});
