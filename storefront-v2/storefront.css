@@ -366,11 +366,11 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 .reference-storefront .hero-band-inner{width:100%;max-width:1400px;margin:auto;padding:0 60px;display:flex;align-items:center;justify-content:space-between}
 .reference-storefront .band-left{display:flex;flex-direction:column;gap:4px}.reference-storefront .band-label{font-size:14px;letter-spacing:3px}.reference-storefront .band-sub{font-size:11px;color:var(--cream-soft);letter-spacing:2px}
 .reference-storefront .band-center{display:flex;align-items:center;gap:18px}.reference-storefront .band-logo-circle,.reference-storefront .band-seal{width:72px;height:72px;border:1px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--gold);background:rgba(0,0,0,.25)}
-.reference-storefront .band-logo-circle{font-size:28px}.reference-storefront .band-brand{display:flex;flex-direction:column;align-items:center}.reference-storefront .brand-script{font:italic 32px Georgia,serif;color:var(--gold)}.reference-storefront .brand-name{font-size:15px;letter-spacing:8px;color:var(--cream)}
+.reference-storefront.skin-purple .band-logo-circle{font-size:28px}.reference-storefront .band-brand{display:flex;flex-direction:column;align-items:center}.reference-storefront .brand-script{font:italic 32px Georgia,serif;color:var(--gold)}.reference-storefront .brand-name{font-size:15px;letter-spacing:8px;color:var(--cream)}
 .reference-storefront .band-seal{font-size:8px;letter-spacing:1px;line-height:1.4;flex-direction:column}.reference-storefront .seal-circle{font-size:15px}
 .reference-storefront .hero-content{z-index:3;max-width:680px;padding:0 80px}.reference-storefront .hero-eyebrow{color:var(--gold);letter-spacing:3px}
 .reference-storefront .hero-title span{background:linear-gradient(120deg,#f8f0e3,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
-.reference-storefront .gold-line{width:110px;height:1px;background:linear-gradient(90deg,var(--gold),transparent);margin:16px 0 22px}
+.reference-storefront.skin-purple .gold-line{width:110px;height:1px;background:linear-gradient(90deg,var(--gold),transparent);margin:16px 0 22px}
 .reference-storefront .marquee{background:var(--band-main);padding:17px 0;overflow:hidden;white-space:nowrap}.reference-storefront .marquee-content{display:inline-block;animation:mahgoldMarquee 28s linear infinite;font-size:16px;letter-spacing:2px}.reference-storefront .marquee-content span{margin:0 28px;color:var(--cream)}.reference-storefront .marquee-content .gold{color:var(--gold);font-style:italic}
 @keyframes mahgoldMarquee{to{transform:translateX(-50%)}}
 .reference-storefront .atelier{padding:105px 48px;text-align:center;background:linear-gradient(180deg,#1a0f12,var(--dark))}
@@ -403,7 +403,7 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 .reference-storefront.skin-navy{--gold:#5b8db8;--gold-light:#7eabd0;--band-main:#2a4060;--band-dark:#1a2a40}
 .reference-storefront.skin-champagne{--gold:#e8d5b5;--gold-light:#f5e6d0;--band-main:#6b5a45;--band-dark:#4a3d30}
 @media(max-width:900px){.reference-storefront .band-left,.reference-storefront .band-right{display:none}.reference-storefront .band-center{margin:auto}.reference-storefront .hero-band{min-height:100px}.reference-storefront .float-1,.reference-storefront .float-3,.reference-storefront .float-4,.reference-storefront .float-5{display:none}.reference-storefront .steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){.reference-storefront .hero{min-height:650px;padding-bottom:55px}.reference-storefront .hero-content{padding:0 24px}.reference-storefront .hero-title{font-size:36px}.reference-storefront .builder{grid-template-columns:1fr;padding:70px 24px;gap:30px}.reference-storefront .builder-preview{min-height:290px}.reference-storefront .steps{grid-template-columns:1fr}.reference-storefront .private-grid{grid-template-columns:1fr;gap:22px}.reference-storefront .atelier{padding:75px 24px}.reference-storefront .skin-switcher{left:7px;padding:10px 6px;gap:8px}.reference-storefront .skin-dot{width:14px;height:14px}.reference-storefront .hero-band-inner{padding:0 18px}.reference-storefront .brand-script{font-size:26px}.reference-storefront .band-logo-circle{width:58px;height:58px}}
+@media(max-width:700px){.reference-storefront .hero{min-height:650px;padding-bottom:55px}.reference-storefront .hero-content{padding:0 24px}.reference-storefront .hero-title{font-size:36px}.reference-storefront .builder{grid-template-columns:1fr;padding:70px 24px;gap:30px}.reference-storefront .builder-preview{min-height:290px}.reference-storefront .steps{grid-template-columns:1fr}.reference-storefront .private-grid{grid-template-columns:1fr;gap:22px}.reference-storefront .atelier{padding:75px 24px}.reference-storefront .skin-switcher{left:7px;padding:10px 6px;gap:8px}.reference-storefront .skin-dot{width:14px;height:14px}.reference-storefront .hero-band-inner{padding:0 18px}.reference-storefront .brand-script{font-size:26px}.reference-storefront.skin-purple .band-logo-circle{width:58px;height:58px}}
 @media(prefers-reduced-motion:reduce){.reference-storefront .hero-bg,.reference-storefront .marquee-content{animation:none!important;transition:none!important}.reference-storefront .marquee-content{transform:none}}
 
 
@@ -455,7 +455,7 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   background-clip:text;
   color:transparent;
 }
-.reference-storefront .gold-line{background:linear-gradient(90deg,#e8c994,transparent)}
+.reference-storefront.skin-purple .gold-line{background:linear-gradient(90deg,#e8c994,transparent)}
 
 @media(max-width:900px){
   .reference-storefront .hero-band{min-height:148px}
@@ -470,7 +470,7 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   .reference-storefront .band-brand{min-width:0}
   .reference-storefront .brand-script{font-size:25px}
   .reference-storefront .brand-name{font-size:13px;letter-spacing:6px}
-  .reference-storefront .band-logo-circle{width:56px;height:56px;font-size:23px}
+  .reference-storefront.skin-purple .band-logo-circle{width:56px;height:56px;font-size:23px}
   .reference-storefront .hero-content{width:100%;max-width:680px;margin-inline:auto;padding-inline:24px;text-align:right}
   .reference-storefront .hero-eyebrow{font-size:11px;letter-spacing:1px;margin-bottom:16px}
   .reference-storefront .hero-title{max-width:100%;font-size:clamp(31px,8.2vw,36px);line-height:1.72;letter-spacing:0;margin-bottom:14px;overflow-wrap:normal;word-break:normal}
@@ -512,7 +512,7 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   .reference-storefront .band-center{gap:10px}
   .reference-storefront .brand-script{font-size:23px}
   .reference-storefront .brand-name{font-size:11px;letter-spacing:4px}
-  .reference-storefront .band-logo-circle{width:52px;height:52px}
+  .reference-storefront.skin-purple .band-logo-circle{width:52px;height:52px}
 }
 
 
@@ -555,11 +555,11 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 .reference-storefront .band-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px}
 .reference-storefront .band-logo-circle{width:78px;height:78px;font-family:Georgia,serif;font-size:39px;font-weight:500;line-height:1}
 .reference-storefront .band-brand{display:flex;align-items:center;justify-content:center}
-.reference-storefront .brand-wordmark{font-family:Georgia,serif;font-size:19px;font-weight:500;letter-spacing:3px;color:var(--cream);text-transform:none;text-shadow:0 1px 12px rgba(212,175,55,.28)}
+.reference-storefront.skin-purple .brand-wordmark{font-family:Georgia,serif;font-size:19px;font-weight:500;letter-spacing:3px;color:var(--cream);text-transform:none;text-shadow:0 1px 12px rgba(212,175,55,.28)}
 @media(max-width:700px){
   .reference-storefront .band-center{gap:7px}
   .reference-storefront .band-logo-circle{width:64px;height:64px;font-size:32px}
-  .reference-storefront .brand-wordmark{font-size:16px;letter-spacing:2px}
+  .reference-storefront.skin-purple .brand-wordmark{font-size:16px;letter-spacing:2px}
 }
 
 
@@ -703,7 +703,7 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   box-shadow:inset 0 1px 2px rgba(255,255,255,.42),0 2px 6px rgba(0,0,0,.25);
 }
 .reference-storefront .skin-name{font:500 10px 'Vazirmatn',sans-serif;white-space:nowrap}
-.reference-storefront .swatch-amber{background:linear-gradient(110deg,#68430c,#b27c1e 24%,#fff0ad 42%,#d4a72d 58%,#fff4cf 72%,#76500f)}
+.reference-storefront .swatch-purple{background:linear-gradient(110deg,#68430c,#b27c1e 24%,#fff0ad 42%,#d4a72d 58%,#fff4cf 72%,#76500f)}
 .reference-storefront .swatch-copper{background:linear-gradient(110deg,#63352f,#a95f50 24%,#ffe0ca 42%,#c47b68 58%,#ffe8d9 72%,#713b36)}
 .reference-storefront .swatch-ruby{background:linear-gradient(110deg,#3b1424,#762b42 25%,#e7a5a0 44%,#a8465a 60%,#f2c5b8 76%,#421626)}
 .reference-storefront .swatch-jade{background:linear-gradient(110deg,#123b32,#39775d 25%,#d5efcf 44%,#6ca58a 60%,#e8f4dc 76%,#153d34)}
@@ -753,7 +753,7 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   box-shadow:inset 0 1px 2px rgba(255,255,255,.42),0 1px 4px rgba(0,0,0,.3);
 }
 .reference-storefront .skin-name{display:none}
-.reference-storefront .swatch-amber{background:linear-gradient(135deg,#3b2505 0%,#8c5a0b 30%,#e0b84c 48%,#a87312 67%,#4a2d05 100%)}
+.reference-storefront .swatch-purple{background:linear-gradient(135deg,#3b2505 0%,#8c5a0b 30%,#e0b84c 48%,#a87312 67%,#4a2d05 100%)}
 .reference-storefront .swatch-copper{background:linear-gradient(135deg,#3b1715 0%,#874033 30%,#d99a79 48%,#a65340 67%,#421b19 100%)}
 .reference-storefront .swatch-ruby{background:linear-gradient(135deg,#210b17 0%,#5b172f 30%,#b85c70 48%,#7d243e 67%,#2b0d1d 100%)}
 .reference-storefront .swatch-jade{background:linear-gradient(135deg,#08251e 0%,#14513d 30%,#79ad87 48%,#286b50 67%,#0a2b23 100%)}
@@ -988,8 +988,7 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 
 
 /* Mahgold purple identity: replace the active gold/emerald accent palette across desktop and mobile. */
-.reference-storefront,
-.reference-storefront.skin-emerald{
+.reference-storefront.skin-purple{
   --gold:#a875d2;
   --gold-light:#e4c8fa;
   --band-main:#69418b;
@@ -1025,8 +1024,7 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 
 
 /* Final brand correction: replace the active yellow-gold accents with purple. */
-.reference-storefront,
-.reference-storefront.skin-emerald{
+.reference-storefront.skin-purple{
   --gold:#a875d2;
   --gold-light:#e4c8fa;
   --band-main:#69418b;
@@ -1038,10 +1036,10 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   --metal-gradient:linear-gradient(112deg,#281333 0%,#69418b 18%,#f0dcff 34%,#a875d2 49%,#f8edff 61%,#8150a4 78%,#24112f 100%);
   --metal-soft:linear-gradient(120deg,rgba(240,220,255,.18),rgba(168,117,210,.10) 38%,rgba(72,38,95,.22));
 }
-.reference-storefront .hero-eyebrow,
-.reference-storefront .hero-title span,
-.reference-storefront .gold-line,
-.reference-storefront .band-logo-circle{
+.reference-storefront.skin-purple .hero-eyebrow,
+.reference-storefront.skin-purple .hero-title span,
+.reference-storefront.skin-purple .gold-line,
+.reference-storefront.skin-purple .band-logo-circle{
   color:#e4c8fa!important;
   border-color:#e4c8fa!important;
 }
@@ -1100,4 +1098,9 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
     padding:6px 9px!important;
     gap:7px!important;
   }
+}
+
+/* Purple is an optional palette skin; emerald remains the page-load default. */
+.reference-storefront .swatch-purple{
+  background:linear-gradient(135deg,#24112f 0%,#69418b 24%,#f0dcff 43%,#a875d2 60%,#f8edff 76%,#281333 100%);
 }
