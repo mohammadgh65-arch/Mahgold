@@ -162,3 +162,83 @@ html.mg-v2-motion-ready .product-card.is-visible{opacity:1;transform:none}
  html.mg-v2-motion-ready *,html.mg-v2-motion-ready *:before,html.mg-v2-motion-ready *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
  html.mg-v2-motion-ready .section,html.mg-v2-motion-ready .editorial,html.mg-v2-motion-ready .site-footer,html.mg-v2-motion-ready .category-card,html.mg-v2-motion-ready .product-card{opacity:1!important;transform:none!important;filter:none!important}
 }
+
+
+/* Hero editorial photography — replaces the previous geometric placeholder */
+.hero{
+  min-height:650px;
+  grid-template-columns:.82fr 1.18fr;
+  gap:4.5%;
+  padding:68px 7.5% 72px;
+}
+.hero-art.hero-editorial-image{
+  height:500px;
+  max-width:680px;
+  width:100%;
+  justify-self:stretch;
+  overflow:hidden;
+  position:relative;
+  display:block;
+  border:1px solid rgba(238,208,184,.38);
+  border-radius:0 180px 0 0;
+  clip-path:none;
+  background:#321c20;
+  box-shadow:0 24px 70px rgba(27,12,16,.22);
+}
+.hero-editorial-image:before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:1;
+  background:linear-gradient(0deg,rgba(35,17,21,.72),transparent 38%),linear-gradient(90deg,rgba(48,24,29,.12),transparent 65%);
+  pointer-events:none;
+}
+.hero-editorial-image:after{
+  content:"";
+  position:absolute;
+  inset:14px;
+  z-index:2;
+  border:1px solid rgba(244,220,196,.45);
+  pointer-events:none;
+}
+.hero-photo{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:center;
+  transform:scale(1.015);
+  animation:mgHeroPhotoReveal 1.25s cubic-bezier(.2,.72,.22,1) both;
+}
+.hero-image-caption{
+  position:absolute;
+  z-index:3;
+  right:34px;
+  bottom:34px;
+  color:#fff2e6;
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+}
+.hero-image-caption span{
+  font:9px Georgia,serif;
+  letter-spacing:.24em;
+  color:#e7c7ac;
+}
+.hero-image-caption strong{font-size:19px;font-weight:400;letter-spacing:.02em}
+@keyframes mgHeroPhotoReveal{
+  from{opacity:.5;transform:scale(1.08);filter:blur(5px)}
+  to{opacity:1;transform:scale(1.015);filter:blur(0)}
+}
+.hero-art .art-orbit,.hero-art .art-stone,.hero-art .art-caption{display:none}
+@media(max-width:900px){
+ .hero{grid-template-columns:.9fr 1.1fr;min-height:570px;padding-inline:5%}
+ .hero-art.hero-editorial-image{height:390px;border-top-right-radius:130px}
+}
+@media(max-width:650px){
+ .hero{grid-template-columns:1fr;min-height:0;padding:48px 6% 52px;gap:28px}
+ .hero-art.hero-editorial-image{height:300px;max-width:none;border-top-right-radius:110px}
+ .hero-image-caption{right:25px;bottom:25px}
+ .hero-image-caption strong{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){.hero-photo{animation:none;transform:none}}
