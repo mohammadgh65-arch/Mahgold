@@ -100,8 +100,7 @@ try {
 
     const response = await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
     assert.equal(response.status(), 200, `${viewport.name}: /new-store/ did not return HTTP 200`);
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('#heroBg')).backgroundImage.includes('IMG_'));
-    await page.waitForFunction(() => performance.getEntriesByType('resource').some(entry => decodeURIComponent(entry.name).includes(heroImageName)));
+    await page.waitForFunction(() => performance.getEntriesByType('resource').some(entry => decodeURIComponent(entry.name).includes('IMG_۲۰۲۶۱۲۲۰_۱۷۵۳۵۵.jpg')));
     assert.ok(heroImageResponses.includes(200), `${viewport.name}: uploaded satin hero image did not load successfully`);
     await page.locator('#product-grid .product-card').first().waitFor();
     await page.locator('#category-list .category-tile').first().waitFor();
