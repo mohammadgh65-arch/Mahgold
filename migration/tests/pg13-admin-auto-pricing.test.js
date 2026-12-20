@@ -21,9 +21,23 @@ async function expectCode(promise, code, label) {
   if (!caught) throw new Error(label + ' did not fail with ' + code);
 }
 async function save(client, sessionDigest, productId, payload) {
+  // Stage 45 consumes a fresh, scoped, one-time Step-up proof for every
+  // product mutation. Create the proof as the migration/test owner, then
+  // execute the function under the restricted API role.
+  const rawProof = token();
+  const proofDigest = sha(rawProof);
+  await client.query('RESET ROLE');
+  const proof = await client.query(
+    "INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,expires_at) " +
+    "SELECT user_id,$2,'product.catalog',now()+interval '5 minutes' " +
+    "FROM mahgold_private.auth_sessions WHERE token_digest=$1 RETURNING id",
+    [sessionDigest, proofDigest]
+  );
+  if (proof.rowCount !== 1) throw new Error('test step-up proof could not be issued');
+  await client.query('SET ROLE mahgoldi_mahgold_api');
   return client.query(
-    'SELECT mahgold_private.admin_save_product($1,NULL,$2::uuid,$3::jsonb) AS data',
-    [sessionDigest, productId, JSON.stringify(payload)]
+    'SELECT mahgold_private.admin_save_product($1,$2,$3::uuid,$4::jsonb) AS data',
+    [sessionDigest, proofDigest, productId, JSON.stringify(payload)]
   );
 }
 function autoPayload(overrides = {}) {
@@ -210,6 +224,7 @@ async function main() {
       await c.query('DELETE FROM mahgold_private.market_quote_history WHERE quote_id=$1', [quoteId]).catch(() => {});
       await c.query('DELETE FROM public.market_quotes WHERE id=$1', [quoteId]).catch(() => {});
     }
+    await c.query('DELETE FROM mahgold_private.admin_step_up WHERE user_id=$1', [adminId]).catch(() => {});
     await c.query('DELETE FROM mahgold_private.auth_sessions WHERE token_digest=$1', [sessionDigest]).catch(() => {});
     await c.query('DELETE FROM public.store_admins WHERE user_id=$1', [adminId]).catch(() => {});
     await c.query('DELETE FROM public.app_users WHERE id=$1', [adminId]).catch(() => {});
