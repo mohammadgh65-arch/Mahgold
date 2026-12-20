@@ -85,10 +85,19 @@ function autoPayload(overrides = {}) {
   };
 }
 
-async function save(c, sessionDigest, productId, payload) {
+async function save(c, issuer, sessionDigest, productId, payload) {
+  // Issue a fresh scoped one-time proof for each product mutation.
+  const proofDigest = digest(randomBytes(32).toString('base64url'));
+  const issued = await issuer.query(
+    "INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,expires_at) " +
+    "SELECT user_id,$2,'product.catalog',now()+interval '5 minutes' " +
+    "FROM mahgold_private.auth_sessions WHERE token_digest=$1 RETURNING id",
+    [sessionDigest, proofDigest]
+  );
+  if (issued.rowCount !== 1) throw new Error('deadlock test could not issue product Step-up proof');
   return c.query(
-    'SELECT mahgold_private.admin_save_product($1,NULL,$2::uuid,$3::jsonb) AS data',
-    [sessionDigest, productId, JSON.stringify(payload)]
+    'SELECT mahgold_private.admin_save_product($1,$2,$3::uuid,$4::jsonb) AS data',
+    [sessionDigest, proofDigest, productId, JSON.stringify(payload)]
   );
 }
 
@@ -170,7 +179,7 @@ async function main() {
     );
 
     await adminA.query('SET ROLE mahgoldi_mahgold_api');
-    const createdProduct = await save(adminA, sessionDigest, null, autoPayload());
+    const createdProduct = await save(adminA, observer, sessionDigest, null, autoPayload());
     if (!createdProduct.rows[0].data.product_id) throw new Error('failed to create auto-priced test product');
     createdProductId = createdProduct.rows[0].data.product_id;
     created = true;
@@ -213,7 +222,7 @@ async function main() {
     const ingestAPromise = pending[pending.length - 1];
     await waitForGateWait(observer, 'mahgold-deadlock-ingest-A', 'scenario A ingest quote trigger');
 
-    const adminAPromise = save(adminA, sessionDigest, createdProductId,
+    const adminAPromise = save(adminA, observer, sessionDigest, createdProductId,
       autoPayload({ description: 'non-pricing edit serialized behind quote ingest' }));
     pending.push(adminAPromise);
     await waitForAdvisoryWait(observer, 'mahgold-deadlock-admin-A', 'scenario A admin save');
@@ -230,7 +239,7 @@ async function main() {
     // inside its product UPDATE. Ingest must wait before it can acquire the quote row.
     await observer.query('SELECT pg_advisory_lock($1::integer,$2::integer)', [quoteGate, gateB]);
     gateBLocked = true;
-    const adminBPromise = save(adminB, sessionDigest, createdProductId, autoPayload({ weight_grams: 1.5 }));
+    const adminBPromise = save(adminB, observer, sessionDigest, createdProductId, autoPayload({ weight_grams: 1.5 }));
     pending.push(adminBPromise);
     await waitForGateWait(observer, 'mahgold-deadlock-admin-B', 'scenario B admin product trigger');
 
@@ -292,6 +301,7 @@ async function main() {
     } else {
       await observer.query('DELETE FROM public.store_settings WHERE id=1').catch(() => {});
     }
+    await observer.query('DELETE FROM mahgold_private.admin_step_up WHERE user_id=$1', [adminId]).catch(() => {});
     await observer.query('DELETE FROM mahgold_private.auth_sessions WHERE token_digest=$1', [sessionDigest]).catch(() => {});
     await observer.query('DELETE FROM public.store_admins WHERE user_id=$1', [adminId]).catch(() => {});
     await observer.query('DELETE FROM public.app_users WHERE id=$1', [adminId]).catch(() => {});
