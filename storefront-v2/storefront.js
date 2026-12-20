@@ -13,21 +13,30 @@
 
   function installHeader() {
     const header = $('#header');
-    let previousY = window.scrollY;
+    let lastScrollY = window.scrollY;
     let ticking = false;
     const update = () => {
-      const currentY = Math.max(0, window.scrollY);
-      header.classList.toggle('scrolled', currentY > 60);
-      header.classList.toggle('scrolling-up', currentY < previousY && currentY > 100);
-      header.classList.toggle('scrolling-down', currentY > previousY && currentY > 100);
-      if (currentY <= 100) {
-        header.classList.remove('scrolling-up', 'scrolling-down');
+      const currentScrollY = Math.max(0, window.scrollY);
+      if (currentScrollY < 10) {
+        header.classList.remove('scrolled', 'hide');
+        lastScrollY = currentScrollY;
+        ticking = false;
+        return;
       }
-      previousY = currentY;
+      header.classList.add('scrolled');
+      if (currentScrollY > lastScrollY && currentScrollY > 120) {
+        header.classList.add('hide');
+      } else if (currentScrollY < lastScrollY) {
+        header.classList.remove('hide');
+      }
+      lastScrollY = currentScrollY;
       ticking = false;
     };
     const requestUpdate = () => {
-      if (!ticking) { ticking = true; window.requestAnimationFrame(update); }
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(update);
+      }
     };
     window.addEventListener('scroll', requestUpdate, { passive:true });
     update();
