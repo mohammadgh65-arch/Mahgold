@@ -356,7 +356,7 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 /* Supplied Mahgold visual reference integration */
 .reference-storefront{--gold:#d4af37;--gold-light:#e8c547;--dark:#0c0908;--dark-2:#161210;--cream:#f5e6c8;--cream-soft:#c9b896;--band-main:#6b2d3c;--band-dark:#4a1c28}
 .reference-storefront .hero{height:100svh;min-height:720px;align-items:flex-end;padding-bottom:70px;background:none}
-.reference-storefront .hero-bg{position:absolute;inset:0;background:url('https://images.unsplash.com/photo-1605100804763-247f67b3557e?q=80&w=2000') center/cover no-repeat;transform:translate3d(0,var(--hero-parallax-y,0px),0) scale(1.08);transition:transform 2s cubic-bezier(.22,1,.36,1)}
+.reference-storefront .hero-bg{position:absolute;inset:0;background:url('/new-store/IMG_۲۰۲۶۱۲۲۰_۱۷۵۳۵۵.jpg') center/cover no-repeat;transform:translate3d(0,var(--hero-parallax-y,0px),0) scale(1.08);transition:transform 2s cubic-bezier(.22,1,.36,1)}
 .reference-storefront .hero.loaded .hero-bg{transform:translate3d(0,var(--hero-parallax-y,0px),0) scale(1)}
 .reference-storefront .hero-overlay{position:absolute;inset:0;background:linear-gradient(to left,rgba(12,9,8,.12),rgba(12,9,8,.82));z-index:1}
 .reference-storefront .hero-float{position:absolute;z-index:2;font-size:12px;letter-spacing:2px;color:var(--cream);opacity:.85}
