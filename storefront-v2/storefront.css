@@ -768,3 +768,16 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   .reference-storefront .skin-dot{flex:0 0 17px;width:17px;height:17px}
   .reference-storefront .skin-swatch{flex-basis:13px;width:13px;height:13px}
 }
+
+
+/* At the top of the page, blend the header into the hero image. */
+.reference-storefront .header:not(.scrolled){
+  background:transparent!important;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  border-bottom-color:transparent!important;
+  box-shadow:none!important;
+}
+.reference-storefront .header.scrolled{
+  transition:background .55s ease,border-color .55s ease,box-shadow .55s ease,height .4s ease;
+}
