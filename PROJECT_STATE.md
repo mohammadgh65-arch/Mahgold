@@ -647,3 +647,14 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 - Commits: Hero markup `e9188fe7341267cb9dce57ad38808223d4794dc8`; Hero styling `5230d84ea7931a21d23453180e87dd19ecf6e2cb`.
 - Development branch only. No Stage upload/restart, Production/main/DNS/Cloudflare Production/Supabase changes, database migration/write, payment, or customer/order data mutation occurred.
 - Next: verify the exact-HEAD build and obtain the Cloudflare Pages Preview URL; then pause for the user's visual acceptance. Do not start another storefront section until this Hero is approved.
+
+
+## Latest checkpoint — 2026-12-20 (Veyrelle-inspired editorial hero reconstruction)
+
+- Replaced the rejected inline SVG necklace concept in `storefront-v2/index.html` with an editorial hero scene using the repository's existing `/Mahgold_Full_Width_Header.webp` asset; no new logo, image asset, or backend/API dependency was introduced.
+- Reworked only the isolated new-store hero presentation in `storefront-v2/storefront.css`: large asymmetrical image composition, layered wash, inset frame, editorial caption/index, responsive desktop/mobile behavior, and reduced-motion fallback. Existing palette/font family and all non-hero sections remain unchanged.
+- Added a reduced-motion-aware, requestAnimationFrame-throttled scroll parallax for the hero image in `storefront-v2/storefront.js`. Existing category/product/quote API calls and interactions are unchanged.
+- Commits: HTML `8c8b3d1631a4d07d6a8cd7d7c242c5a002911bc7`; CSS `1fb0aabb01d105fc373709ef6debcacf450a008b`; JS `82ec71071d52e034351229eeb2aac74db323ad0a`.
+- Branch HEAD after code changes: `82ec71071d52e034351229eeb2aac74db323ad0a`. Cloudflare Pages Preview for this exact commit was created at `https://26576b97.mahgold-production.pages.dev`; at checkpoint time its deployment was still queued, so no successful build or browser-render verification is claimed.
+- Scope safety: development branch only; no Stage deployment/restart, Production/main/DNS/Cloudflare Production/Supabase setting change, database migration/write, payment, or customer/order mutation.
+- Next: verify the exact-HEAD Preview build is successful, then inspect the Hero at desktop and mobile and wait for user visual approval before any further storefront work.
