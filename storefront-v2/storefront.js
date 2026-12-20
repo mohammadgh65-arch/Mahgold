@@ -9,6 +9,16 @@
     const path = String(value ?? '');
     return /^\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/i.test(path) ? path : '';
   };
+  const safeContentImage = (value) => {
+    const localPath = safeMediaPath(value);
+    if (localPath) return localPath;
+    try {
+      const url = new URL(String(value ?? ''));
+      return url.protocol === 'https:' && !!url.hostname && !url.username && !url.password ? url.href : '';
+    } catch {
+      return '';
+    }
+  };
   let siteContent = {};
 
   async function get(path) {
@@ -267,7 +277,7 @@
       if (footer && footerText) footer.textContent = '© ' + (storeName || 'مه‌گلد') + ' — ' + footerText + ' | تمامی حقوق محفوظ است.';
 
       const heroImages = Array.isArray(siteContent.heroImages)
-        ? [...new Set(siteContent.heroImages.map(safeMediaPath).filter(Boolean))].slice(0, 6) : [];
+        ? [...new Set(siteContent.heroImages.map(safeContentImage).filter(Boolean))].slice(0, 6) : [];
       const heroBg = $('#heroBg');
       if (heroBg && heroImages.length) {
         const slides = heroImages.map((src, index) => {
@@ -312,8 +322,8 @@
       ).join('');
       root.querySelectorAll('[data-category]').forEach((tile, index) => {
         const item = categories[index];
-        const imagePath = safeMediaPath(item && item.icon) ||
-          safeMediaPath(siteContent.categoryImages && siteContent.categoryImages[tile.dataset.category]);
+        const imagePath = safeContentImage(item && item.icon) ||
+          safeContentImage(siteContent.categoryImages && siteContent.categoryImages[tile.dataset.category]);
         if (imagePath) {
           tile.dataset.hasImage = 'true';
           tile.style.backgroundImage = 'linear-gradient(180deg,rgba(12,9,8,.28),rgba(12,9,8,.88)),url("' + imagePath + '")';
@@ -390,7 +400,7 @@
       card.className = 'special-card fade-up';
       card.href = '#collections';
       card.dataset.specialCategory = typeof item.category === 'string' ? item.category.trim() : '';
-      const imagePath = safeMediaPath(item.image);
+      const imagePath = safeContentImage(item.image);
       if (imagePath) {
         card.style.backgroundImage = 'linear-gradient(180deg,rgba(8,6,5,.08),rgba(8,6,5,.88)),url("' + imagePath + '")';
       }
