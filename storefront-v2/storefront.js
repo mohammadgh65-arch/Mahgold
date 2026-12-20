@@ -19,6 +19,25 @@
     if (reducedMotion || !('IntersectionObserver' in window)) { element.classList.add('is-visible'); return; }
     revealObserver?.observe(element);
   };
+
+  function installHeroParallax() {
+    const scene = $('[data-hero-parallax]');
+    const image = scene?.querySelector('.hero-editorial-image');
+    if (!scene || !image || reducedMotion) return;
+    let ticking = false;
+    const update = () => {
+      const rect = scene.getBoundingClientRect();
+      const viewport = window.innerHeight || 1;
+      const progress = Math.max(-1, Math.min(1, (viewport * .5 - (rect.top + rect.height * .5)) / (viewport + rect.height)));
+      scene.style.setProperty('--hero-scroll-y', (progress * -18).toFixed(2) + 'px');
+      image.style.transform = 'translate3d(0,' + (progress * 20).toFixed(2) + 'px,0) scale(1.055)';
+      ticking = false;
+    };
+    const requestUpdate = () => { if (!ticking) { ticking = true; window.requestAnimationFrame(update); } };
+    window.addEventListener('scroll', requestUpdate, { passive:true });
+    window.addEventListener('resize', requestUpdate, { passive:true });
+    requestUpdate();
+  }
   function installMotion() {
     document.documentElement.classList.add('mg-v2-motion-ready');
     if (!reducedMotion && 'IntersectionObserver' in window) {
@@ -80,6 +99,6 @@
   }
   $('#category-list').addEventListener('click',(event)=>{ const link=event.target.closest('[data-category]'); if(!link)return; event.preventDefault(); loadProducts(link.dataset.category); $('#products').scrollIntoView({behavior:reducedMotion?'auto':'smooth'}); });
   $('#menu-toggle').addEventListener('click',()=>{const nav=$('.main-nav');const open=nav.classList.toggle('open');$('#menu-toggle').setAttribute('aria-expanded',String(open));});
-  installMotion();
+  installMotion();\n  installHeroParallax();
   Promise.all([loadCategories(),loadProducts(),loadQuote()]);
 })();
