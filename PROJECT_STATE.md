@@ -658,3 +658,14 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 - Branch HEAD after code changes: `82ec71071d52e034351229eeb2aac74db323ad0a`. Cloudflare Pages Preview for this exact commit was created at `https://26576b97.mahgold-production.pages.dev`; at checkpoint time its deployment was still queued, so no successful build or browser-render verification is claimed.
 - Scope safety: development branch only; no Stage deployment/restart, Production/main/DNS/Cloudflare Production/Supabase setting change, database migration/write, payment, or customer/order mutation.
 - Next: verify the exact-HEAD Preview build is successful, then inspect the Hero at desktop and mobile and wait for user visual approval before any further storefront work.
+
+## Latest checkpoint — 2026-12-20 (supplied jewelry storefront reference applied to isolated home)
+
+- User supplied the complete HTML/CSS/JS reference titled “زرین پارسی | طلا و جواهرات لوکس” and explicitly instructed to apply it to Mahgold; there is no pre-approved Mahgold storefront visual design.
+- Replaced only `storefront-v2/index.html` with the reference's header / full-viewport hero / collections structure, adapted brand naming and exact existing Mahgold logo asset. The supplied reference's fabricated brand identity, static product labels/prices, and sample static Unsplash product cards were not carried over.
+- Updated `storefront-v2/storefront.css` with the reference's dark/gold palette, transparent-to-compact scroll header, full-screen jewelry hero, entrance animation, 3-column desktop collection cards, hover zoom/reveal, fade-up, and responsive mobile navigation/layout. Existing CSS retained for unrelated compatibility; new isolated rules are scoped to `.reference-storefront`.
+- Updated `storefront-v2/storefront.js` to implement header compact/hide-on-scroll-down/show-on-scroll-up behavior, mobile menu, hero CSS entrance animation support, and IntersectionObserver fade-up. Product cards, category tiles and 18K quote remain dynamically sourced from the existing independent API routes: `/api/products`, `/api/categories`, `/api/market-quotes/gold-18k`. No Supabase connection or new backend route.
+- Commits: HTML `48ccc7183e02d67946782b140a888f12110ac4dc`; JS `8f02a33ace575acf9e08948ab83dfe88e6f355ce`; CSS `bf553c7c682e0a32614fd7d1757a5b0158f30c10`.
+- This is development-branch source only. No Stage upload/restart, Production/main/DNS/Cloudflare Production, database, admin, authentication, payment, customer/order data, or existing storefront changes.
+- Verification status: source edits committed. Exact-HEAD build/browser workflow and Cloudflare branch Preview have not yet been confirmed; do not describe the page as visually/browser verified until those checks finish.
+- Next: verify CI/build and branch Preview for the exact updated HEAD, then provide the isolated `/new-store/` preview for user review.
