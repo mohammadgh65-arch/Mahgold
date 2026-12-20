@@ -930,3 +930,14 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
     padding:0 !important;
   }
 }
+
+/* Move the floating palette lower without changing its size or appearance. */
+.reference-storefront .skin-switcher{
+  top:calc(50% + 90px);
+}
+@media(max-width:700px){
+  .reference-storefront .skin-switcher{
+    top:calc(50% + 64px);
+    bottom:auto;
+  }
+}
