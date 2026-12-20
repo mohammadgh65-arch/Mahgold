@@ -699,6 +699,13 @@ test('catalog product gallery uploads multiple images, reorders them, and persis
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ ok: true, csrfToken: 'product-gallery-csrf-token' })
   }));
+  await page.route('**/api/admin-auth/step-up', async route => {
+    stepUpRequest = route.request();
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, proof: 'product-gallery-step-up-proof-012345678901234567' })
+    });
+  });
   await page.route('**/api/admin/categories**', route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ ok: true, data: { items: [
@@ -933,10 +940,18 @@ test('inactive categories are excluded from new products but remain available fo
   const page = await browser.newPage();
   const productId = '00000000-0000-4000-8000-000000000077';
   let productPatch = null;
+  let stepUpRequest = null;
   await page.route('**/api/admin-auth/login/password', route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ ok: true, csrfToken: 'inactive-category-csrf-token' })
   }));
+  await page.route('**/api/admin-auth/step-up', async route => {
+    stepUpRequest = route.request();
+    return route.fulfill({
+      status: 200, contentType: 'application/json',
+      body: JSON.stringify({ ok: true, proof: 'inactive-category-step-up-proof-012345678901234567' })
+    });
+  });
   await page.route('**/api/admin/categories**', route => route.fulfill({
     status: 200, contentType: 'application/json',
     body: JSON.stringify({ ok: true, data: { items: [
@@ -977,9 +992,19 @@ test('inactive categories are excluded from new products but remain available fo
   await page.locator('#productActive').uncheck();
   const patchResponse = page.waitForResponse(response => response.request().method() === 'PATCH' && response.url().includes('/api/admin/products/' + productId));
   await page.getByRole('button', { name: 'ذخیره' }).click();
+  await page.locator('#productStepUpDialog').waitFor({ state: 'visible' });
+  await page.locator('#productStepUpPassword').fill('E2E-admin-password-2026');
+  await page.locator('#productStepUpTotp').fill('123456');
+  await page.locator('#productStepUpConfirm').click();
   await patchResponse;
+  assert.ok(stepUpRequest);
+  assert.equal(stepUpRequest.method(), 'POST');
+  assert.equal(stepUpRequest.headers()['x-csrf-token'], 'inactive-category-csrf-token');
+  assert.deepEqual(stepUpRequest.postDataJSON(), { password: 'E2E-admin-password-2026', totp: '123456' });
   assert.ok(productPatch);
+  assert.equal(productPatch.method(), 'PATCH');
   assert.equal(productPatch.headers()['x-csrf-token'], 'inactive-category-csrf-token');
+  assert.equal(productPatch.headers()['x-admin-step-up-token'], 'inactive-category-step-up-proof-012345678901234567');
   assert.equal(productPatch.postDataJSON().category, 'دسته قدیمی');
   assert.equal(productPatch.postDataJSON().price_toman, 1600000);
   assert.equal(productPatch.postDataJSON().is_active, false);
