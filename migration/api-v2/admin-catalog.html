@@ -27,6 +27,15 @@
     <div class="toolbar"><div><h2>کاتالوگ</h2><p class="muted">ده دسته فعلی فروشگاه و دسته‌های تعریف‌شده توسط مدیر در کاتالوگ قابل مدیریت‌اند. قیمت‌گذاری دستی و خودکار از همین فرم قابل انتخاب است.</p></div><button id="logoutButton" class="quiet" type="button">خروج</button></div>
     <div class="tabs"><button id="productsTab" type="button" class="selected">محصولات</button><button id="categoriesTab" type="button" class="quiet">دسته‌بندی‌ها</button><button id="inventoryTab" type="button" class="quiet">ثبت گردش</button><button id="inventoryHistoryTab" type="button" class="quiet">سوابق گردش</button></div>
     <section id="productsPanel">
+      <section class="panel filters" aria-labelledby="goldQuoteTitle">
+        <div>
+          <h3 id="goldQuoteTitle">نرخ آنلاین طلای ۱۸ عیار</h3>
+          <strong id="goldQuotePrice" aria-live="polite">در حال دریافت نرخ...</strong>
+          <p id="goldQuoteStatus" class="muted" role="status">در حال بررسی اعتبار و تازگی نرخ بازار</p>
+          <p id="goldQuoteObservedAt" class="meta">زمان آخرین به‌روزرسانی: —</p>
+        </div>
+        <button id="refreshGoldQuote" class="quiet" type="button">به‌روزرسانی نرخ</button>
+      </section>
       <div class="panel filters"><label for="productActiveFilter">وضعیت</label><select id="productActiveFilter"><option value="all">همه</option><option value="active">فعال</option><option value="inactive">غیرفعال</option></select><label for="productCategoryFilter">دسته</label><select id="productCategoryFilter"><option value="">همه دسته‌ها</option></select><button id="reloadProducts" class="quiet" type="button">بارگذاری مجدد</button><button id="newProduct" type="button">محصول جدید</button></div>
       <div id="productList" class="cards" aria-live="polite"></div><div class="pager"><button id="previousProducts" class="quiet" type="button" disabled>قبلی</button><span id="productPage">صفحه ۱</span><button id="nextProducts" class="quiet" type="button" disabled>بعدی</button></div>
       <section id="productEditor" class="panel editor" hidden><h3 id="productEditorTitle">محصول جدید</h3>
