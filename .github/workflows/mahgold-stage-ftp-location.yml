@@ -23,16 +23,24 @@ jobs:
           STAGE_FTP_PASSWORD: ${{ secrets.STAGE_FTP_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$STAGE_FTP_USERNAME"
-          test -n "$STAGE_FTP_PASSWORD"
-          echo "Requesting FTP PWD and root directory listing (read-only)."
-          curl \
-            --fail \
-            --show-error \
-            --silent \
-            --ftp-ssl-reqd \
-            --ftp-pasv \
-            --user "$STAGE_FTP_USERNAME:$STAGE_FTP_PASSWORD" \
-            --quote "PWD" \
-            --list-only \
-            "ftp://ci.mitralhost.com/"
+          python3 - <<'PY'
+          import os
+          from ftplib import FTP_TLS
+
+          host = "ci.mitralhost.com"
+          ftp = FTP_TLS(timeout=20)
+          ftp.connect(host, 21)
+          ftp.auth()
+          ftp.login(
+              os.environ["STAGE_FTP_USERNAME"],
+              os.environ["STAGE_FTP_PASSWORD"],
+          )
+          ftp.prot_p()
+          print("FTP_PWD=" + ftp.pwd())
+          entries = ftp.nlst()
+          print("FTP_ROOT_ENTRIES_BEGIN")
+          for entry in entries:
+              print(entry)
+          print("FTP_ROOT_ENTRIES_END")
+          ftp.quit()
+          PY
