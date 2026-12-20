@@ -1000,12 +1000,12 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   --metal-gradient:linear-gradient(112deg,#281333 0%,#69418b 18%,#f0dcff 34%,#a875d2 49%,#f8edff 61%,#8150a4 78%,#24112f 100%);
   --metal-soft:linear-gradient(120deg,rgba(240,220,255,.18),rgba(168,117,210,.10) 38%,rgba(72,38,95,.22));
 }
-.reference-storefront .band-logo-circle{
+.reference-storefront.skin-purple .band-logo-circle{
   color:#e4c8fa!important;
   border-color:#e4c8fa!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 24px rgba(168,117,210,.22);
 }
-.reference-storefront .brand-wordmark{
+.reference-storefront.skin-purple .brand-wordmark{
   text-shadow:0 1px 12px rgba(168,117,210,.38);
 }
 
@@ -1043,13 +1043,13 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   color:#e4c8fa!important;
   border-color:#e4c8fa!important;
 }
-.reference-storefront .gold-line{
+.reference-storefront.skin-purple .gold-line{
   background:linear-gradient(90deg,#e4c8fa,transparent)!important;
 }
-.reference-storefront .band-logo-circle{
+.reference-storefront.skin-purple .band-logo-circle{
   box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 24px rgba(168,117,210,.22)!important;
 }
-.reference-storefront .swatch-amber{
+.reference-storefront .swatch-purple{
   background:linear-gradient(110deg,#281333 0%,#69418b 24%,#f0dcff 44%,#a875d2 62%,#f8edff 78%,#24112f 100%)!important;
 }
 
