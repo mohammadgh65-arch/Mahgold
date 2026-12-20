@@ -669,3 +669,12 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 - This is development-branch source only. No Stage upload/restart, Production/main/DNS/Cloudflare Production, database, admin, authentication, payment, customer/order data, or existing storefront changes.
 - Verification status: source edits committed. Exact-HEAD build/browser workflow and Cloudflare branch Preview have not yet been confirmed; do not describe the page as visually/browser verified until those checks finish.
 - Next: verify CI/build and branch Preview for the exact updated HEAD, then provide the isolated `/new-store/` preview for user review.
+
+## Smart header behavior alignment — 2026-12-20
+
+- Reviewed user's supplied hide-on-scroll header specification against `storefront-v2`.
+- Updated only the header rules in `storefront-v2/storefront.css` and `installHeader()` in `storefront-v2/storefront.js`.
+- Exact states now: at scrollY < 10 remove `scrolled` and `hide` (full-size transparent); beyond top add compact `scrolled`; while scrolling down beyond 120px add `hide`; while scrolling up remove `hide`. CSS uses 100px/70px desktop header heights, translateY(-100%) hide, and 56px/42px logo sizing. Mobile header sizing and existing menu toggle are retained.
+- Existing Mahgold logo, nav routes, and mobile menu behavior retained. No HTML structure, API, backend, admin, database, or production changes.
+- Commits: CSS `f740c5e8d59ea115bd1364260c05a5fe9a8d5991`; JS `cb488c5c6477727285898cf84bf49fe4b659c381`.
+- This is a source-level implementation; no live browser interaction test was performed in this step.
