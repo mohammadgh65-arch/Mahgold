@@ -24,7 +24,7 @@ for (const name of ['index.html', 'storefront.css', 'storefront.js']) {
 const logoImageName = 'grok_1797711581684.jpg';
 assert.ok(fs.existsSync(path.join(dist, logoImageName)), 'latest Mahgold logo asset is missing from dist/new-store');
 assert.ok(fs.readFileSync(path.join(dist, 'index.html'), 'utf8').includes('/new-store/' + logoImageName), 'new-store header does not reference the latest Mahgold logo');
-const heroImageName = 'IMG_۲۰۲۶۱۲۲۰_۱۷۵۳۵۵.jpg';
+const heroImageName = '1797776617566.jpg';
 assert.ok(fs.existsSync(path.join(dist, heroImageName)), 'uploaded satin hero image is missing from dist/new-store');
 assert.ok(fs.readFileSync(path.join(dist, 'storefront.css'), 'utf8').includes('/new-store/' + heroImageName), 'hero CSS does not reference the uploaded satin image');
 
@@ -105,7 +105,7 @@ try {
 
     const response = await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
     assert.equal(response.status(), 200, `${viewport.name}: /new-store/ did not return HTTP 200`);
-    await page.waitForFunction(() => performance.getEntriesByType('resource').some(entry => decodeURIComponent(entry.name).includes('IMG_۲۰۲۶۱۲۲۰_۱۷۵۳۵۵.jpg')));
+    await page.waitForFunction(() => performance.getEntriesByType('resource').some(entry => decodeURIComponent(entry.name).includes('1797776617566.jpg')));
     assert.ok(heroImageResponses.includes(200), `${viewport.name}: uploaded satin hero image did not load successfully`);
     const logo = page.locator('.header .mahgold-logo');
     await logo.waitFor({ state: 'visible' });
