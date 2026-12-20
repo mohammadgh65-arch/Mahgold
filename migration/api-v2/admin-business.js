@@ -391,10 +391,14 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     if (validationError) {
       return res.status(400).json({ ok: false, error: validationError });
     }
+    const stepUpToken = req.get('X-Admin-Step-Up-Token') || '';
+    if (stepUpToken.length < 32 || stepUpToken.length > 256) {
+      return res.status(403).json({ ok: false, error: 'admin_step_up_required' });
+    }
     try {
       const result = await pool.query(
         'SELECT mahgold_private.admin_save_product($1, $2, $3::uuid, $4::jsonb) AS data',
-        [digest(req.rawSessionToken), null, productId, JSON.stringify(body)]
+        [digest(req.rawSessionToken), digest(stepUpToken), productId, JSON.stringify(body)]
       );
       return res.status(productId ? 200 : 201).json({ ok: true, data: result.rows[0].data });
     } catch (error) {
