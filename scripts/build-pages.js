@@ -84,6 +84,13 @@ fs.mkdirSync(newStoreOutput, { recursive: true });
 for (const file of ['index.html', 'storefront.css', 'storefront.js']) {
   fs.copyFileSync(path.join(root, 'storefront-v2', file), path.join(newStoreOutput, file));
 }
+const newStoreLogoImage = 'grok_1797711581684.jpg';
+const newStoreLogoSource = path.join(root, 'storefront-v2', newStoreLogoImage);
+if (!fs.existsSync(newStoreLogoSource) || !fs.statSync(newStoreLogoSource).isFile()) {
+  throw new Error('Required new-store logo image is missing: ' + newStoreLogoImage);
+}
+fs.copyFileSync(newStoreLogoSource, path.join(newStoreOutput, newStoreLogoImage));
+
 const newStoreHeroImage = 'IMG_۲۰۲۶۱۲۲۰_۱۷۵۳۵۵.jpg';
 const newStoreHeroSource = path.join(root, 'storefront-v2', newStoreHeroImage);
 if (!fs.existsSync(newStoreHeroSource) || !fs.statSync(newStoreHeroSource).isFile()) {
