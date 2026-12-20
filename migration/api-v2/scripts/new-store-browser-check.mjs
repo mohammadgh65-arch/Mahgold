@@ -83,7 +83,7 @@ try {
       if (url.pathname === '/api/products') {
         const products = [
           { id: 'p-1', name: 'انگشتر آزمایشی مه‌گلد', category: 'انگشتر', price_toman: 12500000, pricing_mode: 'manual', pricing_verified: true },
-          { id: 'p-2', name: 'دستبند چرمی آزمایشی', category: 'دستبند چرمی', price_toman: 18500000, pricing_mode: 'manual', pricing_verified: true }
+          { id: 'p-2', name: 'دستبند چرمی آزمایشی', category: 'دستبند چرمی', price_toman: 18500000, pricing_mode: 'auto', pricing_verified: false }
         ];
         const category = url.searchParams.get('category');
         return route.fulfill({
@@ -130,6 +130,8 @@ try {
 
     assert.equal(await page.locator('#product-grid .product-card').count(), 2, `${viewport.name}: initial products did not render`);
     assert.ok((await page.locator('#product-grid').innerText()).includes('انگشتر آزمایشی مه‌گلد'), 'product fixture missing from collection');
+    const autoPricedCard = page.locator('#product-grid .product-card').filter({ hasText:'دستبند چرمی آزمایشی' });
+    assert.equal(await autoPricedCard.locator('.product-price').innerText(), 'استعلام قیمت', `${viewport.name}: unverified automatic price must not be displayed as a confirmed amount`);
     assert.equal(await page.locator('#category-list .category-tile').count(), 2, 'API categories did not render');
     assert.ok(apiCalls.includes('/api/categories'), 'categories API was not requested');
     assert.ok(apiCalls.some(call => call.startsWith('/api/products?limit=8')), 'products API was not requested');
