@@ -984,3 +984,40 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   opacity:1 !important;
   visibility:visible !important;
 }
+
+
+
+/* Mahgold purple identity: replace the active gold/emerald accent palette across desktop and mobile. */
+.reference-storefront,
+.reference-storefront.skin-emerald{
+  --gold:#a875d2;
+  --gold-light:#e4c8fa;
+  --band-main:#69418b;
+  --band-dark:#24162f;
+  --metal-base:#48265f;
+  --metal-mid:#a875d2;
+  --metal-hi:#f0dcff;
+  --metal-low:#281333;
+  --metal-gradient:linear-gradient(112deg,#281333 0%,#69418b 18%,#f0dcff 34%,#a875d2 49%,#f8edff 61%,#8150a4 78%,#24112f 100%);
+  --metal-soft:linear-gradient(120deg,rgba(240,220,255,.18),rgba(168,117,210,.10) 38%,rgba(72,38,95,.22));
+}
+.reference-storefront .band-logo-circle{
+  color:#e4c8fa!important;
+  border-color:#e4c8fa!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 24px rgba(168,117,210,.22);
+}
+.reference-storefront .brand-wordmark{
+  text-shadow:0 1px 12px rgba(168,117,210,.38);
+}
+
+/* Taller full-width glass band on mobile; preserve the M mark and wordmark geometry. */
+@media(max-width:700px){
+  .reference-storefront .hero-band{
+    min-height:168px;
+  }
+}
+@media(max-height:500px) and (orientation:landscape) and (max-width:950px){
+  .reference-storefront .hero-band{
+    min-height:168px;
+  }
+}
