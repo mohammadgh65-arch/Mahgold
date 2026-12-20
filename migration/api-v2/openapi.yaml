@@ -402,6 +402,20 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
         '400': { $ref: '#/components/responses/Error' }
+  /api/products/{id}:
+    get:
+      tags: [Catalog]
+      operationId: getPublicProduct
+      summary: Get one active public product with its gallery
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /api/market-quotes/gold-18k:
     get:
       tags: [Catalog]
