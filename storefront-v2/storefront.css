@@ -719,3 +719,52 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
  .reference-storefront .skin-swatch{flex-basis:32px;width:32px;height:19px}
  .reference-storefront .skin-name{font-size:9px}
 }
+
+
+/* Compact original-style palette: right aligned, metallic swatches remain distinct. */
+.reference-storefront .skin-switcher{
+  left:auto;right:16px;top:50%;bottom:auto;transform:translateY(-50%);
+  width:auto;max-height:none;overflow:visible;
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  padding:14px 9px;border-radius:32px;
+  background:rgba(12,9,8,.8);backdrop-filter:blur(12px);
+  border:1px solid rgba(212,175,55,.18);
+  box-shadow:none;
+}
+.reference-storefront .skin-label{
+  display:block;font-size:9px;color:var(--cream-soft);
+  writing-mode:vertical-rl;transform:rotate(180deg);
+  letter-spacing:2px;text-align:center;padding:0;border:0;margin:0;
+}
+.reference-storefront .skin-dot{
+  flex:0 0 19px;width:19px;height:19px;min-height:0;
+  display:grid;place-items:center;padding:0;border-radius:50%;
+  border:2px solid transparent;background:transparent!important;
+  box-shadow:none;transform:none;
+}
+.reference-storefront .skin-dot:hover{transform:scale(1.08);background:transparent!important}
+.reference-storefront .skin-dot.active{
+  outline:1px solid rgba(255,255,255,.82);outline-offset:2px;
+  border-color:transparent;background:transparent!important;box-shadow:none;
+}
+.reference-storefront .skin-swatch{
+  display:block;flex:0 0 15px;width:15px;height:15px;
+  border-radius:50%;border:1px solid rgba(255,255,255,.62);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.42),0 1px 4px rgba(0,0,0,.3);
+}
+.reference-storefront .skin-name{display:none}
+.reference-storefront .swatch-amber{background:linear-gradient(135deg,#68430c,#fff0ad 42%,#b27c1e 66%,#76500f)}
+.reference-storefront .swatch-copper{background:linear-gradient(135deg,#63352f,#ffe0ca 42%,#c47b68 66%,#713b36)}
+.reference-storefront .swatch-ruby{background:linear-gradient(135deg,#3b1424,#e7a5a0 42%,#a8465a 66%,#421626)}
+.reference-storefront .swatch-jade{background:linear-gradient(135deg,#123b32,#d5efcf 42%,#6ca58a 66%,#153d34)}
+.reference-storefront .swatch-lapis{background:linear-gradient(135deg,#142742,#d9e8f6 42%,#668bb6 66%,#182b48)}
+.reference-storefront .swatch-pearl{background:linear-gradient(135deg,#675238,#fff6dc 42%,#d8c49b 66%,#665138)}
+@media(max-width:700px){
+  .reference-storefront .skin-switcher{
+    right:7px;left:auto;top:50%;bottom:auto;transform:translateY(-50%);
+    width:auto;max-height:none;overflow:visible;padding:10px 6px;gap:8px;
+    border-radius:28px;
+  }
+  .reference-storefront .skin-dot{flex:0 0 17px;width:17px;height:17px}
+  .reference-storefront .skin-swatch{flex-basis:13px;width:13px;height:13px}
+}
