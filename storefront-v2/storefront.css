@@ -342,3 +342,13 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
  .reference-storefront *, .reference-storefront *:before,.reference-storefront *:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
  .reference-storefront .fade-up{opacity:1;transform:none}
 }
+
+/* Subtle pointer and scroll motion from the supplied reference */
+.reference-storefront .hero{background-position-y:calc(50% + var(--hero-parallax-y, 0px))}
+.reference-storefront .btn{transform:translate3d(var(--magnetic-x, 0px),var(--magnetic-y, 0px),0);will-change:transform}
+.reference-storefront .btn-primary:hover{transform:translate3d(var(--magnetic-x, 0px),var(--magnetic-y, 0px),0) translateY(-2px)}
+.reference-storefront .btn-outline:hover{transform:translate3d(var(--magnetic-x, 0px),var(--magnetic-y, 0px),0) translateY(-2px)}
+@media(prefers-reduced-motion:reduce){
+ .reference-storefront .hero{background-position-y:center!important}
+ .reference-storefront .btn{transform:none!important;will-change:auto}
+}
