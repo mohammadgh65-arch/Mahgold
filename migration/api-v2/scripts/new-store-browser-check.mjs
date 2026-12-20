@@ -152,6 +152,7 @@ try {
       };
       return {
         bandBackground: getComputedStyle(band).backgroundImage,
+        bandBackdropFilter: getComputedStyle(band).backdropFilter || getComputedStyle(band).webkitBackdropFilter,
         headerBackground: getComputedStyle(document.querySelector('#header')).backgroundColor,
         bandHeight: band.getBoundingClientRect().height,
         bandWidth: band.getBoundingClientRect().width,
@@ -164,6 +165,7 @@ try {
         floatsVisible: [...document.querySelectorAll('.hero-float')].filter(el => getComputedStyle(el).display !== 'none').length
       };
     });
+    assert.ok(defaultPaletteVisuals.bandBackdropFilter.includes('blur'), `${viewport.name}: frosted-glass backdrop blur is not applied to the hero band`);
     assert.ok(defaultPaletteVisuals.bandHeight >= (viewport.name === 'mobile' ? 184 : 220), `${viewport.name}: center hero band thickness is below the requested size`);
     assert.ok(defaultPaletteVisuals.bandWidth >= viewport.width - 2, `${viewport.name}: center hero band does not span the viewport`);
     assert.ok(defaultPaletteVisuals.bandCenterOffset <= 2, `${viewport.name}: hero band inner content is not exactly centered`);
