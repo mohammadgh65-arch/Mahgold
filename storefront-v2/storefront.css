@@ -872,3 +872,15 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
     border-bottom:1px solid color-mix(in srgb,var(--metal-mid) 68%,transparent);
   }
 }
+
+
+/* Keep a palette-dependent solid fallback color so computed styles and older engines
+   retain the selected skin; the layered gradient adds depth without changing geometry. */
+.reference-storefront .header:not(.scrolled),
+.reference-storefront .header.scrolled{
+  background-color:var(--band-dark) !important;
+  background-image:linear-gradient(108deg,
+    color-mix(in srgb,var(--band-dark) 97%,var(--band-main) 3%),
+    color-mix(in srgb,var(--band-dark) 88%,var(--band-main) 12%),
+    color-mix(in srgb,var(--band-dark) 97%,var(--band-main) 3%)) !important;
+}
