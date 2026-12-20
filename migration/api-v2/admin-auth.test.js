@@ -3,11 +3,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const auth = require('./admin-auth');
-const { createRequireAdmin, generateRecoveryCodes, normalizeRecoveryCode } = auth;
+const { createRequireAdmin, generateRecoveryCodes, normalizeRecoveryCode, isSixDigitTotp } = auth;
 
-test('administrator auth has no per-operation MFA step-up interface', () => {
-  assert.equal(Object.prototype.hasOwnProperty.call(auth, 'requireStepUp'), false);
-  assert.equal(Object.prototype.hasOwnProperty.call(auth, 'SCOPES'), false);
+test('step-up accepts exactly six decimal TOTP digits', () => {
+  for (const code of ['000000', '123456', '999999']) assert.equal(isSixDigitTotp(code), true);
+  for (const code of ['', '12345', '1234567', '12a456', '１２３４５６', null, 123456]) {
+    assert.equal(isSixDigitTotp(code), false);
+  }
 });
 
 test('recovery codes are random, unique, formatted and normalized', () => {
