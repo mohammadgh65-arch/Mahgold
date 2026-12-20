@@ -143,9 +143,9 @@ try {
     const defaultPaletteVisuals = await page.evaluate(() => {
       const band = document.querySelector('.hero-band');
       const inner = document.querySelector('.hero-band-inner');
-      const headlineAccent = document.querySelector('.hero-title span');
       const eyebrow = document.querySelector('.hero-eyebrow');
-      const title = document.querySelector('.hero-title');
+      const mark = document.querySelector('.band-logo-circle');
+      const wordmark = document.querySelector('.brand-wordmark');
       const rect = element => {
         const r = element.getBoundingClientRect();
         return { x:r.x, y:r.y, width:r.width, height:r.height };
@@ -158,22 +158,25 @@ try {
         bandWidth: band.getBoundingClientRect().width,
         bandCenterOffset: Math.abs((rect(inner).x + rect(inner).width / 2) - (window.innerWidth / 2)),
         bandVerticalCenterOffset: Math.abs((rect(band).y + rect(band).height / 2) - (rect(document.querySelector('.hero')).y + rect(document.querySelector('.hero')).height / 2)),
-        headlineAccentColor: getComputedStyle(headlineAccent).backgroundImage,
         eyebrowColor: getComputedStyle(eyebrow).color,
-        title: rect(title),
-        accent: rect(headlineAccent),
+        mark: rect(mark),
+        wordmark: rect(wordmark),
+        sloganPresent: document.body.innerText.includes('طلایی که نور را نگه می‌دارد'),
         floatsVisible: [...document.querySelectorAll('.hero-float')].filter(el => getComputedStyle(el).display !== 'none').length
       };
     });
     assert.ok(defaultPaletteVisuals.bandBackdropFilter.includes('blur'), `${viewport.name}: frosted-glass backdrop blur is not applied to the hero band`);
+    assert.equal(defaultPaletteVisuals.sloganPresent, false, `${viewport.name}: removed hero slogan is still present`);
+    assert.ok(defaultPaletteVisuals.mark.width > 0 && defaultPaletteVisuals.wordmark.width > 0, `${viewport.name}: centered M / Mahgold wordmark is missing`);
+    assert.ok(defaultPaletteVisuals.wordmark.y > defaultPaletteVisuals.mark.y + defaultPaletteVisuals.mark.height - 1, `${viewport.name}: Mahgold wordmark is not beneath the M`);
     assert.ok(defaultPaletteVisuals.bandHeight >= (viewport.name === 'mobile' ? 184 : 220), `${viewport.name}: center hero band thickness is below the requested size`);
     assert.ok(defaultPaletteVisuals.bandWidth >= viewport.width - 2, `${viewport.name}: center hero band does not span the viewport`);
     assert.ok(defaultPaletteVisuals.bandCenterOffset <= 2, `${viewport.name}: hero band inner content is not exactly centered`);
     assert.ok(defaultPaletteVisuals.bandVerticalCenterOffset <= 2, `${viewport.name}: hero band is not vertically centered inside the hero`);
     if (viewport.name === 'mobile') {
       assert.equal(defaultPaletteVisuals.floatsVisible, 0, 'mobile decorative hero labels should be hidden for a clean layout');
-      assert.ok(defaultPaletteVisuals.title.width <= viewport.width - 40, 'mobile hero headline exceeds its content width');
-      assert.ok(defaultPaletteVisuals.accent.x >= defaultPaletteVisuals.title.x - 2, 'mobile gold headline accent is displaced outside the title');
+      assert.ok(defaultPaletteVisuals.mark.width <= viewport.width - 40, 'mobile centered M mark exceeds viewport width');
+      assert.ok(defaultPaletteVisuals.wordmark.width <= viewport.width - 40, 'mobile Mahgold wordmark exceeds viewport width');
     }
     await page.locator('.skin-dot[data-skin="rose"]').click();
     assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-rose')), 'rose skin did not apply');
@@ -181,12 +184,10 @@ try {
     const rosePaletteVisuals = await page.evaluate(() => ({
       bandBackground: getComputedStyle(document.querySelector('.hero-band')).backgroundImage,
       headerBackground: getComputedStyle(document.querySelector('#header')).backgroundColor,
-      headlineAccentColor: getComputedStyle(document.querySelector('.hero-title span')).backgroundImage,
       eyebrowColor: getComputedStyle(document.querySelector('.hero-eyebrow')).color
     }));
     assert.notEqual(rosePaletteVisuals.bandBackground, defaultPaletteVisuals.bandBackground, 'hero band background did not respond to selected palette');
     assert.notEqual(rosePaletteVisuals.headerBackground, defaultPaletteVisuals.headerBackground, 'header background did not respond to selected palette');
-    assert.equal(rosePaletteVisuals.headlineAccentColor, defaultPaletteVisuals.headlineAccentColor, 'gold headline accent must remain independent of palette selection');
     assert.equal(rosePaletteVisuals.eyebrowColor, defaultPaletteVisuals.eyebrowColor, 'hero eyebrow gold must remain independent of palette selection');
     await page.locator('.skin-dot[data-skin="default"]').click();
     assert.ok(!(await page.locator('body').evaluate(el => el.classList.contains('skin-rose'))), 'default skin did not restore');
