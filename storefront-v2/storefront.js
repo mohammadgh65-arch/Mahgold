@@ -85,12 +85,12 @@
       dot.classList.add('active');
 
       const themes = {
-        default: {gold:'#d4af37',goldLight:'#fff0b8',bandMain:'#8a641c',bandDark:'#30200b',base:'#8f681d',mid:'#d4af37',hi:'#fff0b8',low:'#6f4d13',shadow:'rgba(20,12,4,.32)'},
-        rose: {gold:'#c7837b',goldLight:'#ffe0d3',bandMain:'#815052',bandDark:'#452b30',base:'#89504d',mid:'#c7837b',hi:'#ffe0d3',low:'#62383c',shadow:'rgba(35,12,18,.3)'},
-        burgundy: {gold:'#bd7567',goldLight:'#f8d4b5',bandMain:'#743b43',bandDark:'#3f2029',base:'#713c37',mid:'#bd7567',hi:'#f8d4b5',low:'#51252b',shadow:'rgba(35,8,18,.32)'},
-        emerald: {gold:'#75a98b',goldLight:'#e0f3d9',bandMain:'#315c4a',bandDark:'#172f28',base:'#285542',mid:'#75a98b',hi:'#e0f3d9',low:'#173c31',shadow:'rgba(5,25,18,.3)'},
-        navy: {gold:'#789fca',goldLight:'#e4f2ff',bandMain:'#344e70',bandDark:'#1b2b42',base:'#2c4664',mid:'#789fca',hi:'#e4f2ff',low:'#1b304a',shadow:'rgba(5,15,32,.32)'},
-        champagne: {gold:'#c9ae82',goldLight:'#fff4d8',bandMain:'#75634c',bandDark:'#403528',base:'#806743',mid:'#c9ae82',hi:'#fff4d8',low:'#5b472d',shadow:'rgba(30,22,10,.28)'}
+        default: {gold:'#e0ad32',goldLight:'#ffe3a0',bandMain:'#81500f',bandDark:'#241306',base:'#704600',mid:'#e0ad32',hi:'#fff0b5',low:'#4b2d00',shadow:'rgba(20,12,4,.34)'},
+        rose: {gold:'#e07870',goldLight:'#ffc0b2',bandMain:'#9a414c',bandDark:'#35151f',base:'#722b37',mid:'#e07870',hi:'#ffe0d3',low:'#42131e',shadow:'rgba(35,12,18,.32)'},
+        burgundy: {gold:'#ed7568',goldLight:'#ffc09e',bandMain:'#8e263c',bandDark:'#310d1c',base:'#64182d',mid:'#ed7568',hi:'#ffe0bf',low:'#390b1d',shadow:'rgba(35,8,18,.34)'},
+        emerald: {gold:'#65c18b',goldLight:'#b5f0c4',bandMain:'#176447',bandDark:'#09251e',base:'#104b36',mid:'#65c18b',hi:'#e2ffdf',low:'#082c21',shadow:'rgba(5,25,18,.32)'},
+        navy: {gold:'#79b9f1',goldLight:'#c5e5ff',bandMain:'#244f83',bandDark:'#0c1c35',base:'#173d69',mid:'#79b9f1',hi:'#e4f3ff',low:'#0b2444',shadow:'rgba(5,15,32,.34)'},
+        champagne: {gold:'#e3bd78',goldLight:'#fff0c2',bandMain:'#8a6738',bandDark:'#302313',base:'#6f4d22',mid:'#e3bd78',hi:'#fff5d8',low:'#493014',shadow:'rgba(30,22,10,.3)'}
       };
       const theme = themes[dot.dataset.skin] || themes.default;
       const root = document.body;
@@ -100,6 +100,8 @@
       root.style.setProperty('--gold-light', theme.goldLight);
       root.style.setProperty('--band-main', theme.bandMain);
       root.style.setProperty('--band-dark', theme.bandDark);
+      const header = document.querySelector('#header');
+      if (header) header.style.setProperty('background-color', theme.bandDark, 'important');
       root.style.setProperty('--metal-base', theme.base);
       root.style.setProperty('--metal-mid', theme.mid);
       root.style.setProperty('--metal-hi', theme.hi);
