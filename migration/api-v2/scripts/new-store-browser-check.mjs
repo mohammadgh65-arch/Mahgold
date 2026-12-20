@@ -18,7 +18,7 @@ const mime = {
   '.woff2': 'font/woff2'
 };
 
-for (const name of ['index.html', 'storefront.css', 'storefront.js']) {
+for (const name of ['index.html', 'storefront.css', 'storefront.js', 'product.html', 'product-detail.js']) {
   assert.ok(fs.existsSync(path.join(dist, name)), `dist/new-store is missing ${name}`);
 }
 const logoImageName = 'grok_1797711581684.jpg';
@@ -82,13 +82,27 @@ try {
       }
       if (url.pathname === '/api/products') {
         const products = [
-          { id: 'p-1', name: 'انگشتر آزمایشی مه‌گلد', category: 'انگشتر', price_toman: 12500000, pricing_mode: 'manual', pricing_verified: true },
-          { id: 'p-2', name: 'دستبند چرمی آزمایشی', category: 'دستبند چرمی', price_toman: 18500000, pricing_mode: 'auto', pricing_verified: false }
+          { id: '123e4567-e89b-42d3-a456-426614174000', name: 'انگشتر آزمایشی مه‌گلد', category: 'انگشتر', price_toman: 12500000, pricing_mode: 'manual', pricing_verified: true },
+          { id: '123e4567-e89b-42d3-a456-426614174001', name: 'دستبند چرمی آزمایشی', category: 'دستبند چرمی', price_toman: 18500000, pricing_mode: 'auto', pricing_verified: false }
         ];
         const category = url.searchParams.get('category');
         return route.fulfill({
           status: 200, contentType: 'application/json',
           body: JSON.stringify({ ok: true, products: category ? products.filter(p => p.category === category) : products, has_more: false, next_cursor: null, limit: 8 })
+        });
+      }
+      if (url.pathname.startsWith('/api/products/')) {
+        const id = url.pathname.split('/').pop();
+        return route.fulfill({
+          status: 200, contentType: 'application/json',
+          body: JSON.stringify({ ok: true, product: {
+            id, name: 'انگشتر آزمایشی مه‌گلد', category: 'انگشتر',
+            description: 'طراحی ظریف و ماندگار', image_url: '/new-store/grok_1797711581684.jpg',
+            gallery_images: [{ url: '/new-store/grok_1797711581684.jpg' }],
+            weight_grams: '2.100', karat: 18, price_toman: '12500000',
+            pricing_mode: 'manual', pricing_status: 'manual', pricing_verified: true,
+            stock: 3, attributes: {}
+          } })
         });
       }
       if (url.pathname === '/api/market-quotes/gold-18k') {
@@ -132,6 +146,17 @@ try {
     assert.ok((await page.locator('#product-grid').innerText()).includes('انگشتر آزمایشی مه‌گلد'), 'product fixture missing from collection');
     const autoPricedCard = page.locator('#product-grid .product-card').filter({ hasText:'دستبند چرمی آزمایشی' });
     assert.equal(await autoPricedCard.locator('.product-price').innerText(), 'استعلام قیمت', `${viewport.name}: unverified automatic price must not be displayed as a confirmed amount`);
+    const firstProductLink = page.locator('#product-grid .product-card').first();
+    assert.match(await firstProductLink.getAttribute('href'), /product\\.html\\?id=123e4567-e89b-42d3-a456-426614174000/, 'product card does not link to its detail page');
+    await firstProductLink.click();
+    await page.waitForSelector('#product-detail:not([hidden])');
+    assert.equal(await page.locator('#product-name').innerText(), 'انگشتر آزمایشی مه‌گلد');
+    assert.equal(await page.locator('#product-price').innerText(), '۱۲٬۵۰۰٬۰۰۰ تومان');
+    assert.ok((await page.locator('#product-description').innerText()).includes('طراحی ظریف'));
+    assert.ok(await page.locator('#product-main-image').evaluate(img => img.complete && img.naturalWidth > 0), 'product detail image did not load');
+    assert.ok(page.url().includes('product.html?id='), 'product detail URL is not addressable');
+    await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
+    await page.locator('#product-grid .product-card').first().waitFor();
     assert.equal(await page.locator('#category-list .category-tile').count(), 2, 'API categories did not render');
     assert.ok(apiCalls.includes('/api/categories'), 'categories API was not requested');
     assert.ok(apiCalls.some(call => call.startsWith('/api/products?limit=8')), 'products API was not requested');
