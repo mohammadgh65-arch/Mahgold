@@ -481,3 +481,10 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   .reference-storefront .hero-float{display:none}
   .reference-storefront .nav.open{background:var(--band-dark);border-bottom-color:color-mix(in srgb,var(--gold) 28%,transparent)}
 }
+
+
+/* Latest Mahgold brand mark: neutral checkerboard pixels are alpha-keyed in the image filter. */
+.reference-storefront .logo{min-width:0;gap:0}
+.reference-storefront .mahgold-logo{width:clamp(88px,9vw,118px);max-width:118px;height:62px;object-fit:contain;filter:url(#mahgold-logo-cutout) drop-shadow(0 2px 8px rgba(212,175,55,.22));}
+.reference-storefront .header.scrolled .mahgold-logo{height:48px}
+@media(max-width:700px){.reference-storefront .mahgold-logo{width:88px;height:54px}.reference-storefront .header.scrolled .mahgold-logo{height:44px}}
