@@ -33,6 +33,9 @@ function digest(value) {
 function randomToken() {
   return crypto.randomBytes(32).toString('base64url');
 }
+function isSixDigitTotp(value) {
+  return typeof value === 'string' && /^\d{6}$/.test(value);
+}
 function equalHex(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' ||
       !/^[a-f0-9]{64}$/.test(a) || !/^[a-f0-9]{64}$/.test(b)) return false;
@@ -352,7 +355,7 @@ function createAdminAuthRouter({
     const totp = req.body && req.body.totp;
     if (typeof password !== 'string' || Buffer.byteLength(password, 'utf8') < 12 ||
         Buffer.byteLength(password, 'utf8') > 256 ||
-        typeof totp !== 'string' || !/^\\d{6}$/.test(totp)) {
+        typeof totp !== 'string' || !isSixDigitTotp(totp)) {
       return res.status(400).json({ ok: false, error: 'invalid_step_up_request' });
     }
     let client;
@@ -553,4 +556,4 @@ function createRequireAdmin(pool) {
   };
 }
 
-module.exports = { createAdminAuthRouter, createRequireAdmin, generateRecoveryCodes, normalizeRecoveryCode, hashAdminPassword, verifyAdminPassword };
+module.exports = { createAdminAuthRouter, createRequireAdmin, generateRecoveryCodes, normalizeRecoveryCode, hashAdminPassword, verifyAdminPassword, isSixDigitTotp };
