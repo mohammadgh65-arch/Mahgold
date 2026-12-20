@@ -275,7 +275,7 @@ test('catalog workspace loads protected projections and saves products with manu
   assert.deepEqual(stepUpRequest.postDataJSON(), { password: 'E2E-admin-password-2026', totp: '123456' });
   assert.equal(productWrite.method(), 'POST');
   assert.equal(productWrite.headers()['x-csrf-token'], 'catalog-csrf-token');
-  assert.equal(productWrite.headers()['x-admin-step-up'], 'catalog-step-up-proof-012345678901234567890123456789');
+  assert.equal(productWrite.headers()['x-admin-step-up-token'], 'catalog-step-up-proof-012345678901234567890123456789');
   assert.equal(productWrite.postDataJSON().pricing_mode, 'manual');
   assert.equal(productWrite.postDataJSON().category, 'انگشتر');
   assert.equal(productWrite.postDataJSON().stock, 0);
@@ -350,7 +350,7 @@ test('catalog workspace edits an existing product using manual pricing and sessi
   assert.ok(productPatch);
   assert.equal(productPatch.method(), 'PATCH');
   assert.equal(productPatch.headers()['x-csrf-token'], 'product-edit-csrf-token');
-  assert.equal(productPatch.headers()['x-admin-step-up'], 'product-edit-step-up-proof-01234567890123456789');
+  assert.equal(productPatch.headers()['x-admin-step-up-token'], 'product-edit-step-up-proof-01234567890123456789');
   assert.deepEqual(productPatch.postDataJSON(), {
     name: 'انگشتر ویرایش‌شده', category: 'انگشتر', description: 'توضیح قبلی',
     image_url: null, weight_grams: 2.5, karat: 18, price_toman: 2750000,
@@ -781,7 +781,7 @@ test('catalog product gallery uploads multiple images, reorders them, and persis
   assert.ok(productPost);
   assert.equal(productPost.method(), 'POST');
   assert.equal(productPost.headers()['x-csrf-token'], 'product-gallery-csrf-token');
-  assert.equal(productPost.headers()['x-admin-step-up'], 'product-gallery-step-up-proof-012345678901234567');
+  assert.equal(productPost.headers()['x-admin-step-up-token'], 'product-gallery-step-up-proof-012345678901234567');
   assert.equal(productPost.postDataJSON().name, 'انگشتر دارای گالری');
   assert.ok(galleryPut);
   assert.equal(galleryPut.method(), 'PUT');
