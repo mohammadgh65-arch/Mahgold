@@ -1,0 +1,38 @@
+name: Mahgold Stage FTP location diagnostic
+
+on:
+  push:
+    branches:
+      - mahgold-independent-backend-migration
+    paths:
+      - ".github/workflows/mahgold-stage-ftp-location.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-stage-ftp-location:
+    name: Read-only Stage FTP PWD and directory listing
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read FTP working directory and listing over Explicit FTPS
+        env:
+          STAGE_FTP_USERNAME: ${{ secrets.STAGE_FTP_USERNAME }}
+          STAGE_FTP_PASSWORD: ${{ secrets.STAGE_FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$STAGE_FTP_USERNAME"
+          test -n "$STAGE_FTP_PASSWORD"
+          echo "Requesting FTP PWD and root directory listing (read-only)."
+          curl \
+            --fail \
+            --show-error \
+            --silent \
+            --ftp-ssl-reqd \
+            --ftp-pasv \
+            --user "$STAGE_FTP_USERNAME:$STAGE_FTP_PASSWORD" \
+            --quote "PWD" \
+            --list-only \
+            "ftp://ci.mitralhost.com/"
