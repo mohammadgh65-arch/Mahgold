@@ -941,3 +941,27 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
     bottom:auto;
   }
 }
+
+
+/* Product detail page — reuses the active Mahgold storefront palette and typography. */
+.reference-storefront .product-detail-wrap{max-width:1180px;margin:0 auto;padding:54px 6% 90px}
+.reference-storefront .product-breadcrumb{font-size:11px;color:var(--cream-muted);margin-bottom:26px}
+.reference-storefront .product-breadcrumb a{color:var(--metal-hi)}
+.reference-storefront .product-detail{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:54px;align-items:start}
+.reference-storefront .product-gallery{min-width:0}
+.reference-storefront .product-main-image{width:100%;aspect-ratio:1/1;object-fit:contain;background:rgba(255,255,255,.035);border:1px solid color-mix(in srgb,var(--metal-mid) 25%,transparent);border-radius:18px}
+.reference-storefront .product-thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.reference-storefront .product-thumb{width:76px;height:76px;object-fit:cover;border:1px solid color-mix(in srgb,var(--metal-mid) 35%,transparent);border-radius:9px;cursor:pointer;background:rgba(255,255,255,.04)}
+.reference-storefront .product-summary{padding:18px 0}
+.reference-storefront .product-kicker{font-size:10px;letter-spacing:.14em;color:var(--metal-hi)}
+.reference-storefront .product-detail-title{font-size:clamp(25px,3vw,38px);line-height:1.7;margin:12px 0 18px;color:var(--cream)}
+.reference-storefront .product-detail-price{font-size:23px;font-weight:800;color:var(--metal-hi);margin:18px 0}
+.reference-storefront .product-detail-note{font-size:11px;color:var(--cream-muted);line-height:2}
+.reference-storefront .product-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:28px 0}
+.reference-storefront .product-fact{padding:15px;border:1px solid color-mix(in srgb,var(--metal-mid) 22%,transparent);border-radius:10px;background:rgba(255,255,255,.025)}
+.reference-storefront .product-fact small{display:block;color:var(--cream-muted);font-size:10px;margin-bottom:7px}
+.reference-storefront .product-fact strong{font-size:13px;color:var(--cream)}
+.reference-storefront .product-description{font-size:12px;line-height:2.4;color:var(--cream-muted);white-space:pre-line}
+.reference-storefront .product-detail-status{padding:22px;border:1px solid color-mix(in srgb,var(--metal-mid) 28%,transparent);border-radius:12px;color:var(--cream-muted);line-height:2}
+.reference-storefront .product-more{display:block;margin-top:12px;color:var(--metal-hi);font-size:10px}
+@media(max-width:760px){.reference-storefront .product-detail-wrap{padding:32px 5% 64px}.reference-storefront .product-detail{grid-template-columns:1fr;gap:22px}.reference-storefront .product-summary{padding:0}.reference-storefront .product-main-image{max-height:430px}}
