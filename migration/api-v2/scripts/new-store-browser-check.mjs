@@ -21,7 +21,9 @@ const mime = {
 for (const name of ['index.html', 'storefront.css', 'storefront.js']) {
   assert.ok(fs.existsSync(path.join(dist, name)), `dist/new-store is missing ${name}`);
 }
-assert.ok(fs.existsSync(path.join(root, 'dist', 'grok_1797455465675.jpg')), 'new-store logo asset is missing from dist');
+const logoImageName = 'grok_1797711581684.jpg';
+assert.ok(fs.existsSync(path.join(dist, logoImageName)), 'latest Mahgold logo asset is missing from dist/new-store');
+assert.ok(fs.readFileSync(path.join(dist, 'index.html'), 'utf8').includes('/new-store/' + logoImageName), 'new-store header does not reference the latest Mahgold logo');
 const heroImageName = 'IMG_۲۰۲۶۱۲۲۰_۱۷۵۳۵۵.jpg';
 assert.ok(fs.existsSync(path.join(dist, heroImageName)), 'uploaded satin hero image is missing from dist/new-store');
 assert.ok(fs.readFileSync(path.join(dist, 'storefront.css'), 'utf8').includes('/new-store/' + heroImageName), 'hero CSS does not reference the uploaded satin image');
@@ -59,8 +61,11 @@ try {
     const pageErrors = [];
     const apiCalls = [];
     const heroImageResponses = [];
+    const logoImageResponses = [];
     page.on('response', response => {
-      if (decodeURIComponent(new URL(response.url()).pathname).endsWith(heroImageName)) heroImageResponses.push(response.status());
+      const responsePath = decodeURIComponent(new URL(response.url()).pathname);
+      if (responsePath.endsWith(heroImageName)) heroImageResponses.push(response.status());
+      if (responsePath.endsWith(logoImageName)) logoImageResponses.push(response.status());
     });
     page.on('pageerror', error => pageErrors.push(error.stack || error.message));
     await page.route('**/api/**', async route => {
@@ -102,6 +107,11 @@ try {
     assert.equal(response.status(), 200, `${viewport.name}: /new-store/ did not return HTTP 200`);
     await page.waitForFunction(() => performance.getEntriesByType('resource').some(entry => decodeURIComponent(entry.name).includes('IMG_۲۰۲۶۱۲۲۰_۱۷۵۳۵۵.jpg')));
     assert.ok(heroImageResponses.includes(200), `${viewport.name}: uploaded satin hero image did not load successfully`);
+    const logo = page.locator('.header .mahgold-logo');
+    await logo.waitFor({ state: 'visible' });
+    assert.ok(await logo.evaluate(img => img.complete && img.naturalWidth > 0), `${viewport.name}: latest Mahgold header logo did not render`);
+    assert.ok(logoImageResponses.includes(200), `${viewport.name}: latest Mahgold header logo did not load successfully`);
+    assert.ok(await logo.evaluate(img => getComputedStyle(img).filter.includes('mahgold-logo-cutout')), `${viewport.name}: logo background-removal filter is not applied`);
     const heroVisual = await page.locator('#heroBg').evaluate(element => {
       const style = getComputedStyle(element);
       const rect = element.getBoundingClientRect();
