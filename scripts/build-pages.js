@@ -84,5 +84,11 @@ fs.mkdirSync(newStoreOutput, { recursive: true });
 for (const file of ['index.html', 'storefront.css', 'storefront.js']) {
   fs.copyFileSync(path.join(root, 'storefront-v2', file), path.join(newStoreOutput, file));
 }
+const newStoreHeroImage = 'IMG_۲۰۲۶۱۲۲۰_۱۷۵۳۵۵.jpg';
+const newStoreHeroSource = path.join(root, 'storefront-v2', newStoreHeroImage);
+if (!fs.existsSync(newStoreHeroSource) || !fs.statSync(newStoreHeroSource).isFile()) {
+  throw new Error('Required new-store hero image is missing: ' + newStoreHeroImage);
+}
+fs.copyFileSync(newStoreHeroSource, path.join(newStoreOutput, newStoreHeroImage));
 
 console.log('Mahgold storefront, direct category/product/cart routes, and isolated new-store home copied to dist/.');
