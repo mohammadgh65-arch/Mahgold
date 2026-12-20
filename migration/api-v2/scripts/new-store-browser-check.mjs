@@ -102,6 +102,18 @@ try {
     assert.equal(response.status(), 200, `${viewport.name}: /new-store/ did not return HTTP 200`);
     await page.waitForFunction(() => performance.getEntriesByType('resource').some(entry => decodeURIComponent(entry.name).includes('IMG_۲۰۲۶۱۲۲۰_۱۷۵۳۵۵.jpg')));
     assert.ok(heroImageResponses.includes(200), `${viewport.name}: uploaded satin hero image did not load successfully`);
+    const heroVisual = await page.locator('#heroBg').evaluate(element => {
+      const style = getComputedStyle(element);
+      const rect = element.getBoundingClientRect();
+      return {
+        backgroundImage: decodeURIComponent(style.backgroundImage),
+        width: rect.width,
+        height: rect.height,
+        visible: style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) > 0
+      };
+    });
+    assert.ok(heroVisual.backgroundImage.includes('/new-store/' + heroImageName), `${viewport.name}: visible hero layer is not using the uploaded satin image`);
+    assert.ok(heroVisual.width > 0 && heroVisual.height > 0 && heroVisual.visible, `${viewport.name}: hero image layer has no visible dimensions`);
     await page.locator('#product-grid .product-card').first().waitFor();
     await page.locator('#category-list .category-tile').first().waitFor();
     await page.waitForFunction(() => document.querySelector('#gold-price')?.textContent?.includes('۷٬۶۵۴٬۳۲۱'));
