@@ -153,7 +153,7 @@ try {
       return {
         bandBackground: getComputedStyle(band).backgroundImage,
         bandBackdropFilter: getComputedStyle(band).backdropFilter || getComputedStyle(band).webkitBackdropFilter,
-        headerBackground: getComputedStyle(document.querySelector('#header')).backgroundColor,
+        headerBackground: getComputedStyle(document.querySelector('#header')).backgroundImage,
         bandHeight: band.getBoundingClientRect().height,
         bandWidth: band.getBoundingClientRect().width,
         bandCenterOffset: Math.abs((rect(inner).x + rect(inner).width / 2) - (window.innerWidth / 2)),
@@ -183,7 +183,7 @@ try {
     assert.ok(await page.locator('.skin-dot[data-skin="rose"]').evaluate(el => el.classList.contains('active')), 'selected skin indicator did not update');
     const rosePaletteVisuals = await page.evaluate(() => ({
       bandBackground: getComputedStyle(document.querySelector('.hero-band')).backgroundImage,
-      headerBackground: getComputedStyle(document.querySelector('#header')).backgroundColor,
+      headerBackground: getComputedStyle(document.querySelector('#header')).backgroundImage,
       eyebrowColor: getComputedStyle(document.querySelector('.hero-eyebrow')).color
     }));
     assert.notEqual(rosePaletteVisuals.bandBackground, defaultPaletteVisuals.bandBackground, 'hero band background did not respond to selected palette');
