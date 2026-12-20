@@ -11,6 +11,46 @@
     return response.json();
   }
 
+
+  function installHeroEntrance() {
+    const hero = $('#hero');
+    if (!hero) return;
+    if (reducedMotion) { hero.classList.add('loaded'); return; }
+    const reveal = () => window.setTimeout(() => hero.classList.add('loaded'), 100);
+    if (document.readyState === 'complete') reveal();
+    else window.addEventListener('load', reveal, { once:true });
+  }
+
+  function installBuilder() {
+    const groups = document.querySelectorAll('.builder .options');
+    const render = () => {
+      const selected = Array.from(document.querySelectorAll('.builder .option-btn.active')).map((button) => button.textContent.trim());
+      const output = $('#builder-selection');
+      if (output) output.textContent = selected.join(' · ');
+    };
+    groups.forEach((group) => group.addEventListener('click', (event) => {
+      const button = event.target.closest('.option-btn');
+      if (!button) return;
+      group.querySelectorAll('.option-btn').forEach((item) => item.classList.remove('active'));
+      button.classList.add('active');
+      render();
+    }));
+    render();
+  }
+
+  function installSkinSwitcher() {
+    const switcher = $('.skin-switcher');
+    if (!switcher) return;
+    switcher.addEventListener('click', (event) => {
+      const dot = event.target.closest('[data-skin]');
+      if (!dot) return;
+      switcher.querySelectorAll('.skin-dot').forEach((item) => item.classList.remove('active'));
+      dot.classList.add('active');
+      document.body.classList.remove('skin-rose','skin-burgundy','skin-emerald','skin-navy','skin-champagne');
+      if (dot.dataset.skin !== 'default') document.body.classList.add('skin-' + dot.dataset.skin);
+    });
+  }
+
   function installHeader() {
     const header = $('#header');
     let lastScrollY = window.scrollY;
@@ -209,6 +249,9 @@
   });
 
   installHeader();
+  installHeroEntrance();
+  installBuilder();
+  installSkinSwitcher();
   installReveals();
   Promise.all([loadCategories(), loadProducts(), loadQuote()]);
 })();
