@@ -9,6 +9,7 @@ const { createAdminBusinessRouter, digest } = require('./admin-business');
 const SECRET = 'admin-csrf-hmac-secret-for-ci-only-123456';
 const RAW_SESSION = 'opaque-admin-session-cookie-token';
 const CSRF = 'admin-csrf-token';
+const STEP_UP_TOKEN = 'admin-step-up-proof-token-for-ci-only-123456';
 const csrfDigest = crypto.createHmac('sha256', SECRET).update('csrf:' + CSRF).digest('hex');
 const ORDER_ID = '00000000-0000-4000-8000-000000000099';
 
@@ -265,14 +266,15 @@ test('admin jewelry product creation requires administrator session and CSRF', a
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION,
     'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF
+    'X-CSRF-Token': CSRF,
+    'X-Admin-Step-Up-Token': STEP_UP_TOKEN
   };
   const response = await fetch(base + '/api/admin/products', {
     method: 'POST', headers, body: JSON.stringify(PRODUCT_PAYLOAD)
   });
   assert.equal(response.status, 201);
   assert.match(sql, /admin_save_product/);
-  assert.deepEqual(args, [digest(RAW_SESSION), null, null, JSON.stringify(PRODUCT_PAYLOAD)]);
+  assert.deepEqual(args, [digest(RAW_SESSION), digest(STEP_UP_TOKEN), null, JSON.stringify(PRODUCT_PAYLOAD)]);
 });
 
 test('admin jewelry product update validates identifier and rejects unapproved fields', async t => {
@@ -314,7 +316,8 @@ test('admin product route rejects over-scale and out-of-domain numeric values be
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION,
     'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF
+    'X-CSRF-Token': CSRF,
+    'X-Admin-Step-Up-Token': STEP_UP_TOKEN
   };
   const invalidBodies = [
     { ...PRODUCT_PAYLOAD, weight_grams: 1.2345 },
@@ -457,7 +460,7 @@ test('admin product API accepts manual and validated auto pricing without accept
   assert.equal(response.status, 201);
   assert.match(calls[0].statement, /admin_save_product/);
   assert.deepEqual(calls[0].values, [
-    digest(RAW_SESSION), null, null, JSON.stringify(autoPayload)
+    digest(RAW_SESSION), digest(STEP_UP_TOKEN), null, JSON.stringify(autoPayload)
   ]);
   assert.equal(calls.length, 1);
 });
@@ -607,7 +610,8 @@ test('product stock changes outside the inventory ledger are rejected with confl
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION,
     'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF
+    'X-CSRF-Token': CSRF,
+    'X-Admin-Step-Up-Token': STEP_UP_TOKEN
   };
   const response = await fetch(base + '/api/admin/products/' + PRODUCT_ID, {
     method: 'PATCH', headers, body: JSON.stringify(PRODUCT_PAYLOAD)
@@ -804,7 +808,8 @@ test('admin product save exposes allow-listed database validation reasons withou
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION,
     'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF
+    'X-CSRF-Token': CSRF,
+    'X-Admin-Step-Up-Token': STEP_UP_TOKEN
   };
   for (const item of cases) {
     const base = await serve({ async query(statement) {
