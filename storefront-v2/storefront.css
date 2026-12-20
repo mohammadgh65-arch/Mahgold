@@ -913,3 +913,20 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
     height:50px !important;
   }
 }
+
+
+/* Logo correction: remove the added badge/backplate and strengthen the mark itself. */
+.reference-storefront .mahgold-logo{
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  filter:saturate(1.55) contrast(1.18)
+    drop-shadow(0 2px 7px color-mix(in srgb,var(--metal-mid) 42%,transparent))
+    drop-shadow(0 0 12px color-mix(in srgb,var(--metal-mid) 24%,transparent)) !important;
+}
+@media(max-width:700px){
+  .reference-storefront .mahgold-logo{
+    padding:0 !important;
+  }
+}
