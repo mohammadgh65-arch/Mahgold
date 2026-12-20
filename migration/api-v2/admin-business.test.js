@@ -426,7 +426,8 @@ test('admin product API accepts manual and validated auto pricing without accept
   } }, t);
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
-    'X-CSRF-Token': CSRF
+    'X-CSRF-Token': CSRF,
+    'X-Admin-Step-Up-Token': STEP_UP_TOKEN
   };
   const { pricing_mode, ...withoutMode } = PRODUCT_PAYLOAD;
   const invalidBodies = [
