@@ -781,3 +781,13 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 .reference-storefront .header.scrolled{
   transition:background .55s ease,border-color .55s ease,box-shadow .55s ease,height .4s ease;
 }
+
+
+/* Slightly narrower centered hero glass band. */
+.reference-storefront .hero-band{
+  width:88vw;
+  max-width:1500px;
+}
+@media(max-width:700px){
+  .reference-storefront .hero-band{width:94vw}
+}
