@@ -671,3 +671,51 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 24px rgba(212,175,55,.14);
 }
 .reference-storefront .brand-wordmark{color:#f5e6c8!important}
+
+
+/* Right-side labeled palette with distinctive metallic colorways */
+.reference-storefront .skin-switcher{
+  left:auto;right:18px;top:50%;transform:translateY(-50%);
+  width:174px;align-items:stretch;gap:7px;padding:14px 12px;
+  border-radius:18px;background:rgba(16,12,11,.88);
+  border:1px solid rgba(225,199,151,.3);
+  box-shadow:0 16px 42px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.reference-storefront .skin-label{
+  writing-mode:horizontal-tb;transform:none;text-align:right;
+  font:600 11px 'Vazirmatn',sans-serif;letter-spacing:0;color:#f0dfc2;
+  padding:0 3px 7px;border-bottom:1px solid rgba(225,199,151,.18);margin-bottom:3px;
+}
+.reference-storefront .skin-dot{
+  width:100%;min-height:34px;border:1px solid transparent;border-radius:10px;
+  display:flex;align-items:center;gap:10px;padding:5px 8px;
+  background:transparent;color:#e9dfd0;text-align:right;cursor:pointer;
+  transition:background .2s,border-color .2s,transform .2s;
+}
+.reference-storefront .skin-dot:hover{background:rgba(255,255,255,.07);transform:translateX(-2px)}
+.reference-storefront .skin-dot.active{
+  border-color:rgba(255,239,205,.52);background:rgba(255,255,255,.09);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.035);
+}
+.reference-storefront .skin-swatch{
+  flex:0 0 38px;width:38px;height:22px;border-radius:7px;display:block;
+  border:1px solid rgba(255,255,255,.38);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.42),0 2px 6px rgba(0,0,0,.25);
+}
+.reference-storefront .skin-name{font:500 10px 'Vazirmatn',sans-serif;white-space:nowrap}
+.reference-storefront .swatch-amber{background:linear-gradient(110deg,#68430c,#b27c1e 24%,#fff0ad 42%,#d4a72d 58%,#fff4cf 72%,#76500f)}
+.reference-storefront .swatch-copper{background:linear-gradient(110deg,#63352f,#a95f50 24%,#ffe0ca 42%,#c47b68 58%,#ffe8d9 72%,#713b36)}
+.reference-storefront .swatch-ruby{background:linear-gradient(110deg,#3b1424,#762b42 25%,#e7a5a0 44%,#a8465a 60%,#f2c5b8 76%,#421626)}
+.reference-storefront .swatch-jade{background:linear-gradient(110deg,#123b32,#39775d 25%,#d5efcf 44%,#6ca58a 60%,#e8f4dc 76%,#153d34)}
+.reference-storefront .swatch-lapis{background:linear-gradient(110deg,#142742,#345b88 25%,#d9e8f6 44%,#668bb6 60%,#eff6ff 76%,#182b48)}
+.reference-storefront .swatch-pearl{background:linear-gradient(110deg,#675238,#a68a60 25%,#fff6dc 44%,#d8c49b 60%,#fffdf1 76%,#665138)}
+@media(max-width:700px){
+ .reference-storefront .skin-switcher{
+   right:8px;left:auto;top:auto;bottom:14px;transform:none;
+   width:158px;max-height:46vh;overflow:auto;padding:10px 9px;gap:4px;
+   border-radius:15px;
+ }
+ .reference-storefront .skin-dot{min-height:30px;padding:4px 6px}
+ .reference-storefront .skin-swatch{flex-basis:32px;width:32px;height:19px}
+ .reference-storefront .skin-name{font-size:9px}
+}
