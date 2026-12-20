@@ -791,3 +791,30 @@ test('admin order status uses canonical underscore tokens and the four-argument 
   assert.equal(mutations, 1);
 });
 
+
+
+test('admin product save exposes allow-listed database validation reasons without leaking SQL details', async t => {
+  const cases = [
+    { code: '22023', message: 'invalid_product_image_url', status: 400, error: 'invalid_product_image_url' },
+    { code: '22023', message: 'gold_quote_stale_or_invalid', status: 400, error: 'gold_quote_stale_or_invalid' },
+    { code: '22023', message: 'private database detail must not escape', status: 400, error: 'invalid_product_request' },
+    { code: '22003', message: 'calculated_price_out_of_range', status: 400, error: 'calculated_price_out_of_range' },
+    { code: '23514', message: 'products_internal_check', status: 409, error: 'product_constraint_violation' }
+  ];
+  const headers = {
+    Cookie: 'mahgold_session=' + RAW_SESSION,
+    'Content-Type': 'application/json',
+    'X-CSRF-Token': CSRF
+  };
+  for (const item of cases) {
+    const base = await serve({ async query(statement) {
+      if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+      throw Object.assign(new Error(item.message), { code: item.code });
+    } }, t);
+    const response = await fetch(base + '/api/admin/products', {
+      method: 'POST', headers, body: JSON.stringify(PRODUCT_PAYLOAD)
+    });
+    assert.equal(response.status, item.status);
+    assert.deepEqual(await response.json(), { ok: false, error: item.error });
+  }
+});
