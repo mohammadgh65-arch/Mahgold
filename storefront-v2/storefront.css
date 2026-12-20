@@ -842,3 +842,33 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 .reference-storefront .swatch-jade{background:linear-gradient(135deg,#052018 0%,#176647 30%,#b3edaa 48%,#3d9b6b 67%,#06251b 100%)}
 .reference-storefront .swatch-lapis{background:linear-gradient(135deg,#071329 0%,#24558e 30%,#c4e3ff 48%,#4c85c4 67%,#09172e 100%)}
 .reference-storefront .swatch-pearl{background:linear-gradient(135deg,#2c1c0b 0%,#9a7137 30%,#fff0c4 48%,#d6b36f 67%,#34210d 100%)}
+
+
+/* Stronger palette-matched header — color and contrast only; geometry and logo remain unchanged. */
+.reference-storefront .header:not(.scrolled),
+.reference-storefront .header.scrolled{
+  background:
+    linear-gradient(108deg,
+      color-mix(in srgb,var(--band-dark) 97%,var(--band-main) 3%) 0%,
+      color-mix(in srgb,var(--band-dark) 91%,var(--band-main) 9%) 52%,
+      color-mix(in srgb,var(--band-dark) 97%,var(--band-main) 3%) 100%) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(155%) !important;
+  backdrop-filter:blur(16px) saturate(155%) !important;
+  border-bottom:1px solid color-mix(in srgb,var(--metal-mid) 78%,transparent) !important;
+  box-shadow:
+    0 8px 30px rgba(0,0,0,.34),
+    inset 0 1px 0 color-mix(in srgb,var(--metal-hi) 18%,transparent) !important;
+}
+.reference-storefront .header .nav-link,
+.reference-storefront .header .icon-btn{
+  color:var(--cream) !important;
+}
+.reference-storefront .header .nav-link:after{
+  background:var(--metal-gradient) !important;
+}
+@media(max-width:700px){
+  .reference-storefront .header .nav{
+    background:color-mix(in srgb,var(--band-dark) 98%,var(--band-main) 2%) !important;
+    border-bottom:1px solid color-mix(in srgb,var(--metal-mid) 68%,transparent);
+  }
+}
