@@ -381,7 +381,29 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
     } catch (error) {
       if (error.code === '28000') return res.status(401).json({ ok: false, error: 'admin_authentication_required' });
       if (error.code === '42501') return res.status(403).json({ ok: false, error: 'admin_permission_denied' });
-      if (error.code === '22023' || error.code === '22003' || error.code === '23514') return res.status(400).json({ ok: false, error: 'invalid_product_request' });
+      if (error.code === '22023') {
+        const known = new Set([
+          'invalid_product_request','unknown_product_field','invalid_product_pricing_mode',
+          'invalid_product_fields','invalid_product_weight','invalid_product_karat',
+          'invalid_product_stock','invalid_product_active_flag','invalid_manual_product_price',
+          'invalid_auto_pricing_configuration','invalid_product_image_url','invalid_product_tag',
+          'invalid_product_attributes','gold_quote_stale_or_invalid','gold_quote_history_missing'
+        ]);
+        return res.status(400).json({
+          ok: false,
+          error: known.has(error.message) ? error.message : 'invalid_product_request'
+        });
+      }
+      if (error.code === '22003') {
+        return res.status(400).json({
+          ok: false,
+          error: error.message === 'calculated_price_out_of_range'
+            ? 'calculated_price_out_of_range' : 'invalid_product_numeric_range'
+        });
+      }
+      if (error.code === '23514') {
+        return res.status(409).json({ ok: false, error: 'product_constraint_violation' });
+      }
       if (error.code === 'P0002') return res.status(404).json({ ok: false, error: 'product_not_found' });
       if (error.code === '55000') return res.status(409).json({ ok: false, error: 'inventory_adjustment_required' });
       return next(error);
