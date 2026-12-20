@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(here, '../../..');
+const dist = path.join(root, 'dist', 'new-store');
+const mime = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2'
+};
+
+for (const name of ['index.html', 'storefront.css', 'storefront.js']) {
+  assert.ok(fs.existsSync(path.join(dist, name)), \`dist/new-store is missing \${name}\`);
+}
+assert.ok(fs.existsSync(path.join(root, 'dist', 'grok_1797455465675.jpg')), 'new-store logo asset is missing from dist');
+
+const server = http.createServer((req, res) => {
+  const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+  const relative = pathname === '/new-store/' || pathname === '/new-store'
+    ? 'index.html'
+    : pathname.startsWith('/new-store/')
+      ? pathname.slice('/new-store/'.length)
+      : pathname.startsWith('/') ? pathname.slice(1) : pathname;
+  const file = path.resolve(pathname.startsWith('/new-store/') || pathname === '/new-store/' ? dist : path.join(root, 'dist'), relative);
+  const allowedRoot = pathname.startsWith('/new-store/') || pathname === '/new-store/' ? dist : path.join(root, 'dist');
+  if (!file.startsWith(allowedRoot + path.sep) && file !== path.join(allowedRoot, 'index.html')) {
+    res.writeHead(403).end('Forbidden');
+    return;
+  }
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    res.writeHead(404).end('Not found');
+    return;
+  }
+  res.writeHead(200, { 'content-type': mime[path.extname(file)] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+
+await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+const origin = \`http://127.0.0.1:\${server.address().port}\`;
+const browser = await chromium.launch({ headless: true });
+try {
+  for (const viewport of [
+    { name: 'desktop', width: 1440, height: 1000 },
+    { name: 'mobile', width: 390, height: 844 }
+  ]) {
+    const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+    const pageErrors = [];
+    const apiCalls = [];
+    page.on('pageerror', error => pageErrors.push(error.stack || error.message));
+    await page.route('**/api/**', async route => {
+      const url = new URL(route.request().url());
+      apiCalls.push(url.pathname + url.search);
+      if (url.pathname === '/api/categories') {
+        return route.fulfill({
+          status: 200, contentType: 'application/json',
+          body: JSON.stringify({ ok: true, categories: [
+            { id: 'cat-1', name: 'انگشتر', slug: 'rings' },
+            { id: 'cat-2', name: 'دستبند چرمی', slug: 'leather-bracelets' }
+          ] })
+        });
+      }
+      if (url.pathname === '/api/products') {
+        const products = [
+          { id: 'p-1', name: 'انگشتر آزمایشی مه‌گلد', category: 'انگشتر', price_toman: 12500000, pricing_mode: 'manual', pricing_verified: true },
+          { id: 'p-2', name: 'دستبند چرمی آزمایشی', category: 'دستبند چرمی', price_toman: 18500000, pricing_mode: 'manual', pricing_verified: true }
+        ];
+        const category = url.searchParams.get('category');
+        return route.fulfill({
+          status: 200, contentType: 'application/json',
+          body: JSON.stringify({ ok: true, products: category ? products.filter(p => p.category === category) : products, has_more: false, next_cursor: null, limit: 8 })
+        });
+      }
+      if (url.pathname === '/api/market-quotes/gold-18k') {
+        return route.fulfill({
+          status: 200, contentType: 'application/json',
+          body: JSON.stringify({ ok: true, quote: { price_toman: 7654321, observed_at: '2026-12-20T12:00:00.000Z' } })
+        });
+      }
+      return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ ok: false }) });
+    });
+    await page.route('https://fonts.googleapis.com/**', route => route.abort());
+    await page.route('https://fonts.gstatic.com/**', route => route.abort());
+    await page.route('https://images.unsplash.com/**', route => route.abort());
+
+    const response = await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
+    assert.equal(response.status(), 200, \`\${viewport.name}: /new-store/ did not return HTTP 200\`);
+    await page.locator('#product-grid .product-card').first().waitFor();
+    await page.locator('#category-list .category-tile').first().waitFor();
+    await page.waitForFunction(() => document.querySelector('#gold-price')?.textContent?.includes('۷٬۶۵۴٬۳۲۱'));
+
+    assert.equal(await page.locator('#product-grid .product-card').count(), 2, \`\${viewport.name}: initial products did not render\`);
+    assert.ok((await page.locator('#product-grid').innerText()).includes('انگشتر آزمایشی مه‌گلد'), 'product fixture missing from collection');
+    assert.equal(await page.locator('#category-list .category-tile').count(), 2, 'API categories did not render');
+    assert.ok(apiCalls.includes('/api/categories'), 'categories API was not requested');
+    assert.ok(apiCalls.some(call => call.startsWith('/api/products?limit=8')), 'products API was not requested');
+    assert.ok(apiCalls.includes('/api/market-quotes/gold-18k'), '18k gold quote API was not requested');
+
+    await page.locator('#category-list [data-category="دستبند چرمی"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('#product-grid .product-card').length === 1);
+    assert.ok((await page.locator('#product-grid').innerText()).includes('دستبند چرمی آزمایشی'), 'category selection did not filter products');
+    assert.ok(apiCalls.some(call => call.includes('category=') && decodeURIComponent(call).includes('دستبند چرمی')), 'category filter was not sent to API');
+
+    await page.locator('.skin-dot[data-skin="rose"]').click();
+    assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-rose')), 'rose skin did not apply');
+    assert.ok(await page.locator('.skin-dot[data-skin="rose"]').evaluate(el => el.classList.contains('active')), 'selected skin indicator did not update');
+    await page.locator('.skin-dot[data-skin="default"]').click();
+    assert.ok(!(await page.locator('body').evaluate(el => el.classList.contains('skin-rose'))), 'default skin did not restore');
+
+    await page.locator('.builder .option-btn[data-type="metal"]').nth(1).click();
+    assert.ok((await page.locator('#builder-selection').innerText()).includes('طلای سفید'), 'design configurator selection did not update');
+    assert.ok((await page.locator('#builder-selection').innerText()).includes('ساده'), 'design configurator lost other selected values');
+
+    if (viewport.name === 'mobile') {
+      const toggle = page.locator('#menu-toggle');
+      assert.ok(await toggle.isVisible(), 'mobile menu button is not visible');
+      await toggle.click();
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'mobile menu aria-expanded did not update');
+      assert.ok(await page.locator('#main-nav').evaluate(el => el.classList.contains('open')), 'mobile navigation did not open');
+      await page.locator('#main-nav a[href="#atelier"]').click();
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'mobile navigation did not close after link selection');
+      const width = await page.evaluate(() => document.documentElement.scrollWidth);
+      assert.ok(width <= viewport.width + 2, \`mobile horizontal overflow: \${width}px > \${viewport.width}px\`);
+    } else {
+      assert.ok(await page.locator('#main-nav').isVisible(), 'desktop navigation is not visible');
+    }
+
+    assert.deepEqual(pageErrors, [], \`\${viewport.name}: uncaught browser errors: \${pageErrors.join('; ')}\`);
+    console.log(JSON.stringify({
+      viewport: viewport.name,
+      result: 'passed',
+      products: 2,
+      categories: 2,
+      categoryFilter: 'passed',
+      goldQuote: 'passed',
+      skinSwitcher: 'passed',
+      designConfigurator: 'passed',
+      mobileMenu: viewport.name === 'mobile' ? 'passed' : 'not-applicable',
+      pageErrors: pageErrors.length
+    }));
+    await page.close();
+  }
+} finally {
+  await browser.close();
+  await new Promise(resolve => server.close(resolve));
+}
