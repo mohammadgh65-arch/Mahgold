@@ -967,16 +967,20 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 @media(max-width:760px){.reference-storefront .product-detail-wrap{padding:32px 5% 64px}.reference-storefront .product-detail{grid-template-columns:1fr;gap:22px}.reference-storefront .product-summary{padding:0}.reference-storefront .product-main-image{max-height:430px}}
 
 
-/* Header visibility fix: keep the header readable at the top of the page. */
-.reference-storefront .header,
-.reference-storefront .header:not(.scrolled),
-.reference-storefront .header.scrolled {
-  opacity: 1 !important;
-  visibility: visible !important;
-  transform: translateY(0) !important;
-  background-color: var(--band-dark) !important;
-  background-image: linear-gradient(108deg,
-    color-mix(in srgb,var(--band-dark) 97%,var(--band-main) 3%),
-    color-mix(in srgb,var(--band-dark) 88%,var(--band-main) 12%),
-    color-mix(in srgb,var(--band-dark) 97%,var(--band-main) 3%)) !important;
+/* Header behavior: transparent over the hero at page top; retain the existing scrolled treatment. */
+.reference-storefront .header:not(.scrolled){
+  opacity:1 !important;
+  visibility:visible !important;
+  transform:translateY(0) !important;
+  background:transparent !important;
+  background-color:transparent !important;
+  background-image:none !important;
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+  border-bottom-color:transparent !important;
+  box-shadow:none !important;
+}
+.reference-storefront .header.scrolled{
+  opacity:1 !important;
+  visibility:visible !important;
 }
