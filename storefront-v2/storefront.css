@@ -119,3 +119,46 @@ body{background:var(--paper);color:var(--ink)}
  .editorial{padding:54px 7%}
  .editorial h2{font-size:28px}
 }
+
+
+/* Veyrelle-inspired motion study — original, isolated to the new storefront */
+html.mg-v2-motion-ready .announcement,
+html.mg-v2-motion-ready .site-header,
+html.mg-v2-motion-ready .hero-copy > *,
+html.mg-v2-motion-ready .hero-art,
+html.mg-v2-motion-ready .ticker,
+html.mg-v2-motion-ready .section,
+html.mg-v2-motion-ready .editorial,
+html.mg-v2-motion-ready .site-footer{
+  animation:mgV2Rise .85s cubic-bezier(.2,.72,.22,1) both;
+}
+html.mg-v2-motion-ready .site-header{animation-delay:70ms}
+html.mg-v2-motion-ready .hero-copy > :nth-child(1){animation-delay:130ms}
+html.mg-v2-motion-ready .hero-copy > :nth-child(2){animation-delay:220ms}
+html.mg-v2-motion-ready .hero-copy > :nth-child(3){animation-delay:310ms}
+html.mg-v2-motion-ready .hero-copy > :nth-child(4){animation-delay:400ms}
+html.mg-v2-motion-ready .hero-copy > :nth-child(5){animation-delay:490ms}
+html.mg-v2-motion-ready .hero-art{animation-delay:260ms}
+html.mg-v2-motion-ready .ticker{animation-delay:520ms}
+html.mg-v2-motion-ready .section,
+html.mg-v2-motion-ready .editorial,
+html.mg-v2-motion-ready .site-footer{opacity:0;transform:translate3d(0,24px,0);transition:opacity .8s cubic-bezier(.2,.72,.22,1),transform .8s cubic-bezier(.2,.72,.22,1);animation:none}
+html.mg-v2-motion-ready .section.is-visible,
+html.mg-v2-motion-ready .editorial.is-visible,
+html.mg-v2-motion-ready .site-footer.is-visible{opacity:1;transform:none}
+.hero-art .art-orbit{animation:mgV2Orbit 22s linear infinite}
+.hero-art .orbit-two{animation-direction:reverse;animation-duration:28s}
+.hero-art .art-stone{animation:mgV2Glow 5s ease-in-out infinite}
+.category-card,.product-card{transition:transform .55s cubic-bezier(.2,.72,.22,1),background-color .35s,border-color .35s}
+html.mg-v2-motion-ready .category-card,
+html.mg-v2-motion-ready .product-card{opacity:0;transform:translateY(16px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.72,.22,1),background-color .35s,border-color .35s}
+html.mg-v2-motion-ready .category-card.is-visible,
+html.mg-v2-motion-ready .product-card.is-visible{opacity:1;transform:none}
+.category-card:hover,.product-card:hover{transform:translateY(-5px)}
+@keyframes mgV2Rise{from{opacity:0;transform:translate3d(0,22px,0);filter:blur(2px)}to{opacity:1;transform:translate3d(0,0,0);filter:blur(0)}}
+@keyframes mgV2Orbit{from{rotate:0deg}to{rotate:360deg}}
+@keyframes mgV2Glow{0%,100%{box-shadow:0 0 58px rgba(230,185,145,.2),inset 0 0 25px rgba(255,239,215,.2)}50%{box-shadow:0 0 105px rgba(230,185,145,.42),inset 0 0 42px rgba(255,239,215,.36)}}
+@media(prefers-reduced-motion:reduce){
+ html.mg-v2-motion-ready *,html.mg-v2-motion-ready *:before,html.mg-v2-motion-ready *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+ html.mg-v2-motion-ready .section,html.mg-v2-motion-ready .editorial,html.mg-v2-motion-ready .site-footer,html.mg-v2-motion-ready .category-card,html.mg-v2-motion-ready .product-card{opacity:1!important;transform:none!important;filter:none!important}
+}
