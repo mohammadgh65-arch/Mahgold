@@ -345,6 +345,50 @@ function createAdminAuthRouter({
     } finally { if (client) client.release(); }
   });
 
+
+  // A fresh password + TOTP check grants one short-lived product-catalog write.
+  router.post('/step-up', requireAdmin, requireCsrf, async (req, res, next) => {
+    const password = req.body && req.body.password;
+    const totp = req.body && req.body.totp;
+    if (typeof password !== 'string' || Buffer.byteLength(password, 'utf8') < 12 ||
+        Buffer.byteLength(password, 'utf8') > 256 ||
+        typeof totp !== 'string' || !/^\\d{6}$/.test(totp)) {
+      return res.status(400).json({ ok: false, error: 'invalid_step_up_request' });
+    }
+    let client;
+    try {
+      client = await pool.connect();
+      await client.query('BEGIN');
+      if (!(await enforceMfaRateLimit(client, req.admin.user_id, 'product-catalog-step-up', 5, 300))) {
+        await client.query('ROLLBACK');
+        return res.status(429).json({ ok: false, error: 'rate_limit_exceeded' });
+      }
+      const credential = await client.query(
+        'SELECT password_hash FROM mahgold_private.admin_login_credentials WHERE user_id = $1 FOR UPDATE',
+        [req.admin.user_id]
+      );
+      const passwordOk = credential.rowCount === 1 &&
+        await verifyAdminPassword(password, credential.rows[0].password_hash);
+      const totpOk = passwordOk && await verifyAndConsumeTotp(client, req.admin.user_id, totp);
+      if (!passwordOk || !totpOk) {
+        await client.query('ROLLBACK');
+        return res.status(401).json({ ok: false, error: 'invalid_step_up_credentials' });
+      }
+      const proof = randomToken();
+      await client.query(
+        'INSERT INTO mahgold_private.admin_step_up(user_id, proof_digest, action_scope, expires_at) ' +
+        'VALUES ($1, $2, $3, now() + interval \'5 minutes\')',
+        [req.admin.user_id, digest(proof), 'product.catalog']
+      );
+      await client.query('COMMIT');
+      res.set('Cache-Control', 'no-store');
+      return res.json({ ok: true, proof, expiresInSeconds: 300, actionScope: 'product.catalog' });
+    } catch (error) {
+      try { if (client) await client.query('ROLLBACK'); } catch (_) {}
+      return next(error);
+    } finally { if (client) client.release(); }
+  });
+
   router.get('/me', requireAdmin, (req, res) => {
     res.json({
       ok: true,
