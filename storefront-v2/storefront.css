@@ -1104,3 +1104,45 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 .reference-storefront .swatch-purple{
   background:linear-gradient(135deg,#24112f 0%,#69418b 24%,#f0dcff 43%,#a875d2 60%,#f8edff 76%,#281333 100%);
 }
+
+
+/* Admin-managed content surfaces for the isolated storefront. */
+.reference-storefront .hero-bg .admin-hero-slide{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  opacity:0;transition:opacity 1.2s ease;
+}
+.reference-storefront .hero-bg .admin-hero-slide.is-active{opacity:1}
+.reference-storefront .category-tile[data-has-image="true"]{
+  background-repeat:no-repeat;border-color:rgba(245,230,200,.32);
+}
+.reference-storefront .specials-band{
+  padding:92px 48px;background:linear-gradient(180deg,#0f0b09,#1a0f12);
+}
+.reference-storefront .specials-grid{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;max-width:1320px;margin:0 auto;
+}
+.reference-storefront .special-card{
+  min-height:310px;padding:28px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;
+  gap:10px;color:var(--cream);text-decoration:none;background-color:var(--dark-2);
+  background-position:center;background-size:cover;background-repeat:no-repeat;
+  border:1px solid rgba(212,175,55,.22);position:relative;overflow:hidden;
+  transition:transform .3s,border-color .3s;
+}
+.reference-storefront .special-card:hover{transform:translateY(-5px);border-color:var(--gold)}
+.reference-storefront .special-card .special-kicker{font-size:12px;color:var(--gold);position:relative;z-index:1}
+.reference-storefront .special-card strong{font-size:clamp(20px,2.2vw,28px);font-weight:500;line-height:1.6;position:relative;z-index:1}
+.reference-storefront .special-card small{font-size:13px;color:var(--cream-soft);line-height:1.8;position:relative;z-index:1}
+.reference-storefront .special-card .special-arrow{font-size:12px;color:var(--gold-light);margin-top:8px;position:relative;z-index:1}
+@media(max-width:900px){
+  .reference-storefront .specials-band{padding:70px 28px}
+  .reference-storefront .specials-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  .reference-storefront .specials-band{padding:60px 24px}
+  .reference-storefront .specials-grid{grid-template-columns:1fr}
+  .reference-storefront .special-card{min-height:250px;padding:24px}
+}
+@media(prefers-reduced-motion:reduce){
+  .reference-storefront .hero-bg .admin-hero-slide{transition:none}
+  .reference-storefront .special-card{transition:none}
+}
