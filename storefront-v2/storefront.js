@@ -55,6 +55,58 @@
     });
   }
 
+  function installHeroParallax() {
+    const hero = $('.reference-storefront .hero');
+    if (!hero || reducedMotion || window.matchMedia?.('(pointer: coarse)').matches) return;
+    let ticking = false;
+    const update = () => {
+      const rect = hero.getBoundingClientRect();
+      if (rect.bottom > 0 && rect.top < window.innerHeight) {
+        const offset = Math.max(-36, Math.min(36, (window.innerHeight - rect.top) * 0.075));
+        hero.style.setProperty('--hero-parallax-y', offset.toFixed(1) + 'px');
+      }
+      ticking = false;
+    };
+    const requestUpdate = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(update);
+      }
+    };
+    window.addEventListener('scroll', requestUpdate, { passive:true });
+    window.addEventListener('resize', requestUpdate, { passive:true });
+    update();
+  }
+
+  function installMagneticButtons() {
+    if (reducedMotion || !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return;
+    document.querySelectorAll('.reference-storefront .btn').forEach((button) => {
+      let frame = 0;
+      button.addEventListener('pointermove', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        const rect = button.getBoundingClientRect();
+        const x = (event.clientX - rect.left - rect.width / 2) * 0.10;
+        const y = (event.clientY - rect.top - rect.height / 2) * 0.12;
+        if (frame) window.cancelAnimationFrame(frame);
+        frame = window.requestAnimationFrame(() => {
+          button.style.setProperty('--magnetic-x', x.toFixed(2) + 'px');
+          button.style.setProperty('--magnetic-y', y.toFixed(2) + 'px');
+          frame = 0;
+        });
+      });
+      button.addEventListener('pointerleave', () => {
+        if (frame) window.cancelAnimationFrame(frame);
+        button.style.setProperty('--magnetic-x', '0px');
+        button.style.setProperty('--magnetic-y', '0px');
+        frame = 0;
+      });
+      button.addEventListener('blur', () => {
+        button.style.setProperty('--magnetic-x', '0px');
+        button.style.setProperty('--magnetic-y', '0px');
+      });
+    });
+  }
+
   function installReveals() {
     const elements = document.querySelectorAll('.fade-up');
     if (reducedMotion || !('IntersectionObserver' in window)) {
