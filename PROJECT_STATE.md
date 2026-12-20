@@ -628,3 +628,12 @@ Transfer the verified ZIP to the user's Stage host, then perform only a read-onl
 - Exact-HEAD CI on `110d1e6a1c0471cc207c0697a33c3519f40ecdb4`: PostgreSQL 13 + Node workflow run `50541821263` **SUCCESS**; Chromium browser E2E run `50541821310` **SUCCESS**. The non-superuser migration checks also passed within the PostgreSQL workflow.
 - Commits for this change are on `mahgold-independent-backend-migration` only. No `main`, Stage upload/restart, Production, DNS, Cloudflare Production, database migration/write, payment, order, or customer data change occurred.
 - Next: wait for explicit approval before any Stage deployment; until then the category support remains source-only on the development branch.
+
+## Latest checkpoint — 2026-12-20 (new storefront Home hero photo redesign)
+
+- User approved replacing the previous decorative geometric Hero with an editorial photography-led Hero, inspired by Veyrelle; scope limited to the Home Hero.
+- Replaced the decorative orbit/stone placeholder in `storefront-v2/index.html` with the repository's existing `/Mahgold_Full_Width_Header.webp` asset, avoiding an unlicensed third-party image and preserving the approved logo and site palette.
+- Updated only the Hero-specific rules at the end of `storefront-v2/storefront.css`: large editorial image, subtle dark caption overlay, responsive desktop/mobile composition, restrained image reveal, and reduced-motion fallback. Existing page sections, navigation, product/API behavior, admin, backend and database remain unchanged.
+- Commits: HTML `b64423400f515d1243a77c324ec4892a45750da6`; CSS `42752fd83b68a1ff134748897406693339e9963b`.
+- Current source HEAD at checkpoint: `42752fd83b68a1ff134748897406693339e9963b`. No Stage deploy/restart, Production/main/DNS/Cloudflare Production/Supabase changes, database writes/migrations, payment, or customer/order changes.
+- Next: wait for the exact-HEAD Preview build, then inspect the Preview visually before asking for acceptance. Do not start another page or section before user approval.
