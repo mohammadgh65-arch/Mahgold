@@ -1,3 +1,14 @@
+## Latest checkpoint — 2026-12-20 (reference homepage integrated into storefront-v2; verification pending)
+
+- User instructed to continue integrating the supplied Mah Gold HTML reference into the isolated `storefront-v2` public storefront.
+- Updated only `storefront-v2/index.html`, `storefront-v2/storefront.css`, and `storefront-v2/storefront.js` on `mahgold-independent-backend-migration`.
+- Integrated the reference hero composition (floating labels, center brand band, title/CTA), marquee, atelier process cards, visual style configurator, testimonial, contact section, footer links, and selectable theme skins. Existing logo asset remains `/grok_1797455465675.jpg`; existing Vazirmatn font and storefront color baseline remain the default.
+- Preserved existing dynamic product/category/gold-rate loading from `/api/products`, `/api/categories`, and `/api/market-quotes/gold-18k`; no API, backend, database, admin, authentication, payment, cart/order, route, or deployment changes.
+- The configurator is explicitly presentation-only; it does not calculate prices or submit orders. Unverified contact details, fixed product prices, and unsupported atelier claims from the supplied sample were not copied as facts.
+- Commits: HTML `7ebde744f3e0fd5d9ce8fd7d0c7d07d18571d6af`; CSS `0dbc2b04d878e6d1cbbbef69dbd6d8687a4fc1e0`; JS/final code HEAD `b7240caac702b2bec810ac970187ed242ff92160`.
+- Verification pending: run exact-HEAD build and Chromium checks for desktop/mobile, dynamic API sections, theme switcher, configurator controls, navigation, and reduced-motion behavior. No Stage/Production deployment or live host modification.
+- Next: execute exact-HEAD CI/build and inspect the isolated Cloudflare branch preview before requesting visual acceptance.
+
 ## Latest checkpoint — 2026-12-20 (hero parallax and magnetic button motion)
 
 - Added lightweight scroll parallax to the existing storefront-v2 hero background, capped to a subtle offset and limited to non-touch pointer environments.
