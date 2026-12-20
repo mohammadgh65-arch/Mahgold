@@ -561,3 +561,113 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   .reference-storefront .band-logo-circle{width:64px;height:64px;font-size:32px}
   .reference-storefront .brand-wordmark{font-size:16px;letter-spacing:2px}
 }
+
+
+/* MAHGOLD metallic palette system: palette tokens drive all intended accents. */
+.reference-storefront{
+  --metal-base:#8f681d;
+  --metal-mid:#d4af37;
+  --metal-hi:#fff0b8;
+  --metal-low:#6f4d13;
+  --metal-shadow:rgba(20,12,4,.32);
+  --metal-gradient:linear-gradient(112deg,#6f4d13 0%,#b58a2a 18%,#fff0b8 34%,#d4af37 49%,#fff4cf 61%,#9a711d 78%,#60420f 100%);
+  --metal-soft:linear-gradient(120deg,rgba(255,244,207,.18),rgba(212,175,55,.08) 38%,rgba(111,77,19,.2));
+}
+.reference-storefront.skin-rose{
+  --gold:#bd8580;--gold-light:#e9bdb0;--band-main:#815052;--band-dark:#452b30;
+  --metal-base:#89504d;--metal-mid:#c7837b;--metal-hi:#ffe0d3;--metal-low:#62383c;
+  --metal-gradient:linear-gradient(112deg,#62383c 0%,#a96260 18%,#ffe0d3 34%,#c7837b 49%,#fff0e7 61%,#995c59 78%,#563239 100%);
+}
+.reference-storefront.skin-burgundy{
+  --gold:#c17b70;--gold-light:#e0a18d;--band-main:#743b43;--band-dark:#3f2029;
+  --metal-base:#713c37;--metal-mid:#bd7567;--metal-hi:#f8d4b5;--metal-low:#51252b;
+  --metal-gradient:linear-gradient(112deg,#51252b 0%,#9a574e 18%,#f8d4b5 34%,#bd7567 49%,#ffe6ce 61%,#8c4a46 78%,#481e27 100%);
+}
+.reference-storefront.skin-emerald{
+  --gold:#83b69a;--gold-light:#b5ddc1;--band-main:#315c4a;--band-dark:#172f28;
+  --metal-base:#285542;--metal-mid:#75a98b;--metal-hi:#e0f3d9;--metal-low:#173c31;
+  --metal-gradient:linear-gradient(112deg,#173c31 0%,#4c866a 18%,#e0f3d9 34%,#75a98b 49%,#efffe8 61%,#39765d 78%,#12372d 100%);
+}
+.reference-storefront.skin-navy{
+  --gold:#91b3d2;--gold-light:#c2d8e9;--band-main:#344e70;--band-dark:#1b2b42;
+  --metal-base:#2c4664;--metal-mid:#789fca;--metal-hi:#e4f2ff;--metal-low:#1b304a;
+  --metal-gradient:linear-gradient(112deg,#1b304a 0%,#5e83ae 18%,#e4f2ff 34%,#789fca 49%,#f1f8ff 61%,#476b94 78%,#172b45 100%);
+}
+.reference-storefront.skin-champagne{
+  --gold:#c9ae82;--gold-light:#f0dfbd;--band-main:#75634c;--band-dark:#403528;
+  --metal-base:#806743;--metal-mid:#c9ae82;--metal-hi:#fff4d8;--metal-low:#5b472d;
+  --metal-gradient:linear-gradient(112deg,#5b472d 0%,#a78b5d 18%,#fff4d8 34%,#c9ae82 49%,#fff9e9 61%,#9b8054 78%,#4e3d29 100%);
+}
+.reference-storefront .header,
+.reference-storefront .header.scrolled{
+  border-bottom:1px solid color-mix(in srgb,var(--metal-mid) 62%,transparent);
+  box-shadow:0 5px 24px var(--metal-shadow);
+}
+.reference-storefront .nav-link:after,
+.reference-storefront .gold-line,
+.reference-storefront .hero-band{
+  background-image:var(--metal-gradient);
+}
+.reference-storefront .hero-band{
+  background-image:linear-gradient(105deg,
+    color-mix(in srgb,var(--band-dark) 58%,transparent),
+    color-mix(in srgb,var(--band-main) 42%,transparent) 50%,
+    color-mix(in srgb,var(--band-dark) 58%,transparent)),
+    var(--metal-soft);
+  border-block-color:color-mix(in srgb,var(--metal-hi) 58%,transparent);
+}
+.reference-storefront .nav-link:hover,
+.reference-storefront .icon-btn:hover,
+.reference-storefront .marquee-content .gold,
+.reference-storefront .atelier-title span,
+.reference-storefront .step-num,
+.reference-storefront .private-item h3,
+.reference-storefront .footer-links a:hover{
+  color:var(--metal-hi);
+  text-shadow:0 0 12px color-mix(in srgb,var(--metal-mid) 42%,transparent);
+}
+.reference-storefront .nav-link:after,
+.reference-storefront .gold-line{
+  background:var(--metal-gradient);
+}
+.reference-storefront .btn-primary,
+.reference-storefront .option-btn.active,
+.reference-storefront .option-btn:hover{
+  border-color:var(--metal-mid);
+  background:linear-gradient(115deg,var(--metal-base),var(--metal-mid) 26%,var(--metal-hi) 48%,var(--metal-mid) 68%,var(--metal-low));
+  color:#21170e;
+  box-shadow:0 5px 22px color-mix(in srgb,var(--metal-base) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.62);
+}
+.reference-storefront .btn-outline,
+.reference-storefront .option-btn{
+  border-color:color-mix(in srgb,var(--metal-mid) 62%,transparent);
+}
+.reference-storefront .category-tile,
+.reference-storefront .product-card,
+.reference-storefront .step{
+  border-color:color-mix(in srgb,var(--metal-mid) 28%,transparent);
+}
+.reference-storefront .category-tile:hover,
+.reference-storefront .product-card:hover,
+.reference-storefront .step:hover{
+  border-color:var(--metal-mid);
+  box-shadow:0 12px 32px color-mix(in srgb,var(--metal-base) 20%,transparent);
+}
+.reference-storefront .skin-dot{
+  background-image:var(--metal-gradient)!important;
+  border:1px solid rgba(255,255,255,.55);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.45),0 2px 8px rgba(0,0,0,.24);
+}
+.reference-storefront .skin-dot.active{
+  outline:2px solid var(--metal-hi);
+  outline-offset:3px;
+  border-color:#fff;
+}
+/* The M monogram and Mahgold wordmark remain fixed brand artwork. */
+.reference-storefront .band-logo-circle{
+  color:#e8c994!important;
+  border-color:#e8c994!important;
+  background:linear-gradient(145deg,rgba(255,248,225,.12),rgba(20,12,4,.28));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 0 24px rgba(212,175,55,.14);
+}
+.reference-storefront .brand-wordmark{color:#f5e6c8!important}
