@@ -130,23 +130,50 @@ try {
     assert.ok((await page.locator('#product-grid').innerText()).includes('دستبند چرمی آزمایشی'), 'category selection did not filter products');
     assert.ok(apiCalls.some(call => new URL(call, origin).searchParams.get('category') === 'دستبند چرمی'), 'category filter was not sent to API');
 
-    const defaultPaletteVisuals = await page.evaluate(() => ({
-      bandBackground: getComputedStyle(document.querySelector('.hero-band')).backgroundImage,
-      headerBackground: getComputedStyle(document.querySelector('#header')).backgroundColor,
-      bandHeight: document.querySelector('.hero-band').getBoundingClientRect().height,
-      bandWidth: document.querySelector('.hero-band').getBoundingClientRect().width
-    }));
-    assert.ok(defaultPaletteVisuals.bandHeight >= (viewport.name === 'mobile' ? 120 : 150), `${viewport.name}: center hero band is not wider/taller as requested`);
+    const defaultPaletteVisuals = await page.evaluate(() => {
+      const band = document.querySelector('.hero-band');
+      const inner = document.querySelector('.hero-band-inner');
+      const headlineAccent = document.querySelector('.hero-title span');
+      const eyebrow = document.querySelector('.hero-eyebrow');
+      const title = document.querySelector('.hero-title');
+      const rect = element => {
+        const r = element.getBoundingClientRect();
+        return { x:r.x, y:r.y, width:r.width, height:r.height };
+      };
+      return {
+        bandBackground: getComputedStyle(band).backgroundImage,
+        headerBackground: getComputedStyle(document.querySelector('#header')).backgroundColor,
+        bandHeight: band.getBoundingClientRect().height,
+        bandWidth: band.getBoundingClientRect().width,
+        bandCenterOffset: Math.abs((rect(inner).x + rect(inner).width / 2) - (window.innerWidth / 2)),
+        headlineAccentColor: getComputedStyle(headlineAccent).backgroundImage,
+        eyebrowColor: getComputedStyle(eyebrow).color,
+        title: rect(title),
+        accent: rect(headlineAccent),
+        floatsVisible: [...document.querySelectorAll('.hero-float')].filter(el => getComputedStyle(el).display !== 'none').length
+      };
+    });
+    assert.ok(defaultPaletteVisuals.bandHeight >= (viewport.name === 'mobile' ? 138 : 175), `${viewport.name}: center hero band thickness is below the requested size`);
     assert.ok(defaultPaletteVisuals.bandWidth >= viewport.width - 2, `${viewport.name}: center hero band does not span the viewport`);
+    assert.ok(defaultPaletteVisuals.bandCenterOffset <= 2, `${viewport.name}: hero band inner content is not exactly centered`);
+    if (viewport.name === 'mobile') {
+      assert.equal(defaultPaletteVisuals.floatsVisible, 0, 'mobile decorative hero labels should be hidden for a clean layout');
+      assert.ok(defaultPaletteVisuals.title.width <= viewport.width - 40, 'mobile hero headline exceeds its content width');
+      assert.ok(defaultPaletteVisuals.accent.x >= defaultPaletteVisuals.title.x - 2, 'mobile gold headline accent is displaced outside the title');
+    }
     await page.locator('.skin-dot[data-skin="rose"]').click();
     assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-rose')), 'rose skin did not apply');
     assert.ok(await page.locator('.skin-dot[data-skin="rose"]').evaluate(el => el.classList.contains('active')), 'selected skin indicator did not update');
     const rosePaletteVisuals = await page.evaluate(() => ({
       bandBackground: getComputedStyle(document.querySelector('.hero-band')).backgroundImage,
-      headerBackground: getComputedStyle(document.querySelector('#header')).backgroundColor
+      headerBackground: getComputedStyle(document.querySelector('#header')).backgroundColor,
+      headlineAccentColor: getComputedStyle(document.querySelector('.hero-title span')).backgroundImage,
+      eyebrowColor: getComputedStyle(document.querySelector('.hero-eyebrow')).color
     }));
     assert.notEqual(rosePaletteVisuals.bandBackground, defaultPaletteVisuals.bandBackground, 'hero band background did not respond to selected palette');
     assert.notEqual(rosePaletteVisuals.headerBackground, defaultPaletteVisuals.headerBackground, 'header background did not respond to selected palette');
+    assert.equal(rosePaletteVisuals.headlineAccentColor, defaultPaletteVisuals.headlineAccentColor, 'gold headline accent must remain independent of palette selection');
+    assert.equal(rosePaletteVisuals.eyebrowColor, defaultPaletteVisuals.eyebrowColor, 'hero eyebrow gold must remain independent of palette selection');
     await page.locator('.skin-dot[data-skin="default"]').click();
     assert.ok(!(await page.locator('body').evaluate(el => el.classList.contains('skin-rose'))), 'default skin did not restore');
 
