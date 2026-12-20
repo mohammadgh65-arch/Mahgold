@@ -125,6 +125,28 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
     } catch (error) { return next(error); }
   });
 
+  router.get('/products/:id', async (req, res, next) => {
+    const id = req.params.id;
+    if (typeof id !== 'string' || !UUID.test(id)) {
+      return res.status(400).json({ ok: false, error: 'invalid_product_id' });
+    }
+    try {
+      const result = await pool.query(
+        'SELECT p.id, p.name, p.category, p.description, p.image_url, p.weight_grams, p.karat, ' +
+        'p.price_toman, p.pricing_mode, p.stock, p.tag, p.attributes, ' +
+        'mahgold_private.get_public_product_gallery(p.id) AS gallery_images ' +
+        'FROM public.products p WHERE p.id = $1::uuid AND p.is_active = true ' +
+        'AND EXISTS (SELECT 1 FROM public.categories c ' +
+        'WHERE c.name = p.category AND c.is_active = true) LIMIT 1',
+        [id]
+      );
+      if (result.rowCount !== 1) {
+        return res.status(404).json({ ok: false, error: 'product_not_found' });
+      }
+      return res.json({ ok: true, product: projectPublicProduct(result.rows[0]) });
+    } catch (error) { return next(error); }
+  });
+
   router.get('/products', async (req, res, next) => {
     const limit = parseLimit(req.query.limit);
     const category = req.query.category === undefined ? null : req.query.category;
