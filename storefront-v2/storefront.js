@@ -5,6 +5,12 @@
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const money = (value) => Number.isFinite(Number(value)) ? number.format(Math.round(Number(value))) + ' تومان' : 'استعلام قیمت';
   const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const safeMediaPath = (value) => {
+    const path = String(value ?? '');
+    return /^\/media\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.webp$/i.test(path) ? path : '';
+  };
+  let siteContent = {};
+
   async function get(path) {
     const response = await fetch(path, { credentials:'same-origin', headers:{Accept:'application/json'}, cache:'no-store' });
     if (!response.ok) throw new Error('request_failed');
@@ -217,6 +223,80 @@
     elements.forEach((element) => observer.observe(element));
   }
 
+
+  async function loadSiteContent() {
+    try {
+      const payload = await get('/api/site-content');
+      if (!payload || payload.ok !== true || !payload.content ||
+          typeof payload.content !== 'object' || Array.isArray(payload.content)) return {};
+      siteContent = payload.content;
+
+      const storeName = typeof siteContent.storeName === 'string' ? siteContent.storeName.trim() : '';
+      if (storeName) {
+        document.title = storeName + ' | طلا و جواهرات';
+        const logo = $('.mahgold-logo');
+        if (logo) logo.alt = 'لوگوی ' + storeName;
+        const hero = $('#hero');
+        if (hero) hero.setAttribute('aria-label', 'معرفی ' + storeName);
+      }
+
+      const slogan = typeof siteContent.slogan === 'string' ? siteContent.slogan.trim() : '';
+      const subtitle = $('.hero-subtitle');
+      if (subtitle && slogan) subtitle.textContent = slogan;
+
+      const announcements = [siteContent.top1, siteContent.top2]
+        .filter(value => typeof value === 'string' && value.trim()).map(value => value.trim()).slice(0, 2);
+      const marquee = $('.marquee-content');
+      if (marquee && announcements.length) {
+        marquee.replaceChildren();
+        for (let index = 0; index < 4; index += 1) {
+          const item = document.createElement('span');
+          if (index % 2) item.className = 'gold';
+          item.textContent = announcements[index % announcements.length];
+          marquee.append(item);
+        }
+      }
+
+      const support = $('.private-grid .private-item:last-child p');
+      const contactLines = [siteContent.phone, siteContent.address]
+        .filter(value => typeof value === 'string' && value.trim()).map(value => value.trim());
+      if (support && contactLines.length) support.textContent = contactLines.join(' · ');
+
+      const footer = $('.reference-footer small');
+      const footerText = typeof siteContent.footer === 'string' ? siteContent.footer.trim() : '';
+      if (footer && footerText) footer.textContent = '© ' + (storeName || 'مه‌گلد') + ' — ' + footerText + ' | تمامی حقوق محفوظ است.';
+
+      const heroImages = Array.isArray(siteContent.heroImages)
+        ? [...new Set(siteContent.heroImages.map(safeMediaPath).filter(Boolean))].slice(0, 6) : [];
+      const heroBg = $('#heroBg');
+      if (heroBg && heroImages.length) {
+        const slides = heroImages.map((src, index) => {
+          const image = document.createElement('img');
+          image.className = 'admin-hero-slide' + (index === 0 ? ' is-active' : '');
+          image.src = src;
+          image.alt = '';
+          image.setAttribute('aria-hidden', 'true');
+          image.loading = index === 0 ? 'eager' : 'lazy';
+          image.decoding = 'async';
+          return image;
+        });
+        heroBg.replaceChildren(...slides);
+        if (slides.length > 1 && !reducedMotion) {
+          let active = 0;
+          window.setInterval(() => {
+            slides[active].classList.remove('is-active');
+            active = (active + 1) % slides.length;
+            slides[active].classList.add('is-active');
+          }, 6500);
+        }
+      }
+      return siteContent;
+    } catch {
+      siteContent = {};
+      return {};
+    }
+  }
+
   async function loadCategories() {
     const root = $('#category-list');
     try {
@@ -230,6 +310,17 @@
         '<a class="category-tile fade-up" href="#collections" data-category="' + safe(item.name || '') + '">' +
         '<span class="category-number">0' + (index + 1) + '</span><strong>' + safe(item.name) + '</strong><span class="category-arrow">←</span></a>'
       ).join('');
+      root.querySelectorAll('[data-category]').forEach((tile, index) => {
+        const item = categories[index];
+        const imagePath = safeMediaPath(item && item.icon) ||
+          safeMediaPath(siteContent.categoryImages && siteContent.categoryImages[tile.dataset.category]);
+        if (imagePath) {
+          tile.dataset.hasImage = 'true';
+          tile.style.backgroundImage = 'linear-gradient(180deg,rgba(12,9,8,.28),rgba(12,9,8,.88)),url("' + imagePath + '")';
+          tile.style.backgroundSize = 'cover';
+          tile.style.backgroundPosition = 'center';
+        }
+      });
       installDynamicReveals(root);
     } catch {
       root.innerHTML = '<div class="loading-card">دریافت دسته‌بندی‌ها موقتاً ممکن نیست.</div>';
@@ -280,6 +371,46 @@
     }
   }
 
+
+  function loadSpecials() {
+    const section = $('#specials');
+    const root = $('#special-grid');
+    if (!section || !root) return;
+    const items = Array.isArray(siteContent.specials)
+      ? siteContent.specials.filter(item => item && typeof item === 'object').slice(0, 3) : [];
+    const visible = items.filter(item => [item.kicker, item.title, item.sub].some(value => typeof value === 'string' && value.trim()));
+    if (!visible.length) {
+      section.hidden = true;
+      root.replaceChildren();
+      return;
+    }
+    root.replaceChildren();
+    visible.forEach(item => {
+      const card = document.createElement('a');
+      card.className = 'special-card fade-up';
+      card.href = '#collections';
+      card.dataset.specialCategory = typeof item.category === 'string' ? item.category.trim() : '';
+      const imagePath = safeMediaPath(item.image);
+      if (imagePath) {
+        card.style.backgroundImage = 'linear-gradient(180deg,rgba(8,6,5,.08),rgba(8,6,5,.88)),url("' + imagePath + '")';
+      }
+      const kicker = document.createElement('span');
+      kicker.className = 'special-kicker';
+      kicker.textContent = typeof item.kicker === 'string' ? item.kicker : '';
+      const title = document.createElement('strong');
+      title.textContent = typeof item.title === 'string' ? item.title : '';
+      const subtitle = document.createElement('small');
+      subtitle.textContent = typeof item.sub === 'string' ? item.sub : '';
+      const arrow = document.createElement('span');
+      arrow.className = 'special-arrow';
+      arrow.textContent = 'مشاهده مجموعه ←';
+      card.append(kicker, title, subtitle, arrow);
+      root.append(card);
+    });
+    section.hidden = false;
+    installDynamicReveals(root);
+  }
+
   async function loadQuote() {
     try {
       const payload = await get('/api/market-quotes/gold-18k');
@@ -301,10 +432,22 @@
     $('#collections').scrollIntoView({ behavior:reducedMotion ? 'auto' : 'smooth' });
   });
 
+  $('#special-grid').addEventListener('click', (event) => {
+    const card = event.target.closest('[data-special-category]');
+    if (!card) return;
+    event.preventDefault();
+    const categoryName = card.dataset.specialCategory;
+    if (categoryName) loadProducts(categoryName);
+    $('#collections').scrollIntoView({ behavior:reducedMotion ? 'auto' : 'smooth' });
+  });
+
   installHeader();
   installHeroEntrance();
   installBuilder();
   installSkinSwitcher();
   installReveals();
-  Promise.all([loadCategories(), loadProducts(), loadQuote()]);
+  loadSiteContent().then(() => {
+    loadSpecials();
+    return Promise.all([loadCategories(), loadProducts(), loadQuote()]);
+  });
 })();
