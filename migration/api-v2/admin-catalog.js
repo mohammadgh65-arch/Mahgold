@@ -8,6 +8,49 @@
   function showWorkspace(){ $('authPanel').hidden=true;window.MahgoldAdminSession.setAuthenticated(true);$('workspace').hidden=false; }
   function showLogin(){csrfToken='';$('workspace').hidden=true;$('authPanel').hidden=false;window.MahgoldAdminSession.setAuthenticated(false);}
   function headers(){return {'X-CSRF-Token':csrfToken};}
+  function requestProductStepUp(){
+    const dialog=$('productStepUpDialog'),form=$('productStepUpForm'),password=$('productStepUpPassword'),totp=$('productStepUpTotp');
+    const feedback=$('productStepUpError'),confirmButton=$('productStepUpConfirm'),cancelButton=$('productStepUpCancel');
+    password.value='';totp.value='';feedback.textContent='';
+    return new Promise(resolve=>{
+      let settled=false;
+      const finish=proof=>{
+        if(settled)return;settled=true;
+        form.removeEventListener('submit',submit);dialog.removeEventListener('cancel',cancel);
+        cancelButton.removeEventListener('click',cancelByButton);
+        dialog.close();password.value='';totp.value='';resolve(proof);
+      };
+      const cancel=event=>{event.preventDefault();finish(null);};
+      const cancelByButton=()=>finish(null);
+      const submit=async event=>{
+        event.preventDefault();
+        if(!form.reportValidity())return;
+        confirmButton.disabled=true;feedback.textContent='در حال تأیید هویت مدیر...';
+        try{
+          const result=await api('/api/admin-auth/step-up',{
+            method:'POST',headers:{'Content-Type':'application/json',...headers()},
+            body:JSON.stringify({password:password.value,totp:totp.value})
+          });
+          if(typeof result.proof!=='string'||result.proof.length<32)throw new Error('invalid_step_up_response');
+          finish(result.proof);
+        }catch(error){
+          const messages={
+            invalid_step_up_credentials:'رمز عبور یا کد یک‌بارمصرف معتبر نیست.',
+            invalid_step_up_request:'رمز عبور یا کد شش‌رقمی را بررسی کنید.',
+            rate_limit_exceeded:'تعداد تلاش‌ها بیش از حد مجاز است؛ کمی بعد دوباره امتحان کنید.',
+            admin_session_required:'نشست مدیر منقضی شده است؛ دوباره وارد شوید.',
+            csrf_validation_failed:'اعتبار نشست تأیید نشد؛ صفحه را تازه‌سازی کنید.'
+          };
+          feedback.textContent=messages[error.message]||'تأیید هویت انجام نشد: '+error.message;
+          password.value='';totp.value='';password.focus();
+        }finally{if(!settled)confirmButton.disabled=false;}
+      };
+      form.addEventListener('submit',submit);
+      dialog.addEventListener('cancel',cancel);
+      cancelButton.addEventListener('click',cancelByButton);
+      dialog.showModal();password.focus();
+    });
+  }
   function text(parent,tag,value,cls){const node=document.createElement(tag);node.textContent=value==null?'—':String(value);if(cls)node.className=cls;parent.append(node);return node;}
   function slugifyCategoryName(value){
     const persianDigits='۰۱۲۳۴۵۶۷۸۹',arabicDigits='٠١٢٣٤٥٦٧٨٩';
@@ -221,8 +264,10 @@
     }
     if(!Number.isSafeInteger(payload.stock)||payload.stock<0)return message('موجودی باید عدد صحیح معتبر باشد.','error');
     try{
+      const stepUpToken=await requestProductStepUp();
+      if(!stepUpToken)return;
       const saved=await api(editingProductId?'/api/admin/products/'+encodeURIComponent(editingProductId):'/api/admin/products',{
-        method:editingProductId?'PATCH':'POST',headers:{'Content-Type':'application/json',...headers()},body:JSON.stringify(payload)});
+        method:editingProductId?'PATCH':'POST',headers:{'Content-Type':'application/json',...headers(),'X-Admin-Step-Up-Token':stepUpToken},body:JSON.stringify(payload)});
       const productId=editingProductId||saved.data?.product_id;
       if(galleryDirty){
         if(!productId)throw new Error('product_saved_but_gallery_needs_manual_recovery');

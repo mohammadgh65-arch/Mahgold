@@ -95,6 +95,21 @@
           <div class="actions wide"><button type="submit">ذخیره</button><button id="cancelProduct" class="quiet" type="button">انصراف</button></div>
         </form>
       </section>
+      <dialog id="productStepUpDialog" class="step-up-dialog" aria-labelledby="productStepUpTitle">
+        <h3 id="productStepUpTitle">تأیید مجدد هویت مدیر</h3>
+        <p class="muted">برای ذخیره محصول، رمز عبور مدیر و کد جدید شش‌رقمی Google Authenticator را وارد کنید. این تأیید فقط پنج دقیقه اعتبار دارد.</p>
+        <form id="productStepUpForm" class="stack">
+          <label for="productStepUpPassword">رمز عبور مدیر</label>
+          <input id="productStepUpPassword" type="password" required minlength="12" maxlength="256" autocomplete="current-password">
+          <label for="productStepUpTotp">کد شش‌رقمی Google Authenticator</label>
+          <input id="productStepUpTotp" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" required autocomplete="one-time-code">
+          <p id="productStepUpError" class="notice error" role="alert" aria-live="polite"></p>
+          <div class="actions">
+            <button id="productStepUpConfirm" type="submit">تأیید و ذخیره</button>
+            <button id="productStepUpCancel" class="quiet" type="button">انصراف</button>
+          </div>
+        </form>
+      </dialog>
     </section>
     <section id="categoriesPanel" hidden>
       <div class="panel filters"><span>مدیریت دسته‌بندی‌ها</span><button id="newCategory" type="button">دسته جدید</button><button id="reloadCategories" class="quiet" type="button">بارگذاری مجدد</button></div>

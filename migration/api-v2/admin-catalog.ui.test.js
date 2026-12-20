@@ -48,10 +48,14 @@ test('catalog UI supports manager-defined categories and manual/automatic pricin
  assert.ok(js.includes('updatePricingModeUI()'));
  assert.ok(!js.includes("pricing_mode:'manual'"));
  assert.ok(js.includes("'X-CSRF-Token':csrfToken"));
+ assert.ok(js.includes("api('/api/admin-auth/step-up'"),'product save requests a fresh password + TOTP step-up');
+ assert.ok(js.includes("'X-Admin-Step-Up-Token':stepUpToken"),'product mutation carries the short-lived step-up proof');
+ assert.ok(js.includes('const stepUpToken=await requestProductStepUp()'),'step-up completes before product mutation');
+ assert.ok(html.includes('id="productStepUpDialog"'));
+ assert.ok(html.includes('id="productStepUpPassword"'));
+ assert.ok(html.includes('id="productStepUpTotp"'));
+ assert.ok(html.includes('pattern="[0-9]{6}"'));
  assert.ok(!js.includes('/api/admin-auth/mfa/step-up'));
- assert.ok(!js.includes('X-Admin-Step-Up'));
- assert.ok(!html.includes('actionTotp'));
- assert.ok(!html.includes('ذخیره با تأیید MFA'));
  assert.ok(!js.includes('innerHTML'));
  assert.ok(!js.includes('/api/payments'));
 });
