@@ -246,6 +246,11 @@
         document.title = storeName + ' | طلا و جواهرات';
         const logo = $('.mahgold-logo');
         if (logo) logo.alt = 'لوگوی ' + storeName;
+        const footerLogo = $('.footer-logo');
+        if (footerLogo) {
+          const label = Array.from(footerLogo.childNodes).find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+          if (label) label.textContent = ' ' + storeName + ' ';
+        }
         const hero = $('#hero');
         if (hero) hero.setAttribute('aria-label', 'معرفی ' + storeName);
       }
