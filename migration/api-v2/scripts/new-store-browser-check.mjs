@@ -22,6 +22,9 @@ for (const name of ['index.html', 'storefront.css', 'storefront.js']) {
   assert.ok(fs.existsSync(path.join(dist, name)), `dist/new-store is missing ${name}`);
 }
 assert.ok(fs.existsSync(path.join(root, 'dist', 'grok_1797455465675.jpg')), 'new-store logo asset is missing from dist');
+const heroImageName = 'IMG_۲۰۲۶۱۲۲۰_۱۷۵۳۵۵.jpg';
+assert.ok(fs.existsSync(path.join(dist, heroImageName)), 'uploaded satin hero image is missing from dist/new-store');
+assert.ok(fs.readFileSync(path.join(dist, 'storefront.css'), 'utf8').includes('/new-store/' + heroImageName), 'hero CSS does not reference the uploaded satin image');
 
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
@@ -55,6 +58,10 @@ try {
     const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
     const pageErrors = [];
     const apiCalls = [];
+    const heroImageResponses = [];
+    page.on('response', response => {
+      if (decodeURIComponent(new URL(response.url()).pathname).endsWith(heroImageName)) heroImageResponses.push(response.status());
+    });
     page.on('pageerror', error => pageErrors.push(error.stack || error.message));
     await page.route('**/api/**', async route => {
       const url = new URL(route.request().url());
@@ -93,6 +100,9 @@ try {
 
     const response = await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
     assert.equal(response.status(), 200, `${viewport.name}: /new-store/ did not return HTTP 200`);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#heroBg')).backgroundImage.includes('IMG_'));
+    await page.waitForFunction(() => performance.getEntriesByType('resource').some(entry => decodeURIComponent(entry.name).includes(heroImageName)));
+    assert.ok(heroImageResponses.includes(200), `${viewport.name}: uploaded satin hero image did not load successfully`);
     await page.locator('#product-grid .product-card').first().waitFor();
     await page.locator('#category-list .category-tile').first().waitFor();
     await page.waitForFunction(() => document.querySelector('#gold-price')?.textContent?.includes('۷٬۶۵۴٬۳۲۱'));
