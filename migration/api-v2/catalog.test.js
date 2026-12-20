@@ -45,6 +45,48 @@ test('GET categories returns every active category in deterministic display orde
   assert.doesNotMatch(query, /name IN/);
 });
 
+test('GET product detail returns one active public product with its gallery', async t => {
+  const productId = '123e4567-e89b-42d3-a456-426614174000';
+  const gallery = [{ media_id: 7, key: 'main.webp', url: '/media/main.webp', width: 900, height: 900, sort_order: 0 }];
+  let query, values;
+  const row = {
+    id: productId, name: 'انگشتر نمونه', category: 'انگشتر',
+    description: 'توضیحات محصول', image_url: '/media/main.webp',
+    gallery_images: gallery, weight_grams: '2.100', karat: 18,
+    price_toman: '12500000', pricing_mode: 'manual', stock: 3,
+    tag: 'جدید', attributes: { color: 'yellow' }
+  };
+  const base = await serve({ async query(sql, params) {
+    query = sql; values = params; return { rows: [row], rowCount: 1 };
+  } }, t);
+  const response = await fetch(base + '/api/products/' + productId);
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.ok, true);
+  assert.deepEqual(body.product, {
+    ...row, pricing_status: 'manual', pricing_verified: true
+  });
+  assert.deepEqual(values, [productId]);
+  assert.match(query, /p\.is_active = true/);
+  assert.match(query, /c\.is_active = true/);
+  assert.match(query, /get_public_product_gallery\(p\.id\)/);
+  assert.doesNotMatch(query, /seller_profit|commission|labor_value/);
+});
+
+test('GET product detail rejects malformed IDs and hides missing or inactive products', async t => {
+  let queries = 0;
+  const base = await serve({ async query() {
+    queries += 1; return { rows: [], rowCount: 0 };
+  } }, t);
+  const invalid = await fetch(base + '/api/products/not-a-uuid');
+  assert.equal(invalid.status, 400);
+  assert.equal((await invalid.json()).error, 'invalid_product_id');
+  const missing = await fetch(base + '/api/products/123e4567-e89b-42d3-a456-426614174000');
+  assert.equal(missing.status, 404);
+  assert.equal((await missing.json()).error, 'product_not_found');
+  assert.equal(queries, 1);
+});
+
 test('GET products uses parameterized filters and returns only active catalog rows', async t => {
   let query, values, categoryLookupValues;
   const rows = [{
