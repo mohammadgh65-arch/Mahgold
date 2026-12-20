@@ -111,23 +111,15 @@
 
   function installHeader() {
     const header = $('#header');
-    let lastScrollY = window.scrollY;
+    if (!header) return;
+
+    // Keep the header visible while scrolling in either direction.
+    // The existing compact "scrolled" state is retained.
     let ticking = false;
     const update = () => {
       const currentScrollY = Math.max(0, window.scrollY);
-      if (currentScrollY < 10) {
-        header.classList.remove('scrolled', 'hide');
-        lastScrollY = currentScrollY;
-        ticking = false;
-        return;
-      }
-      header.classList.add('scrolled');
-      if (currentScrollY > lastScrollY && currentScrollY > 120) {
-        header.classList.add('hide');
-      } else if (currentScrollY < lastScrollY) {
-        header.classList.remove('hide');
-      }
-      lastScrollY = currentScrollY;
+      header.classList.remove('hide');
+      header.classList.toggle('scrolled', currentScrollY >= 10);
       ticking = false;
     };
     const requestUpdate = () => {
