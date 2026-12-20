@@ -488,3 +488,29 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 .reference-storefront .mahgold-logo{width:clamp(88px,9vw,118px);max-width:118px;height:62px;object-fit:contain;filter:url(#mahgold-logo-cutout) drop-shadow(0 2px 8px rgba(212,175,55,.22));}
 .reference-storefront .header.scrolled .mahgold-logo{height:48px}
 @media(max-width:700px){.reference-storefront .mahgold-logo{width:88px;height:54px}.reference-storefront .header.scrolled .mahgold-logo{height:44px}}
+
+
+/* Hero band: wider and mathematically centered in the hero on every viewport. */
+.reference-storefront .hero-band{
+  top:50%;
+  left:50%;
+  right:auto;
+  width:100vw;
+  min-height:220px;
+  transform:translate(-50%,-50%);
+}
+.reference-storefront .hero-band-inner{
+  min-height:inherit;
+  justify-content:center;
+}
+@media(max-width:900px){
+  .reference-storefront .hero-band{min-height:194px}
+}
+@media(max-width:700px){
+  .reference-storefront .hero-band{min-height:184px}
+  .reference-storefront .hero-band-inner{padding-inline:12px}
+  .reference-storefront .band-center{gap:10px}
+  .reference-storefront .brand-script{font-size:23px}
+  .reference-storefront .brand-name{font-size:11px;letter-spacing:4px}
+  .reference-storefront .band-logo-circle{width:52px;height:52px}
+}
