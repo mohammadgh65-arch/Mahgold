@@ -4,7 +4,7 @@
   let csrfToken='',productOffset=0,productHasMore=false,editingProductId=null,editingCategoryId=null,categoryItems=[],galleryItems=[],galleryDirty=false,galleryLoading=false,galleryLoadFailed=false,categoryPreviewObjectUrl=null;
   const limit=25;
   function message(text,kind=''){ $('notice').textContent=text;$('notice').className='notice'+(kind?' '+kind:''); }
-  async function api(url,options={}){const response=await fetch(url,{credentials:'same-origin',...options,headers:{...(options.headers||{})}});let body={};try{body=await response.json();}catch(_){}if(!response.ok){const e=new Error(body.error||'request_failed');e.status=response.status;throw e;}return body;}
+  async function api(url,options={}){const response=await fetch(url,{credentials:'same-origin',...options,headers:{...(options.headers||{})}});let body={};try{body=await response.json();}catch(_){}if(!response.ok){const e=new Error(body.error||'request_failed');e.status=response.status;e.reason=body.reason||null;throw e;}return body;}
   function showWorkspace(){ $('authPanel').hidden=true;window.MahgoldAdminSession.setAuthenticated(true);$('workspace').hidden=false; }
   function showLogin(){csrfToken='';$('workspace').hidden=true;$('authPanel').hidden=false;window.MahgoldAdminSession.setAuthenticated(false);}
   function headers(){return {'X-CSRF-Token':csrfToken};}
@@ -20,6 +20,35 @@
     }).join('').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,64).replace(/-+$/,'');
   }
   function money(v){const n=Number(v);return Number.isSafeInteger(n)?n.toLocaleString('fa-IR')+' تومان':'—';}
+  function quoteUnavailableReason(reason){
+    const labels={
+      gold_quote_missing:'نرخ بازار هنوز دریافت نشده است.',
+      gold_quote_invalid_price:'مبلغ نرخ بازار معتبر نیست.',
+      gold_quote_invalid_timestamp:'زمان ثبت نرخ معتبر نیست.',
+      gold_quote_stale:'نرخ بازار قدیمی است؛ تا دریافت نرخ تازه قابل استفاده نیست.',
+      gold_quote_source_live_mismatch:'وضعیت منبع نرخ با قرارداد اعتبارسنجی مطابقت ندارد.'
+    };
+    return labels[reason]||'نرخ معتبر و تازه‌ای از بازار در دسترس نیست.';
+  }
+  async function loadGoldQuote(){
+    $('goldQuotePrice').textContent='—';
+    $('goldQuoteStatus').textContent='در حال دریافت نرخ بازار...';
+    $('goldQuoteObservedAt').textContent='زمان آخرین به‌روزرسانی: —';
+    try{
+      const response=await api('/api/market-quotes/gold-18k',{cache:'no-store'});
+      const quote=response.quote||{};
+      const price=Number(quote.price_toman);
+      const observedAt=new Date(quote.observed_at);
+      if(!Number.isSafeInteger(price)||price<=0||!Number.isFinite(observedAt.getTime()))throw new Error('market_quote_unavailable');
+      $('goldQuotePrice').textContent=money(price);
+      $('goldQuoteStatus').textContent=(quote.is_live===true?'نرخ زنده تأییدشده':'نرخ معتبر ثبت‌شده')+' · منبع: '+String(quote.source||'نامشخص');
+      $('goldQuoteObservedAt').textContent='آخرین دریافت: '+observedAt.toLocaleString('fa-IR');
+    }catch(error){
+      $('goldQuotePrice').textContent='ناموجود';
+      $('goldQuoteStatus').textContent=quoteUnavailableReason(error.reason);
+      $('goldQuoteObservedAt').textContent='قیمت قطعی خودکار تا دریافت نرخ تازه غیرفعال است.';
+    }
+  }
   function updatePricingModeUI(){const automatic=$('productPricingMode').value==='auto';$('productPriceField').hidden=automatic;$('productPrice').required=!automatic;$('autoPricingFields').hidden=!automatic;}
   function renderProduct(p){const card=document.createElement('article');card.className='item';text(card,'h3',p.name);text(card,'div',p.category+' · '+(p.is_active?'فعال':'غیرفعال')+' · '+(p.pricing_mode==='manual'?'قیمت دستی':'قیمت خودکار'),'meta');text(card,'p',money(p.price_toman));text(card,'p','وزن '+p.weight_grams+' گرم · عیار '+p.karat+' · موجودی '+p.stock,'meta');const actions=document.createElement('div');actions.className='actions';const edit=document.createElement('button');edit.type='button';edit.textContent='ویرایش';edit.addEventListener('click',()=>editProduct(p));actions.append(edit);card.append(actions);return card;}
   async function loadProducts(){ $('productList').replaceChildren();message('در حال دریافت فهرست محصولات...');try{const q=new URLSearchParams({limit:String(limit),offset:String(productOffset),active:$('productActiveFilter').value});if($('productCategoryFilter').value)q.set('category',$('productCategoryFilter').value);const data=await api('/api/admin/products?'+q,{headers:headers()});const items=data.data?.items||[];items.forEach(p=>$('productList').append(renderProduct(p)));productHasMore=data.data?.has_more===true;$('previousProducts').disabled=productOffset===0;$('nextProducts').disabled=!productHasMore;$('productPage').textContent='صفحه '+(Math.floor(productOffset/limit)+1);if(!items.length)text($('productList'),'p','محصولی برای این فیلتر وجود ندارد.','muted');message(items.length+' محصول دریافت شد.','success');}catch(e){message('دریافت محصولات ناموفق بود: '+e.message,'error');if(e.status===401||e.status===403)showLogin();}}
@@ -284,6 +313,7 @@
       message('ثبت گردش موجودی ناموفق بود: '+error.message,'error');
     }
   });
+  $('refreshGoldQuote').addEventListener('click',loadGoldQuote);
   $('logoutButton').addEventListener('click',async()=>{try{await api('/api/admin-auth/logout',{method:'POST',headers:headers()});}catch(_){}showLogin();message('از پنل خارج شدید.');});
-  window.MahgoldAdminSession.bootstrap().then(data=>{csrfToken=data.csrfToken;showWorkspace();return Promise.all([loadProducts(),loadCategories(),loadInventoryProducts()]);}).catch(error=>{if(error.status!==401)message('بازیابی نشست مدیر ناموفق بود: '+error.message,'error');});
+  window.MahgoldAdminSession.bootstrap().then(data=>{csrfToken=data.csrfToken;showWorkspace();return Promise.all([loadProducts(),loadCategories(),loadInventoryProducts(),loadGoldQuote()]);}).catch(error=>{if(error.status!==401)message('بازیابی نشست مدیر ناموفق بود: '+error.message,'error');});
 })();
