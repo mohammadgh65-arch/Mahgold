@@ -6,4 +6,3 @@
 /cart/* /cart/index.html 200
 /new-store /new-store/index.html 200
 /new-store/shop /new-store/shop/index.html 200
-/new-store/shop/* /new-store/shop/index.html 200
