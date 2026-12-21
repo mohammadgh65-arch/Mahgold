@@ -10,6 +10,15 @@
   const formatWeight = value => Number.isFinite(Number(value)) ? number.format(Number(value)) + ' گرم' : '—';
   const formatMoney = value => Number.isFinite(Number(value)) ? number.format(Math.round(Number(value))) + ' تومان' : 'استعلام قیمت';
   const id = new URLSearchParams(location.search).get('id') || '';
+  const syncCartCount = () => {
+    try {
+      const items = JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]');
+      const count = Array.isArray(items) ? items.reduce((sum,item) => sum + Math.max(0,Number(item?.quantity)||0),0) : 0;
+      document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(count));
+    } catch { document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = '۰'); }
+  };
+  window.addEventListener('storage', event => { if(event.key === 'mahgold_v2_cart') syncCartCount(); });
+  syncCartCount();
   const status = $('product-detail-status');
   const showError = message => { status.hidden = false; status.textContent = message; $('product-detail').hidden = true; };
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
