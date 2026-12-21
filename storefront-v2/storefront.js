@@ -101,13 +101,13 @@
       dot.classList.add('active');
 
       const themes = {
-        default: {gold:'#e0ad32',goldLight:'#ffe3a0',bandMain:'#81500f',bandDark:'#241306',base:'#704600',mid:'#e0ad32',hi:'#fff0b5',low:'#4b2d00',shadow:'rgba(20,12,4,.34)'},
-        rose: {gold:'#e07870',goldLight:'#ffc0b2',bandMain:'#9a414c',bandDark:'#35151f',base:'#722b37',mid:'#e07870',hi:'#ffe0d3',low:'#42131e',shadow:'rgba(35,12,18,.32)'},
-        burgundy: {gold:'#ed7568',goldLight:'#ffc09e',bandMain:'#8e263c',bandDark:'#310d1c',base:'#64182d',mid:'#ed7568',hi:'#ffe0bf',low:'#390b1d',shadow:'rgba(35,8,18,.34)'},
-        emerald: {gold:'#65c18b',goldLight:'#b5f0c4',bandMain:'#176447',bandDark:'#09251e',base:'#104b36',mid:'#65c18b',hi:'#e2ffdf',low:'#082c21',shadow:'rgba(5,25,18,.32)'},
-        purple: {gold:'#a875d2',goldLight:'#e4c8fa',bandMain:'#69418b',bandDark:'#24162f',base:'#48265f',mid:'#a875d2',hi:'#f0dcff',low:'#281333',shadow:'rgba(24,12,34,.34)'},
-        navy: {gold:'#79b9f1',goldLight:'#c5e5ff',bandMain:'#244f83',bandDark:'#0c1c35',base:'#173d69',mid:'#79b9f1',hi:'#e4f3ff',low:'#0b2444',shadow:'rgba(5,15,32,.34)'},
-        champagne: {gold:'#e3bd78',goldLight:'#fff0c2',bandMain:'#8a6738',bandDark:'#302313',base:'#6f4d22',mid:'#e3bd78',hi:'#fff5d8',low:'#493014',shadow:'rgba(30,22,10,.3)'}
+        default: {gold:'#e6a0a9',goldLight:'#ffd4d7',bandMain:'#8e2944',bandDark:'#260b18',base:'#6f1934',mid:'#c34c68',hi:'#ffe0df',low:'#310b1c',shadow:'rgba(30,5,16,.42)'},
+        rose: {gold:'#f0a6b8',goldLight:'#ffd9e2',bandMain:'#9d4967',bandDark:'#2e1022',base:'#7b294b',mid:'#d97898',hi:'#ffe7ee',low:'#351022',shadow:'rgba(30,8,22,.4)'},
+        burgundy: {gold:'#c59be9',goldLight:'#ead6ff',bandMain:'#68418b',bandDark:'#1b102d',base:'#4a286e',mid:'#9d70ca',hi:'#f2e5ff',low:'#211033',shadow:'rgba(15,7,28,.44)'},
+        emerald: {gold:'#8ed8c0',goldLight:'#d0fff0',bandMain:'#236d68',bandDark:'#092b2b',base:'#155653',mid:'#4ca99a',hi:'#d9fff3',low:'#082e30',shadow:'rgba(4,22,25,.42)'},
+        purple: {gold:'#9fc8ff',goldLight:'#d8eaff',bandMain:'#315b9b',bandDark:'#0b1835',base:'#1d3f79',mid:'#5487ca',hi:'#e5f1ff',low:'#0b1b3d',shadow:'rgba(4,12,32,.44)'},
+        navy: {gold:'#e9cf9b',goldLight:'#fff0c8',bandMain:'#806344',bandDark:'#241a12',base:'#6e4d2d',mid:'#c4a06a',hi:'#fff2d6',low:'#392615',shadow:'rgba(28,18,8,.4)'},
+        champagne: {gold:'#f2d58c',goldLight:'#fff3c9',bandMain:'#92703b',bandDark:'#2b2113',base:'#765323',mid:'#d2ad62',hi:'#fff5d8',low:'#3b2911',shadow:'rgba(30,21,8,.4)'}
       };
       const theme = themes[dot.dataset.skin] || themes.default;
       const root = document.body;
