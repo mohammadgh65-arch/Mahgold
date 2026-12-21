@@ -862,15 +862,15 @@ test('admin product save returns precise validation errors before database write
     { name: 'invalid karat', mutate: body => { body.karat = 0; }, error: 'invalid_product_karat' },
     { name: 'invalid name', mutate: body => { body.name = '  '; }, error: 'invalid_product_fields' },
     { name: 'invalid active flag', mutate: body => { body.is_active = 'yes'; }, error: 'invalid_product_active_flag' },
-    { name: 'automatic pricing is disabled', mutate: body => {
+    { name: 'invalid automatic pricing configuration', mutate: body => {
       body.pricing_mode = 'auto';
       delete body.price_toman;
       body.labor_mode = 'percent';
       body.labor_value = '5.0000';
       body.seller_profit_percent = '2.0000';
       body.commission_percent = '1.0000';
-      body.vat_percent = '10.0000';
-    }, error: 'invalid_product_pricing_mode' },
+      body.vat_percent = '9.0000';
+    }, error: 'invalid_auto_pricing_configuration' },
     { name: 'automatic pricing fields are forbidden in manual mode', mutate: body => {
       body.labor_mode = 'percent';
       body.labor_value = '5.0000';

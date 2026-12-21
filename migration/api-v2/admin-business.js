@@ -365,7 +365,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         !['percent', 'per_gram', 'fixed'].includes(body.labor_mode) ||
         !['labor_value', 'seller_profit_percent', 'commission_percent', 'vat_percent']
           .every(name => typeof body[name] === 'string' &&
-            /^(0|[1-9][0-9]*)(\\.[0-9]{1,4})?$/.test(body[name])) ||
+            /^(0|[1-9][0-9]*)(\.[0-9]{1,4})?$/.test(body[name])) ||
         (body.vat_percent !== '10' && body.vat_percent !== '10.0000') ||
         typeof body.weight_grams !== 'number' || body.weight_grams <= 0 ||
         !['طلای زینتی','انگشتر','گردنبند','دستبند','النگو','گوشواره',
