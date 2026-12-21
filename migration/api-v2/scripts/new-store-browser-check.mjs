@@ -289,7 +289,18 @@ try {
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       assert.ok(width <= viewport.width + 2, `mobile horizontal overflow: ${width}px > ${viewport.width}px`);
     } else {
-      assert.ok(await page.locator('#main-nav').isVisible(), 'desktop navigation is not visible');
+      // The current editorial desktop design intentionally replaces inline navigation
+      // with the same accessible fullscreen menu used on mobile.
+      const toggle = page.locator('#menu-toggle');
+      assert.ok(await toggle.isVisible(), 'desktop fullscreen-menu button is not visible');
+      assert.equal(await page.locator('#main-nav').isVisible(), false, 'desktop inline navigation should remain replaced by the fullscreen menu');
+      await toggle.click();
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'desktop menu aria-expanded did not update');
+      assert.ok(await page.locator('#editorial-menu').evaluate(el => el.classList.contains('is-open')), 'desktop fullscreen navigation did not open');
+      assert.equal(await page.locator('#editorial-menu').getAttribute('aria-hidden'), 'false', 'desktop fullscreen navigation aria-hidden did not update');
+      await page.keyboard.press('Escape');
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'desktop menu did not close on Escape');
+      assert.equal(await page.locator('#editorial-menu').getAttribute('aria-hidden'), 'true', 'desktop fullscreen navigation did not become hidden');
     }
 
     assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
