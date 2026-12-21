@@ -141,6 +141,14 @@ async function main() {
 
     // Race two independent connections through the actual restricted runtime role.
     await Promise.all([db.query('SET ROLE mahgoldi_mahgold_api'), db2.query('SET ROLE mahgoldi_mahgold_api')]);
+    const workerPrivilege = await db.query(
+      "SELECT has_function_privilege(current_user, " +
+      "'mahgold_private.customer_checkout_without_checkout_otp(text,uuid,text,text,text,text)', " +
+      "'EXECUTE') AS can_bypass_checkout_otp"
+    );
+    if (workerPrivilege.rows[0].can_bypass_checkout_otp !== false) {
+      throw new Error('runtime API role must not execute the OTP-free checkout worker');
+    }
     const [first, concurrentRetry] = await Promise.all([
       checkout(db, tokenA, key),
       checkout(db2, tokenA, key)
