@@ -417,7 +417,7 @@ test('public store name update requires admin session, CSRF and exact fields', a
 
 
 
-test('admin product API accepts manual and validated auto pricing without accepting mixed contracts', async t => {
+test('admin product API accepts manual pricing and rejects automatic pricing without database writes', async t => {
   const calls = [];
   const base = await serve({ async query(statement, values) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
@@ -455,13 +455,30 @@ test('admin product API accepts manual and validated auto pricing without accept
     pricing_mode: 'auto', labor_mode: 'percent', labor_value: '5.0000',
     seller_profit_percent: '7.0000', commission_percent: '0.0000', vat_percent: '10.0000'
   };
-  const response = await fetch(base + '/api/admin/products', {
+  const autoCreate = await fetch(base + '/api/admin/products', {
     method: 'POST', headers, body: JSON.stringify(autoPayload)
   });
-  assert.equal(response.status, 201);
+  assert.equal(autoCreate.status, 400);
+  assert.deepEqual(await autoCreate.json(), {
+    ok: false, error: 'invalid_product_pricing_mode'
+  });
+  const autoUpdate = await fetch(base + '/api/admin/products/' + PRODUCT_ID, {
+    method: 'PATCH', headers, body: JSON.stringify(autoPayload)
+  });
+  assert.equal(autoUpdate.status, 400);
+  assert.deepEqual(await autoUpdate.json(), {
+    ok: false, error: 'invalid_product_pricing_mode'
+  });
+  assert.equal(calls.length, 0, 'automatic pricing must be rejected before the database call');
+
+  const manualPayload = { ...PRODUCT_PAYLOAD };
+  const manualResponse = await fetch(base + '/api/admin/products', {
+    method: 'POST', headers, body: JSON.stringify(manualPayload)
+  });
+  assert.equal(manualResponse.status, 201);
   assert.match(calls[0].statement, /admin_save_product/);
   assert.deepEqual(calls[0].values, [
-    digest(RAW_SESSION), digest(STEP_UP_TOKEN), null, JSON.stringify(autoPayload)
+    digest(RAW_SESSION), digest(STEP_UP_TOKEN), null, JSON.stringify(manualPayload)
   ]);
   assert.equal(calls.length, 1);
 });
@@ -837,14 +854,18 @@ test('admin product save returns precise validation errors before database write
     { name: 'invalid karat', mutate: body => { body.karat = 0; }, error: 'invalid_product_karat' },
     { name: 'invalid name', mutate: body => { body.name = '  '; }, error: 'invalid_product_fields' },
     { name: 'invalid active flag', mutate: body => { body.is_active = 'yes'; }, error: 'invalid_product_active_flag' },
-    { name: 'invalid auto pricing configuration', mutate: body => {
+    { name: 'automatic pricing is disabled', mutate: body => {
       body.pricing_mode = 'auto';
       delete body.price_toman;
       body.labor_mode = 'percent';
-      body.labor_value = 'bad';
-      body.seller_profit_percent = '2';
-      body.commission_percent = '1';
-      body.vat_percent = '10';
+      body.labor_value = '5.0000';
+      body.seller_profit_percent = '2.0000';
+      body.commission_percent = '1.0000';
+      body.vat_percent = '10.0000';
+    }, error: 'invalid_product_pricing_mode' },
+    { name: 'automatic pricing fields are forbidden in manual mode', mutate: body => {
+      body.labor_mode = 'percent';
+      body.labor_value = '5.0000';
     }, error: 'invalid_auto_pricing_configuration' }
   ];
   const headers = {
