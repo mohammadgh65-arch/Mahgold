@@ -18,9 +18,12 @@ const mime = {
   '.woff2': 'font/woff2'
 };
 
-for (const name of ['index.html', 'storefront.css', 'storefront.js', 'product.html', 'product-detail.js']) {
+for (const name of ['index.html', 'storefront.css', 'storefront.js', 'product.html', 'product-detail.js', 'shop.js', 'shop.css']) {
   assert.ok(fs.existsSync(path.join(dist, name)), `dist/new-store is missing ${name}`);
 }
+assert.ok(fs.existsSync(path.join(dist, 'shop', 'index.html')), 'dist/new-store/shop/index.html was not generated');
+const shopHtml = fs.readFileSync(path.join(dist, 'shop', 'index.html'), 'utf8');
+assert.ok(shopHtml.includes('/new-store/shop.js') && shopHtml.includes('/new-store/shop.css'), 'generated shop page is missing its script or stylesheet');
 const logoImageName = 'grok_1797711581684.jpg';
 assert.ok(fs.existsSync(path.join(dist, logoImageName)), 'latest Mahgold logo asset is missing from dist/new-store');
 assert.ok(fs.readFileSync(path.join(dist, 'index.html'), 'utf8').includes('/new-store/' + logoImageName), 'new-store header does not reference the latest Mahgold logo');
@@ -35,12 +38,13 @@ const server = http.createServer((req, res) => {
     : pathname.startsWith('/new-store/')
       ? pathname.slice('/new-store/'.length)
       : pathname.startsWith('/') ? pathname.slice(1) : pathname;
-  const file = path.resolve(pathname.startsWith('/new-store/') || pathname === '/new-store/' ? dist : path.join(root, 'dist'), relative);
+  let file = path.resolve(pathname.startsWith('/new-store/') || pathname === '/new-store/' ? dist : path.join(root, 'dist'), relative);
   const allowedRoot = pathname.startsWith('/new-store/') || pathname === '/new-store/' ? dist : path.join(root, 'dist');
   if (!file.startsWith(allowedRoot + path.sep) && file !== path.join(allowedRoot, 'index.html')) {
     res.writeHead(403).end('Forbidden');
     return;
   }
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
     res.writeHead(404).end('Not found');
     return;
@@ -290,6 +294,29 @@ try {
       assert.ok(width <= viewport.width + 2, `mobile horizontal overflow: ${width}px > ${viewport.width}px`);
     } else {
       assert.ok(await page.locator('#main-nav').isVisible(), 'desktop navigation is not visible');
+    }
+
+    const shopResponse = await page.goto(origin + '/new-store/shop/', { waitUntil: 'networkidle' });
+    assert.equal(shopResponse.status(), 200, `${viewport.name}: /new-store/shop/ did not return HTTP 200`);
+    await page.locator('.shop-product-card').first().waitFor();
+    assert.equal(await page.locator('.shop-product-card').count(), 2, `${viewport.name}: shop catalog fixtures did not render`);
+    assert.ok(apiCalls.includes('/api/categories'), `${viewport.name}: shop did not request categories`);
+    assert.ok(apiCalls.some(call => call.startsWith('/api/products?limit=24')), `${viewport.name}: shop did not request the independent catalog API`);
+    const autoShopCard = page.locator('.shop-product-card').filter({ hasText:'دستبند چرمی آزمایشی' });
+    assert.equal(await autoShopCard.locator('.shop-product-price').innerText(), 'استعلام قیمت', `${viewport.name}: shop displayed an unverified automatic price`);
+    await page.locator('#shop-categories [data-category="دستبند چرمی"]').click();
+    await page.locator('.shop-product-card').first().waitFor();
+    assert.equal(await page.locator('.shop-product-card').count(), 1, `${viewport.name}: shop category filter did not narrow the catalog`);
+    assert.ok(apiCalls.some(call => new URL(call, origin).searchParams.get('category') === 'دستبند چرمی'), `${viewport.name}: shop category filter was not sent to API`);
+    await page.locator('#shop-categories [data-category=""]').click();
+    await page.locator('.shop-product-card').first().waitFor();
+    await page.locator('#shop-search').fill('انگشتر');
+    assert.equal(await page.locator('.shop-product-card').count(), 1, `${viewport.name}: shop search did not filter the loaded catalog`);
+    const shopProductUrl = new URL(await page.locator('.shop-product-card').first().getAttribute('href'), origin);
+    assert.equal(shopProductUrl.pathname, '/new-store/product.html', `${viewport.name}: shop product does not link to product detail`);
+    if (viewport.name === 'mobile') {
+      const shopWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      assert.ok(shopWidth <= viewport.width + 2, `mobile shop horizontal overflow: ${shopWidth}px > ${viewport.width}px`);
     }
 
     assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
