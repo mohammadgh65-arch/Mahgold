@@ -37,13 +37,18 @@ export async function onRequest({ request, env, next }) {
         );
       }
 
-      const allowedQueryKeys = new Set(['limit', 'category', 'cursor']);
-      for (const key of url.searchParams.keys()) {
-        if (!allowedQueryKeys.has(key)) {
-          return Response.json(
-            { ok: false, error: 'preview_api_query_not_allowed' },
-            { status: 400, headers: { 'Cache-Control': 'no-store' } }
-          );
+      // Categories are a fixed public list and do not accept query parameters.
+      // Ignore incidental tracking/browser query strings instead of failing the
+      // catalogue bootstrap. Product listing keeps its strict query allow-list.
+      if (url.pathname === '/api/products') {
+        const allowedQueryKeys = new Set(['limit', 'category', 'cursor']);
+        for (const key of url.searchParams.keys()) {
+          if (!allowedQueryKeys.has(key)) {
+            return Response.json(
+              { ok: false, error: 'preview_api_query_not_allowed' },
+              { status: 400, headers: { 'Cache-Control': 'no-store' } }
+            );
+          }
         }
       }
     }
@@ -75,7 +80,9 @@ export async function onRequest({ request, env, next }) {
       );
     }
 
-    const upstreamUrl = new URL(url.pathname + url.search, upstreamOrigin.origin);
+    // /api/categories is query-independent; do not propagate incidental query strings.
+    const upstreamSearch = readOnlyPreview && url.pathname === '/api/categories' ? '' : url.search;
+    const upstreamUrl = new URL(url.pathname + upstreamSearch, upstreamOrigin.origin);
     if (readOnlyPreview) {
       // Public GET only: do not forward browser cookies, Authorization, Origin,
       // CSRF, or any other client-supplied headers to the Stage API.
