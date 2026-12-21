@@ -74,9 +74,19 @@ async function main() {
       "seller_profit_percent=0,commission_percent=0,vat_percent=10,markup_percent=0 WHERE id=$1",
       [productAuto]
     );
-    await db.query(
-      "SELECT mahgold_private.ingest_talasanj_gold18_quote(10000000,now(),now())"
+    // Use a unique observation fingerprint so this fixture cannot replay an
+    // older history row created before pricing-batch audit was introduced.
+    const quotePrice = 10000000 + parseInt(randomUUID().slice(0, 6), 16);
+    const quoteObservedAt = new Date(Date.now() - 20000).toISOString();
+    const quoteResult = await db.query(
+      "SELECT mahgold_private.ingest_talasanj_gold18_quote($1::numeric,$2::timestamptz,$2::timestamptz) AS data",
+      [String(quotePrice), quoteObservedAt]
     );
+    const quoteAudit = quoteResult.rows[0].data;
+    if (quoteAudit.duplicate !== false || !quoteAudit.history_id ||
+        quoteAudit.source !== 'talasanj' || Number(quoteAudit.price_toman) !== quotePrice) {
+      throw new Error('checkout fixture did not create a fresh audited quote: ' + JSON.stringify(quoteAudit));
+    }
     await db.query(
       'INSERT INTO public.customer_cart_items(user_id,product_id,quantity) VALUES($1,$2,1)',
       [userA, productAuto]
@@ -93,8 +103,8 @@ async function main() {
     // A fresh, audited quote and exact formula parity permit an auto-priced checkout.
     const autoResult = await checkout(db, tokenA, autoKey);
     const autoResponse = autoResult.rows[0].data;
-    if (autoResponse.status !== 'pending' || autoResponse.subtotal_toman !== 10000000 ||
-        autoResponse.total_toman !== 10000000) {
+    if (autoResponse.status !== 'pending' || autoResponse.subtotal_toman !== quotePrice ||
+        autoResponse.total_toman !== quotePrice) {
       throw new Error('verified auto-priced checkout totals mismatch: ' + JSON.stringify(autoResponse));
     }
     createdOrderIds.push(autoResponse.order_id);
@@ -105,8 +115,8 @@ async function main() {
       'FROM public.order_items WHERE order_id=$1', [autoResponse.order_id]
     );
     if (q.rowCount!==1 || q.rows[0].pricing_mode!=='auto' ||
-        Number(q.rows[0].gold_rate_toman)!==10000000 ||
-        Number(q.rows[0].gold_value_toman)!==10000000 ||
+        Number(q.rows[0].gold_rate_toman)!==quotePrice ||
+        Number(q.rows[0].gold_value_toman)!==quotePrice ||
         q.rows[0].pricing_breakdown.quote_history_id==null) {
       throw new Error('automatic price order snapshot mismatch');
     }
