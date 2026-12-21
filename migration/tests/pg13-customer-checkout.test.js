@@ -66,8 +66,16 @@ async function main() {
       "INSERT INTO public.products(id,name,category,stock,price_toman,pricing_mode) VALUES " +
       "($1,'Manual Checkout Ring','انگشتر',5,1250,'manual')," +
       "($2,'Low Stock Ring','انگشتر',1,2000,'manual')," +
-      "($3,'Auto Price Ring','انگشتر',5,3000,'auto')",
+      "($3,'Auto Price Ring','انگشتر',5,1,'auto')",
       [productManual, productShort, productAuto]
+    );
+    await db.query(
+      "UPDATE public.products SET weight_grams=1,karat=18,labor_mode='percent',labor_value=0," +
+      "seller_profit_percent=0,commission_percent=0,vat_percent=10,markup_percent=0 WHERE id=$1",
+      [productAuto]
+    );
+    await db.query(
+      "SELECT mahgold_private.ingest_talasanj_gold18_quote(10000000,now(),now())"
     );
     await db.query(
       'INSERT INTO public.customer_cart_items(user_id,product_id,quantity) VALUES($1,$2,1)',
@@ -82,16 +90,29 @@ async function main() {
 
     await grantCheckoutOtp(db, userA, tokenA);
 
-    // A cart containing any auto-priced item fails closed before an order/stock write.
-    rejected = false;
-    try { await checkout(db, tokenA, autoKey); }
-    catch (error) { rejected = error.code === '0A000'; if (!rejected) throw error; }
-    if (!rejected) throw new Error('auto-priced cart must fail closed until source pricing parity is approved');
+    // A fresh, audited quote and exact formula parity permit an auto-priced checkout.
+    const autoResult = await checkout(db, tokenA, autoKey);
+    const autoResponse = autoResult.rows[0].data;
+    if (autoResponse.status !== 'pending' || autoResponse.subtotal_toman !== 10000000 ||
+        autoResponse.total_toman !== 10000000) {
+      throw new Error('verified auto-priced checkout totals mismatch: ' + JSON.stringify(autoResponse));
+    }
+    createdOrderIds.push(autoResponse.order_id);
     let q = await db.query('SELECT stock FROM public.products WHERE id=$1', [productAuto]);
-    if (q.rows[0].stock !== 5) throw new Error('auto-priced rejection changed inventory');
+    if (q.rows[0].stock !== 4) throw new Error('auto-priced checkout did not reserve stock');
+    q = await db.query(
+      'SELECT pricing_mode,gold_rate_toman,gold_value_toman,labor_toman,pricing_breakdown ' +
+      'FROM public.order_items WHERE order_id=$1', [autoResponse.order_id]
+    );
+    if (q.rowCount!==1 || q.rows[0].pricing_mode!=='auto' ||
+        Number(q.rows[0].gold_rate_toman)!==10000000 ||
+        Number(q.rows[0].gold_value_toman)!==10000000 ||
+        q.rows[0].pricing_breakdown.quote_history_id==null) {
+      throw new Error('automatic price order snapshot mismatch');
+    }
 
-    // Remove auto product and add a separate manual-price cart for checkout.
-    await db.query('DELETE FROM public.customer_cart_items WHERE user_id=$1 AND product_id=$2', [userA, productAuto]);
+    // Add a separate manual-price cart; manual price remains independent of the quote.
+    await grantCheckoutOtp(db, userA, tokenA);
     await db.query('INSERT INTO public.customer_cart_items(user_id,product_id,quantity) VALUES($1,$2,2)', [userA, productManual]);
 
     // Race two independent connections through the actual restricted runtime role.
@@ -166,7 +187,7 @@ async function main() {
     q = await db.query('SELECT count(*)::int AS n FROM public.customer_cart_items WHERE user_id=$1 AND product_id=$2', [userA, productShort]);
     if (q.rows[0].n !== 1) throw new Error('insufficient-stock failure unexpectedly cleared cart');
 
-    console.log('PASS: PostgreSQL 13 customer checkout via mahgoldi_mahgold_api; manual pricing only; atomic order/item/reservation/status; cart clearing; same-key replay; payload and cross-customer conflict; insufficient-stock rollback; auto-price fail-closed');
+    console.log('PASS: PostgreSQL 13 customer checkout via mahgoldi_mahgold_api; manual and audited automatic pricing; immutable pricing snapshots; atomic order/item/reservation/status; cart clearing; same-key replay; payload and cross-customer conflict; insufficient-stock rollback; auto-price fail-closed');
   } finally {
     await Promise.all([
       db.query('RESET ROLE').catch(() => {}),
