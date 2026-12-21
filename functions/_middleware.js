@@ -1,12 +1,9 @@
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
 
-  // Keep the historical content-editor URL working while routing it through
-  // the same independent API path as the canonical admin page.
   if (url.pathname === '/admin-site-content' || url.pathname === '/admin-site-content/') {
     return Response.redirect(new URL('/admin/site-content-editor', url), 302);
   }
-
   if (url.pathname === '/admin' || url.pathname === '/admin/') {
     return Response.redirect(new URL('/admin/catalog', url), 302);
   }
@@ -18,9 +15,8 @@ export async function onRequest({ request, env, next }) {
   if (requiresApi) {
     const readOnlyPreview = env && env.MAHGOLD_API_PROXY_MODE === 'storefront-readonly';
 
+    let upstreamSearch = url.search;
     if (readOnlyPreview) {
-      // Allow only explicitly listed Preview hostnames. Comma-separated values
-      // let the current PR preview and the Shop feature preview coexist.
       const allowedHosts = String(env.MAHGOLD_API_PROXY_ALLOWED_HOST || '')
         .split(',')
         .map(host => host.trim().toLowerCase())
@@ -32,8 +28,6 @@ export async function onRequest({ request, env, next }) {
         );
       }
 
-      // This Preview is deliberately limited to the public Shop catalogue.
-      // No customer, cart, checkout, admin, media, quote, or mutation routes.
       if (request.method !== 'GET' ||
           !['/api/categories', '/api/products'].includes(url.pathname)) {
         return Response.json(
@@ -42,19 +36,19 @@ export async function onRequest({ request, env, next }) {
         );
       }
 
-      // Categories are a fixed public list and do not accept query parameters.
-      // Ignore incidental tracking/browser query strings instead of failing the
-      // catalogue bootstrap. Product listing keeps its strict query allow-list.
-      if (url.pathname === '/api/products') {
-        const allowedQueryKeys = new Set(['limit', 'category', 'cursor']);
-        for (const key of url.searchParams.keys()) {
-          if (!allowedQueryKeys.has(key)) {
-            return Response.json(
-              { ok: false, error: 'preview_api_query_not_allowed' },
-              { status: 400, headers: { 'Cache-Control': 'no-store' } }
-            );
+      if (url.pathname === '/api/categories') {
+        upstreamSearch = '';
+      } else {
+        // Forward only the catalogue API's documented parameters. Browser
+        // tracking parameters and unknown query keys are discarded, never sent
+        // upstream. This keeps the proxy read-only and narrowly scoped.
+        const clean = new URLSearchParams();
+        for (const key of ['limit', 'category', 'cursor']) {
+          for (const value of url.searchParams.getAll(key)) {
+            clean.append(key, value);
           }
         }
+        upstreamSearch = clean.toString() ? '?' + clean.toString() : '';
       }
     }
 
@@ -85,12 +79,8 @@ export async function onRequest({ request, env, next }) {
       );
     }
 
-    // /api/categories is query-independent; do not propagate incidental query strings.
-    const upstreamSearch = readOnlyPreview && url.pathname === '/api/categories' ? '' : url.search;
     const upstreamUrl = new URL(url.pathname + upstreamSearch, upstreamOrigin.origin);
     if (readOnlyPreview) {
-      // Public GET only: do not forward browser cookies, Authorization, Origin,
-      // CSRF, or any other client-supplied headers to the Stage API.
       const headers = new Headers({ Accept: 'application/json' });
       const upstreamResponse = await fetch(new Request(upstreamUrl, {
         method: 'GET',
@@ -105,7 +95,5 @@ export async function onRequest({ request, env, next }) {
     return fetch(new Request(upstreamUrl, request));
   }
 
-  // The storefront loads site-content-bridge.js directly from its document head.
-  // Keep this middleware responsible only for API/admin/media proxying and redirects.
   return next();
 }
