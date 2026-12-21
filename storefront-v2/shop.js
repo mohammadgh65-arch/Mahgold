@@ -95,7 +95,7 @@
   }
 
   async function loadProducts(reset) {
-    if (state.loading) return;
+    if (state.loading && !reset) return;
     state.loading = true;
     const request = ++state.request;
     if (reset) {
