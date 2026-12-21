@@ -162,7 +162,8 @@ BEGIN
       RAISE EXCEPTION 'product_pricing_mode_invalid' USING ERRCODE='22023';
     END IF;
     IF v_product.pricing_mode='auto' THEN
-      IF v_quote_history_id IS NULL OR v_product.weight_grams IS NULL OR v_product.weight_grams<=0
+      IF v_product.category NOT IN ('طلای زینتی','انگشتر','گردنبند','دستبند','النگو','گوشواره','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات')
+         OR v_quote_history_id IS NULL OR v_product.weight_grams IS NULL OR v_product.weight_grams<=0
          OR v_product.karat IS NULL OR v_product.karat<=0 OR v_product.karat>24
          OR v_product.labor_mode NOT IN ('percent','per_gram','fixed')
          OR v_product.labor_value IS NULL OR v_product.labor_value<0
