@@ -128,6 +128,67 @@
     });
   }
 
+
+  function installEditorialMenu() {
+    const header = $('#header');
+    const toggle = $('#menu-toggle');
+    const nav = $('#main-nav');
+    if (!header || !toggle || !nav) return;
+    const curtain = document.createElement('section');
+    curtain.className = 'menu-curtain';
+    curtain.id = 'editorial-menu';
+    curtain.setAttribute('aria-label', 'منوی اصلی مه‌گلد');
+    curtain.setAttribute('aria-hidden', 'true');
+    curtain.innerHTML = '<span class="menu-close-label">CLOSE ✕</span><div class="menu-curtain-copy"><div class="menu-kicker">MAHGOLD — FINE JEWELLERY</div><h2 class="menu-title">Discover<span>your glow.</span></h2><p class="menu-caption">زیبایی در جزئیات شکل می‌گیرد؛ مجموعه‌های مه‌گلد را با آرامش کشف کنید.</p></div><nav class="menu-curtain-links" aria-label="ناوبری فروشگاه"></nav>';
+    const links = curtain.querySelector('.menu-curtain-links');
+    Array.from(nav.querySelectorAll('a')).forEach((anchor, index) => {
+      const item = document.createElement('a');
+      item.href = anchor.getAttribute('href');
+      item.innerHTML = '<small>0' + (index + 1) + '</small><span></span>';
+      item.querySelector('span').textContent = anchor.textContent.trim();
+      links.append(item);
+    });
+    document.body.append(curtain);
+    const closeLabel = curtain.querySelector('.menu-close-label');
+    let previousFocus = null;
+    const close = () => {
+      curtain.classList.remove('is-open');
+      curtain.setAttribute('aria-hidden', 'true');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', 'باز کردن منو');
+      document.body.classList.remove('menu-open');
+      if (previousFocus) previousFocus.focus({ preventScroll:true });
+    };
+    const open = () => {
+      previousFocus = document.activeElement;
+      curtain.classList.add('is-open');
+      curtain.setAttribute('aria-hidden', 'false');
+      toggle.setAttribute('aria-expanded', 'true');
+      toggle.setAttribute('aria-label', 'بستن منو');
+      document.body.classList.add('menu-open');
+      closeLabel.textContent = 'CLOSE ✕';
+      const firstLink = links.querySelector('a');
+      if (firstLink) window.setTimeout(() => firstLink.focus({ preventScroll:true }), reducedMotion ? 0 : 360);
+    };
+    toggle.addEventListener('click', () => toggle.getAttribute('aria-expanded') === 'true' ? close() : open());
+    closeLabel.addEventListener('click', close);
+    curtain.addEventListener('click', (event) => {
+      if (event.target === curtain) close();
+      const link = event.target.closest('a');
+      if (link) close();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && curtain.classList.contains('is-open')) close();
+      if (event.key === 'Tab' && curtain.classList.contains('is-open')) {
+        const focusable = Array.from(curtain.querySelectorAll('a,button,[tabindex]:not([tabindex="-1"])'));
+        if (!focusable.length) return;
+        const first = focusable[0], last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      }
+    });
+  }
+
   function installHeader() {
     const header = $('#header');
     if (!header) return;
@@ -469,6 +530,7 @@
   });
 
   installHeader();
+  installEditorialMenu();
   installHeroEntrance();
   installBuilder();
   installSkinSwitcher();
