@@ -32,6 +32,7 @@ test('forwards public category GET through Stage without browser credentials', a
     });
     const response = await onRequest({ request, env, next: () => new Response('next') });
     assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.equal(new URL(forwarded.url).origin, 'https://stage.mah-gold.ir');
     assert.equal(new URL(forwarded.url).pathname, '/api/categories');
     assert.equal(forwarded.method, 'GET');
