@@ -234,7 +234,9 @@ BEGIN
 
   FOR v_product IN
     SELECT p.id, p.name, p.category, p.weight_grams, p.karat, p.price_toman,
-           p.pricing_mode, p.stock, c.quantity
+           p.pricing_mode, p.stock, c.quantity,
+           p.labor_mode, p.labor_value, p.seller_profit_percent,
+           p.commission_percent, p.vat_percent, p.markup_percent
     FROM public.customer_cart_items c
     JOIN public.products p ON p.id = c.product_id
     WHERE c.user_id = v_user
