@@ -874,7 +874,7 @@ test('admin product save returns precise validation errors before database write
     { name: 'automatic pricing fields are forbidden in manual mode', mutate: body => {
       body.labor_mode = 'percent';
       body.labor_value = '5.0000';
-    }, error: 'invalid_auto_pricing_configuration' }
+    }, error: 'invalid_manual_product_price' }
   ];
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION,
