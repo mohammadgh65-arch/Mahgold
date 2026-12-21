@@ -353,8 +353,10 @@ jobs:
         run: node migration/tests/pg13-admin-order-list.test.js
       - name: Apply Stage 48 administrator login credential storage
         run: psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
-      - name: Apply Stage 43B Talasanj observation deduplication draft
-        run: psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
+      - name: Reapply Stage 43B deduplication before final repricing function
+        run: |
+          psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
       - name: Run Stage 48 administrator login credential regression
         run: node migration/tests/pg13-admin-login-credentials.test.js
       - name: Run Stage 46A site content integration regression
