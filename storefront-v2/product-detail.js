@@ -58,6 +58,26 @@
         main.hidden = true;
         $('product-thumbs').textContent = 'تصویری برای این محصول ثبت نشده است.';
       }
+      const addButton = document.createElement('button');
+      addButton.type = 'button';
+      addButton.className = 'btn btn-primary product-add-cart';
+      addButton.id = 'add-product-to-cart';
+      addButton.textContent = Number(product.stock) > 0 ? 'افزودن به سبد خرید' : 'ناموجود';
+      addButton.disabled = !(Number(product.stock) > 0);
+      addButton.addEventListener('click', () => {
+        const key = 'mahgold_v2_cart';
+        let items = [];
+        try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(saved)) items = saved; } catch {}
+        const existing = items.find(item => item && item.id === product.id);
+        if (existing) existing.quantity = Math.min(Number(product.stock), Math.max(1, Number(existing.quantity) || 1) + 1);
+        else items.push({ id: product.id, quantity: 1 });
+        localStorage.setItem(key, JSON.stringify(items));
+        document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(items.reduce((sum,item) => sum + Math.max(0,Number(item.quantity)||0),0)));
+        const original = addButton.textContent;
+        addButton.textContent = 'به سبد خرید اضافه شد';
+        window.setTimeout(() => { addButton.textContent = original; }, 1600);
+      });
+      $('product-description').insertAdjacentElement('afterend', addButton);
       status.hidden = true;
       $('product-detail').hidden = false;
     } catch (error) {
