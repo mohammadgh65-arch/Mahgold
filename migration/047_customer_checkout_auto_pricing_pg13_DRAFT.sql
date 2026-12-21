@@ -321,7 +321,6 @@ END;
 $$;
 
 ALTER FUNCTION mahgold_private.customer_checkout_without_checkout_otp(text,uuid,text,text,text,text) OWNER TO mahgoldi_mahgold_stage;
-REVOKE ALL ON FUNCTION mahgold_private.customer_checkout_without_checkout_otp(text,uuid,text,text,text,text) FROM PUBLIC, mahgoldi_mahgold_api;
 -- The OTP-enforcing customer_checkout wrapper is the only runtime entry point.
 REVOKE ALL ON FUNCTION mahgold_private.customer_checkout_without_checkout_otp(text,uuid,text,text,text,text)
   FROM PUBLIC, mahgoldi_mahgold_api;
