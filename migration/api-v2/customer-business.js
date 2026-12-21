@@ -101,6 +101,9 @@ function createCustomerBusinessRouter({ pool, rateHmacSecret }) {
       const data = result.rows[0].data;
       return res.status(data && data.replayed ? 200 : 201).json({ ok: true, data });
     } catch (error) {
+      if (error.code === '28000' && error.message === 'checkout_otp_required') {
+        return res.status(428).json({ ok: false, error: 'checkout_otp_required' });
+      }
       if (error.code === 'P0002' && error.message === 'cart_empty') {
         return res.status(409).json({ ok: false, error: 'cart_empty' });
       }
