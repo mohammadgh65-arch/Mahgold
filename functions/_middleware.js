@@ -1,12 +1,9 @@
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
 
-  // Keep the historical content-editor URL working while routing it through
-  // the same independent API path as the canonical admin page.
   if (url.pathname === '/admin-site-content' || url.pathname === '/admin-site-content/') {
     return Response.redirect(new URL('/admin/site-content-editor', url), 302);
   }
-
   if (url.pathname === '/admin' || url.pathname === '/admin/') {
     return Response.redirect(new URL('/admin/catalog', url), 302);
   }
@@ -18,33 +15,40 @@ export async function onRequest({ request, env, next }) {
   if (requiresApi) {
     const readOnlyPreview = env && env.MAHGOLD_API_PROXY_MODE === 'storefront-readonly';
 
+    let upstreamSearch = url.search;
     if (readOnlyPreview) {
-      const allowedHost = String(env.MAHGOLD_API_PROXY_ALLOWED_HOST || '').trim().toLowerCase();
-      if (!allowedHost || url.hostname.toLowerCase() !== allowedHost) {
+      const allowedHosts = String(env.MAHGOLD_API_PROXY_ALLOWED_HOST || '')
+        .split(',')
+        .map(host => host.trim().toLowerCase())
+        .filter(Boolean);
+      if (!allowedHosts.includes(url.hostname.toLowerCase())) {
         return Response.json(
           { ok: false, error: 'preview_api_host_not_allowed' },
           { status: 403, headers: { 'Cache-Control': 'no-store' } }
         );
       }
 
-      // This Preview is deliberately limited to the public Shop catalogue.
-      // No customer, cart, checkout, admin, media, quote, or mutation routes.
-      if (request.method !== 'GET' ||
-          !['/api/categories', '/api/products'].includes(url.pathname)) {
+      const isProductDetail = /^\/api\/products\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(url.pathname);
+      const isPublicCatalogueRoute = url.pathname === '/api/categories' ||
+        url.pathname === '/api/products' || isProductDetail;
+      if (request.method !== 'GET' || !isPublicCatalogueRoute) {
         return Response.json(
           { ok: false, error: 'preview_api_route_not_allowed' },
           { status: 403, headers: { 'Cache-Control': 'no-store' } }
         );
       }
 
-      const allowedQueryKeys = new Set(['limit', 'category', 'cursor']);
-      for (const key of url.searchParams.keys()) {
-        if (!allowedQueryKeys.has(key)) {
-          return Response.json(
-            { ok: false, error: 'preview_api_query_not_allowed' },
-            { status: 400, headers: { 'Cache-Control': 'no-store' } }
-          );
+      if (url.pathname === '/api/categories' || isProductDetail) {
+        // Category and single-product reads have fixed paths. Do not forward
+        // incidental query strings to the Stage API.
+        upstreamSearch = '';
+      } else {
+        // Forward only documented public product-list parameters.
+        const clean = new URLSearchParams();
+        for (const key of ['limit', 'category', 'cursor']) {
+          for (const value of url.searchParams.getAll(key)) clean.append(key, value);
         }
+        upstreamSearch = clean.toString() ? '?' + clean.toString() : '';
       }
     }
 
@@ -75,10 +79,8 @@ export async function onRequest({ request, env, next }) {
       );
     }
 
-    const upstreamUrl = new URL(url.pathname + url.search, upstreamOrigin.origin);
+    const upstreamUrl = new URL(url.pathname + upstreamSearch, upstreamOrigin.origin);
     if (readOnlyPreview) {
-      // Public GET only: do not forward browser cookies, Authorization, Origin,
-      // CSRF, or any other client-supplied headers to the Stage API.
       const headers = new Headers({ Accept: 'application/json' });
       const upstreamResponse = await fetch(new Request(upstreamUrl, {
         method: 'GET',
@@ -93,7 +95,5 @@ export async function onRequest({ request, env, next }) {
     return fetch(new Request(upstreamUrl, request));
   }
 
-  // The storefront loads site-content-bridge.js directly from its document head.
-  // Keep this middleware responsible only for API/admin/media proxying and redirects.
   return next();
 }
