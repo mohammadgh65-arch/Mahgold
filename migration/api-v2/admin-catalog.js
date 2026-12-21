@@ -171,7 +171,7 @@
     populateCategorySelect($('productCategory'),false,false);
     $('productCategory').value=categoryItems.some(c=>c.name==='انگشتر'&&c.is_active)?'انگشتر':(categoryItems.find(c=>c.is_active)?.name||'');
     $('productKarat').value='18';$('productAttributes').value='{}';$('productStock').value='0';$('productActive').checked=true;
-    $('productPricingMode').value='manual';$('productLaborMode').value='percent';$('productLaborValue').value='5.0000';$('productSellerProfit').value='7.0000';$('productCommission').value='0.0000';$('productVat').value='10.0000';updatePricingModeUI();
+    $('productPricingMode').value='auto';$('productLaborMode').value='percent';$('productLaborValue').value='5.0000';$('productSellerProfit').value='7.0000';$('productCommission').value='0.0000';$('productVat').value='10.0000';updatePricingModeUI();
     $('productEditorTitle').textContent='محصول جدید';$('productGalleryFiles').value='';renderProductGallery();
   }
   function editProduct(p){
@@ -179,7 +179,7 @@
     editingProductId=p.id;$('productName').value=p.name||'';if(p.category&&!Array.from($('productCategory').options).some(option=>option.value===p.category)){const legacy=document.createElement('option');legacy.value=p.category;legacy.textContent=p.category+' (دسته غیرفعال یا حذف‌شده)';$('productCategory').append(legacy);}$('productCategory').value=p.category;
     $('productDescription').value=p.description||'';$('productImage').value=p.image_url||'';
     $('productWeight').value=p.weight_grams;$('productKarat').value=p.karat;$('productPrice').value=p.price_toman;
-    $('productPricingMode').value=p.pricing_mode||'manual';$('productLaborMode').value=p.labor_mode||'percent';$('productLaborValue').value=p.labor_value||'0.0000';$('productSellerProfit').value=p.seller_profit_percent||'7.0000';$('productCommission').value=p.commission_percent||'0.0000';$('productVat').value=p.vat_percent||'10.0000';updatePricingModeUI();
+    $('productPricingMode').value=p.pricing_mode||'auto';$('productLaborMode').value=p.labor_mode||'percent';$('productLaborValue').value=p.labor_value||'0.0000';$('productSellerProfit').value=p.seller_profit_percent||'7.0000';$('productCommission').value=p.commission_percent||'0.0000';$('productVat').value=p.vat_percent||'10.0000';updatePricingModeUI();
     $('productStock').value=p.stock;$('productTag').value=p.tag||'';
     $('productAttributes').value=JSON.stringify(p.attributes||{},null,2);$('productActive').checked=p.is_active===true;
     $('productGalleryFiles').value='';galleryItems=[];galleryDirty=false;

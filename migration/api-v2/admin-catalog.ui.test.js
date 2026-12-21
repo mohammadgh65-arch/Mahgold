@@ -39,9 +39,11 @@ test('catalog UI supports manager-defined categories and manual/automatic pricin
  assert.ok(js.includes("icon='/media/'+media.key"),'category stores the public media reference in its existing icon field');
  assert.ok(js.includes("$('categoryImageRemove').checked?null"),'manager can detach an existing category image');
  assert.ok(html.includes('id="productPricingMode"'));
+ assert.match(html,/<option value="auto" selected>خودکار بر اساس نرخ طلای ۱۸ عیار<\/option>/);
  assert.ok(html.includes('id="autoPricingFields"'));
  for(const id of ['productLaborMode','productLaborValue','productSellerProfit','productCommission','productVat'])assert.ok(html.includes('id="'+id+'"'),id);
  assert.ok(js.includes('pricing_mode:pricingMode'));
+ assert.ok(js.includes("$('productPricingMode').value='auto'"),'new products default to automatic gold-rate pricing');
  assert.ok(js.includes("if(pricingMode==='manual')"));
  assert.ok(js.includes('payload.labor_value='));
  assert.ok(js.includes('payload.seller_profit_percent='));
