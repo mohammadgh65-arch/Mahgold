@@ -1343,3 +1343,48 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 @media(prefers-reduced-motion:reduce){
   .reference-storefront .menu-curtain,.reference-storefront .hero-bg,.reference-storefront .hero-float{transition:none!important}
 }
+
+
+/* Correction: restore the original hollow coin mark and desktop palette layout. */
+.reference-storefront .band-logo-circle{
+  width:72px;height:72px;border:1px solid var(--gold);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--gold);background:transparent!important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 22%,transparent),0 0 18px color-mix(in srgb,var(--gold) 14%,transparent);
+  font:500 27px/1 Georgia,serif;text-shadow:0 0 12px color-mix(in srgb,var(--gold-light) 35%,transparent);
+}
+.reference-storefront .skin-switcher{
+  left:auto!important;right:16px!important;top:50%!important;bottom:auto!important;
+  transform:translateY(-50%)!important;
+  width:auto!important;max-height:none!important;overflow:visible!important;
+  flex-direction:column!important;align-items:stretch!important;
+  gap:8px!important;padding:14px 12px!important;border-radius:22px!important;
+  opacity:1!important;filter:none!important;
+}
+.reference-storefront .skin-switcher .skin-dot{
+  display:flex!important;align-items:center!important;gap:10px!important;
+  width:100%!important;min-height:30px!important;padding:4px 7px!important;
+  border:1px solid transparent!important;border-radius:18px!important;
+  background:transparent!important;transform:none!important;
+}
+.reference-storefront .skin-switcher .skin-swatch{
+  flex:0 0 24px!important;width:24px!important;height:24px!important;border-radius:50%!important;
+}
+.reference-storefront .skin-switcher .skin-name{display:block!important;font-size:9px!important}
+.reference-storefront .swatch-amber{background:linear-gradient(120deg,#6f1934 0%,#c34c68 35%,#ffe0df 52%,#8e2944 72%,#260b18 100%)!important}
+.reference-storefront .swatch-copper{background:linear-gradient(120deg,#7b294b 0%,#d97898 35%,#ffe7ee 52%,#9d4967 72%,#2e1022 100%)!important}
+.reference-storefront .swatch-ruby{background:linear-gradient(120deg,#4a286e 0%,#9d70ca 35%,#f2e5ff 52%,#68418b 72%,#1b102d 100%)!important}
+.reference-storefront .swatch-jade{background:linear-gradient(120deg,#155653 0%,#4ca99a 35%,#d9fff3 52%,#236d68 72%,#092b2b 100%)!important}
+.reference-storefront .swatch-purple{background:linear-gradient(120deg,#1d3f79 0%,#5487ca 35%,#e5f1ff 52%,#315b9b 72%,#0b1835 100%)!important}
+.reference-storefront .swatch-lapis{background:linear-gradient(120deg,#6e4d2d 0%,#c4a06a 35%,#fff2d6 52%,#806344 72%,#241a12 100%)!important}
+.reference-storefront .swatch-pearl{background:linear-gradient(120deg,#765323 0%,#d2ad62 35%,#fff5d8 52%,#92703b 72%,#2b2113 100%)!important}
+@media(max-width:760px){
+  .reference-storefront .skin-switcher{
+    left:5px!important;right:auto!important;top:auto!important;bottom:14px!important;
+    transform:none!important;flex-direction:row!important;align-items:center!important;
+    gap:7px!important;padding:9px 10px!important;border-radius:24px!important;
+  }
+  .reference-storefront .skin-switcher .skin-name{display:none!important}
+  .reference-storefront .skin-switcher .skin-dot{width:16px!important;min-height:24px!important;padding:3px!important}
+  .reference-storefront .skin-switcher .skin-swatch{width:16px!important;height:16px!important;flex-basis:16px!important}
+}
