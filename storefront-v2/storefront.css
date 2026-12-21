@@ -1163,3 +1163,58 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   .reference-storefront .hero-bg .admin-hero-slide{transition:none}
   .reference-storefront .special-card{transition:none}
 }
+
+
+/* Reference-grade metallic palette: deep jewel tones with luminous multi-stop reflections. */
+.reference-storefront{
+  --palette-gloss:linear-gradient(112deg,var(--metal-low) 0%,var(--metal-base) 18%,var(--metal-hi) 38%,var(--metal-mid) 52%,var(--metal-hi) 67%,var(--metal-base) 82%,var(--metal-low) 100%);
+  --palette-halo:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--gold) 28%,transparent),transparent 62%);
+  --palette-line:linear-gradient(90deg,transparent,color-mix(in srgb,var(--gold) 72%,white),transparent);
+}
+.reference-storefront .skin-switcher{
+  border-color:color-mix(in srgb,var(--gold) 48%,transparent);
+  box-shadow:0 12px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.13);
+}
+.reference-storefront .skin-dot{position:relative;overflow:visible}
+.reference-storefront .skin-swatch{
+  position:relative;overflow:hidden;
+  border:1px solid rgba(255,255,255,.48);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.62),inset 0 -2px 4px rgba(0,0,0,.28),0 3px 10px rgba(0,0,0,.32);
+  background-size:220% 100%;
+  transition:background-position .7s ease,filter .35s ease,transform .35s ease,box-shadow .35s ease;
+}
+.reference-storefront .skin-swatch:after{
+  content:"";position:absolute;inset:-35% -70%;
+  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.05) 43%,rgba(255,255,255,.72) 50%,rgba(255,255,255,.08) 57%,transparent 66%);
+  transform:translateX(-72%) rotate(8deg);transition:transform .8s cubic-bezier(.2,.7,.2,1);
+}
+.reference-storefront .skin-dot:hover .skin-swatch:after,
+.reference-storefront .skin-dot.active .skin-swatch:after{transform:translateX(72%) rotate(8deg)}
+.reference-storefront .skin-dot.active .skin-swatch{
+  box-shadow:inset 0 1px 3px rgba(255,255,255,.72),0 0 0 2px color-mix(in srgb,var(--gold) 60%,transparent),0 0 18px color-mix(in srgb,var(--gold) 44%,transparent);
+  filter:saturate(1.2) brightness(1.08);
+}
+.reference-storefront .swatch-amber{background:linear-gradient(110deg,#3a101d 0%,#8d2945 22%,#ffdadd 43%,#c64c69 58%,#ffe8e4 74%,#42101f 100%)}
+.reference-storefront .swatch-copper{background:linear-gradient(110deg,#4a172d 0%,#a74668 22%,#ffe2e9 43%,#d47a98 58%,#fff0f2 74%,#4a172d 100%)}
+.reference-storefront .swatch-ruby{background:linear-gradient(110deg,#21102f 0%,#603c85 22%,#f0ddff 43%,#9a70c4 58%,#f7edff 74%,#21102f 100%)}
+.reference-storefront .swatch-jade{background:linear-gradient(110deg,#082d30 0%,#236b66 22%,#d6fff0 43%,#4ca99a 58%,#e8fff7 74%,#082d30 100%)}
+.reference-storefront .swatch-purple{background:linear-gradient(110deg,#0b1937 0%,#315d9d 22%,#dcecff 43%,#5488cc 58%,#f0f7ff 74%,#0b1937 100%)}
+.reference-storefront .swatch-lapis{background:linear-gradient(110deg,#332314 0%,#8b6943 22%,#fff0c8 43%,#c3a06b 58%,#fff8e4 74%,#332314 100%)}
+.reference-storefront .swatch-pearl{background:linear-gradient(110deg,#3b2912 0%,#a17a3e 22%,#fff3ca 43%,#d2ad62 58%,#fff9e6 74%,#3b2912 100%)}
+.reference-storefront .header,.reference-storefront .hero-band,.reference-storefront .marquee{
+  transition:background-color .75s ease,border-color .75s ease,color .75s ease;
+}
+.reference-storefront .band-logo-circle,.reference-storefront .band-seal{
+  border-color:color-mix(in srgb,var(--gold) 78%,white);
+  box-shadow:0 0 24px color-mix(in srgb,var(--gold) 22%,transparent),inset 0 0 18px color-mix(in srgb,var(--gold) 10%,transparent);
+}
+.reference-storefront .gold-line{background:var(--palette-line)!important;box-shadow:0 0 12px color-mix(in srgb,var(--gold) 35%,transparent)}
+.reference-storefront .hero:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:var(--palette-halo);opacity:.72;mix-blend-mode:screen;
+}
+@media(prefers-reduced-motion:reduce){
+ .reference-storefront .skin-swatch,.reference-storefront .skin-swatch:after,
+ .reference-storefront .header,.reference-storefront .hero-band,.reference-storefront .marquee{transition:none!important}
+ .reference-storefront .skin-swatch:after{display:none}
+}
