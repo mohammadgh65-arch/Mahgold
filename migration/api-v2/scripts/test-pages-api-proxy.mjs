@@ -6,12 +6,16 @@ const middlewarePath = new URL('../../../functions/_middleware.js', import.meta.
 const source = await fs.readFile(middlewarePath, 'utf8');
 const moduleUrl = 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
 const { onRequest } = await import(moduleUrl);
+const allowedHosts = [
+  'feat-new-store-shop-page-202-202.mahgold-loader-test.pages.dev',
+  'fix-preview-categories-query.mahgold-loader-test.pages.dev'
+];
 const env = {
   MAHGOLD_API_ORIGIN: 'https://stage.mah-gold.ir',
   MAHGOLD_API_PROXY_MODE: 'storefront-readonly',
-  MAHGOLD_API_PROXY_ALLOWED_HOST: 'feat-new-store-shop-page-202.mahgold-loader-test.pages.dev'
+  MAHGOLD_API_PROXY_ALLOWED_HOST: allowedHosts.join(',')
 };
-const preview = 'https://' + env.MAHGOLD_API_PROXY_ALLOWED_HOST;
+const preview = 'https://' + allowedHosts[1];
 
 test('forwards public category GET through Stage without browser credentials', async () => {
   const originalFetch = globalThis.fetch;
@@ -39,6 +43,20 @@ test('forwards public category GET through Stage without browser credentials', a
     assert.equal(forwarded.headers.get('accept'), 'application/json');
     for (const header of ['origin', 'cookie', 'authorization', 'x-csrf-token']) {
       assert.equal(forwarded.headers.get(header), null, header + ' must not be forwarded');
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('accepts both explicitly configured Preview hostnames', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => Response.json({ ok: true, products: [] });
+  try {
+    for (const host of allowedHosts) {
+      const request = new Request('https://' + host + '/api/products?limit=1');
+      const response = await onRequest({ request, env, next: () => new Response('next') });
+      assert.equal(response.status, 200, host);
     }
   } finally {
     globalThis.fetch = originalFetch;
