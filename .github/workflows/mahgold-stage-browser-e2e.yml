@@ -44,6 +44,10 @@ jobs:
         working-directory: migration/api-v2
         run: npx playwright install --with-deps chromium
 
+      - name: Verify read-only Preview API proxy security boundaries
+        working-directory: migration/api-v2
+        run: node scripts/test-pages-api-proxy.mjs
+
       - name: Build and verify both storefronts in desktop and mobile Chromium
         working-directory: migration/api-v2
         run: |
