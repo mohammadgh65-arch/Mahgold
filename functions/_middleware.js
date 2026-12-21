@@ -19,8 +19,13 @@ export async function onRequest({ request, env, next }) {
     const readOnlyPreview = env && env.MAHGOLD_API_PROXY_MODE === 'storefront-readonly';
 
     if (readOnlyPreview) {
-      const allowedHost = String(env.MAHGOLD_API_PROXY_ALLOWED_HOST || '').trim().toLowerCase();
-      if (!allowedHost || url.hostname.toLowerCase() !== allowedHost) {
+      // Allow only explicitly listed Preview hostnames. Comma-separated values
+      // let the current PR preview and the Shop feature preview coexist.
+      const allowedHosts = String(env.MAHGOLD_API_PROXY_ALLOWED_HOST || '')
+        .split(',')
+        .map(host => host.trim().toLowerCase())
+        .filter(Boolean);
+      if (!allowedHosts.includes(url.hostname.toLowerCase())) {
         return Response.json(
           { ok: false, error: 'preview_api_host_not_allowed' },
           { status: 403, headers: { 'Cache-Control': 'no-store' } }
