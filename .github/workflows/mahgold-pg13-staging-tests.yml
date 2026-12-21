@@ -142,6 +142,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/044_admin_product_price_history_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/045_admin_auto_pricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/047_customer_checkout_auto_pricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/027_admin_inventory_history_pg13_DRAFT.sql
@@ -290,6 +291,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/045_admin_auto_pricing_pg13_DRAFT.sql
       - name: Apply Stage 43I MFA-gated manual quote function
         run: psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
+      - name: Apply Stage 57 verified automatic customer checkout pricing
+        run: psql -v ON_ERROR_STOP=1 -f migration/047_customer_checkout_auto_pricing_pg13_DRAFT.sql
       - name: Apply Stage 43IR session-only manual quote authorization
         run: psql -v ON_ERROR_STOP=1 -f migration/030_admin_manual_quote_session_authorization_pg13_DRAFT.sql
       - name: Apply Stage 43J explicit provider handoff authorization
@@ -462,6 +465,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/044_admin_product_price_history_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/045_admin_auto_pricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/047_customer_checkout_auto_pricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/027_admin_inventory_history_pg13_DRAFT.sql
