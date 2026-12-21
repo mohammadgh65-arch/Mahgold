@@ -16,6 +16,7 @@ const env = {
   MAHGOLD_API_PROXY_ALLOWED_HOST: allowedHosts.join(',')
 };
 const preview = 'https://' + allowedHosts[1];
+const productId = '123e4567-e89b-42d3-a456-426614174000';
 
 test('forwards public category GET through Stage without browser credentials', async () => {
   const originalFetch = globalThis.fetch;
@@ -67,6 +68,25 @@ test('forwards only supported catalogue parameters and strips tracking/unknown q
   } finally { globalThis.fetch = originalFetch; }
 });
 
+test('forwards only a UUID-scoped public product detail GET and strips query strings', async () => {
+  const originalFetch = globalThis.fetch;
+  let forwarded;
+  globalThis.fetch = async request => { forwarded = request; return Response.json({ ok: true, product: { id: productId } }); };
+  try {
+    const request = new Request(preview + '/api/products/' + productId + '?tracking_id=abc', {
+      headers: { Cookie: 'must-not-forward', Authorization: 'Bearer must-not-forward', 'X-CSRF-Token': 'must-not-forward' }
+    });
+    const response = await onRequest({ request, env, next: () => new Response('next') });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(new URL(forwarded.url).origin, 'https://stage.mah-gold.ir');
+    assert.equal(new URL(forwarded.url).pathname, '/api/products/' + productId);
+    assert.equal(new URL(forwarded.url).search, '');
+    assert.equal(forwarded.method, 'GET');
+    for (const header of ['cookie', 'authorization', 'x-csrf-token']) assert.equal(forwarded.headers.get(header), null);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
 for (const [name, path, method] of [
   ['customer authentication', '/api/auth/otp/request', 'POST'],
   ['cart reads', '/api/cart', 'GET'],
@@ -75,7 +95,8 @@ for (const [name, path, method] of [
   ['media files', '/media/private.webp', 'GET'],
   ['site content', '/api/site-content', 'GET'],
   ['gold quote', '/api/market-quotes/gold-18k', 'GET'],
-  ['product detail', '/api/products/123e4567-e89b-42d3-a456-426614174000', 'GET']
+  ['non-UUID product detail', '/api/products/not-a-uuid', 'GET'],
+  ['product detail mutation', '/api/products/' + productId, 'DELETE']
 ]) {
   test('blocks ' + name + ' from the read-only preview proxy', async () => {
     const originalFetch = globalThis.fetch;
