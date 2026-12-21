@@ -21,6 +21,18 @@
   };
   let siteContent = {};
 
+  function syncCartCount() {
+    try {
+      const items = JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]');
+      const count = Array.isArray(items) ? items.reduce((sum, item) => sum + Math.max(0, Number(item?.quantity) || 0), 0) : 0;
+      document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(count));
+    } catch {
+      document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = '۰');
+    }
+  }
+  window.addEventListener('storage', event => { if (event.key === 'mahgold_v2_cart') syncCartCount(); });
+  syncCartCount();
+
   async function get(path) {
     const response = await fetch(path, { credentials:'same-origin', headers:{Accept:'application/json'}, cache:'no-store' });
     if (!response.ok) throw new Error('request_failed');
