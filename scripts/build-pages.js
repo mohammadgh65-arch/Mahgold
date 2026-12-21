@@ -81,7 +81,7 @@ if (!redirectRules.includes('/category/* /category/index.html 200')) {
 
 const newStoreOutput = path.join(output, 'new-store');
 fs.mkdirSync(newStoreOutput, { recursive: true });
-for (const file of ['index.html', 'storefront.css', 'storefront.js', 'product.html', 'product-detail.js']) {
+for (const file of ['index.html', 'storefront.css', 'storefront.js', 'product.html', 'product-detail.js', 'cart.html', 'cart.js']) {
   fs.copyFileSync(path.join(root, 'storefront-v2', file), path.join(newStoreOutput, file));
 }
 const newStoreLogoImage = 'grok_1797711581684.jpg';
