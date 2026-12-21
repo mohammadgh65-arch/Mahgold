@@ -114,6 +114,14 @@ async function main() {
 
     await grantCheckoutOtp(db, userA, tokenA);
 
+    // Auto pricing is restricted to the same jewelry categories as the pricing engine.
+    await db.query("UPDATE public.products SET category='شمش' WHERE id=$1", [productAuto]);
+    rejected = false;
+    try { await checkout(db, tokenA, autoKey); }
+    catch (error) { rejected = error.code === '22023' && error.message === 'invalid_auto_product_pricing_configuration'; if (!rejected) throw error; }
+    if (!rejected) throw new Error('auto-priced checkout must reject categories outside the pricing contract');
+    await db.query("UPDATE public.products SET category='انگشتر' WHERE id=$1", [productAuto]);
+
     // A fresh, audited quote and exact formula parity permit an auto-priced checkout.
     const autoResult = await checkout(db, tokenA, autoKey);
     const autoResponse = autoResult.rows[0].data;
