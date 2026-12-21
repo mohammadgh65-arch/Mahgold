@@ -204,6 +204,7 @@ test('POST checkout returns HTTP 200 for a durable idempotency replay', async t 
 
 test('POST checkout maps business conflicts and safety gates to stable non-sensitive HTTP errors', async t => {
   const cases = [
+    { code: '28000', message: 'checkout_otp_required', status: 428, error: 'checkout_otp_required' },
     { code: 'P0003', status: 409, error: 'insufficient_stock' },
     { code: '0A000', status: 503, error: 'auto_pricing_parity_unverified' },
     { code: '22003', status: 409, error: 'checkout_amount_overflow' },
