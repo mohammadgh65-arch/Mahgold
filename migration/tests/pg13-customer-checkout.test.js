@@ -87,6 +87,20 @@ async function main() {
         quoteAudit.source !== 'talasanj' || Number(quoteAudit.price_toman) !== quotePrice) {
       throw new Error('checkout fixture did not create a fresh audited quote: ' + JSON.stringify(quoteAudit));
     }
+    const auditProbe = await db.query(
+      "SELECT h.id AS history_id,h.quote_id,h.source,h.symbol,h.price_toman,h.observed_at," +
+      "a.quote_history_id AS audited_history_id,a.provider,a.formula_version " +
+      "FROM mahgold_private.market_quote_history h " +
+      "LEFT JOIN mahgold_private.quote_pricing_batch_audit a ON a.quote_history_id=h.id " +
+      "WHERE h.id=$1",
+      [quoteAudit.history_id]
+    );
+    if (auditProbe.rowCount !== 1 || auditProbe.rows[0].audited_history_id == null ||
+        auditProbe.rows[0].provider !== 'talasanj' ||
+        Number(auditProbe.rows[0].formula_version) !== 1) {
+      throw new Error('checkout fixture quote audit relationship missing before checkout: ' +
+        JSON.stringify({ quoteAudit, auditProbe: auditProbe.rows }));
+    }
     await db.query(
       'INSERT INTO public.customer_cart_items(user_id,product_id,quantity) VALUES($1,$2,1)',
       [userA, productAuto]
