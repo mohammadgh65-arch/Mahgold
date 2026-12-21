@@ -81,8 +81,15 @@ if (!redirectRules.includes('/category/* /category/index.html 200')) {
 
 const newStoreOutput = path.join(output, 'new-store');
 fs.mkdirSync(newStoreOutput, { recursive: true });
-for (const file of ['index.html', 'storefront.css', 'storefront.js', 'product.html', 'product-detail.js', 'cart.html', 'cart.js']) {
+for (const file of ['index.html', 'storefront.css', 'storefront.js', 'product.html', 'product-detail.js', 'cart.html', 'cart.js', 'shop.html', 'shop.css', 'shop.js']) {
   fs.copyFileSync(path.join(root, 'storefront-v2', file), path.join(newStoreOutput, file));
+}
+const shopOutput = path.join(newStoreOutput, 'shop');
+fs.mkdirSync(shopOutput, { recursive: true });
+fs.copyFileSync(path.join(newStoreOutput, 'shop.html'), path.join(shopOutput, 'index.html'));
+const shopHtml = fs.readFileSync(path.join(shopOutput, 'index.html'), 'utf8');
+if (!shopHtml.includes('/new-store/shop.js') || !shopHtml.includes('/new-store/shop.css')) {
+  throw new Error('Generated shop page is missing its API script or visual stylesheet.');
 }
 const newStoreLogoImage = 'grok_1797711581684.jpg';
 const newStoreLogoSource = path.join(root, 'storefront-v2', newStoreLogoImage);
@@ -98,4 +105,4 @@ if (!fs.existsSync(newStoreHeroSource) || !fs.statSync(newStoreHeroSource).isFil
 }
 fs.copyFileSync(newStoreHeroSource, path.join(newStoreOutput, newStoreHeroImage));
 
-console.log('Mahgold storefront, direct category/product/cart routes, and isolated new-store home copied to dist/.');
+console.log('Mahgold storefront, direct category/product/cart routes, and isolated new-store home/shop pages copied to dist/.');
