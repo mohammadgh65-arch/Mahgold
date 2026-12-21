@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 
 const middlewarePath = new URL('../../../functions/_middleware.js', import.meta.url);
@@ -13,17 +12,6 @@ const env = {
   MAHGOLD_API_PROXY_ALLOWED_HOST: 'feat-new-store-shop-page-202.mahgold-loader-test.pages.dev'
 };
 const preview = 'https://' + env.MAHGOLD_API_PROXY_ALLOWED_HOST;
-
-async function invoke(path, options = {}, overrides = {}) {
-  const request = new Request(new URL(path, preview), options);
-  let forwarded = null;
-  const response = await onRequest({
-    request,
-    env: { ...env, ...overrides },
-    next: () => new Response('next')
-  }, );
-  return { response, forwarded };
-}
 
 test('forwards public category GET through Stage without browser credentials', async () => {
   const originalFetch = globalThis.fetch;
