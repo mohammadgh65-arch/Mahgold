@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - mahgold-independent-backend-migration
+      - feat/new-store-shop-page-20261221
   workflow_dispatch:
 
 permissions:
@@ -22,7 +23,7 @@ jobs:
       - name: Checkout development branch
         uses: actions/checkout@v4
         with:
-          ref: mahgold-independent-backend-migration
+          ref: ${{ github.ref }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -42,6 +43,10 @@ jobs:
       - name: Install Chromium
         working-directory: migration/api-v2
         run: npx playwright install --with-deps chromium
+
+      - name: Verify read-only Preview API proxy security boundaries
+        working-directory: migration/api-v2
+        run: node scripts/test-pages-api-proxy.mjs
 
       - name: Build and verify both storefronts in desktop and mobile Chromium
         working-directory: migration/api-v2

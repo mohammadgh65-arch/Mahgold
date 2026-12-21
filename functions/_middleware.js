@@ -16,6 +16,38 @@ export async function onRequest({ request, env, next }) {
     url.pathname.startsWith('/media/');
 
   if (requiresApi) {
+    const readOnlyPreview = env && env.MAHGOLD_API_PROXY_MODE === 'storefront-readonly';
+
+    if (readOnlyPreview) {
+      const allowedHost = String(env.MAHGOLD_API_PROXY_ALLOWED_HOST || '').trim().toLowerCase();
+      if (!allowedHost || url.hostname.toLowerCase() !== allowedHost) {
+        return Response.json(
+          { ok: false, error: 'preview_api_host_not_allowed' },
+          { status: 403, headers: { 'Cache-Control': 'no-store' } }
+        );
+      }
+
+      // This Preview is deliberately limited to the public Shop catalogue.
+      // No customer, cart, checkout, admin, media, quote, or mutation routes.
+      if (request.method !== 'GET' ||
+          !['/api/categories', '/api/products'].includes(url.pathname)) {
+        return Response.json(
+          { ok: false, error: 'preview_api_route_not_allowed' },
+          { status: 403, headers: { 'Cache-Control': 'no-store' } }
+        );
+      }
+
+      const allowedQueryKeys = new Set(['limit', 'category', 'cursor']);
+      for (const key of url.searchParams.keys()) {
+        if (!allowedQueryKeys.has(key)) {
+          return Response.json(
+            { ok: false, error: 'preview_api_query_not_allowed' },
+            { status: 400, headers: { 'Cache-Control': 'no-store' } }
+          );
+        }
+      }
+    }
+
     const configuredOrigin = env && env.MAHGOLD_API_ORIGIN;
     if (!configuredOrigin) {
       return Response.json(
@@ -35,7 +67,8 @@ export async function onRequest({ request, env, next }) {
     }
     if (upstreamOrigin.protocol !== 'https:' ||
         upstreamOrigin.username || upstreamOrigin.password ||
-        upstreamOrigin.origin === url.origin) {
+        upstreamOrigin.origin === url.origin ||
+        (readOnlyPreview && upstreamOrigin.origin !== 'https://stage.mah-gold.ir')) {
       return Response.json(
         { ok: false, error: 'independent_api_origin_invalid' },
         { status: 503, headers: { 'Cache-Control': 'no-store' } }
@@ -43,6 +76,20 @@ export async function onRequest({ request, env, next }) {
     }
 
     const upstreamUrl = new URL(url.pathname + url.search, upstreamOrigin.origin);
+    if (readOnlyPreview) {
+      // Public GET only: do not forward browser cookies, Authorization, Origin,
+      // CSRF, or any other client-supplied headers to the Stage API.
+      const headers = new Headers({ Accept: 'application/json' });
+      const upstreamResponse = await fetch(new Request(upstreamUrl, {
+        method: 'GET',
+        headers,
+        redirect: 'manual'
+      }));
+      const response = new Response(upstreamResponse.body, upstreamResponse);
+      response.headers.set('Cache-Control', 'no-store');
+      return response;
+    }
+
     return fetch(new Request(upstreamUrl, request));
   }
 

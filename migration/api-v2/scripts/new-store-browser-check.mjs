@@ -18,9 +18,12 @@ const mime = {
   '.woff2': 'font/woff2'
 };
 
-for (const name of ['index.html', 'storefront.css', 'storefront.js', 'product.html', 'product-detail.js']) {
+for (const name of ['index.html', 'storefront.css', 'storefront.js', 'product.html', 'product-detail.js', 'shop.js', 'shop.css']) {
   assert.ok(fs.existsSync(path.join(dist, name)), `dist/new-store is missing ${name}`);
 }
+assert.ok(fs.existsSync(path.join(dist, 'shop', 'index.html')), 'dist/new-store/shop/index.html was not generated');
+const shopHtml = fs.readFileSync(path.join(dist, 'shop', 'index.html'), 'utf8');
+assert.ok(shopHtml.includes('/new-store/shop.js') && shopHtml.includes('/new-store/shop.css'), 'generated shop page is missing its script or stylesheet');
 const logoImageName = 'grok_1797711581684.jpg';
 assert.ok(fs.existsSync(path.join(dist, logoImageName)), 'latest Mahgold logo asset is missing from dist/new-store');
 assert.ok(fs.readFileSync(path.join(dist, 'index.html'), 'utf8').includes('/new-store/' + logoImageName), 'new-store header does not reference the latest Mahgold logo');
@@ -35,12 +38,13 @@ const server = http.createServer((req, res) => {
     : pathname.startsWith('/new-store/')
       ? pathname.slice('/new-store/'.length)
       : pathname.startsWith('/') ? pathname.slice(1) : pathname;
-  const file = path.resolve(pathname.startsWith('/new-store/') || pathname === '/new-store/' ? dist : path.join(root, 'dist'), relative);
+  let file = path.resolve(pathname.startsWith('/new-store/') || pathname === '/new-store/' ? dist : path.join(root, 'dist'), relative);
   const allowedRoot = pathname.startsWith('/new-store/') || pathname === '/new-store/' ? dist : path.join(root, 'dist');
   if (!file.startsWith(allowedRoot + path.sep) && file !== path.join(allowedRoot, 'index.html')) {
     res.writeHead(403).end('Forbidden');
     return;
   }
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
     res.writeHead(404).end('Not found');
     return;
@@ -283,13 +287,26 @@ try {
       assert.ok(await toggle.isVisible(), 'mobile menu button is not visible');
       await toggle.click();
       assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'mobile menu aria-expanded did not update');
-      assert.ok(await page.locator('#main-nav').evaluate(el => el.classList.contains('open')), 'mobile navigation did not open');
-      await page.locator('#main-nav a[href="#atelier"]').click();
+      assert.ok(await page.locator('#editorial-menu').evaluate(el => el.classList.contains('is-open')), 'mobile fullscreen navigation did not open');
+      assert.equal(await page.locator('#editorial-menu').getAttribute('aria-hidden'), 'false', 'mobile fullscreen navigation aria-hidden did not update');
+      await page.locator('#editorial-menu a[href="#atelier"]').click();
       assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'mobile navigation did not close after link selection');
+      assert.equal(await page.locator('#editorial-menu').getAttribute('aria-hidden'), 'true', 'mobile navigation did not become hidden after link selection');
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       assert.ok(width <= viewport.width + 2, `mobile horizontal overflow: ${width}px > ${viewport.width}px`);
     } else {
-      assert.ok(await page.locator('#main-nav').isVisible(), 'desktop navigation is not visible');
+      // The current editorial desktop design intentionally replaces inline navigation
+      // with the same accessible fullscreen menu used on mobile.
+      const toggle = page.locator('#menu-toggle');
+      assert.ok(await toggle.isVisible(), 'desktop fullscreen-menu button is not visible');
+      assert.equal(await page.locator('#main-nav').isVisible(), false, 'desktop inline navigation should remain replaced by the fullscreen menu');
+      await toggle.click();
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'desktop menu aria-expanded did not update');
+      assert.ok(await page.locator('#editorial-menu').evaluate(el => el.classList.contains('is-open')), 'desktop fullscreen navigation did not open');
+      assert.equal(await page.locator('#editorial-menu').getAttribute('aria-hidden'), 'false', 'desktop fullscreen navigation aria-hidden did not update');
+      await page.keyboard.press('Escape');
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'desktop menu did not close on Escape');
+      assert.equal(await page.locator('#editorial-menu').getAttribute('aria-hidden'), 'true', 'desktop fullscreen navigation did not become hidden');
     }
 
     assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);

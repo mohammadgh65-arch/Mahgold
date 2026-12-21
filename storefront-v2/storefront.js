@@ -223,18 +223,6 @@
     window.addEventListener('scroll', requestUpdate, { passive:true });
     update();
 
-    const toggle = $('#menu-toggle');
-    toggle.addEventListener('click', () => {
-      const open = $('#main-nav').classList.toggle('open');
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.setAttribute('aria-label', open ? 'بستن منو' : 'باز کردن منو');
-    });
-    $('#main-nav').addEventListener('click', (event) => {
-      if (event.target.closest('a')) {
-        $('#main-nav').classList.remove('open');
-        toggle.setAttribute('aria-expanded', 'false');
-      }
-    });
   }
 
   function installHeroParallax() {
