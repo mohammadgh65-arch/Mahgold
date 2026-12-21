@@ -5,6 +5,7 @@ on:
     branches:
       - mahgold-independent-backend-migration
       - ci/mahgold-pricing-deadlock-20261219
+      - fix/checkout-auto-pricing-parity-047
     paths:
       - "migration/**"
       - ".github/workflows/mahgold-pg13-staging-tests.yml"
@@ -142,6 +143,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/044_admin_product_price_history_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/045_admin_auto_pricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/047_customer_checkout_auto_pricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/027_admin_inventory_history_pg13_DRAFT.sql
@@ -290,6 +292,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/045_admin_auto_pricing_pg13_DRAFT.sql
       - name: Apply Stage 43I MFA-gated manual quote function
         run: psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
+      - name: Apply Stage 57 verified automatic customer checkout pricing
+        run: psql -v ON_ERROR_STOP=1 -f migration/047_customer_checkout_auto_pricing_pg13_DRAFT.sql
       - name: Apply Stage 43IR session-only manual quote authorization
         run: psql -v ON_ERROR_STOP=1 -f migration/030_admin_manual_quote_session_authorization_pg13_DRAFT.sql
       - name: Apply Stage 43J explicit provider handoff authorization
@@ -350,8 +354,10 @@ jobs:
         run: node migration/tests/pg13-admin-order-list.test.js
       - name: Apply Stage 48 administrator login credential storage
         run: psql -v ON_ERROR_STOP=1 -f migration/021_admin_login_credentials_pg13_DRAFT.sql
-      - name: Apply Stage 43B Talasanj observation deduplication draft
-        run: psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
+      - name: Reapply Stage 43B deduplication before final repricing function
+        run: |
+          psql -v ON_ERROR_STOP=1 -f migration/022_talasanj_observation_dedup_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/023_atomic_talasanj_product_repricing_pg13_DRAFT.sql
       - name: Run Stage 48 administrator login credential regression
         run: node migration/tests/pg13-admin-login-credentials.test.js
       - name: Run Stage 46A site content integration regression
@@ -462,6 +468,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/044_admin_product_price_history_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/045_admin_auto_pricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/047_customer_checkout_auto_pricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/026_admin_inventory_adjustments_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/027_admin_inventory_history_pg13_DRAFT.sql

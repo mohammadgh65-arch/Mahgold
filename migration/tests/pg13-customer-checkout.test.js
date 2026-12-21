@@ -66,9 +66,41 @@ async function main() {
       "INSERT INTO public.products(id,name,category,stock,price_toman,pricing_mode) VALUES " +
       "($1,'Manual Checkout Ring','انگشتر',5,1250,'manual')," +
       "($2,'Low Stock Ring','انگشتر',1,2000,'manual')," +
-      "($3,'Auto Price Ring','انگشتر',5,3000,'auto')",
+      "($3,'Auto Price Ring','انگشتر',5,1,'auto')",
       [productManual, productShort, productAuto]
     );
+    await db.query(
+      "UPDATE public.products SET weight_grams=1,karat=18,labor_mode='percent',labor_value=0," +
+      "seller_profit_percent=0,commission_percent=0,vat_percent=10,markup_percent=0 WHERE id=$1",
+      [productAuto]
+    );
+    // Use a unique observation fingerprint so this fixture cannot replay an
+    // older history row created before pricing-batch audit was introduced.
+    const quotePrice = 10000000 + parseInt(randomUUID().slice(0, 6), 16);
+    const quoteObservedAt = new Date(Date.now() - 20000).toISOString();
+    const quoteResult = await db.query(
+      "SELECT mahgold_private.ingest_talasanj_gold18_quote($1::numeric,$2::timestamptz,$2::timestamptz) AS data",
+      [String(quotePrice), quoteObservedAt]
+    );
+    const quoteAudit = quoteResult.rows[0].data;
+    if (quoteAudit.duplicate !== false || !quoteAudit.history_id ||
+        quoteAudit.source !== 'talasanj' || Number(quoteAudit.price_toman) !== quotePrice) {
+      throw new Error('checkout fixture did not create a fresh audited quote: ' + JSON.stringify(quoteAudit));
+    }
+    const auditProbe = await db.query(
+      "SELECT h.id AS history_id,h.quote_id,h.source,h.symbol,h.price_toman,h.observed_at," +
+      "a.quote_history_id AS audited_history_id,a.provider,a.formula_version " +
+      "FROM mahgold_private.market_quote_history h " +
+      "LEFT JOIN mahgold_private.quote_pricing_batch_audit a ON a.quote_history_id=h.id " +
+      "WHERE h.id=$1",
+      [quoteAudit.history_id]
+    );
+    if (auditProbe.rowCount !== 1 || auditProbe.rows[0].audited_history_id == null ||
+        auditProbe.rows[0].provider !== 'talasanj' ||
+        Number(auditProbe.rows[0].formula_version) !== 1) {
+      throw new Error('checkout fixture quote audit relationship missing before checkout: ' +
+        JSON.stringify({ quoteAudit, auditProbe: auditProbe.rows }));
+    }
     await db.query(
       'INSERT INTO public.customer_cart_items(user_id,product_id,quantity) VALUES($1,$2,1)',
       [userA, productAuto]
@@ -82,20 +114,49 @@ async function main() {
 
     await grantCheckoutOtp(db, userA, tokenA);
 
-    // A cart containing any auto-priced item fails closed before an order/stock write.
+    // Auto pricing is restricted to the same jewelry categories as the pricing engine.
+    await db.query("UPDATE public.products SET category='شمش' WHERE id=$1", [productAuto]);
     rejected = false;
     try { await checkout(db, tokenA, autoKey); }
-    catch (error) { rejected = error.code === '0A000'; if (!rejected) throw error; }
-    if (!rejected) throw new Error('auto-priced cart must fail closed until source pricing parity is approved');
-    let q = await db.query('SELECT stock FROM public.products WHERE id=$1', [productAuto]);
-    if (q.rows[0].stock !== 5) throw new Error('auto-priced rejection changed inventory');
+    catch (error) { rejected = error.code === '22023' && error.message === 'invalid_auto_product_pricing_configuration'; if (!rejected) throw error; }
+    if (!rejected) throw new Error('auto-priced checkout must reject categories outside the pricing contract');
+    await db.query("UPDATE public.products SET category='انگشتر' WHERE id=$1", [productAuto]);
 
-    // Remove auto product and add a separate manual-price cart for checkout.
-    await db.query('DELETE FROM public.customer_cart_items WHERE user_id=$1 AND product_id=$2', [userA, productAuto]);
+    // A fresh, audited quote and exact formula parity permit an auto-priced checkout.
+    const autoResult = await checkout(db, tokenA, autoKey);
+    const autoResponse = autoResult.rows[0].data;
+    if (autoResponse.status !== 'pending' || autoResponse.subtotal_toman !== quotePrice ||
+        autoResponse.total_toman !== quotePrice) {
+      throw new Error('verified auto-priced checkout totals mismatch: ' + JSON.stringify(autoResponse));
+    }
+    createdOrderIds.push(autoResponse.order_id);
+    let q = await db.query('SELECT stock FROM public.products WHERE id=$1', [productAuto]);
+    if (q.rows[0].stock !== 4) throw new Error('auto-priced checkout did not reserve stock');
+    q = await db.query(
+      'SELECT pricing_mode,gold_rate_toman,gold_value_toman,labor_toman,pricing_breakdown ' +
+      'FROM public.order_items WHERE order_id=$1', [autoResponse.order_id]
+    );
+    if (q.rowCount!==1 || q.rows[0].pricing_mode!=='auto' ||
+        Number(q.rows[0].gold_rate_toman)!==quotePrice ||
+        Number(q.rows[0].gold_value_toman)!==quotePrice ||
+        q.rows[0].pricing_breakdown.quote_history_id==null) {
+      throw new Error('automatic price order snapshot mismatch');
+    }
+
+    // Add a separate manual-price cart; manual price remains independent of the quote.
+    await grantCheckoutOtp(db, userA, tokenA);
     await db.query('INSERT INTO public.customer_cart_items(user_id,product_id,quantity) VALUES($1,$2,2)', [userA, productManual]);
 
     // Race two independent connections through the actual restricted runtime role.
     await Promise.all([db.query('SET ROLE mahgoldi_mahgold_api'), db2.query('SET ROLE mahgoldi_mahgold_api')]);
+    const workerPrivilege = await db.query(
+      "SELECT has_function_privilege(current_user, " +
+      "'mahgold_private.customer_checkout_without_checkout_otp(text,uuid,text,text,text,text)', " +
+      "'EXECUTE') AS can_bypass_checkout_otp"
+    );
+    if (workerPrivilege.rows[0].can_bypass_checkout_otp !== false) {
+      throw new Error('runtime API role must not execute the OTP-free checkout worker');
+    }
     const [first, concurrentRetry] = await Promise.all([
       checkout(db, tokenA, key),
       checkout(db2, tokenA, key)
@@ -166,7 +227,7 @@ async function main() {
     q = await db.query('SELECT count(*)::int AS n FROM public.customer_cart_items WHERE user_id=$1 AND product_id=$2', [userA, productShort]);
     if (q.rows[0].n !== 1) throw new Error('insufficient-stock failure unexpectedly cleared cart');
 
-    console.log('PASS: PostgreSQL 13 customer checkout via mahgoldi_mahgold_api; manual pricing only; atomic order/item/reservation/status; cart clearing; same-key replay; payload and cross-customer conflict; insufficient-stock rollback; auto-price fail-closed');
+    console.log('PASS: PostgreSQL 13 customer checkout via mahgoldi_mahgold_api; manual and audited automatic pricing; immutable pricing snapshots; atomic order/item/reservation/status; cart clearing; same-key replay; payload and cross-customer conflict; insufficient-stock rollback; auto-price fail-closed');
   } finally {
     await Promise.all([
       db.query('RESET ROLE').catch(() => {}),
