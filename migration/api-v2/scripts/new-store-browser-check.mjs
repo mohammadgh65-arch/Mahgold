@@ -283,9 +283,11 @@ try {
       assert.ok(await toggle.isVisible(), 'mobile menu button is not visible');
       await toggle.click();
       assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'mobile menu aria-expanded did not update');
-      assert.ok(await page.locator('#main-nav').evaluate(el => el.classList.contains('open')), 'mobile navigation did not open');
-      await page.locator('#main-nav a[href="#atelier"]').click();
+      assert.ok(await page.locator('#editorial-menu').evaluate(el => el.classList.contains('is-open')), 'mobile fullscreen navigation did not open');
+      assert.equal(await page.locator('#editorial-menu').getAttribute('aria-hidden'), 'false', 'mobile fullscreen navigation aria-hidden did not update');
+      await page.locator('#editorial-menu a[href="#atelier"]').click();
       assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'mobile navigation did not close after link selection');
+      assert.equal(await page.locator('#editorial-menu').getAttribute('aria-hidden'), 'true', 'mobile navigation did not become hidden after link selection');
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       assert.ok(width <= viewport.width + 2, `mobile horizontal overflow: ${width}px > ${viewport.width}px`);
     } else {
