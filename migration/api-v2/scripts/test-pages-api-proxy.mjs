@@ -45,6 +45,25 @@ test('forwards public category GET through Stage without browser credentials', a
   }
 });
 
+test('ignores incidental query parameters on the fixed public categories endpoint', async () => {
+  const originalFetch = globalThis.fetch;
+  let forwardedUrl;
+  globalThis.fetch = async request => {
+    forwardedUrl = new URL(request.url);
+    return Response.json({ ok: true, categories: [] });
+  };
+  try {
+    const request = new Request(preview + '/api/categories?utm_source=browser&tracking_id=abc');
+    const response = await onRequest({ request, env, next: () => new Response('next') });
+    assert.equal(response.status, 200);
+    assert.equal(forwardedUrl.origin, 'https://stage.mah-gold.ir');
+    assert.equal(forwardedUrl.pathname, '/api/categories');
+    assert.equal(forwardedUrl.search, '');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test('forwards only the supported public product query parameters', async () => {
   const originalFetch = globalThis.fetch;
   let forwardedUrl;
