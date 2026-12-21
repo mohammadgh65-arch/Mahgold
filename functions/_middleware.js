@@ -80,11 +80,14 @@ export async function onRequest({ request, env, next }) {
       // Public GET only: do not forward browser cookies, Authorization, Origin,
       // CSRF, or any other client-supplied headers to the Stage API.
       const headers = new Headers({ Accept: 'application/json' });
-      return fetch(new Request(upstreamUrl, {
+      const upstreamResponse = await fetch(new Request(upstreamUrl, {
         method: 'GET',
         headers,
         redirect: 'manual'
       }));
+      const response = new Response(upstreamResponse.body, upstreamResponse);
+      response.headers.set('Cache-Control', 'no-store');
+      return response;
     }
 
     return fetch(new Request(upstreamUrl, request));
