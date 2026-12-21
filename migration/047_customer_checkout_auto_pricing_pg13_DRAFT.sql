@@ -4,7 +4,7 @@
 -- Apply only after migrations 001-004 on disposable PostgreSQL 13 CI.
 BEGIN;
 
-CREATE OR REPLACE FUNCTION mahgold_private.customer_checkout(
+CREATE OR REPLACE FUNCTION mahgold_private.customer_checkout_without_checkout_otp(
   p_token_digest text,
   p_idempotency_key uuid,
   p_customer_name text,
@@ -320,8 +320,8 @@ BEGIN
 END;
 $$;
 
-ALTER FUNCTION mahgold_private.customer_checkout(text,uuid,text,text,text,text) OWNER TO mahgoldi_mahgold_stage;
-REVOKE ALL ON FUNCTION mahgold_private.customer_checkout(text,uuid,text,text,text,text) FROM PUBLIC, mahgoldi_mahgold_api;
-GRANT EXECUTE ON FUNCTION mahgold_private.customer_checkout(text,uuid,text,text,text,text) TO mahgoldi_mahgold_api;
+ALTER FUNCTION mahgold_private.customer_checkout_without_checkout_otp(text,uuid,text,text,text,text) OWNER TO mahgoldi_mahgold_stage;
+REVOKE ALL ON FUNCTION mahgold_private.customer_checkout_without_checkout_otp(text,uuid,text,text,text,text) FROM PUBLIC, mahgoldi_mahgold_api;
+GRANT EXECUTE ON FUNCTION mahgold_private.customer_checkout_without_checkout_otp(text,uuid,text,text,text,text) TO mahgoldi_mahgold_api;
 
 COMMIT;
