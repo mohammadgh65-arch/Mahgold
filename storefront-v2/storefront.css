@@ -1218,3 +1218,10 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
  .reference-storefront .header,.reference-storefront .hero-band,.reference-storefront .marquee{transition:none!important}
  .reference-storefront .skin-swatch:after{display:none}
 }
+
+/* Initial palette state mirrors the first ruby-red reference swatch. */
+.reference-storefront.skin-default{
+  --gold:#e6a0a9;--gold-light:#ffd4d7;--band-main:#8e2944;--band-dark:#260b18;
+  --metal-base:#6f1934;--metal-mid:#c34c68;--metal-hi:#ffe0df;--metal-low:#310b1c;
+  --metal-shadow:rgba(30,5,16,.42);
+}
