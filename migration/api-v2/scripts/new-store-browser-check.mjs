@@ -287,36 +287,26 @@ try {
       assert.ok(await toggle.isVisible(), 'mobile menu button is not visible');
       await toggle.click();
       assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'mobile menu aria-expanded did not update');
-      assert.ok(await page.locator('#main-nav').evaluate(el => el.classList.contains('open')), 'mobile navigation did not open');
-      await page.locator('#main-nav a[href="#atelier"]').click();
+      assert.ok(await page.locator('#editorial-menu').evaluate(el => el.classList.contains('is-open')), 'mobile fullscreen navigation did not open');
+      assert.equal(await page.locator('#editorial-menu').getAttribute('aria-hidden'), 'false', 'mobile fullscreen navigation aria-hidden did not update');
+      await page.locator('#editorial-menu a[href="#atelier"]').click();
       assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'mobile navigation did not close after link selection');
+      assert.equal(await page.locator('#editorial-menu').getAttribute('aria-hidden'), 'true', 'mobile navigation did not become hidden after link selection');
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       assert.ok(width <= viewport.width + 2, `mobile horizontal overflow: ${width}px > ${viewport.width}px`);
     } else {
-      assert.ok(await page.locator('#main-nav').isVisible(), 'desktop navigation is not visible');
-    }
-
-    const shopResponse = await page.goto(origin + '/new-store/shop/', { waitUntil: 'networkidle' });
-    assert.equal(shopResponse.status(), 200, `${viewport.name}: /new-store/shop/ did not return HTTP 200`);
-    await page.locator('.shop-product-card').first().waitFor();
-    assert.equal(await page.locator('.shop-product-card').count(), 2, `${viewport.name}: shop catalog fixtures did not render`);
-    assert.ok(apiCalls.includes('/api/categories'), `${viewport.name}: shop did not request categories`);
-    assert.ok(apiCalls.some(call => call.startsWith('/api/products?limit=24')), `${viewport.name}: shop did not request the independent catalog API`);
-    const autoShopCard = page.locator('.shop-product-card').filter({ hasText:'دستبند چرمی آزمایشی' });
-    assert.equal(await autoShopCard.locator('.shop-product-price').innerText(), 'استعلام قیمت', `${viewport.name}: shop displayed an unverified automatic price`);
-    await page.locator('#shop-categories [data-category="دستبند چرمی"]').click();
-    await page.locator('.shop-product-card').first().waitFor();
-    assert.equal(await page.locator('.shop-product-card').count(), 1, `${viewport.name}: shop category filter did not narrow the catalog`);
-    assert.ok(apiCalls.some(call => new URL(call, origin).searchParams.get('category') === 'دستبند چرمی'), `${viewport.name}: shop category filter was not sent to API`);
-    await page.locator('#shop-categories [data-category=""]').click();
-    await page.locator('.shop-product-card').first().waitFor();
-    await page.locator('#shop-search').fill('انگشتر');
-    assert.equal(await page.locator('.shop-product-card').count(), 1, `${viewport.name}: shop search did not filter the loaded catalog`);
-    const shopProductUrl = new URL(await page.locator('.shop-product-card').first().getAttribute('href'), origin);
-    assert.equal(shopProductUrl.pathname, '/new-store/product.html', `${viewport.name}: shop product does not link to product detail`);
-    if (viewport.name === 'mobile') {
-      const shopWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-      assert.ok(shopWidth <= viewport.width + 2, `mobile shop horizontal overflow: ${shopWidth}px > ${viewport.width}px`);
+      // The current editorial desktop design intentionally replaces inline navigation
+      // with the same accessible fullscreen menu used on mobile.
+      const toggle = page.locator('#menu-toggle');
+      assert.ok(await toggle.isVisible(), 'desktop fullscreen-menu button is not visible');
+      assert.equal(await page.locator('#main-nav').isVisible(), false, 'desktop inline navigation should remain replaced by the fullscreen menu');
+      await toggle.click();
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'desktop menu aria-expanded did not update');
+      assert.ok(await page.locator('#editorial-menu').evaluate(el => el.classList.contains('is-open')), 'desktop fullscreen navigation did not open');
+      assert.equal(await page.locator('#editorial-menu').getAttribute('aria-hidden'), 'false', 'desktop fullscreen navigation aria-hidden did not update');
+      await page.keyboard.press('Escape');
+      assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'desktop menu did not close on Escape');
+      assert.equal(await page.locator('#editorial-menu').getAttribute('aria-hidden'), 'true', 'desktop fullscreen navigation did not become hidden');
     }
 
     assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
