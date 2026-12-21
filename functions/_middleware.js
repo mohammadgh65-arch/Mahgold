@@ -28,25 +28,25 @@ export async function onRequest({ request, env, next }) {
         );
       }
 
-      if (request.method !== 'GET' ||
-          !['/api/categories', '/api/products'].includes(url.pathname)) {
+      const isProductDetail = /^\/api\/products\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(url.pathname);
+      const isPublicCatalogueRoute = url.pathname === '/api/categories' ||
+        url.pathname === '/api/products' || isProductDetail;
+      if (request.method !== 'GET' || !isPublicCatalogueRoute) {
         return Response.json(
           { ok: false, error: 'preview_api_route_not_allowed' },
           { status: 403, headers: { 'Cache-Control': 'no-store' } }
         );
       }
 
-      if (url.pathname === '/api/categories') {
+      if (url.pathname === '/api/categories' || isProductDetail) {
+        // Category and single-product reads have fixed paths. Do not forward
+        // incidental query strings to the Stage API.
         upstreamSearch = '';
       } else {
-        // Forward only the catalogue API's documented parameters. Browser
-        // tracking parameters and unknown query keys are discarded, never sent
-        // upstream. This keeps the proxy read-only and narrowly scoped.
+        // Forward only documented public product-list parameters.
         const clean = new URLSearchParams();
         for (const key of ['limit', 'category', 'cursor']) {
-          for (const value of url.searchParams.getAll(key)) {
-            clean.append(key, value);
-          }
+          for (const value of url.searchParams.getAll(key)) clean.append(key, value);
         }
         upstreamSearch = clean.toString() ? '?' + clean.toString() : '';
       }
