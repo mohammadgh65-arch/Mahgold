@@ -4,8 +4,6 @@ const crypto = require('node:crypto');
 const express = require('express');
 const { createRequireAdmin } = require('./admin-auth');
 const { isExactNumericTypmodInput } = require('./numeric-typmod');
-const { validatePrivatePricingConfig } = require('./pricing-contract');
-const { JEWELRY_CATEGORIES } = require('./pricing');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CATEGORY_NAME_PATTERN = /^[^\u0000-\u001f\u007f<>]{2,80}$/u;
@@ -347,19 +345,8 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
 
   async function saveProduct(req, res, next, productId) {
     const body = req.body;
-    const autoPricing = body && body.pricing_mode === 'auto';
     const privateFields = ['labor_mode','labor_value','seller_profit_percent','commission_percent','vat_percent'];
-    const hasPrivateFields = body && privateFields.some(name => Object.prototype.hasOwnProperty.call(body,name));
-    const privatePricing = autoPricing ? validatePrivatePricingConfig(Object.fromEntries(
-      privateFields.map(name => [name, body[name]])
-    )) : null;
-    const validMode = body && (body.pricing_mode === 'manual' || autoPricing);
-    const validPrice = body && (autoPricing
-      ? !Object.prototype.hasOwnProperty.call(body,'price_toman')
-      : Number.isSafeInteger(body.price_toman) && body.price_toman >= 0);
-    const validPricingFields = body && (autoPricing
-      ? JEWELRY_CATEGORIES.has(body.category) && privatePricing?.ok === true
-      : !hasPrivateFields);
+    const hasPrivateFields = body && privateFields.some(name => Object.prototype.hasOwnProperty.call(body, name));
     let validationError = null;
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       validationError = 'invalid_product_fields';
@@ -367,11 +354,11 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
       validationError = 'unknown_product_field';
     } else if (!isValidCategoryName(body.category)) {
       validationError = 'invalid_product_category';
-    } else if (!validMode) {
+    } else if (body.pricing_mode !== 'manual') {
       validationError = 'invalid_product_pricing_mode';
-    } else if (!validPrice) {
-      validationError = autoPricing ? 'invalid_auto_pricing_configuration' : 'invalid_manual_product_price';
-    } else if (!validPricingFields) {
+    } else if (!Number.isSafeInteger(body.price_toman) || body.price_toman < 0) {
+      validationError = 'invalid_manual_product_price';
+    } else if (hasPrivateFields) {
       validationError = 'invalid_auto_pricing_configuration';
     } else if (!Number.isSafeInteger(body.stock) || body.stock < 0) {
       validationError = 'invalid_product_stock';
