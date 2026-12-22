@@ -2049,38 +2049,28 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 }
 
 
-/* Desktop M identity band: one uninterrupted, symmetric vertical reveal from its center line. */
+/* M identity band — symmetric vertical opening from the center on desktop and mobile.
+   The band geometry, colors, opacity and layout remain unchanged. */
 @supports (clip-path:inset(50% 0 50% 0)){
-  @media (min-width:901px){
-    .reference-storefront .hero-band{
-      min-height:194px;
-      -webkit-clip-path:inset(50% 0 50% 0);
-      clip-path:inset(50% 0 50% 0);
-      animation:mahgold-band-open-vertical-center 1.35s cubic-bezier(.16,1,.3,1) .12s both;
-      backface-visibility:hidden;
-    }
+  .reference-storefront .hero-band{
+    -webkit-clip-path:inset(50% 0 50% 0);
+    clip-path:inset(50% 0 50% 0);
+    animation:mahgold-band-open-vertical-center 1.35s cubic-bezier(.16,1,.3,1) .12s both;
+    backface-visibility:hidden;
+  }
+  .reference-storefront .band-center{
+    animation:mahgold-band-content-reveal .9s cubic-bezier(.2,.72,.22,1) .48s both;
   }
   @keyframes mahgold-band-open-vertical-center{
-    from{
-      -webkit-clip-path:inset(50% 0 50% 0);
-      clip-path:inset(50% 0 50% 0);
-    }
-    to{
-      -webkit-clip-path:inset(0);
-      clip-path:inset(0);
-    }
+    from{-webkit-clip-path:inset(50% 0 50% 0);clip-path:inset(50% 0 50% 0)}
+    to{-webkit-clip-path:inset(0);clip-path:inset(0)}
+  }
+  @keyframes mahgold-band-content-reveal{
+    from{opacity:0;transform:translateY(9px);filter:blur(3px)}
+    to{opacity:1;transform:translateY(0);filter:blur(0)}
   }
 }
-@media (prefers-reduced-motion:reduce){
-  .reference-storefront .hero-band{
-    animation:none!important;
-    -webkit-clip-path:none!important;
-    clip-path:none!important;
-    backface-visibility:visible;
-  }
-}
-
-/* Header microcopy follows the M band with the same center-out vertical reveal. */
+/* Keep the existing desktop-only floating copy behavior; mobile layout is untouched. */
 @supports (clip-path:inset(50% 0 50% 0)){
   @media (min-width:901px){
     .reference-storefront .hero-float{
@@ -2091,16 +2081,20 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
     }
   }
   @keyframes mahgold-header-copy-open-sync{
-    from{
-      opacity:0;
-      -webkit-clip-path:inset(50% 0 50% 0);
-      clip-path:inset(50% 0 50% 0);
-    }
-    to{
-      opacity:.85;
-      -webkit-clip-path:inset(0);
-      clip-path:inset(0);
-    }
+    from{opacity:0;-webkit-clip-path:inset(50% 0 50% 0);clip-path:inset(50% 0 50% 0)}
+    to{opacity:.85;-webkit-clip-path:inset(0);clip-path:inset(0)}
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .reference-storefront .hero-band,
+  .reference-storefront .band-center{
+    animation:none!important;
+    -webkit-clip-path:none!important;
+    clip-path:none!important;
+    backface-visibility:visible;
+    opacity:1!important;
+    transform:none!important;
+    filter:none!important;
   }
 }
 
