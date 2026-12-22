@@ -32,7 +32,7 @@ jobs:
           ftp.prot_p()
 
           print("===== FTP SESSION =====", flush=True)
-          print("CONFIGURED_FTP_USERNAME=" + os.environ["STAGE_FTP_USERNAME"], flush=True)
+          print("FTP_USERNAME_MATCHES_EXPECTED=" + str(os.environ["STAGE_FTP_USERNAME"] == "mahgold-stage@stage.mah-gold.ir"), flush=True)
           print("FTP_HOST=ci.mitralhost.com", flush=True)
           print("LOGIN=SUCCESS", flush=True)
           print("===== CURRENT DIRECTORY =====", flush=True)
