@@ -2007,24 +2007,28 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 }
 
 
-/* Desktop hero identity band: taller profile with a symmetrical vertical center-out reveal. */
-@media (min-width:901px){
-  .reference-storefront .hero-band{
-    min-height:194px;
-    clip-path:inset(50% 0);
-    animation:mahgold-band-open-vertical-from-center 1.05s cubic-bezier(.16,1,.3,1) .12s both;
-    will-change:clip-path;
+/* Desktop hero identity band: precise, symmetric vertical reveal from the center line. */
+@supports (clip-path:inset(50% 0 50% 0)){
+  @media (min-width:901px){
+    .reference-storefront .hero-band{
+      min-height:194px;
+      clip-path:inset(50% 0 50% 0);
+      animation:mahgold-band-open-vertical-center 1.5s cubic-bezier(.22,1,.36,1) .16s both;
+      backface-visibility:hidden;
+    }
   }
-}
-@keyframes mahgold-band-open-vertical-from-center{
-  0%{clip-path:inset(50% 0)}
-  58%{clip-path:inset(7% 0)}
-  100%{clip-path:inset(0 0)}
+  @keyframes mahgold-band-open-vertical-center{
+    0%{clip-path:inset(50% 0 50% 0)}
+    38%{clip-path:inset(13% 0 13% 0)}
+    68%{clip-path:inset(2% 0 2% 0)}
+    86%{clip-path:inset(.25% 0 .25% 0)}
+    100%{clip-path:inset(0)}
+  }
 }
 @media (prefers-reduced-motion:reduce){
   .reference-storefront .hero-band{
     animation:none!important;
     clip-path:none!important;
-    will-change:auto;
+    backface-visibility:visible;
   }
 }
