@@ -32,7 +32,7 @@ h1{font-size:clamp(28px,4vw,46px);line-height:1.45;margin:10px 0 12px;font-weigh
 .palette-card h3{font-size:17px;margin:6px 0 3px}
 .palette-desc{font-size:10px;color:#746568;margin:0}
 .recommend{font-size:9px;padding:4px 8px;border-radius:999px;background:#f3e8e8;color:#702039;white-space:nowrap}
-.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:15px 18px 8px}
+.swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:15px 18px 8px}.ruby-swatches{grid-template-columns:repeat(7,minmax(0,1fr))}.ruby-swatches .swatch-color{height:42px}
 .swatch{min-width:0}.swatch-color{height:46px;border:1px solid rgba(30,20,20,.08)}
 .swatch label{display:block;font-size:8px;color:#746568;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .swatch code{font:8px ui-monospace,monospace;color:#746568;direction:ltr;display:block;text-align:right}
@@ -69,26 +69,30 @@ h1{font-size:clamp(28px,4vw,46px);line-height:1.45;margin:10px 0 12px;font-weigh
 <section class="intro">
 <div class="eyebrow">DESIGN SYSTEM / COLOR RESEARCH</div>
 <h1>هویت رنگی مه‌گلد، با معیارهای قابل‌اندازه‌گیری</h1>
-<p class="lead">سه مسیر رنگی با محوریت خانواده یاقوتی، گارنت و رزگلد طراحی شده‌اند. این صفحه برای مقایسه نقش رنگ‌ها، کنتراست متن و کیفیت سطوح ساخته شده و هیچ تمی را روی فروشگاه اصلی اعمال نمی‌کند.</p>
+<p class="lead">سه مسیر رنگی برای مقایسه حفظ شده‌اند. مسیر اول، Ruby Atelier، اکنون با دو رنگ مکمل سبز زمردی و بنفش سلطنتی توسعه یافته است؛ یاقوتی و رزگلد همچنان هویت اصلی هستند. این تغییر فقط در همین آزمایشگاه مستقل دیده می‌شود.</p>
 <div class="method-row"><span class="method">OKLCH · ادراک روشنایی</span><span class="method">WCAG 2.2 AA · کنتراست</span><span class="method">Semantic Tokens</span><span class="method">60 / 30 / 10 · توزیع بصری</span></div>
 </section>
 <div class="section-title"><h2>مقایسه سه مسیر پیشنهادی</h2><p>برای مشاهده جزئیات، یک پالت را انتخاب کن.</p></div>
 <section class="palette-grid" id="paletteGrid">
 <article class="palette-card" data-palette="ruby">
 <div class="card-head"><div class="card-head-top"><span class="palette-index">OPTION 01</span><span class="recommend">هویت یاقوتی متعادل</span></div><h3>Ruby Atelier</h3><p class="palette-desc">یاقوتی اصیل، رزگلد کنترل‌شده و زمینه عاجی گرم</p></div>
-<div class="swatches">
+<div class="swatches ruby-swatches">
 <div class="swatch"><div class="swatch-color" style="background:#7C233E"></div><label>برند اصلی</label><code>#7C233E</code></div>
 <div class="swatch"><div class="swatch-color" style="background:#A83D5B"></div><label>یاقوتی روشن</label><code>#A83D5B</code></div>
 <div class="swatch"><div class="swatch-color" style="background:#C9828E"></div><label>رز</label><code>#C9828E</code></div>
 <div class="swatch"><div class="swatch-color" style="background:#D9AFA8"></div><label>رزگلد</label><code>#D9AFA8</code></div>
+<div class="swatch"><div class="swatch-color" style="background:#176B55"></div><label>زمردی</label><code>#176B55</code></div>
+<div class="swatch"><div class="swatch-color" style="background:#5C438A"></div><label>بنفش</label><code>#5C438A</code></div>
 <div class="swatch"><div class="swatch-color" style="background:#F8F3F0"></div><label>عاجی</label><code>#F8F3F0</code></div>
 </div>
 <div class="roles">
 <div class="role-line"><span>متن اصلی</span><div class="role-chip" style="background:#F8F3F0;color:#29151B">متن خوانا و عمیق</div></div>
 <div class="role-line"><span>دکمه اصلی</span><div class="role-chip" style="background:#702039;color:#FFF5F2">خرید محصول</div></div>
 <div class="role-line"><span>سطح تیره</span><div class="role-chip" style="background:#2A101A;color:#FFF5F2">ویترین لوکس</div></div>
+<div class="role-line"><span>سبز مکمل</span><div class="role-chip" style="background:#176B55;color:#FFFFFF">جزئیات اعتماد</div></div>
+<div class="role-line"><span>بنفش مکمل</span><div class="role-chip" style="background:#5C438A;color:#FFFFFF">تأکید ویژه</div></div>
 </div>
-<div class="metrics" data-metrics="ruby"><div class="metric-title">کنتراست محاسبه‌شده</div><div class="metric-row"><span>متن اصلی / زمینه</span><strong>15.66 : 1</strong></div><div class="metric-row"><span>متن ثانویه / زمینه</span><strong>5.57 : 1</strong></div><div class="metric-row"><span>متن سفید / دکمه</span><strong>9.69 : 1</strong></div><div class="metric-row"><span>متن سفید / سطح تیره</span><strong>16.50 : 1</strong></div></div>
+<div class="metrics" data-metrics="ruby"><div class="metric-title">کنتراست محاسبه‌شده</div><div class="metric-row"><span>متن اصلی / زمینه</span><strong>15.66 : 1</strong></div><div class="metric-row"><span>متن ثانویه / زمینه</span><strong>5.57 : 1</strong></div><div class="metric-row"><span>متن سفید / دکمه</span><strong>9.69 : 1</strong></div><div class="metric-row"><span>متن سفید / سطح تیره</span><strong>16.50 : 1</strong></div><div class="metric-row"><span>سفید / سبز زمردی</span><strong>6.42 : 1</strong></div><div class="metric-row"><span>سفید / بنفش</span><strong>8.00 : 1</strong></div><div class="metric-row"><span>سبز / زمینه عاجی</span><strong>5.83 : 1</strong></div><div class="metric-row"><span>بنفش / زمینه عاجی</span><strong>7.26 : 1</strong></div></div>
 <button class="select-btn" type="button" data-select="ruby">انتخاب برای بررسی جزئیات</button>
 </article>
 <article class="palette-card selected" data-palette="garnet">
@@ -155,7 +159,7 @@ h1{font-size:clamp(28px,4vw,46px);line-height:1.45;margin:10px 0 12px;font-weigh
 (function(){
 'use strict';
 var data={
-ruby:{title:'Ruby Atelier · ساختار توکن‌ها',text:'گزینه‌ای پرانرژی‌تر با یاقوتی واضح و رزگلد گرم. مناسب وقتی می‌خواهیم حضور رنگ برند در رابط کاربری بیشتر دیده شود؛ رنگ رز روشن صرفاً برای سطوح تزئینی و فلزکاری است.',tokens:[['متن اصلی','#29151B'],['متن ثانویه','#725C62'],['پس‌زمینه','#F8F3F0'],['سطح کارت','#FFFDFC'],['برند اصلی','#7C233E'],['برند مکمل','#A83D5B'],['تأکید رز','#C9828E'],['فلز رزگلد','#D9AFA8']]},
+ruby:{title:'Ruby Atelier · نسخه یاقوتی، زمردی و بنفش',text:'یاقوتی و رزگلد همچنان هویت اصلی این مسیر هستند. سبز زمردی برای نقاط اعتماد و جزئیات منتخب، و بنفش سلطنتی برای تأکیدهای محدود و بخش‌های ویژه استفاده می‌شود؛ این دو رنگ مکمل‌اند و جای رنگ اصلی برند را نمی‌گیرند.',tokens:[['متن اصلی','#29151B'],['متن ثانویه','#725C62'],['پس‌زمینه','#F8F3F0'],['سطح کارت','#FFFDFC'],['برند اصلی','#7C233E'],['یاقوتی روشن','#A83D5B'],['رز','#C9828E'],['فلز رزگلد','#D9AFA8'],['سبز زمردی','#176B55'],['بنفش سلطنتی','#5C438A']]},
 garnet:{title:'Garnet Nocturne · ساختار توکن‌ها',text:'این گزینه تعادل مناسبی بین حس جواهر لوکس، عمق رنگ و خوانایی دارد. رنگ‌های رز روشن و رزگلد برای جزئیات و فلزکاری هستند؛ متن‌های ریز روی آن‌ها قرار نمی‌گیرند.',tokens:[['متن اصلی','#21151A'],['متن ثانویه','#6E5A60'],['پس‌زمینه','#F4EFEB'],['سطح کارت','#FFFCFA'],['برند اصلی','#5B1E35'],['برند مکمل','#85324C'],['تأکید رز','#B66A7C'],['فلز رزگلد','#C89B91']]},
 rose:{title:'Rose Quartz · ساختار توکن‌ها',text:'روشن‌ترین و لطیف‌ترین مسیر است. برای برندی با فضای مینیمال و روشن مناسب است؛ چون رنگ‌های رز روشن کنتراست متنی کافی ندارند، رنگ اصلی دکمه و متن از رز تیره انتخاب شده است.',tokens:[['متن اصلی','#2A2022'],['متن ثانویه','#746568'],['پس‌زمینه','#FAF4F2'],['سطح کارت','#FFFFFF'],['برند اصلی','#91465B'],['برند مکمل','#B86D7E'],['تأکید رز','#D69BA5'],['فلز رزگلد','#CDA18E']]}
 };
