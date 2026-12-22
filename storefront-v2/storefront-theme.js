@@ -20,7 +20,23 @@
     var ticking = false;
     function update() {
       header.classList.remove('hide');
-      header.classList.toggle('scrolled', Math.max(0, window.scrollY) > 8);
+      var scrolled = Math.max(0, window.scrollY) > 8;
+      header.classList.toggle('scrolled', scrolled);
+      if (scrolled) {
+        header.style.setProperty('background-color', 'var(--band-dark)', 'important');
+        header.style.setProperty('background-image', 'none', 'important');
+        header.style.setProperty('backdrop-filter', 'blur(16px) saturate(155%)', 'important');
+        header.style.setProperty('-webkit-backdrop-filter', 'blur(16px) saturate(155%)', 'important');
+        header.style.setProperty('border-bottom-color', 'color-mix(in srgb,var(--metal-mid) 62%,transparent)', 'important');
+        header.style.setProperty('box-shadow', '0 8px 30px rgba(0,0,0,.34)', 'important');
+      } else {
+        header.style.setProperty('background-color', 'transparent', 'important');
+        header.style.setProperty('background-image', 'none', 'important');
+        header.style.setProperty('backdrop-filter', 'none', 'important');
+        header.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
+        header.style.setProperty('border-bottom-color', 'transparent', 'important');
+        header.style.setProperty('box-shadow', 'none', 'important');
+      }
       ticking = false;
     }
     function requestUpdate() {

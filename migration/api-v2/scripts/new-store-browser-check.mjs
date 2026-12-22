@@ -250,7 +250,6 @@ try {
       };
     });
     const isTransparentHeader = color => color === 'rgba(0, 0, 0, 0)' || /,\s*0(?:\.0+)?\)$/.test(color);
-    console.log('HEADER_TOP_DEBUG ' + JSON.stringify({ color:defaultPaletteVisuals.headerBackgroundColor, image:defaultPaletteVisuals.headerBackgroundImage, filter:defaultPaletteVisuals.headerBackdropFilter, scrolled:defaultPaletteVisuals.headerScrolled, inlineStyle:await page.locator('#header').getAttribute('style') }));
     assert.ok(isTransparentHeader(defaultPaletteVisuals.headerBackgroundColor), `${viewport.name}: header must be fully transparent at page top`);
     assert.equal(defaultPaletteVisuals.headerBackgroundImage, 'none', `${viewport.name}: top header must not retain a palette gradient`);
     assert.equal(defaultPaletteVisuals.headerBackdropFilter, 'none', `${viewport.name}: top header must not retain a glass blur`);
