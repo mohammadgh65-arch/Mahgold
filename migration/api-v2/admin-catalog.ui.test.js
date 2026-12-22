@@ -70,7 +70,7 @@ test('all admin workspaces use the approved storefront logo and shared warm pale
   assert.ok(html.includes('store-brand')||html.includes('brand-mark'),file+' brand');
  }
  const theme=fs.readFileSync(path.join(root,'admin-store-theme.css'),'utf8');
- for(const token of ['--mg-bg:#f7f5f0','--mg-rose:#b99658','--mg-gold:#b99658','Shabnam'])assert.ok(theme.includes(token),token);
+ for(const token of ['--mg-bg:#0f0b09','--mg-rose:#e6a0a9','--mg-gold:#d4af37','Vazirmatn'])assert.ok(theme.includes(token),token);
  assert.ok(theme.includes('data:image/png;base64,'));
 });
 

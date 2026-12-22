@@ -111,6 +111,7 @@
       engage();
       switcher.querySelectorAll('.skin-dot').forEach((item) => item.classList.remove('active'));
       dot.classList.add('active');
+      if (window.MahgoldTheme && typeof window.MahgoldTheme.set === 'function') window.MahgoldTheme.set(dot.dataset.skin);
 
       const themes = {
         default: {gold:'#e6a0a9',goldLight:'#ffd4d7',bandMain:'#8e2944',bandDark:'#260b18',base:'#6f1934',mid:'#c34c68',hi:'#ffe0df',low:'#310b1c',shadow:'rgba(30,5,16,.42)'},

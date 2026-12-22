@@ -81,12 +81,18 @@ if (!redirectRules.includes('/category/* /category/index.html 200')) {
 
 const newStoreOutput = path.join(output, 'new-store');
 fs.mkdirSync(newStoreOutput, { recursive: true });
-for (const file of ['index.html', 'storefront.css', 'storefront.js', 'product.html', 'product-detail.js', 'cart.html', 'cart.js', 'shop.html', 'shop.css', 'shop.js']) {
+for (const file of ['index.html', 'storefront.css', 'design-system.css', 'storefront.js', 'storefront-theme.js', 'product.html', 'product-detail.js', 'cart.html', 'cart.js', 'shop.html', 'shop.css', 'shop.js']) {
   fs.copyFileSync(path.join(root, 'storefront-v2', file), path.join(newStoreOutput, file));
 }
 const shopOutput = path.join(newStoreOutput, 'shop');
 fs.mkdirSync(shopOutput, { recursive: true });
 fs.copyFileSync(path.join(newStoreOutput, 'shop.html'), path.join(shopOutput, 'index.html'));
+for (const page of ['index.html', 'product.html', 'cart.html', 'shop.html']) {
+  const html = fs.readFileSync(path.join(newStoreOutput, page), 'utf8');
+  if (!html.includes('/new-store/design-system.css') || !html.includes('/new-store/storefront-theme.js')) {
+    throw new Error('New-store page is missing shared design assets: ' + page);
+  }
+}
 const shopHtml = fs.readFileSync(path.join(shopOutput, 'index.html'), 'utf8');
 if (!shopHtml.includes('/new-store/shop.js') || !shopHtml.includes('/new-store/shop.css')) {
   throw new Error('Generated shop page is missing its API script or visual stylesheet.');

@@ -81,16 +81,16 @@ test('admin entry serves the unified RTL dashboard with a single login', async (
   assert.equal(response.status(), 200);
   assert.equal(page.url(), BASE_URL + '/admin');
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
-  assert.equal(await page.locator('meta[name="color-scheme"]').getAttribute('content'), 'light');
-  assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#f7f5f0');
+  assert.equal(await page.locator('meta[name="color-scheme"]').getAttribute('content'), 'dark');
+  assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'), '#0f0b09');
   assert.equal(await page.locator('.summary-card').count(), 7);
   assert.equal(await page.locator('#todaySales, #monthSales, #newOrders, #availableUnits, #availableWeight, #outOfStock, #gold18k').count(), 7);
   const dashboardTheme = await page.evaluate(() => ({
     background: getComputedStyle(document.body).backgroundColor,
     text: getComputedStyle(document.body).color
   }));
-  assert.equal(dashboardTheme.background, 'rgb(247, 245, 240)');
-  assert.equal(dashboardTheme.text, 'rgb(32, 29, 24)');
+  assert.equal(dashboardTheme.background, 'rgb(15, 11, 9)');
+  assert.equal(dashboardTheme.text, 'rgb(245, 230, 200)');
   await page.getByRole('heading', { name: 'ورود به پنل مدیریت' }).waitFor();
   await page.getByLabel('نام کاربری').waitFor();
   await page.getByLabel('رمز عبور').waitFor();

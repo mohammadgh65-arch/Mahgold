@@ -67,9 +67,9 @@ test('dashboard brand uses the same shared storefront theme as every admin modul
  const html=read('admin-dashboard.html'),theme=read('admin-store-theme.css');
  assert.ok(html.includes('/admin/store-theme.css'));
  assert.ok(html.includes('brand-mark'));
- assert.ok(theme.includes('--mg-bg:#f7f5f0'));
- assert.ok(theme.includes('--mg-rose:#b99658'));
- assert.match(theme,/\.admin-shell \.welcome\{background:linear-gradient\(110deg,#29251f,#171512\)!important\}/);
+ assert.ok(theme.includes('--mg-bg:#0f0b09'));
+ assert.ok(theme.includes('--mg-rose:#e6a0a9'));
+ assert.ok(theme.includes('linear-gradient(112deg,var(--mg-burgundy-soft),var(--mg-burgundy) 72%)'));
 });
 
 test('dashboard exposes a protected public store-name editor without financial settings',()=>{
