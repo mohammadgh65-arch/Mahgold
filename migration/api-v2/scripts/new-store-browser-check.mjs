@@ -219,6 +219,8 @@ try {
     assert.ok(apiCalls.some(call => new URL(call, origin).searchParams.get('category') === 'انگشتر'), 'special card did not filter the linked catalog category');
     await page.locator('#category-list [data-category="دستبند چرمی"]').click();
     await page.waitForFunction(() => document.querySelectorAll('#product-grid .product-card').length === 1);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForFunction(() => !document.querySelector('#header')?.classList.contains('scrolled'));
     const defaultPaletteVisuals = await page.evaluate(() => {
       const band = document.querySelector('.hero-band');
       const inner = document.querySelector('.hero-band-inner');
