@@ -131,7 +131,6 @@
       root.style.setProperty('--band-main', theme.bandMain);
       root.style.setProperty('--band-dark', theme.bandDark);
       const header = document.querySelector('#header');
-      if (header) header.style.setProperty('background-color', theme.bandDark, 'important');
       root.style.setProperty('--metal-base', theme.base);
       root.style.setProperty('--metal-mid', theme.mid);
       root.style.setProperty('--metal-hi', theme.hi);
