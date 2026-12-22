@@ -136,7 +136,8 @@
       const theme = themes[dot.dataset.skin] || themes.burgundy;
       const root = document.body;
       root.classList.remove('skin-default','skin-rose','skin-burgundy','skin-emerald','skin-purple','skin-violet','skin-forest','skin-navy','skin-champagne','skin-ivory','skin-charcoal');
-      if (dot.dataset.skin !== 'default') root.classList.add('skin-' + dot.dataset.skin);
+      root.classList.add('skin-' + dot.dataset.skin);
+      if (dot.dataset.skin === 'burgundy') root.classList.add('skin-default');
       root.style.setProperty('--gold', theme.gold);
       root.style.setProperty('--gold-light', theme.goldLight);
       root.style.setProperty('--band-main', theme.bandMain);
