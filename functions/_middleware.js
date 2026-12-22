@@ -1,6 +1,26 @@
 export async function onRequest({ request, env, next }) {
   const url = new URL(request.url);
 
+  const readOnlyPreview = env && env.MAHGOLD_API_PROXY_MODE === 'storefront-readonly';
+
+  // The Preview proxy is intentionally read-only for public storefront data.
+  // Keep the existing authenticated admin application on the Stage origin,
+  // where its own session, CSRF, and admin API routes remain same-origin.
+  if (readOnlyPreview && (
+    url.pathname === '/admin' ||
+    url.pathname === '/admin/' ||
+    url.pathname.startsWith('/admin/') ||
+    url.pathname === '/admin-site-content' ||
+    url.pathname === '/admin-site-content/'
+  )) {
+    let adminPath = url.pathname;
+    if (adminPath === '/admin' || adminPath === '/admin/') adminPath = '/admin/catalog';
+    if (adminPath === '/admin-site-content' || adminPath === '/admin-site-content/') {
+      adminPath = '/admin/site-content-editor';
+    }
+    return Response.redirect(new URL(adminPath + url.search, 'https://stage.mah-gold.ir'), 302);
+  }
+
   if (url.pathname === '/admin-site-content' || url.pathname === '/admin-site-content/') {
     return Response.redirect(new URL('/admin/site-content-editor', url), 302);
   }
@@ -13,8 +33,6 @@ export async function onRequest({ request, env, next }) {
     url.pathname.startsWith('/media/');
 
   if (requiresApi) {
-    const readOnlyPreview = env && env.MAHGOLD_API_PROXY_MODE === 'storefront-readonly';
-
     let upstreamSearch = url.search;
     if (readOnlyPreview) {
       const allowedHosts = String(env.MAHGOLD_API_PROXY_ALLOWED_HOST || '')
