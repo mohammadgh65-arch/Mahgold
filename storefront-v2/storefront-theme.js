@@ -8,6 +8,7 @@
     var selected = normalize(value);
     document.body.classList.remove.apply(document.body.classList, classes);
     document.body.classList.add('skin-' + selected);
+    if (selected === 'burgundy') document.body.classList.add('skin-default');
     var switcher = document.querySelector('.skin-switcher');
     if (switcher) switcher.querySelectorAll('[data-skin]').forEach(function (button) {
       button.classList.toggle('active', button.dataset.skin === selected);
