@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var key = 'mahgold_v2_skin';
-  var skins = ['burgundy', 'rose', 'violet', 'emerald', 'forest', 'champagne', 'navy', 'ivory', 'charcoal'];
+  var skins = ['burgundy', 'rose', 'dusty-magenta', 'violet', 'emerald', 'forest', 'champagne', 'navy', 'ivory', 'charcoal'];
   var classes = skins.map(function (name) { return 'skin-' + name; });
   function normalize(value) { return skins.indexOf(value) >= 0 ? value : 'burgundy'; }
   function apply(value) {
