@@ -49,8 +49,6 @@ export async function onRequest({ request, env, next }) {
       const isProductDetail = /^\/api\/products\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(url.pathname);
       const isPublicPreviewRoute = url.pathname === '/api/categories' ||
         url.pathname === '/api/products' ||
-        url.pathname === '/api/site-content' ||
-        url.pathname === '/api/market-quotes/gold-18k' ||
         isProductDetail;
       if (request.method !== 'GET' || !isPublicPreviewRoute) {
         return Response.json(
