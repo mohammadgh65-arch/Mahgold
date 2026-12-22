@@ -236,3 +236,238 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
   color:var(--mg-dark-text);
   border-color:var(--mg-line);
 }
+
+
+/* RUBY ATELIER — complete supporting color refinement.
+   Supporting hues now have balanced perceptual ramps rather than single flat swatches.
+   Core Ruby identity (#7C233E) is intentionally unchanged.
+   Ramp steps are ordered 50/100/200/300/400/500/600/700/800/900. */
+.reference-storefront.skin-default{
+  /* Rose: soft blush through confident berry, harmonized to the ruby brand. */
+  --mg-rose-50:#FBF2F3;
+  --mg-rose-100:#F5E3E6;
+  --mg-rose-200:#EBCBD0;
+  --mg-rose-300:#DDAAB3;
+  --mg-rose-400:#D0929E;
+  --mg-rose-500:#C9828E;
+  --mg-rose-600:#AD6372;
+  --mg-rose-700:#8F485B;
+  --mg-rose-800:#713347;
+  --mg-rose-900:#512333;
+
+  /* Rose-gold: warm metallic neutrals with a clear highlight and grounded shadow. */
+  --mg-rose-gold-50:#FCF7F5;
+  --mg-rose-gold-100:#F7EAE5;
+  --mg-rose-gold-200:#EED8D1;
+  --mg-rose-gold-300:#E4C3BA;
+  --mg-rose-gold-400:#DDB8AE;
+  --mg-rose-gold-500:#D9AFA8;
+  --mg-rose-gold-600:#BD918C;
+  --mg-rose-gold-700:#A87578;
+  --mg-rose-gold-800:#875A60;
+  --mg-rose-gold-900:#654047;
+
+  /* Emerald: jewel-like green, controlled saturation, legible pale and deep steps. */
+  --mg-emerald-50:#F0F8F3;
+  --mg-emerald-100:#DCEFE3;
+  --mg-emerald-200:#C1E2D0;
+  --mg-emerald-300:#9DD5B8;
+  --mg-emerald-400:#70B997;
+  --mg-emerald-500:#398D70;
+  --mg-emerald-600:#176B55;
+  --mg-emerald-700:#145743;
+  --mg-emerald-800:#104535;
+  --mg-emerald-900:#0B3026;
+
+  /* Royal violet: rich amethyst with restrained chroma for secondary actions. */
+  --mg-violet-50:#F6F3FA;
+  --mg-violet-100:#EAE3F4;
+  --mg-violet-200:#D9CDEC;
+  --mg-violet-300:#C3B0E0;
+  --mg-violet-400:#A58ACB;
+  --mg-violet-500:#8064AC;
+  --mg-violet-600:#5C438A;
+  --mg-violet-700:#4B3673;
+  --mg-violet-800:#3A2A5A;
+  --mg-violet-900:#291E40;
+
+  /* Warm neutral ramp: ties the jewel tones to the paper, ink and dark editorial base. */
+  --mg-neutral-50:#FFFDFC;
+  --mg-neutral-100:#F8F3F0;
+  --mg-neutral-200:#E8DAD8;
+  --mg-neutral-300:#D2C0BE;
+  --mg-neutral-400:#B19B9D;
+  --mg-neutral-500:#8E777D;
+  --mg-neutral-600:#725C62;
+  --mg-neutral-700:#574149;
+  --mg-neutral-800:#3D2932;
+  --mg-neutral-900:#29151B;
+
+  /* Named highlight, readable accent and dark-surface foreground roles. */
+  --mg-rose-highlight:var(--mg-rose-200);
+  --mg-rose-strong:var(--mg-rose-700);
+  --mg-rose-gold-highlight:var(--mg-rose-gold-100);
+  --mg-rose-gold-shadow:var(--mg-rose-gold-800);
+  --mg-emerald-highlight:var(--mg-emerald-300);
+  --mg-emerald-strong:var(--mg-emerald-600);
+  --mg-violet-highlight:var(--mg-violet-300);
+  --mg-violet-strong:var(--mg-violet-600);
+  --mg-neutral-text:var(--mg-neutral-900);
+  --mg-neutral-muted:var(--mg-neutral-600);
+  --mg-neutral-border:var(--mg-neutral-200);
+}
+
+/* Use the refined supporting ramps consistently on the existing storefront elements. */
+.reference-storefront.skin-default .hero-eyebrow,
+.reference-storefront.skin-default .section-eyebrow,
+.reference-storefront.skin-default .atelier-title span,
+.reference-storefront.skin-default .step-num,
+.reference-storefront.skin-default .author,
+.reference-storefront.skin-default .footer-logo{
+  color:var(--mg-rose-gold-300);
+}
+.reference-storefront.skin-default .hero-band{
+  border-block-color:color-mix(in srgb,var(--mg-rose-gold-500) 62%,transparent);
+}
+.reference-storefront.skin-default .product-card{
+  border-color:color-mix(in srgb,var(--mg-rose-gold-500) 24%,transparent);
+}
+.reference-storefront.skin-default .product-card:hover{
+  border-color:color-mix(in srgb,var(--mg-rose-500) 72%,transparent);
+}
+.reference-storefront.skin-default .category-tile{
+  border-color:color-mix(in srgb,var(--mg-rose-gold-400) 42%,transparent);
+}
+.reference-storefront.skin-default .category-tile:hover,
+.reference-storefront.skin-default .step:hover{
+  border-color:var(--mg-emerald-500);
+  background:color-mix(in srgb,var(--mg-emerald-700) 22%,var(--mg-dark-raised));
+}
+.reference-storefront.skin-default .category-number,
+.reference-storefront.skin-default .category-arrow,
+.reference-storefront.skin-default .option-btn.active,
+.reference-storefront.skin-default .option-btn:hover{
+  color:var(--mg-emerald-300);
+}
+.reference-storefront.skin-default .option-btn.active,
+.reference-storefront.skin-default .option-btn:hover{
+  border-color:var(--mg-emerald-500);
+  background:color-mix(in srgb,var(--mg-emerald-700) 25%,transparent);
+}
+.reference-storefront.skin-default .builder-selection{
+  color:var(--mg-violet-300);
+  border-top-color:color-mix(in srgb,var(--mg-violet-500) 72%,transparent);
+}
+.reference-storefront.skin-default .btn-outline{
+  border-color:color-mix(in srgb,var(--mg-violet-400) 78%,transparent);
+}
+.reference-storefront.skin-default .btn-outline:hover{
+  border-color:var(--mg-violet-500);
+  background:color-mix(in srgb,var(--mg-violet-700) 28%,transparent);
+}
+.reference-storefront.skin-default .market-strip{
+  background:linear-gradient(100deg,var(--mg-brand-primary),var(--mg-brand-secondary));
+}
+.reference-storefront.skin-default .product-placeholder{
+  background:linear-gradient(135deg,var(--mg-dark-raised),var(--mg-brand-primary) 58%,var(--mg-rose-800));
+  color:var(--mg-rose-gold-200);
+}
+
+/* RUBY ATELIER — visible jewel-tone balance.
+   Ruby remains the primary brand color. Emerald and violet now receive
+   unmistakable section-level roles on existing storefront components. */
+.reference-storefront.skin-default .category-band{
+  background:
+    radial-gradient(ellipse at 12% 18%,color-mix(in srgb,var(--mg-emerald-500) 24%,transparent),transparent 48%),
+    linear-gradient(118deg,var(--mg-emerald-900),#17231F 58%,var(--mg-dark));
+  border-block:1px solid color-mix(in srgb,var(--mg-emerald-400) 35%,transparent);
+}
+.reference-storefront.skin-default .category-tile{
+  background:color-mix(in srgb,var(--mg-emerald-800) 30%,var(--mg-dark-raised));
+  border-color:color-mix(in srgb,var(--mg-emerald-400) 48%,transparent);
+}
+.reference-storefront.skin-default .category-tile:hover{
+  background:color-mix(in srgb,var(--mg-emerald-700) 42%,var(--mg-dark-raised));
+  border-color:var(--mg-emerald-300);
+  box-shadow:0 12px 28px color-mix(in srgb,var(--mg-emerald-900) 55%,transparent);
+}
+.reference-storefront.skin-default .market-strip{
+  background:linear-gradient(100deg,var(--mg-violet-900),var(--mg-violet-700) 52%,var(--mg-brand-primary));
+  border-block:1px solid color-mix(in srgb,var(--mg-violet-300) 40%,transparent);
+}
+.reference-storefront.skin-default .atelier{
+  background:
+    radial-gradient(ellipse at 88% 12%,color-mix(in srgb,var(--mg-violet-600) 30%,transparent),transparent 52%),
+    linear-gradient(145deg,var(--mg-violet-900),#21172E 58%,var(--mg-dark));
+  border-block:1px solid color-mix(in srgb,var(--mg-violet-400) 32%,transparent);
+}
+.reference-storefront.skin-default .step{
+  background:color-mix(in srgb,var(--mg-violet-800) 24%,var(--mg-dark-raised));
+  border-color:color-mix(in srgb,var(--mg-violet-300) 32%,transparent);
+}
+.reference-storefront.skin-default .step:hover{
+  background:color-mix(in srgb,var(--mg-violet-700) 38%,var(--mg-dark-raised));
+  border-color:var(--mg-violet-300);
+}
+.reference-storefront.skin-default .builder{
+  background:
+    radial-gradient(ellipse at 8% 85%,color-mix(in srgb,var(--mg-emerald-700) 25%,transparent),transparent 52%),
+    linear-gradient(120deg,var(--mg-dark),#18251F 58%,var(--mg-dark));
+  border-block:1px solid color-mix(in srgb,var(--mg-emerald-500) 28%,transparent);
+}
+.reference-storefront.skin-default .builder-preview{
+  background:linear-gradient(145deg,var(--mg-violet-900),var(--mg-emerald-900));
+  border:1px solid color-mix(in srgb,var(--mg-violet-300) 38%,transparent);
+}
+.reference-storefront.skin-default .builder-form .section-eyebrow{
+  color:var(--mg-violet-300);
+}
+.reference-storefront.skin-default .option-btn{
+  background:color-mix(in srgb,var(--mg-emerald-900) 24%,transparent);
+  border-color:color-mix(in srgb,var(--mg-emerald-300) 36%,transparent);
+}
+.reference-storefront.skin-default .option-btn.active,
+.reference-storefront.skin-default .option-btn:hover{
+  color:var(--mg-emerald-100);
+  background:color-mix(in srgb,var(--mg-emerald-600) 38%,transparent);
+  border-color:var(--mg-emerald-300);
+}
+.reference-storefront.skin-default .builder-selection{
+  color:var(--mg-violet-200);
+  border-top-color:var(--mg-violet-400);
+}
+.reference-storefront.skin-default .btn-outline{
+  background:color-mix(in srgb,var(--mg-violet-900) 24%,transparent);
+  border-color:var(--mg-violet-300);
+}
+.reference-storefront.skin-default .btn-outline:hover{
+  color:#FFFDFC;
+  background:var(--mg-violet-700);
+  border-color:var(--mg-violet-200);
+}
+.reference-storefront.skin-default .hero-float.float-4{
+  color:var(--mg-violet-300);
+}
+.reference-storefront.skin-default .hero-float.float-5{
+  color:var(--mg-emerald-300);
+}
+.reference-storefront.skin-default .product-card:hover{
+  border-color:var(--mg-emerald-400);
+  box-shadow:0 18px 42px color-mix(in srgb,var(--mg-emerald-900) 42%,transparent);
+}
+.reference-storefront.skin-default .testimonial{
+  background:linear-gradient(115deg,var(--mg-dark-raised),color-mix(in srgb,var(--mg-violet-900) 48%,var(--mg-dark-raised)));
+  border-block:1px solid color-mix(in srgb,var(--mg-violet-400) 28%,transparent);
+}
+.reference-storefront.skin-default .private{
+  background:
+    radial-gradient(ellipse at 90% 10%,color-mix(in srgb,var(--mg-emerald-800) 24%,transparent),transparent 50%),
+    var(--mg-dark);
+}
+.reference-storefront.skin-default .private-item{
+  border-color:color-mix(in srgb,var(--mg-rose-gold-500) 24%,transparent);
+}
+.reference-storefront.skin-default .reference-footer{
+  background:linear-gradient(110deg,#1F0C14,var(--mg-violet-900));
+  border-top-color:color-mix(in srgb,var(--mg-violet-300) 32%,transparent);
+}
