@@ -47,13 +47,20 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
 
   /* Neutral and dark surfaces */
   --mg-page-bg:#F8F3F0;
-  --mg-surface:#FFFDFC;
-  --mg-ink:#29151B;
-  --mg-muted:#725C62;
-  --mg-line:#E8DAD8;
+  --mg-surface-light:#FFFDFC;
+  --mg-ink-on-light:#29151B;
+  --mg-muted-on-light:#725C62;
+  --mg-line-light:#E8DAD8;
   --mg-dark:#2A101A;
   --mg-dark-raised:#371C27;
   --mg-dark-text:#FFF5F2;
+
+  /* Active storefront is a dark editorial composition; preserve readable foreground aliases. */
+  --mg-bg:var(--mg-dark);
+  --mg-surface:var(--mg-dark-raised);
+  --mg-ink:var(--mg-dark-text);
+  --mg-muted:#DCC7C6;
+  --mg-line:rgba(217,175,168,.24);
 
   /* Semantic states */
   --mg-success:#216E4E;
