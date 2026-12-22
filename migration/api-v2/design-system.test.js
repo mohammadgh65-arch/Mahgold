@@ -55,7 +55,10 @@ test('new-store header is transparent at the top and palette-aware after scrolli
     assert.ok(read('storefront-v2/'+page).includes('/new-store/storefront-theme.js'),page+' shared header state');
   }
   assert.ok(theme.includes('function installHeaderState()'));
-  assert.ok(theme.includes("header.classList.toggle('scrolled', Math.max(0, window.scrollY) > 8)"));
+  assert.ok(theme.includes('var scrolled = Math.max(0, window.scrollY) > 8;'));
+  assert.ok(theme.includes("header.classList.toggle('scrolled', scrolled)"));
+  assert.ok(theme.includes("header.style.setProperty('background-color', 'transparent', 'important')"));
+  assert.ok(theme.includes("header.style.setProperty('background-color', 'var(--band-dark)', 'important')"));
   assert.ok(!storefront.includes("header.style.setProperty('background-color', theme.bandDark, 'important')"));
   assert.match(css,/\.reference-storefront \.header:not\(\.scrolled\)\{[\s\S]*?background:transparent!important;[\s\S]*?background-image:none!important;/);
   assert.match(css,/\.reference-storefront \.header\.scrolled\{[\s\S]*?var\(--band-dark\)/);
