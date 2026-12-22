@@ -309,3 +309,29 @@ body footer{
 @media(prefers-reduced-motion:reduce){
   body button,body .btn,body .module-card{transition:none!important}
 }
+
+
+/* Keep the dashboard's legacy component variables on the same storefront palette. */
+:root{
+  --dashboard-bg:var(--mg-bg);
+  --dashboard-surface:var(--mg-paper);
+  --dashboard-surface-raised:#fffaf4;
+  --dashboard-border:var(--mg-line);
+  --dashboard-gold:var(--mg-gold);
+  --dashboard-gold-bright:var(--mg-rose);
+  --dashboard-text:var(--mg-ink);
+  --dashboard-muted:var(--mg-muted);
+  --dashboard-ok:#386a50;
+  --dashboard-shadow:var(--mg-shadow);
+}
+body .admin-shell .quote-form input,
+body .admin-shell .login-form input{
+  background:#fffdf9!important;
+  color:var(--mg-ink)!important;
+  border:1px solid #dfd1c5!important;
+}
+body .admin-shell .quote-form input:focus,
+body .admin-shell .login-form input:focus{
+  border-color:var(--mg-rose)!important;
+  box-shadow:0 0 0 3px rgba(156,76,80,.12)!important;
+}
