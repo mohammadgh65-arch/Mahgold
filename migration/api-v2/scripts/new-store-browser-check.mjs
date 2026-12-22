@@ -289,6 +289,14 @@ try {
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       assert.ok(width <= viewport.width + 2, `mobile horizontal overflow: ${width}px > ${viewport.width}px`);
     } else {
+      // Earlier interactions may scroll the page and intentionally hide the
+      // sticky header. Restore the top-of-page visible state before asserting
+      // desktop navigation visibility, matching the mobile check above.
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForFunction(() => {
+        const header = document.querySelector('#header');
+        return window.scrollY < 10 && header && !header.classList.contains('hide');
+      });
       assert.ok(await page.locator('#main-nav').isVisible(), 'desktop navigation is not visible');
     }
 
