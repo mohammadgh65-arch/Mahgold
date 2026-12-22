@@ -6,6 +6,7 @@ on:
       - mahgold-independent-backend-migration
       - feat/new-store-shop-page-20261221
       - feat/admin-storefront-visual-unification-20261222
+      - feat/mahgold-unified-design-system-20261222
   workflow_dispatch:
 
 permissions:
