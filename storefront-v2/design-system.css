@@ -745,10 +745,10 @@ body.reference-storefront.skin-noir-gold{--band-dark:#0c0a08;--dark:#0c0a08;--da
 
 /* MAHGOLD GLASS SPECTRUM — preserve each skin's exact hue endpoints; refine only tonal transitions. */
 body.reference-storefront{
-  --mg-glass-fill:rgba(255,255,255,.025);
-  --mg-glass-fill-strong:rgba(255,255,255,.042);
-  --mg-glass-edge:rgba(255,255,255,.21);
-  --mg-glass-highlight:rgba(255,255,255,.3);
+  --mg-glass-fill:rgba(255,255,255,.012);
+  --mg-glass-fill-strong:rgba(255,255,255,.022);
+  --mg-glass-edge:rgba(255,255,255,.28);
+  --mg-glass-highlight:rgba(255,255,255,.42);
   --mg-glass-shadow:0 16px 42px rgba(0,0,0,.18);
 }
 
@@ -776,7 +776,7 @@ body.reference-storefront .skin-switcher .swatch-noir-gold{
 body.reference-storefront .header.scrolled,
 body.reference-storefront .nav.open,
 body.reference-storefront .skin-switcher{
-  -webkit-backdrop-filter:blur(22px) saturate(132%)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(145%)!important;
   backdrop-filter:blur(18px) saturate(125%)!important;
 }
 body.reference-storefront .header.scrolled{
@@ -787,16 +787,16 @@ body.reference-storefront :is(.product-card,.category-tile,.step,.builder-previe
   background-color:var(--mg-glass-fill);
   border-color:var(--mg-glass-edge);
   box-shadow:var(--mg-glass-shadow),inset 0 1px 0 var(--mg-glass-highlight);
-  -webkit-backdrop-filter:blur(16px) saturate(124%);
+  -webkit-backdrop-filter:blur(22px) saturate(138%);
   backdrop-filter:blur(12px) saturate(118%);
 }
 body.reference-storefront :is(.product-card,.category-tile,.step,.builder-preview,.testimonial,.private-item,.product-gallery,.product-fact,.cart-item,.cart-summary,.shop-product-card){
-  background-image:linear-gradient(145deg,rgba(255,255,255,.038),rgba(255,255,255,.006) 58%,rgba(0,0,0,.025));
+  background-image:linear-gradient(145deg,rgba(255,255,255,.022),rgba(255,255,255,.002) 58%,rgba(0,0,0,.012));
 }
 body.reference-storefront .skin-switcher{
-  background:linear-gradient(155deg,rgba(255,255,255,.07),rgba(255,255,255,.012) 46%,rgba(0,0,0,.12))!important;
+  background:linear-gradient(155deg,rgba(255,255,255,.045),rgba(255,255,255,.006) 46%,rgba(0,0,0,.075))!important;
   border-color:rgba(255,255,255,.22)!important;
-  box-shadow:0 14px 36px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -8px 18px rgba(0,0,0,.16)!important;
+  box-shadow:0 14px 36px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.38),inset 0 -8px 18px rgba(0,0,0,.09)!important;
 }
 body.reference-storefront .skin-switcher .skin-swatch{
   filter:saturate(1) contrast(1)!important;
