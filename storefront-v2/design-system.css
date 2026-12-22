@@ -592,9 +592,10 @@ body.reference-storefront .skin-switcher .skin-dot:focus-visible{
   outline:2px solid var(--gold-light)!important;
   outline-offset:3px!important;
 }
-/* Nine editorial SKIN swatches: ruby, rose, violet, emerald, forest, champagne, navy, ivory and charcoal. */
+/* Ten editorial SKIN swatches in the approved order: ivory, light rose, dusty magenta, burgundy, violet, teal, forest, champagne, navy and charcoal. */
 body.reference-storefront .skin-switcher .swatch-burgundy{background:linear-gradient(135deg,#310d1c 0%,#84243e 25%,#e6a0a9 45%,#c34c68 62%,#ffe0df 78%,#3b101f 100%)!important}
 body.reference-storefront .skin-switcher .swatch-rose{background:linear-gradient(135deg,#351022 0%,#8d3c5a 25%,#f0a6b8 45%,#d97898 62%,#ffe7ee 78%,#351022 100%)!important}
+body.reference-storefront .skin-switcher .swatch-dusty-magenta{background:linear-gradient(135deg,#351426 0%,#71304f 25%,#d98ba8 45%,#b96888 62%,#f8dce7 78%,#29101f 100%)!important}
 body.reference-storefront .skin-switcher .swatch-violet{background:linear-gradient(135deg,#21102f 0%,#603c85 25%,#c8a9ee 45%,#9d70ca 62%,#f2e5ff 78%,#211033 100%)!important}
 body.reference-storefront .skin-switcher .swatch-emerald{background:linear-gradient(135deg,#08251e 0%,#14513d 25%,#79c5ae 45%,#286b60 62%,#d9fff3 78%,#0a2b23 100%)!important}
 body.reference-storefront .skin-switcher .swatch-forest{background:linear-gradient(135deg,#0a281a 0%,#285b3e 25%,#b5d1a2 45%,#5b956d 62%,#e4f4e4 78%,#0a281a 100%)!important}
