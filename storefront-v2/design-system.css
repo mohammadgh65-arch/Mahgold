@@ -471,3 +471,180 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
   background:linear-gradient(110deg,#1F0C14,var(--mg-violet-900));
   border-top-color:color-mix(in srgb,var(--mg-violet-300) 32%,transparent);
 }
+
+
+/* MAHGOLD PALETTE CONTROL — definitive desktop/mobile behavior.
+   This block is intentionally last in the final stylesheet so older responsive
+   experiments cannot override the palette geometry or jewel finish. */
+body.reference-storefront .skin-switcher{
+  position:fixed!important;
+  z-index:1200!important;
+  top:50%!important;
+  right:clamp(8px,1.35vw,20px)!important;
+  left:auto!important;
+  bottom:auto!important;
+  transform:translateY(-50%)!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:9px!important;
+  width:48px!important;
+  max-width:calc(100vw - 16px)!important;
+  max-height:calc(100vh - 32px)!important;
+  overflow:visible!important;
+  padding:12px 7px!important;
+  border:1px solid rgba(245,224,190,.48)!important;
+  border-radius:25px!important;
+  background:linear-gradient(155deg,rgba(35,17,25,.94),rgba(8,9,13,.94))!important;
+  box-shadow:0 12px 34px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.18),inset 0 -8px 18px rgba(0,0,0,.22)!important;
+  opacity:1!important;
+  filter:none!important;
+  -webkit-backdrop-filter:blur(16px) saturate(145%)!important;
+  backdrop-filter:blur(16px) saturate(145%)!important;
+}
+body.reference-storefront .skin-switcher .skin-label{
+  display:block!important;
+  writing-mode:vertical-rl!important;
+  transform:none!important;
+  color:#f4e4cb!important;
+  font:600 9px/1.2 Vazirmatn,Tahoma,sans-serif!important;
+  letter-spacing:0!important;
+  padding:0 0 5px!important;
+  margin:0 0 2px!important;
+  border:0!important;
+}
+body.reference-storefront .skin-switcher .skin-dot{
+  position:relative!important;
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 28px!important;
+  width:28px!important;
+  height:28px!important;
+  min-height:28px!important;
+  padding:2px!important;
+  margin:0!important;
+  border:1px solid transparent!important;
+  border-radius:50%!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  outline:0!important;
+  cursor:pointer!important;
+  transform:none!important;
+  transition:transform .28s ease,border-color .28s ease,filter .28s ease!important;
+}
+body.reference-storefront .skin-switcher .skin-swatch{
+  position:relative!important;
+  display:block!important;
+  flex:0 0 22px!important;
+  width:22px!important;
+  height:22px!important;
+  min-width:22px!important;
+  min-height:22px!important;
+  overflow:hidden!important;
+  border:1px solid rgba(255,255,255,.82)!important;
+  border-radius:50%!important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.72),inset 0 -3px 4px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.36)!important;
+  background-size:220% 100%!important;
+  isolation:isolate;
+}
+body.reference-storefront .skin-switcher .skin-swatch:before{
+  content:""!important;
+  position:absolute!important;
+  inset:0!important;
+  z-index:1!important;
+  border-radius:inherit!important;
+  pointer-events:none!important;
+  background:radial-gradient(ellipse at 28% 18%,rgba(255,255,255,.82),rgba(255,255,255,.2) 28%,transparent 55%),linear-gradient(145deg,rgba(255,255,255,.12),transparent 48%,rgba(0,0,0,.28))!important;
+}
+body.reference-storefront .skin-switcher .skin-swatch:after{
+  content:""!important;
+  position:absolute!important;
+  z-index:2!important;
+  inset:-35% -75%!important;
+  border-radius:inherit!important;
+  pointer-events:none!important;
+  background:linear-gradient(105deg,transparent 36%,rgba(255,255,255,.08) 43%,rgba(255,255,255,.88) 50%,rgba(255,255,255,.12) 57%,transparent 66%)!important;
+  transform:translateX(-145%) rotate(8deg)!important;
+  animation:mahgoldPaletteSweep 4.8s cubic-bezier(.42,0,.28,1) infinite!important;
+}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(2) .skin-swatch:after{animation-delay:.45s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(3) .skin-swatch:after{animation-delay:.9s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(4) .skin-swatch:after{animation-delay:1.35s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(5) .skin-swatch:after{animation-delay:1.8s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(6) .skin-swatch:after{animation-delay:2.25s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(7) .skin-swatch:after{animation-delay:2.7s!important}
+@keyframes mahgoldPaletteSweep{
+  0%,12%{transform:translateX(-145%) rotate(8deg);opacity:0}
+  24%{opacity:1}
+  52%,100%{transform:translateX(145%) rotate(8deg);opacity:0}
+}
+body.reference-storefront .skin-switcher .skin-dot:hover{
+  transform:scale(1.12)!important;
+  filter:brightness(1.12) saturate(1.12)!important;
+}
+body.reference-storefront .skin-switcher .skin-dot.active{
+  border-color:rgba(255,255,255,.96)!important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 76%,transparent),0 0 15px color-mix(in srgb,var(--gold) 52%,transparent)!important;
+  filter:brightness(1.08) saturate(1.12)!important;
+}
+body.reference-storefront .skin-switcher .skin-dot:focus-visible{
+  outline:2px solid var(--gold-light)!important;
+  outline-offset:3px!important;
+}
+/* Each swatch is mapped to the matching existing theme; order and theme behavior stay unchanged. */
+body.reference-storefront .skin-switcher .swatch-amber{
+  background:linear-gradient(135deg,#310d1c 0%,#84243e 25%,#e6a0a9 45%,#c34c68 62%,#ffe0df 78%,#3b101f 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-copper{
+  background:linear-gradient(135deg,#3b1715 0%,#874033 25%,#d99a79 45%,#a65340 62%,#ffe8d9 78%,#421b19 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-ruby{
+  background:linear-gradient(135deg,#21102f 0%,#603c85 25%,#c59be9 45%,#9d70ca 62%,#f2e5ff 78%,#211033 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-jade{
+  background:linear-gradient(135deg,#08251e 0%,#14513d 25%,#79ad87 45%,#286b50 62%,#d9fff3 78%,#0a2b23 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-purple{
+  background:linear-gradient(135deg,#0b172b 0%,#1d3e68 25%,#86a9d2 45%,#315d91 62%,#eff6ff 78%,#0d1c34 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-lapis{
+  background:linear-gradient(135deg,#332314 0%,#80633b 25%,#e4d1a2 45%,#a88a58 62%,#fffdf1 78%,#49341c 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-pearl{
+  background:linear-gradient(135deg,#382714 0%,#92703b 25%,#f2d58c 45%,#d2ad62 62%,#fff5d8 78%,#2b2113 100%)!important;
+}
+@media(max-width:760px){
+  body.reference-storefront .skin-switcher{
+    top:50%!important;
+    right:6px!important;
+    left:auto!important;
+    bottom:auto!important;
+    transform:translateY(-50%)!important;
+    width:44px!important;
+    gap:7px!important;
+    padding:10px 5px!important;
+    max-height:calc(100dvh - 28px)!important;
+  }
+  body.reference-storefront .skin-switcher .skin-dot{
+    flex-basis:26px!important;
+    width:26px!important;
+    height:26px!important;
+    min-height:26px!important;
+  }
+  body.reference-storefront .skin-switcher .skin-swatch{
+    flex-basis:21px!important;
+    width:21px!important;
+    height:21px!important;
+    min-width:21px!important;
+    min-height:21px!important;
+  }
+}
+/* The user explicitly requested the palette animation; keep this small glint active
+   even when the OS reduces unrelated page motion. */
+@media(prefers-reduced-motion:reduce){
+  body.reference-storefront .skin-switcher .skin-dot .skin-swatch:after{
+    animation-duration:4.8s!important;
+    animation-iteration-count:infinite!important;
+  }
+}
