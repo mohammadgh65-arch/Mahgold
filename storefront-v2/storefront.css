@@ -1222,7 +1222,9 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 /* Initial palette state mirrors the first ruby-red reference swatch. */
 .reference-storefront.skin-default{
   --gold:#e6a0a9;--gold-light:#ffd4d7;--band-main:#8e2944;--band-dark:#260b18;
-  --metal-base:#6f1934;--metal-mid:#c34c68;--metal-hi:#ffe0df;--metal-low:#310b1c;
+  --metal-base:#310b1c;--metal-mid:#c34c68;--metal-hi:#ffe0df;--metal-low:#260b18;
+  --metal-gradient:linear-gradient(112deg,#260b18 0%,#6f1934 18%,#ffe0df 34%,#c34c68 49%,#fff0e7 61%,#8e2944 78%,#1d0612 100%);
+  --metal-soft:linear-gradient(120deg,rgba(255,224,223,.2),rgba(195,76,104,.12) 38%,rgba(38,11,24,.24));
   --metal-shadow:rgba(30,5,16,.42);
 }
 
