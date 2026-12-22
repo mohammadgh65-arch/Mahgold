@@ -658,3 +658,86 @@ body.reference-storefront .skin-switcher .skin-dot:nth-of-type(9) .skin-swatch:a
     opacity:1;
   }
 }
+
+
+/* MAHGOLD — exact six-skin palette, mapped to the supplied production color values. */
+body.reference-storefront{
+  --mahgold-champagne:#c49646;
+  --gold:var(--mahgold-champagne);
+  --gold-light:#e6c27a;
+  --mg-gold:var(--mahgold-champagne);
+  --cream:#f8f2e8;
+  --cream-soft:#ded2bf;
+  --mg-ink:#f8f2e8;
+  --mg-muted:#ded2bf;
+  --mg-line:color-mix(in srgb,var(--mahgold-champagne) 26%,transparent);
+  background-color:var(--band-dark);
+  transition:background-color .7s ease-in-out,color .7s ease-in-out;
+}
+body.reference-storefront :is(.header,.hero-band,.marquee,.collections,.category-band,.market-strip,.atelier,.builder,.testimonial,.private,.reference-footer,.shop-page-wrap,.product-detail-wrap,.cart-page-wrap),
+body.reference-storefront :is(.header,.hero-band,.marquee,.collections,.category-band,.market-strip,.atelier,.builder,.testimonial,.private,.reference-footer) :is(h1,h2,h3,p,a,span,strong,small){
+  transition:background-color .7s ease-in-out,border-color .7s ease-in-out,color .7s ease-in-out,box-shadow .7s ease-in-out;
+}
+body.reference-storefront .header,
+body.reference-storefront .header.scrolled,
+body.reference-storefront .nav.open{
+  background-color:color-mix(in srgb,var(--band-dark) 92%,transparent)!important;
+  border-bottom-color:color-mix(in srgb,var(--mahgold-champagne) 34%,transparent)!important;
+}
+body.reference-storefront .btn-primary,
+body.reference-storefront .btn-outline,
+body.reference-storefront .shop-load-more,
+body.reference-storefront .shop-category-btn[aria-pressed="true"]{
+  background-color:var(--band-dark);
+  border:1px solid var(--mahgold-champagne);
+  color:var(--mahgold-champagne);
+}
+body.reference-storefront .section-eyebrow,
+body.reference-storefront .hero-eyebrow,
+body.reference-storefront .step-num,
+body.reference-storefront .product-card :is(h3,.product-title,.product-number),
+body.reference-storefront .shop-product-info h3,
+body.reference-storefront .product-detail-title,
+body.reference-storefront .footer-logo,
+body.reference-storefront .brand-script,
+body.reference-storefront .band-logo-circle{
+  color:var(--mahgold-champagne);
+}
+body.reference-storefront .hero-band,
+body.reference-storefront .marquee,
+body.reference-storefront .market-strip{
+  background:linear-gradient(110deg,var(--band-dark),var(--band-main),var(--band-dark));
+}
+body.reference-storefront .collections,
+body.reference-storefront .category-band,
+body.reference-storefront .atelier,
+body.reference-storefront .builder,
+body.reference-storefront .testimonial,
+body.reference-storefront .private,
+body.reference-storefront .reference-footer{
+  background-color:var(--band-dark);
+}
+body.reference-storefront .skin-switcher .skin-dot{
+  flex:0 0 30px!important;width:30px!important;height:30px!important;min-height:30px!important;
+}
+body.reference-storefront .skin-switcher .skin-swatch{
+  flex:0 0 26px!important;width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;
+  background-size:100% 100%!important;
+}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(n+8){display:none!important}
+body.reference-storefront .skin-switcher .swatch-burgundy{background:linear-gradient(135deg,#2b0412 0%,#e8336d 100%)!important}
+body.reference-storefront .skin-switcher .swatch-amethyst{background:linear-gradient(135deg,#1c0a38 0%,#a85cf0 100%)!important}
+body.reference-storefront .skin-switcher .swatch-rose{background:linear-gradient(135deg,#4a0f2a 0%,#ff8ab8 100%)!important}
+body.reference-storefront .skin-switcher .swatch-sapphire{background:linear-gradient(135deg,#060f2e 0%,#4d8cf5 100%)!important}
+body.reference-storefront .skin-switcher .swatch-emerald{background:linear-gradient(135deg,#04201a 0%,#2cc58b 100%)!important}
+body.reference-storefront .skin-switcher .swatch-noir-gold{background:linear-gradient(135deg,#0c0a08 0%,#c49646 100%)!important}
+body.reference-storefront.skin-burgundy{--band-dark:#2b0412;--dark:#2b0412;--dark-2:#3b0a1e;--mg-bg:#2b0412;--band-main:#e8336d;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#e8336d}
+body.reference-storefront.skin-amethyst{--band-dark:#1c0a38;--dark:#1c0a38;--dark-2:#2b1250;--mg-bg:#1c0a38;--band-main:#a85cf0;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#a85cf0}
+body.reference-storefront.skin-rose{--band-dark:#4a0f2a;--dark:#4a0f2a;--dark-2:#5e1838;--mg-bg:#4a0f2a;--band-main:#ff8ab8;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#ff8ab8}
+body.reference-storefront.skin-sapphire{--band-dark:#060f2e;--dark:#060f2e;--dark-2:#101e46;--mg-bg:#060f2e;--band-main:#4d8cf5;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#4d8cf5}
+body.reference-storefront.skin-emerald{--band-dark:#04201a;--dark:#04201a;--dark-2:#0a3027;--mg-bg:#04201a;--band-main:#2cc58b;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#2cc58b}
+body.reference-storefront.skin-noir-gold{--band-dark:#0c0a08;--dark:#0c0a08;--dark-2:#1b1710;--mg-bg:#0c0a08;--band-main:#c49646;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#c49646}
+@media(max-width:760px){
+  body.reference-storefront .skin-switcher .skin-dot{flex-basis:28px!important;width:28px!important;height:28px!important;min-height:28px!important}
+  body.reference-storefront .skin-switcher .skin-swatch{flex-basis:24px!important;width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important}
+}
