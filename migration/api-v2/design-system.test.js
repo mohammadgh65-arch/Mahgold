@@ -14,6 +14,8 @@ test('all storefront routes load the shared design system and persistent theme a
     assert.match(html,/class="reference-storefront skin-default/);\n    assert.ok(html.includes('content="#0f0b09"'),page+' browser theme color');
   }
   assert.ok(read('storefront-v2/storefront-theme.js').includes('mahgold_v2_skin'));
+  assert.ok(read('storefront-v2/storefront-theme.js').includes("skins.map(function (name) { return 'skin-' + name; })"));
+  assert.ok(read('storefront-v2/storefront-theme.js').includes("document.body.classList.add('skin-' + selected)"));
   assert.ok(read('storefront-v2/storefront.js').includes('window.MahgoldTheme.set(dot.dataset.skin)'));
 });
 
