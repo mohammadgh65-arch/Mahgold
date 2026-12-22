@@ -15,6 +15,19 @@
   <script src="/new-store/storefront.js" defer></script>
 </head>
 <body class="reference-storefront skin-default">
+  <script>
+    (function () {
+      try {
+        var skins = ['burgundy', 'amethyst', 'rose', 'sapphire', 'emerald', 'noir-gold'];
+        var saved = window.localStorage.getItem('mahgold_v2_skin');
+        var selected = skins.indexOf(saved) >= 0 ? saved : 'burgundy';
+        document.body.classList.remove('skin-default');
+        skins.forEach(function (skin) { document.body.classList.remove('skin-' + skin); });
+        document.body.classList.add('skin-' + selected);
+        if (selected === 'burgundy') document.body.classList.add('skin-default');
+      } catch (_) {}
+    })();
+  </script>
   <header class="header" id="header">
     <svg aria-hidden="true" width="0" height="0" style="position:absolute"><filter id="mahgold-logo-cutout" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  2 -1 -1 0 -0.08"/></filter></svg>
     <a href="/new-store/" class="logo" aria-label="مه‌گلد، صفحه اصلی">
