@@ -26,3 +26,89 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
 @media(max-width:700px){.reference-storefront .shop-products{grid-template-columns:repeat(2,minmax(0,1fr))}.reference-storefront .shop-page-wrap,.reference-storefront .product-detail-wrap,.reference-storefront .cart-page-wrap{padding-inline:16px}}
 @media(max-width:390px){.reference-storefront .shop-products{gap:8px}.reference-storefront .shop-product-info{padding:10px}.reference-storefront .shop-product-info h3{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.reference-storefront *,.reference-storefront *::before,.reference-storefront *::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
+
+/* MAHGOLD MASTER PALETTE — Ruby Atelier with Emerald and Royal Violet accents.
+   Scoped to the selected default storefront skin; alternate skins remain untouched. */
+.reference-storefront.skin-default{
+  color-scheme:dark;
+
+  /* Brand identity */
+  --mg-brand-primary:#7C233E;
+  --mg-brand-hover:#702039;
+  --mg-brand-secondary:#A83D5B;
+  --mg-rose:#C9828E;
+  --mg-rose-gold:#D9AFA8;
+
+  /* Complementary accents */
+  --mg-emerald:#176B55;
+  --mg-emerald-soft:#EAF5EF;
+  --mg-violet:#5C438A;
+  --mg-violet-soft:#F1ECF8;
+
+  /* Neutral and dark surfaces */
+  --mg-page-bg:#F8F3F0;
+  --mg-surface-light:#FFFDFC;
+  --mg-ink-on-light:#29151B;
+  --mg-muted-on-light:#725C62;
+  --mg-line-light:#E8DAD8;
+  --mg-dark:#2A101A;
+  --mg-dark-raised:#371C27;
+  --mg-dark-text:#FFF5F2;
+
+  /* Active storefront is a dark editorial composition; preserve readable foreground aliases. */
+  --mg-bg:var(--mg-dark);
+  --mg-surface:var(--mg-dark-raised);
+  --mg-ink:var(--mg-dark-text);
+  --mg-muted:#DCC7C6;
+  --mg-line:rgba(217,175,168,.24);
+
+  /* Semantic states */
+  --mg-success:#216E4E;
+  --mg-success-bg:#EAF5EF;
+  --mg-warning:#8A4B08;
+  --mg-warning-bg:#FFF4DB;
+  --mg-danger:#A32638;
+  --mg-danger-bg:#FFF0F1;
+
+  /* Existing storefront aliases: retain the metallic treatment, update its hue. */
+  --gold:var(--mg-rose-gold);
+  --gold-light:#F0D8D2;
+  --band-main:var(--mg-brand-primary);
+  --band-dark:var(--mg-dark);
+  --dark:var(--mg-dark);
+  --dark-2:var(--mg-dark-raised);
+  --cream:var(--mg-dark-text);
+  --cream-soft:#DCC7C6;
+  --cream-muted:#DCC7C6;
+  --mg-accent:var(--mg-rose-gold);
+
+  /* Rose-gold metallic ramp */
+  --metal-base:#8C5D60;
+  --metal-mid:#D9AFA8;
+  --metal-hi:#FFF0EC;
+  --metal-low:#6E414A;
+  --metal-shadow:rgba(42,16,26,.30);
+  --metal-gradient:linear-gradient(112deg,#6E414A 0%,#A87578 18%,#FFF0EC 34%,#D9AFA8 49%,#FFF6F2 61%,#A87578 78%,#6E414A 100%);
+  --metal-soft:linear-gradient(120deg,rgba(255,240,236,.18),rgba(217,175,168,.09) 38%,rgba(110,65,74,.2));
+}
+
+/* Semantic accent mapping: ruby remains primary; emerald and violet are restrained secondary roles. */
+.reference-storefront.skin-default .option-btn.active,
+.reference-storefront.skin-default .option-btn:hover{
+  border-color:var(--mg-emerald);
+  background:color-mix(in srgb,var(--mg-emerald) 12%,transparent);
+  color:#9DD5B8;
+}
+.reference-storefront.skin-default .builder-selection{
+  color:#C8B3E8;
+  border-top-color:color-mix(in srgb,var(--mg-violet) 45%,transparent);
+}
+.reference-storefront.skin-default .hero-float.float-4{color:#D4C2F0}
+.reference-storefront.skin-default .hero-float.float-5{color:#A8D9C2}
+.reference-storefront.skin-default .btn-outline{
+  border-color:color-mix(in srgb,var(--mg-violet) 68%,transparent);
+}
+.reference-storefront.skin-default .btn-outline:hover{
+  border-color:var(--mg-violet);
+  background:color-mix(in srgb,var(--mg-violet) 16%,transparent);
+}
