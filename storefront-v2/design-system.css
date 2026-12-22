@@ -715,7 +715,18 @@ body.reference-storefront .builder,
 body.reference-storefront .testimonial,
 body.reference-storefront .private,
 body.reference-storefront .reference-footer{
-  background-color:var(--band-dark);
+  background-color:color-mix(in srgb,var(--band-dark) 94%,transparent)!important;
+  background-blend-mode:normal;
+}
+/* Low-intensity tinted-glass layer: let a small amount of the page backdrop show through. */
+body.reference-storefront .hero-band,
+body.reference-storefront .marquee,
+body.reference-storefront .market-strip{
+  background-image:
+    linear-gradient(110deg,
+      color-mix(in srgb,var(--band-dark) 94%,transparent),
+      color-mix(in srgb,var(--band-main) 94%,transparent),
+      color-mix(in srgb,var(--band-dark) 94%,transparent))!important;
 }
 body.reference-storefront .skin-switcher .skin-dot{
   flex:0 0 30px!important;width:30px!important;height:30px!important;min-height:30px!important;
