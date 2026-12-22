@@ -65,7 +65,7 @@ test('all admin workspaces use the approved storefront logo and shared warm pale
  for(const file of pages){
   const html=fs.readFileSync(path.join(root,file),'utf8');
   assert.ok(html.includes('/admin/store-theme.css'),file+' shared theme');
-  const styles=[...html.matchAll(/<link[^>]+href=[\"']([^\"']+\\.css)[\"'][^>]*>/gi)].map(match=>match[1]);
+  const styles=[...html.matchAll(/<link[^>]+href=["']([^"']+\.css)["'][^>]*>/gi)].map(match=>match[1]);
   assert.equal(styles.at(-1),'/admin/store-theme.css',file+' loads the shared theme after page-specific styles');
   assert.ok(html.includes('store-brand')||html.includes('brand-mark'),file+' brand');
  }
