@@ -26,14 +26,14 @@ jobs:
           from ftplib import FTP_TLS
 
           ftp = FTP_TLS(timeout=25)
-          ftp.connect("ci.mitralhost.com", 21)
+          ftp.connect("ftp.mah-gold.ir", 21)
           ftp.auth()
           ftp.login(os.environ["STAGE_FTP_USERNAME"], os.environ["STAGE_FTP_PASSWORD"])
           ftp.prot_p()
 
           print("===== FTP SESSION =====", flush=True)
           print("FTP_USERNAME_MATCHES_EXPECTED=" + str(os.environ["STAGE_FTP_USERNAME"] == "mahgold-stage@stage.mah-gold.ir"), flush=True)
-          print("FTP_HOST=ci.mitralhost.com", flush=True)
+          print("FTP_HOST=ftp.mah-gold.ir", flush=True)
           print("LOGIN=SUCCESS", flush=True)
           print("===== CURRENT DIRECTORY =====", flush=True)
           print("FTP_PWD_BEGIN", flush=True)
