@@ -2037,3 +2037,27 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
     backface-visibility:visible;
   }
 }
+
+/* Header microcopy follows the M band with the same center-out vertical reveal. */
+@supports (clip-path:inset(50% 0 50% 0)){
+  @media (min-width:901px){
+    .reference-storefront .hero-float{
+      -webkit-clip-path:inset(50% 0 50% 0);
+      clip-path:inset(50% 0 50% 0);
+      animation:mahgold-header-copy-open-sync 1.35s cubic-bezier(.16,1,.3,1) .12s both;
+      backface-visibility:hidden;
+    }
+  }
+  @keyframes mahgold-header-copy-open-sync{
+    from{
+      opacity:0;
+      -webkit-clip-path:inset(50% 0 50% 0);
+      clip-path:inset(50% 0 50% 0);
+    }
+    to{
+      opacity:.85;
+      -webkit-clip-path:inset(0);
+      clip-path:inset(0);
+    }
+  }
+}
