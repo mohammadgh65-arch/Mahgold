@@ -21,12 +21,7 @@
     nav.className = 'mahgold-admin-navigation';
     adminNavigation = nav;
     nav.setAttribute('aria-label', 'بخش‌های پنل مدیریت');
-    const authPanel = document.getElementById('authPanel');
-    const syncNavigationVisibility = () => { nav.hidden = Boolean(authPanel && !authPanel.hidden); };
-    syncNavigationVisibility();
-    if (authPanel && typeof MutationObserver === 'function') {
-      new MutationObserver(syncNavigationVisibility).observe(authPanel, { attributes: true, attributeFilter: ['hidden'] });
-    }
+    nav.hidden = true;
 
     const currentPath = window.location.pathname.replace(/\/$/, '') || '/admin';
     for (const item of NAV_ITEMS) {
@@ -60,6 +55,8 @@
 
   function setAuthenticated(authenticated) {
     if (adminNavigation) adminNavigation.hidden = authenticated !== true;
+    const authPanel = document.getElementById('authPanel');
+    if (authPanel) authPanel.hidden = authenticated === true;
   }
 
   async function login({ username, password, factor }) {
@@ -86,19 +83,26 @@
   }
 
   async function bootstrap() {
-    const response = await fetch('/api/admin-auth/csrf', {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' }
-    });
-    let body = {};
-    try { body = await response.json(); } catch (_) {}
-    if (!response.ok || typeof body.csrfToken !== 'string' || !body.csrfToken) {
-      const error = new Error(body.error || 'admin_session_required');
-      error.status = response.status;
+    try {
+      const response = await fetch('/api/admin-auth/csrf', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' }
+      });
+      let body = {};
+      try { body = await response.json(); } catch (_) {}
+      if (!response.ok || typeof body.csrfToken !== 'string' || !body.csrfToken) {
+        const error = new Error(body.error || 'admin_session_required');
+        error.status = response.status;
+        throw error;
+      }
+      return body;
+    } catch (error) {
+      const authPanel = document.getElementById('authPanel');
+      if (authPanel) authPanel.hidden = false;
+      setAuthenticated(false);
       throw error;
     }
-    return body;
   }
 
   installNavigation();
