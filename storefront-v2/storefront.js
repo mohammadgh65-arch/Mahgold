@@ -202,30 +202,6 @@
     });
   }
 
-  function installHeader() {
-    const header = $('#header');
-    if (!header) return;
-
-    // Keep the header visible while scrolling in either direction.
-    // The existing compact "scrolled" state is retained.
-    let ticking = false;
-    const update = () => {
-      const currentScrollY = Math.max(0, window.scrollY);
-      header.classList.remove('hide');
-      header.classList.toggle('scrolled', currentScrollY >= 10);
-      ticking = false;
-    };
-    const requestUpdate = () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(update);
-      }
-    };
-    window.addEventListener('scroll', requestUpdate, { passive:true });
-    update();
-
-  }
-
   function installHeroParallax() {
     const hero = $('.reference-storefront .hero');
     if (!hero || reducedMotion || window.matchMedia?.('(pointer: coarse)').matches) return;
@@ -530,7 +506,6 @@
     $('#collections').scrollIntoView({ behavior:reducedMotion ? 'auto' : 'smooth' });
   });
 
-  installHeader();
   installEditorialMenu();
   installHeroEntrance();
   installBuilder();

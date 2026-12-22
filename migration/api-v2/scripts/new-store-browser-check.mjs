@@ -232,7 +232,10 @@ try {
       return {
         bandBackground: getComputedStyle(band).backgroundImage,
         bandBackdropFilter: getComputedStyle(band).backdropFilter || getComputedStyle(band).webkitBackdropFilter,
-        headerBackground: getComputedStyle(document.querySelector('#header')).backgroundImage,
+        headerBackgroundColor: getComputedStyle(document.querySelector('#header')).backgroundColor,
+        headerBackgroundImage: getComputedStyle(document.querySelector('#header')).backgroundImage,
+        headerBackdropFilter: getComputedStyle(document.querySelector('#header')).backdropFilter || getComputedStyle(document.querySelector('#header')).webkitBackdropFilter,
+        headerScrolled: document.querySelector('#header').classList.contains('scrolled'),
         bandHeight: band.getBoundingClientRect().height,
         bandWidth: band.getBoundingClientRect().width,
         bandCenterOffset: Math.abs((rect(inner).x + rect(inner).width / 2) - (window.innerWidth / 2)),
@@ -244,6 +247,11 @@ try {
         floatsVisible: [...document.querySelectorAll('.hero-float')].filter(el => getComputedStyle(el).display !== 'none').length
       };
     });
+    const isTransparentHeader = color => color === 'rgba(0, 0, 0, 0)' || /,\s*0(?:\.0+)?\)$/.test(color);
+    assert.ok(isTransparentHeader(defaultPaletteVisuals.headerBackgroundColor), `${viewport.name}: header must be fully transparent at page top`);
+    assert.equal(defaultPaletteVisuals.headerBackgroundImage, 'none', `${viewport.name}: top header must not retain a palette gradient`);
+    assert.equal(defaultPaletteVisuals.headerBackdropFilter, 'none', `${viewport.name}: top header must not retain a glass blur`);
+    assert.equal(defaultPaletteVisuals.headerScrolled, false, `${viewport.name}: header must start in its transparent top state`);
     assert.ok(defaultPaletteVisuals.bandBackdropFilter.includes('blur'), `${viewport.name}: frosted-glass backdrop blur is not applied to the hero band`);
     assert.equal(defaultPaletteVisuals.sloganPresent, false, `${viewport.name}: removed hero slogan is still present`);
     assert.ok(defaultPaletteVisuals.mark.width > 0 && defaultPaletteVisuals.wordmark.width > 0, `${viewport.name}: centered M / Mahgold wordmark is missing`);
@@ -257,17 +265,35 @@ try {
       assert.ok(defaultPaletteVisuals.mark.width <= viewport.width - 40, 'mobile centered M mark exceeds viewport width');
       assert.ok(defaultPaletteVisuals.wordmark.width <= viewport.width - 40, 'mobile Mahgold wordmark exceeds viewport width');
     }
+    await page.evaluate(() => window.scrollTo({ top: 180, behavior: 'instant' }));
+    await page.waitForFunction(() => document.querySelector('#header')?.classList.contains('scrolled'));
+    const defaultScrolledColor = await page.locator('#header').evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.ok(!isTransparentHeader(defaultScrolledColor), viewport.name + ': scrolled header must have a visible surface');
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForFunction(() => !document.querySelector('#header')?.classList.contains('scrolled'));
+    const defaultTopColor = await page.locator('#header').evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.ok(isTransparentHeader(defaultTopColor), viewport.name + ': returning to top must restore transparency');
+
     await page.locator('.skin-dot[data-skin="rose"]').click();
     assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-rose')), 'rose skin did not apply');
     assert.ok(await page.locator('.skin-dot[data-skin="rose"]').evaluate(el => el.classList.contains('active')), 'selected skin indicator did not update');
+    const roseTopColor = await page.locator('#header').evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.ok(isTransparentHeader(roseTopColor), viewport.name + ': rose palette header must also be transparent at page top');
     const rosePaletteVisuals = await page.evaluate(() => ({
       bandBackground: getComputedStyle(document.querySelector('.hero-band')).backgroundImage,
-      headerBackground: getComputedStyle(document.querySelector('#header')).backgroundImage,
       eyebrowColor: getComputedStyle(document.querySelector('.hero-eyebrow')).color
     }));
     assert.notEqual(rosePaletteVisuals.bandBackground, defaultPaletteVisuals.bandBackground, 'hero band background did not respond to selected palette');
-    assert.notEqual(rosePaletteVisuals.headerBackground, defaultPaletteVisuals.headerBackground, 'header background did not respond to selected palette');
     assert.equal(rosePaletteVisuals.eyebrowColor, defaultPaletteVisuals.eyebrowColor, 'hero eyebrow gold must remain independent of palette selection');
+    await page.evaluate(() => window.scrollTo({ top: 180, behavior: 'instant' }));
+    await page.waitForFunction(() => document.querySelector('#header')?.classList.contains('scrolled'));
+    const roseScrolledColor = await page.locator('#header').evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.ok(!isTransparentHeader(roseScrolledColor), viewport.name + ': rose header must gain a surface after scrolling');
+    assert.notEqual(roseScrolledColor, defaultScrolledColor, viewport.name + ': scrolled header surface must follow the selected palette');
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForFunction(() => !document.querySelector('#header')?.classList.contains('scrolled'));
+    const roseReturnedTopColor = await page.locator('#header').evaluate(el => getComputedStyle(el).backgroundColor);
+    assert.ok(isTransparentHeader(roseReturnedTopColor), viewport.name + ': returning to top must remain transparent in rose palette');
     await page.locator('.skin-dot[data-skin="default"]').click();
     assert.ok(!(await page.locator('body').evaluate(el => el.classList.contains('skin-rose'))), 'default skin did not restore');
 

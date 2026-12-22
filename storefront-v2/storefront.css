@@ -1984,3 +1984,24 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
  .reference-storefront.cart-page .cart-summary{position:static}
 }
 @media(prefers-reduced-motion:reduce){.reference-storefront .product-add-cart{transition:none}}
+
+
+/* Header state contract: transparent at the page top for every palette, tinted only after scrolling. */
+.reference-storefront .header:not(.scrolled){
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  border-bottom-color:transparent!important;
+  box-shadow:none!important;
+}
+.reference-storefront .header.scrolled{
+  background:color-mix(in srgb,var(--band-dark) 94%,transparent)!important;
+  background-color:var(--band-dark)!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:blur(16px) saturate(155%)!important;
+  backdrop-filter:blur(16px) saturate(155%)!important;
+  border-bottom:1px solid color-mix(in srgb,var(--metal-mid) 62%,transparent)!important;
+  box-shadow:0 8px 30px rgba(0,0,0,.34)!important;
+}

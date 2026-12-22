@@ -45,3 +45,18 @@ test('static build copies and verifies the shared storefront assets',()=>{
   assert.ok(build.includes("'design-system.css'"));
   assert.ok(build.includes("'storefront-theme.js'"));
 });
+
+
+test('new-store header is transparent at the top and palette-aware after scrolling on every route',()=>{
+  const theme=read('storefront-v2/storefront-theme.js');
+  const storefront=read('storefront-v2/storefront.js');
+  const css=read('storefront-v2/storefront.css');
+  for(const page of ['index.html','shop.html','product.html','cart.html']){
+    assert.ok(read('storefront-v2/'+page).includes('/new-store/storefront-theme.js'),page+' shared header state');
+  }
+  assert.ok(theme.includes('function installHeaderState()'));
+  assert.ok(theme.includes("header.classList.toggle('scrolled', Math.max(0, window.scrollY) > 8)"));
+  assert.ok(!storefront.includes("header.style.setProperty('background-color', theme.bandDark, 'important')"));
+  assert.match(css,/\.reference-storefront \.header:not\(\.scrolled\)\{[\s\S]*?background:transparent!important;[\s\S]*?background-image:none!important;/);
+  assert.match(css,/\.reference-storefront \.header\.scrolled\{[\s\S]*?var\(--band-dark\)/);
+});
