@@ -112,3 +112,127 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
   border-color:var(--mg-violet);
   background:color-mix(in srgb,var(--mg-violet) 16%,transparent);
 }
+
+
+/* Visible palette application.
+   The original storefront stylesheet contains literal amber/brown colors in its
+   hero, CTA, collection, category, market, atelier and footer rules. These
+   scoped overrides connect those rendered components to the master tokens.
+   No layout, spacing, typography, imagery, animation or alternate skin changes. */
+.reference-storefront.skin-default{
+  background-color:var(--mg-bg);
+  color:var(--mg-ink);
+}
+.reference-storefront.skin-default .hero-band{
+  background:linear-gradient(90deg,var(--mg-dark),var(--mg-brand-primary) 50%,var(--mg-dark));
+  border-block-color:color-mix(in srgb,var(--mg-rose-gold) 55%,transparent);
+}
+.reference-storefront.skin-default .hero-eyebrow,
+.reference-storefront.skin-default .section-eyebrow{
+  color:var(--mg-rose-gold);
+}
+.reference-storefront.skin-default .hero-title,
+.reference-storefront.skin-default .section-title{
+  color:var(--mg-dark-text);
+}
+.reference-storefront.skin-default .btn-primary{
+  background:var(--mg-brand-primary);
+  border-color:var(--mg-brand-secondary);
+  color:var(--mg-dark-text);
+}
+.reference-storefront.skin-default .btn-primary:hover{
+  background:var(--mg-brand-hover);
+  border-color:var(--mg-rose);
+  box-shadow:0 10px 25px color-mix(in srgb,var(--mg-brand-primary) 35%,transparent);
+}
+.reference-storefront.skin-default .btn-outline{
+  color:var(--mg-dark-text);
+  border-color:color-mix(in srgb,var(--mg-violet) 78%,var(--mg-rose-gold));
+}
+.reference-storefront.skin-default .btn-outline:hover{
+  background:color-mix(in srgb,var(--mg-violet) 22%,transparent);
+  border-color:var(--mg-violet);
+}
+.reference-storefront.skin-default .collections{
+  background:var(--mg-dark);
+}
+.reference-storefront.skin-default .product-card{
+  background:var(--mg-dark-raised);
+  border:1px solid var(--mg-line);
+}
+.reference-storefront.skin-default .product-card:hover{
+  box-shadow:0 25px 50px color-mix(in srgb,var(--mg-brand-primary) 28%,transparent);
+}
+.reference-storefront.skin-default .product-placeholder{
+  background:linear-gradient(135deg,var(--mg-dark-raised),var(--mg-brand-primary));
+  color:var(--mg-rose-gold);
+}
+.reference-storefront.skin-default .category-band{
+  background:var(--mg-dark-raised);
+}
+.reference-storefront.skin-default .category-tile{
+  border-color:color-mix(in srgb,var(--mg-rose-gold) 38%,transparent);
+  color:var(--mg-dark-text);
+}
+.reference-storefront.skin-default .category-tile:hover{
+  background:color-mix(in srgb,var(--mg-emerald) 18%,var(--mg-dark-raised));
+  border-color:var(--mg-emerald);
+}
+.reference-storefront.skin-default .category-number,
+.reference-storefront.skin-default .category-arrow{
+  color:#A8D9C2;
+}
+.reference-storefront.skin-default .market-strip{
+  background:var(--mg-brand-primary);
+  color:var(--mg-dark-text);
+}
+.reference-storefront.skin-default .atelier{
+  background:linear-gradient(180deg,var(--mg-dark-raised),var(--mg-dark));
+}
+.reference-storefront.skin-default .atelier-title span,
+.reference-storefront.skin-default .step-num,
+.reference-storefront.skin-default .author{
+  color:var(--mg-rose-gold);
+}
+.reference-storefront.skin-default .step{
+  border-color:color-mix(in srgb,var(--mg-rose-gold) 25%,transparent);
+}
+.reference-storefront.skin-default .step:hover{
+  border-color:var(--mg-emerald);
+  background:color-mix(in srgb,var(--mg-emerald) 10%,transparent);
+}
+.reference-storefront.skin-default .builder{
+  background:var(--mg-dark);
+}
+.reference-storefront.skin-default .builder-preview{
+  background:var(--mg-dark-raised);
+}
+.reference-storefront.skin-default .option-btn{
+  border-color:color-mix(in srgb,var(--mg-rose-gold) 35%,transparent);
+}
+.reference-storefront.skin-default .option-btn.active,
+.reference-storefront.skin-default .option-btn:hover{
+  border-color:var(--mg-emerald);
+  background:color-mix(in srgb,var(--mg-emerald) 16%,transparent);
+  color:#A8D9C2;
+}
+.reference-storefront.skin-default .builder-selection{
+  border-top-color:color-mix(in srgb,var(--mg-violet) 65%,transparent);
+  color:#D4C2F0;
+}
+.reference-storefront.skin-default .testimonial{
+  background:var(--mg-dark-raised);
+}
+.reference-storefront.skin-default .reference-footer{
+  background:#1F0C14;
+  color:var(--mg-muted);
+  border-top-color:var(--mg-line);
+}
+.reference-storefront.skin-default .footer-logo{
+  color:var(--mg-rose-gold);
+}
+.reference-storefront.skin-default .toast{
+  background:var(--mg-dark-raised);
+  color:var(--mg-dark-text);
+  border-color:var(--mg-line);
+}
