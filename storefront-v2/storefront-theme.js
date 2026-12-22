@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var key = 'mahgold_v2_skin';
-  var skins = ['default', 'rose', 'burgundy', 'emerald', 'purple', 'navy', 'champagne'];
+  var skins = ['burgundy', 'rose', 'violet', 'emerald', 'forest', 'champagne', 'navy', 'ivory', 'charcoal'];
   var classes = skins.map(function (name) { return 'skin-' + name; });
   function normalize(value) { return skins.indexOf(value) >= 0 ? value : 'default'; }
   function apply(value) {
@@ -49,7 +49,7 @@
     window.addEventListener('resize', update, { passive: true });
     update();
   }
-  var saved = 'default';
+  var saved = 'burgundy';
   try { saved = normalize(window.localStorage.getItem(key)); } catch (_) {}
   apply(saved);
   installHeaderState();
@@ -60,7 +60,7 @@
       return selected;
     },
     get: function () {
-      try { return normalize(window.localStorage.getItem(key)); } catch (_) { return 'default'; }
+      try { return normalize(window.localStorage.getItem(key)); } catch (_) { return 'burgundy'; }
     }
   });
 })();
