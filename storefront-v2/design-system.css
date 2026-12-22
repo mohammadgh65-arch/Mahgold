@@ -648,3 +648,16 @@ body.reference-storefront .skin-switcher .swatch-pearl{
     animation-iteration-count:infinite!important;
   }
 }
+
+
+/* Final override: the base stylesheet hid the shimmer pseudo-element under
+   prefers-reduced-motion. Re-enable this explicitly requested palette effect. */
+@media(prefers-reduced-motion:reduce){
+  body.reference-storefront .skin-switcher .skin-swatch:after{
+    content:""!important;
+    display:block!important;
+    animation:mahgoldPaletteSweep 4.8s cubic-bezier(.42,0,.28,1) infinite!important;
+    transition:none!important;
+    opacity:1;
+  }
+}
