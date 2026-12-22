@@ -121,22 +121,18 @@
       dot.setAttribute('aria-pressed', 'true');
       if (window.MahgoldTheme && typeof window.MahgoldTheme.set === 'function') window.MahgoldTheme.set(dot.dataset.skin);
 
+      const champagne = '#c49646';
       const themes = {
-        burgundy: {gold:'#e6a0a9',goldLight:'#ffd4d7',bandMain:'#8e2944',bandDark:'#260b18',base:'#6f1934',mid:'#c34c68',hi:'#ffe0df',low:'#310b1c',shadow:'rgba(30,5,16,.42)'},
-        rose: {gold:'#f0a6b8',goldLight:'#ffd9e2',bandMain:'#9d4967',bandDark:'#2e1022',base:'#7b294b',mid:'#d97898',hi:'#ffe7ee',low:'#351022',shadow:'rgba(30,8,22,.4)'},
-        'dusty-magenta': {gold:'#d98ba8',goldLight:'#f4c5d5',bandMain:'#8e3f63',bandDark:'#29101f',base:'#71304f',mid:'#b96888',hi:'#f8dce7',low:'#351426',shadow:'rgba(28,7,19,.42)'},
-        violet: {gold:'#c59be9',goldLight:'#ead6ff',bandMain:'#68418b',bandDark:'#1b102d',base:'#4a286e',mid:'#9d70ca',hi:'#f2e5ff',low:'#211033',shadow:'rgba(15,7,28,.44)'},
-        emerald: {gold:'#8ed8c0',goldLight:'#d0fff0',bandMain:'#236d68',bandDark:'#092b2b',base:'#155653',mid:'#4ca99a',hi:'#d9fff3',low:'#082e30',shadow:'rgba(4,22,25,.42)'},
-        violet: {gold:'#c8a9ee',goldLight:'#eadcff',bandMain:'#67428f',bandDark:'#1b102d',base:'#4b2d70',mid:'#9d70ca',hi:'#f2e5ff',low:'#211033',shadow:'rgba(15,7,28,.44)'},
-        forest: {gold:'#b5d1a2',goldLight:'#e2f0d7',bandMain:'#285b3e',bandDark:'#0b2117',base:'#19452f',mid:'#5b956d',hi:'#e4f4e4',low:'#0a281a',shadow:'rgba(4,22,12,.44)'},
-        ivory: {gold:'#d5bd8a',goldLight:'#f7edda',bandMain:'#9a8463',bandDark:'#30291f',base:'#77664d',mid:'#c8b58f',hi:'#fff8e9',low:'#423725',shadow:'rgba(32,25,14,.36)'},
-        charcoal: {gold:'#c4b8a2',goldLight:'#eee7da',bandMain:'#66615b',bandDark:'#171717',base:'#454545',mid:'#9b958c',hi:'#f4f0e8',low:'#202020',shadow:'rgba(0,0,0,.48)'},
-        navy: {gold:'#9fc8ff',goldLight:'#d8eaff',bandMain:'#315b9b',bandDark:'#0b1835',base:'#1d3f79',mid:'#5487ca',hi:'#e5f1ff',low:'#0b1b3d',shadow:'rgba(4,12,32,.44)'},
-        champagne: {gold:'#f2d58c',goldLight:'#fff3c9',bandMain:'#92703b',bandDark:'#2b2113',base:'#765323',mid:'#d2ad62',hi:'#fff5d8',low:'#3b2911',shadow:'rgba(30,21,8,.4)'}
+        burgundy: {gold:champagne,goldLight:'#e6c27a',bandMain:'#e8336d',bandDark:'#2b0412',base:'#7b1537',mid:'#e8336d',hi:'#ffd5e2',low:'#2b0412',shadow:'rgba(43,4,18,.44)'},
+        amethyst: {gold:champagne,goldLight:'#e6c27a',bandMain:'#a85cf0',bandDark:'#1c0a38',base:'#54218d',mid:'#a85cf0',hi:'#ead7ff',low:'#1c0a38',shadow:'rgba(28,10,56,.46)'},
+        rose: {gold:champagne,goldLight:'#e6c27a',bandMain:'#ff8ab8',bandDark:'#4a0f2a',base:'#9f315e',mid:'#ff8ab8',hi:'#ffe0ec',low:'#4a0f2a',shadow:'rgba(74,15,42,.44)'},
+        sapphire: {gold:champagne,goldLight:'#e6c27a',bandMain:'#4d8cf5',bandDark:'#060f2e',base:'#1d438f',mid:'#4d8cf5',hi:'#d9e7ff',low:'#060f2e',shadow:'rgba(6,15,46,.48)'},
+        emerald: {gold:champagne,goldLight:'#e6c27a',bandMain:'#2cc58b',bandDark:'#04201a',base:'#126b4c',mid:'#2cc58b',hi:'#d5ffed',low:'#04201a',shadow:'rgba(4,32,26,.46)'},
+        'noir-gold': {gold:champagne,goldLight:'#e6c27a',bandMain:'#c49646',bandDark:'#0c0a08',base:'#765323',mid:'#c49646',hi:'#fff0c8',low:'#0c0a08',shadow:'rgba(12,10,8,.5)'}
       };
       const theme = themes[dot.dataset.skin] || themes.burgundy;
       const root = document.body;
-      root.classList.remove('skin-default','skin-rose','skin-dusty-magenta','skin-burgundy','skin-emerald','skin-purple','skin-violet','skin-forest','skin-navy','skin-champagne','skin-ivory','skin-charcoal');
+      root.classList.remove('skin-default','skin-rose','skin-dusty-magenta','skin-burgundy','skin-emerald','skin-purple','skin-violet','skin-forest','skin-navy','skin-champagne','skin-ivory','skin-charcoal','skin-amethyst','skin-sapphire','skin-noir-gold');
       root.classList.add('skin-' + dot.dataset.skin);
       if (dot.dataset.skin === 'burgundy') root.classList.add('skin-default');
       root.style.setProperty('--gold', theme.gold);
