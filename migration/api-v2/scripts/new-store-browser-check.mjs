@@ -221,6 +221,7 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('#product-grid .product-card').length === 1);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await page.waitForFunction(() => !document.querySelector('#header')?.classList.contains('scrolled'));
+    console.log('THEME_SCRIPT_DEBUG ' + JSON.stringify(await page.evaluate(() => ({ themeType:typeof window.MahgoldTheme, themeResources:performance.getEntriesByType('resource').map(entry => entry.name).filter(name => name.includes('storefront-theme.js')), headerStyle:document.querySelector('#header')?.getAttribute('style'), bodyClass:document.body.className }))));
     const defaultPaletteVisuals = await page.evaluate(() => {
       const band = document.querySelector('.hero-band');
       const inner = document.querySelector('.hero-band-inner');
