@@ -56,7 +56,9 @@ jobs:
                   print("CWD_ERROR=" + repr(exc), flush=True)
 
           inspect(".")
-          for path in ("public_html", "stage.mah-gold.ir",
+          for path in ("..", "../stage.mah-gold.ir",
+                       "/home/mahgoldi", "/home/mahgoldi/stage.mah-gold.ir",
+                       "public_html", "stage.mah-gold.ir",
                        "public_html/stage.mah-gold.ir", "domains",
                        "domains/stage.mah-gold.ir"):
               inspect(path)
