@@ -741,3 +741,73 @@ body.reference-storefront.skin-noir-gold{--band-dark:#0c0a08;--dark:#0c0a08;--da
   body.reference-storefront .skin-switcher .skin-dot{flex-basis:28px!important;width:28px!important;height:28px!important;min-height:28px!important}
   body.reference-storefront .skin-switcher .skin-swatch{flex-basis:24px!important;width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important}
 }
+
+
+/* MAHGOLD GLASS SPECTRUM — preserve each skin's exact hue endpoints; refine only tonal transitions. */
+body.reference-storefront{
+  --mg-glass-fill:rgba(255,255,255,.052);
+  --mg-glass-fill-strong:rgba(255,255,255,.078);
+  --mg-glass-edge:rgba(255,255,255,.15);
+  --mg-glass-highlight:rgba(255,255,255,.22);
+  --mg-glass-shadow:0 16px 42px rgba(0,0,0,.18);
+}
+
+/* Refined gemstone swatches: exact original dark and light hue endpoints retained. */
+body.reference-storefront .skin-switcher .swatch-burgundy{
+  background:linear-gradient(135deg,#2b0412 0%,color-mix(in srgb,#2b0412 68%,#e8336d) 28%,color-mix(in srgb,#2b0412 28%,#e8336d) 66%,#e8336d 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-amethyst{
+  background:linear-gradient(135deg,#1c0a38 0%,color-mix(in srgb,#1c0a38 68%,#a85cf0) 28%,color-mix(in srgb,#1c0a38 28%,#a85cf0) 66%,#a85cf0 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-rose{
+  background:linear-gradient(135deg,#4a0f2a 0%,color-mix(in srgb,#4a0f2a 68%,#ff8ab8) 28%,color-mix(in srgb,#4a0f2a 28%,#ff8ab8) 66%,#ff8ab8 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-sapphire{
+  background:linear-gradient(135deg,#060f2e 0%,color-mix(in srgb,#060f2e 68%,#4d8cf5) 28%,color-mix(in srgb,#060f2e 28%,#4d8cf5) 66%,#4d8cf5 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-emerald{
+  background:linear-gradient(135deg,#04201a 0%,color-mix(in srgb,#04201a 68%,#2cc58b) 28%,color-mix(in srgb,#04201a 28%,#2cc58b) 66%,#2cc58b 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-noir-gold{
+  background:linear-gradient(135deg,#0c0a08 0%,color-mix(in srgb,#0c0a08 68%,#c49646) 28%,color-mix(in srgb,#0c0a08 28%,#c49646) 66%,#c49646 100%)!important;
+}
+
+/* Subtle glass on existing surfaces only; no geometry or content changes. */
+body.reference-storefront .header.scrolled,
+body.reference-storefront .nav.open,
+body.reference-storefront .skin-switcher{
+  -webkit-backdrop-filter:blur(18px) saturate(125%)!important;
+  backdrop-filter:blur(18px) saturate(125%)!important;
+}
+body.reference-storefront .header.scrolled{
+  background:color-mix(in srgb,var(--band-dark) 78%,transparent)!important;
+  border-bottom-color:var(--mg-glass-edge)!important;
+}
+body.reference-storefront :is(.product-card,.category-tile,.step,.builder-preview,.testimonial,.private-item,.product-gallery,.product-fact,.cart-item,.cart-summary,.shop-product-card){
+  background-color:var(--mg-glass-fill);
+  border-color:var(--mg-glass-edge);
+  box-shadow:var(--mg-glass-shadow),inset 0 1px 0 var(--mg-glass-highlight);
+  -webkit-backdrop-filter:blur(12px) saturate(118%);
+  backdrop-filter:blur(12px) saturate(118%);
+}
+body.reference-storefront :is(.product-card,.category-tile,.step,.builder-preview,.testimonial,.private-item,.product-gallery,.product-fact,.cart-item,.cart-summary,.shop-product-card){
+  background-image:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.012) 58%,rgba(0,0,0,.045));
+}
+body.reference-storefront .skin-switcher{
+  background:linear-gradient(155deg,rgba(255,255,255,.105),rgba(255,255,255,.025) 46%,rgba(0,0,0,.2))!important;
+  border-color:rgba(255,255,255,.22)!important;
+  box-shadow:0 14px 36px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.24),inset 0 -8px 18px rgba(0,0,0,.16)!important;
+}
+body.reference-storefront .skin-switcher .skin-swatch{
+  filter:saturate(1) contrast(1)!important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.62),inset 0 -3px 5px rgba(0,0,0,.34),0 2px 7px rgba(0,0,0,.28)!important;
+}
+body.reference-storefront .skin-switcher .skin-dot.active .skin-swatch{
+  filter:saturate(1.02) contrast(1.015) brightness(1.02)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  body.reference-storefront :is(.product-card,.category-tile,.step,.builder-preview,.testimonial,.private-item,.product-gallery,.product-fact,.cart-item,.cart-summary,.shop-product-card){
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+}
