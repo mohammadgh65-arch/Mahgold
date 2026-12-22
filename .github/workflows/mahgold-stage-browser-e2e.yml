@@ -50,6 +50,10 @@ jobs:
         working-directory: migration/api-v2
         run: node scripts/test-pages-api-proxy.mjs
 
+      - name: Run focused design-system regression tests
+        working-directory: migration/api-v2
+        run: node --test design-system.test.js admin-dashboard.ui.test.js admin-catalog.ui.test.js
+
       - name: Build and verify both storefronts in desktop and mobile Chromium
         working-directory: migration/api-v2
         run: |
