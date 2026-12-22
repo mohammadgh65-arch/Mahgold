@@ -7,6 +7,7 @@
   function apply(value) {
     var selected = normalize(value);
     document.body.classList.remove.apply(document.body.classList, classes);
+    document.body.classList.remove('skin-default');
     document.body.classList.add('skin-' + selected);
     if (selected === 'burgundy') document.body.classList.add('skin-default');
     var switcher = document.querySelector('.skin-switcher');
