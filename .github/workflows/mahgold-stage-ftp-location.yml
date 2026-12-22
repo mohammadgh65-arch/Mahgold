@@ -1,6 +1,9 @@
 name: Mahgold Stage FTP location diagnostic
 
 on:
+  push:
+    branches:
+      - mahgold-independent-backend-migration
   workflow_dispatch:
 
 permissions:
