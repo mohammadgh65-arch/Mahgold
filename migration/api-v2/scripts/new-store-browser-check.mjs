@@ -271,33 +271,21 @@ try {
     assert.ok((await page.locator('#builder-selection').innerText()).includes('طلای سفید'), 'design configurator selection did not update');
     assert.ok((await page.locator('#builder-selection').innerText()).includes('ساده'), 'design configurator lost other selected values');
 
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await page.waitForFunction(() => window.scrollY < 10);
+    const toggle = page.locator('#menu-toggle');
+    assert.ok(await toggle.isVisible(), `${viewport.name}: editorial menu button is not visible`);
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true', `${viewport.name}: menu aria-expanded did not update`);
+    const curtain = page.locator('#editorial-menu');
+    assert.ok(await curtain.evaluate(el => el.classList.contains('is-open')), `${viewport.name}: editorial menu curtain did not open`);
+    assert.equal(await curtain.getAttribute('aria-hidden'), 'false', `${viewport.name}: open menu remains aria-hidden`);
+    await curtain.locator('a[href="#atelier"]').click();
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false', `${viewport.name}: menu did not close after link selection`);
+    assert.ok(!(await curtain.evaluate(el => el.classList.contains('is-open'))), `${viewport.name}: menu curtain remained open`);
     if (viewport.name === 'mobile') {
-      // The header intentionally hides while scrolling down; return to the top
-      // before testing its menu control so the test exercises the visible state.
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      await page.waitForFunction(() => {
-        const header = document.querySelector('#header');
-        return window.scrollY < 10 && header && !header.classList.contains('hide');
-      });
-      const toggle = page.locator('#menu-toggle');
-      assert.ok(await toggle.isVisible(), 'mobile menu button is not visible');
-      await toggle.click();
-      assert.equal(await toggle.getAttribute('aria-expanded'), 'true', 'mobile menu aria-expanded did not update');
-      assert.ok(await page.locator('#main-nav').evaluate(el => el.classList.contains('open')), 'mobile navigation did not open');
-      await page.locator('#main-nav a[href="#atelier"]').click();
-      assert.equal(await toggle.getAttribute('aria-expanded'), 'false', 'mobile navigation did not close after link selection');
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       assert.ok(width <= viewport.width + 2, `mobile horizontal overflow: ${width}px > ${viewport.width}px`);
-    } else {
-      // Earlier interactions may scroll the page and intentionally hide the
-      // sticky header. Restore the top-of-page visible state before asserting
-      // desktop navigation visibility, matching the mobile check above.
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      await page.waitForFunction(() => {
-        const header = document.querySelector('#header');
-        return window.scrollY < 10 && header && !header.classList.contains('hide');
-      });
-      assert.ok(await page.locator('#main-nav').isVisible(), 'desktop navigation is not visible');
     }
 
     assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
