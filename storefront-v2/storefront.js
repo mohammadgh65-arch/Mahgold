@@ -124,6 +124,7 @@
       const themes = {
         burgundy: {gold:'#e6a0a9',goldLight:'#ffd4d7',bandMain:'#8e2944',bandDark:'#260b18',base:'#6f1934',mid:'#c34c68',hi:'#ffe0df',low:'#310b1c',shadow:'rgba(30,5,16,.42)'},
         rose: {gold:'#f0a6b8',goldLight:'#ffd9e2',bandMain:'#9d4967',bandDark:'#2e1022',base:'#7b294b',mid:'#d97898',hi:'#ffe7ee',low:'#351022',shadow:'rgba(30,8,22,.4)'},
+        'dusty-magenta': {gold:'#d98ba8',goldLight:'#f4c5d5',bandMain:'#8e3f63',bandDark:'#29101f',base:'#71304f',mid:'#b96888',hi:'#f8dce7',low:'#351426',shadow:'rgba(28,7,19,.42)'},
         violet: {gold:'#c59be9',goldLight:'#ead6ff',bandMain:'#68418b',bandDark:'#1b102d',base:'#4a286e',mid:'#9d70ca',hi:'#f2e5ff',low:'#211033',shadow:'rgba(15,7,28,.44)'},
         emerald: {gold:'#8ed8c0',goldLight:'#d0fff0',bandMain:'#236d68',bandDark:'#092b2b',base:'#155653',mid:'#4ca99a',hi:'#d9fff3',low:'#082e30',shadow:'rgba(4,22,25,.42)'},
         violet: {gold:'#c8a9ee',goldLight:'#eadcff',bandMain:'#67428f',bandDark:'#1b102d',base:'#4b2d70',mid:'#9d70ca',hi:'#f2e5ff',low:'#211033',shadow:'rgba(15,7,28,.44)'},
@@ -135,7 +136,7 @@
       };
       const theme = themes[dot.dataset.skin] || themes.burgundy;
       const root = document.body;
-      root.classList.remove('skin-default','skin-rose','skin-burgundy','skin-emerald','skin-purple','skin-violet','skin-forest','skin-navy','skin-champagne','skin-ivory','skin-charcoal');
+      root.classList.remove('skin-default','skin-rose','skin-dusty-magenta','skin-burgundy','skin-emerald','skin-purple','skin-violet','skin-forest','skin-navy','skin-champagne','skin-ivory','skin-charcoal');
       root.classList.add('skin-' + dot.dataset.skin);
       if (dot.dataset.skin === 'burgundy') root.classList.add('skin-default');
       root.style.setProperty('--gold', theme.gold);
