@@ -41,7 +41,7 @@ jobs:
 
       - name: Install Chromium
         working-directory: migration/api-v2
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Build and verify both storefronts in desktop and mobile Chromium
         working-directory: migration/api-v2
