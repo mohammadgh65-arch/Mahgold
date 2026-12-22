@@ -2007,18 +2007,18 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 }
 
 
-/* Desktop hero identity band: taller profile with a symmetrical center-out reveal. */
+/* Desktop hero identity band: taller profile with a symmetrical vertical center-out reveal. */
 @media (min-width:901px){
   .reference-storefront .hero-band{
     min-height:194px;
-    clip-path:inset(0 50%);
-    animation:mahgold-band-open-from-center 1.05s cubic-bezier(.16,1,.3,1) .12s both;
+    clip-path:inset(50% 0);
+    animation:mahgold-band-open-vertical-from-center 1.05s cubic-bezier(.16,1,.3,1) .12s both;
     will-change:clip-path;
   }
 }
-@keyframes mahgold-band-open-from-center{
-  0%{clip-path:inset(0 50%)}
-  58%{clip-path:inset(0 7%)}
+@keyframes mahgold-band-open-vertical-from-center{
+  0%{clip-path:inset(50% 0)}
+  58%{clip-path:inset(7% 0)}
   100%{clip-path:inset(0 0)}
 }
 @media (prefers-reduced-motion:reduce){
