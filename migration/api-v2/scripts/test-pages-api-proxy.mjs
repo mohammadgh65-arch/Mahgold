@@ -18,6 +18,38 @@ const env = {
 const preview = 'https://' + allowedHosts[1];
 const productId = '123e4567-e89b-42d3-a456-426614174000';
 
+test('redirects the Preview admin entry to the authenticated Stage panel', async () => {
+  const response = await onRequest({
+    request: new Request(preview + '/admin'),
+    env,
+    next: () => new Response('next')
+  });
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('location'), 'https://stage.mah-gold.ir/admin/catalog');
+});
+
+test('keeps admin subroutes on Stage instead of sending them through the read-only API proxy', async () => {
+  for (const path of ['/admin/catalog', '/admin/orders', '/admin/site-content-editor', '/admin/media-gallery']) {
+    const response = await onRequest({
+      request: new Request(preview + path + '?from=preview'),
+      env,
+      next: () => new Response('next')
+    });
+    assert.equal(response.status, 302, path);
+    assert.equal(response.headers.get('location'), 'https://stage.mah-gold.ir' + path + '?from=preview', path);
+  }
+});
+
+test('redirects the legacy site-content admin entry to Stage', async () => {
+  const response = await onRequest({
+    request: new Request(preview + '/admin-site-content'),
+    env,
+    next: () => new Response('next')
+  });
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get('location'), 'https://stage.mah-gold.ir/admin/site-content-editor');
+});
+
 test('forwards public category GET through Stage without browser credentials', async () => {
   const originalFetch = globalThis.fetch;
   let forwarded;

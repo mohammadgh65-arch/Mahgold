@@ -61,14 +61,16 @@ test('catalog UI supports manager-defined categories and manual/automatic pricin
 });
 
 test('all admin workspaces use the approved storefront logo and shared warm palette',()=>{
- const pages=['admin-dashboard.html','admin-catalog.html','admin-orders.html','admin-site-content.html','media-admin-gallery.html'];
+ const pages=['admin-dashboard.html','admin-catalog.html','admin-orders.html','admin-customers.html','admin-site-content.html','media-admin-gallery.html'];
  for(const file of pages){
   const html=fs.readFileSync(path.join(root,file),'utf8');
   assert.ok(html.includes('/admin/store-theme.css'),file+' shared theme');
+  const styles=[...html.matchAll(/<link[^>]+href=["']([^"']+\.css)["'][^>]*>/gi)].map(match=>match[1]);
+  assert.equal(styles.at(-1),'/admin/store-theme.css',file+' loads the shared theme after page-specific styles');
   assert.ok(html.includes('store-brand')||html.includes('brand-mark'),file+' brand');
  }
  const theme=fs.readFileSync(path.join(root,'admin-store-theme.css'),'utf8');
- for(const token of ['--mg-bg:#f5f3ee','--mg-rose:#b98291','--mg-gold:#b99a55','Shabnam'])assert.ok(theme.includes(token),token);
+ for(const token of ['--mg-bg:#f7f5f0','--mg-rose:#b99658','--mg-gold:#b99658','Shabnam'])assert.ok(theme.includes(token),token);
  assert.ok(theme.includes('data:image/png;base64,'));
 });
 
