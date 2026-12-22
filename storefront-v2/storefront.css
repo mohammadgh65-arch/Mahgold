@@ -2007,27 +2007,32 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 }
 
 
-/* Desktop hero identity band: precise, symmetric vertical reveal from the center line. */
+/* Desktop M identity band: one uninterrupted, symmetric vertical reveal from its center line. */
 @supports (clip-path:inset(50% 0 50% 0)){
   @media (min-width:901px){
     .reference-storefront .hero-band{
       min-height:194px;
+      -webkit-clip-path:inset(50% 0 50% 0);
       clip-path:inset(50% 0 50% 0);
-      animation:mahgold-band-open-vertical-center 1.5s cubic-bezier(.22,1,.36,1) .16s both;
+      animation:mahgold-band-open-vertical-center 1.35s cubic-bezier(.16,1,.3,1) .12s both;
       backface-visibility:hidden;
     }
   }
   @keyframes mahgold-band-open-vertical-center{
-    0%{clip-path:inset(50% 0 50% 0)}
-    38%{clip-path:inset(13% 0 13% 0)}
-    68%{clip-path:inset(2% 0 2% 0)}
-    86%{clip-path:inset(.25% 0 .25% 0)}
-    100%{clip-path:inset(0)}
+    from{
+      -webkit-clip-path:inset(50% 0 50% 0);
+      clip-path:inset(50% 0 50% 0);
+    }
+    to{
+      -webkit-clip-path:inset(0);
+      clip-path:inset(0);
+    }
   }
 }
 @media (prefers-reduced-motion:reduce){
   .reference-storefront .hero-band{
     animation:none!important;
+    -webkit-clip-path:none!important;
     clip-path:none!important;
     backface-visibility:visible;
   }
