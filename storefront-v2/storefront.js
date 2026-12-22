@@ -89,6 +89,10 @@
       }`;
     document.head.appendChild(paletteStyle);
 
+    switcher.querySelectorAll('.skin-dot').forEach((item) => {
+      item.setAttribute('aria-pressed', item.classList.contains('active') ? 'true' : 'false');
+    });
+
     let idleTimer = 0;
     const engage = () => {
       switcher.classList.add('is-engaged');
@@ -109,8 +113,12 @@
       const dot = event.target.closest('[data-skin]');
       if (!dot) return;
       engage();
-      switcher.querySelectorAll('.skin-dot').forEach((item) => item.classList.remove('active'));
+      switcher.querySelectorAll('.skin-dot').forEach((item) => {
+        item.classList.remove('active');
+        item.setAttribute('aria-pressed', 'false');
+      });
       dot.classList.add('active');
+      dot.setAttribute('aria-pressed', 'true');
       if (window.MahgoldTheme && typeof window.MahgoldTheme.set === 'function') window.MahgoldTheme.set(dot.dataset.skin);
 
       const themes = {
