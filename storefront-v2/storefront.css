@@ -835,13 +835,55 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   --metal-base:#6f4d22;--metal-mid:#e3bd78;--metal-hi:#fff5d8;--metal-low:#493014;
   --metal-gradient:linear-gradient(112deg,#493014 0%,#a47b3d 18%,#fff5d8 34%,#e3bd78 49%,#fffbed 61%,#98713a 78%,#38240f 100%);
 }
-/* Increase contrast of the palette selector swatches without changing its size or position. */
-.reference-storefront .swatch-amber{background:linear-gradient(135deg,#3b2100 0%,#a86d08 30%,#ffe27b 48%,#d99d16 67%,#3c2100 100%)}
-.reference-storefront .swatch-copper{background:linear-gradient(135deg,#3a1010 0%,#a63e32 30%,#ffd1b6 48%,#d66b52 67%,#3b1012 100%)}
-.reference-storefront .swatch-ruby{background:linear-gradient(135deg,#1d0612 0%,#74142e 30%,#f08a9a 48%,#b52f50 67%,#210711 100%)}
-.reference-storefront .swatch-jade{background:linear-gradient(135deg,#052018 0%,#176647 30%,#b3edaa 48%,#3d9b6b 67%,#06251b 100%)}
-.reference-storefront .swatch-lapis{background:linear-gradient(135deg,#071329 0%,#24558e 30%,#c4e3ff 48%,#4c85c4 67%,#09172e 100%)}
-.reference-storefront .swatch-pearl{background:linear-gradient(135deg,#2c1c0b 0%,#9a7137 30%,#fff0c4 48%,#d6b36f 67%,#34210d 100%)}
+/* HERO PALETTE — premium gemstone swatches.
+   The first amber treatment is retained as the quality reference.
+   Every remaining palette swatch receives the same layered depth,
+   controlled highlights and dark edge definition. Geometry is unchanged. */
+.reference-storefront .skin-swatch{
+  display:block;
+  width:100%;
+  height:100%;
+  border-radius:inherit;
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.52),
+    inset 0 -2px 3px rgba(0,0,0,.38),
+    0 1px 5px rgba(0,0,0,.28);
+}
+.reference-storefront .swatch-amber{
+  background:
+    radial-gradient(ellipse at 34% 18%,rgba(255,247,190,.96) 0%,rgba(255,226,123,.72) 18%,transparent 42%),
+    linear-gradient(138deg,#3b2100 0%,#87500a 17%,#d99d16 36%,#ffe27b 49%,#e9b83b 61%,#a86d08 80%,#3c2100 100%);
+}
+.reference-storefront .swatch-copper{
+  background:
+    radial-gradient(ellipse at 32% 17%,rgba(255,232,213,.94) 0%,rgba(255,190,157,.64) 18%,transparent 43%),
+    linear-gradient(138deg,#32100e 0%,#70251f 18%,#b84c3d 37%,#ffd1b6 49%,#e58b70 61%,#a63e32 81%,#350f12 100%);
+}
+.reference-storefront .swatch-ruby{
+  background:
+    radial-gradient(ellipse at 32% 17%,rgba(255,218,222,.94) 0%,rgba(240,138,154,.68) 18%,transparent 43%),
+    linear-gradient(138deg,#1d0612 0%,#4c0d23 18%,#8d1e3d 37%,#f08a9a 49%,#d34d69 62%,#74142e 81%,#210711 100%);
+}
+.reference-storefront .swatch-jade{
+  background:
+    radial-gradient(ellipse at 32% 17%,rgba(222,255,226,.96) 0%,rgba(151,226,174,.68) 18%,transparent 43%),
+    linear-gradient(138deg,#041a13 0%,#0b3b2a 18%,#176647 37%,#b3edaa 49%,#58b987 62%,#247b58 81%,#052018 100%);
+}
+.reference-storefront .swatch-purple{
+  background:
+    radial-gradient(ellipse at 32% 17%,rgba(244,230,255,.96) 0%,rgba(197,166,239,.68) 18%,transparent 43%),
+    linear-gradient(138deg,#160d27 0%,#30204f 18%,#5a3c86 37%,#d8c2f4 49%,#9b79ca 62%,#49316f 81%,#170e29 100%);
+}
+.reference-storefront .swatch-lapis{
+  background:
+    radial-gradient(ellipse at 32% 17%,rgba(226,242,255,.96) 0%,rgba(156,203,246,.68) 18%,transparent 43%),
+    linear-gradient(138deg,#071329 0%,#142c50 18%,#24558e 37%,#c4e3ff 49%,#6ca3dc 62%,#315f9a 81%,#09172e 100%);
+}
+.reference-storefront .swatch-pearl{
+  background:
+    radial-gradient(ellipse at 32% 17%,rgba(255,251,231,.98) 0%,rgba(255,231,184,.72) 18%,transparent 43%),
+    linear-gradient(138deg,#24170d 0%,#60431f 18%,#a47b3d 37%,#fff0c4 49%,#e1c38a 62%,#98713a 81%,#2b1b0c 100%);
+}
 
 
 /* Stronger palette-matched header — color and contrast only; geometry and logo remain unchanged. */
