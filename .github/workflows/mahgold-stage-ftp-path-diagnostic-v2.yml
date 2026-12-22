@@ -1,0 +1,81 @@
+name: Mahgold Stage FTP path diagnostic v2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-stage-ftp-path:
+    name: Read-only FTP path and directory diagnostics
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Inspect FTP home and likely Stage directories (read-only)
+        env:
+          STAGE_FTP_USERNAME: ${{ secrets.STAGE_FTP_USERNAME }}
+          STAGE_FTP_PASSWORD: ${{ secrets.STAGE_FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from ftplib import FTP_TLS, error_perm
+
+          host = "ci.mitralhost.com"
+          ftp = FTP_TLS(timeout=25)
+          ftp.connect(host, 21)
+          ftp.auth()
+          ftp.login(
+              os.environ["STAGE_FTP_USERNAME"],
+              os.environ["STAGE_FTP_PASSWORD"],
+          )
+          ftp.prot_p()
+
+          print("===== FTP SESSION =====", flush=True)
+          print("HOST=" + host, flush=True)
+          print("WELCOME=" + str(ftp.getwelcome()), flush=True)
+          print("LOGIN=SUCCESS", flush=True)
+          print("===== CURRENT DIRECTORY =====", flush=True)
+          print("FTP_PWD_BEGIN", flush=True)
+          print(repr(ftp.pwd()), flush=True)
+          print("FTP_PWD_END", flush=True)
+
+          def list_dir(path):
+              print("===== DIRECTORY: " + path + " =====", flush=True)
+              try:
+                  old = ftp.pwd()
+                  ftp.cwd(path)
+                  print("CWD_OK=" + repr(ftp.pwd()), flush=True)
+                  try:
+                      rows = list(ftp.mlsd())
+                      print("MLSD_BEGIN", flush=True)
+                      for name, facts in rows:
+                          print(name + " | type=" + facts.get("type", "?"), flush=True)
+                      print("MLSD_END", flush=True)
+                  except Exception as exc:
+                      print("MLSD_UNAVAILABLE=" + repr(exc), flush=True)
+                      try:
+                          print("NLST_BEGIN", flush=True)
+                          for name in ftp.nlst():
+                              print(name, flush=True)
+                          print("NLST_END", flush=True)
+                      except Exception as inner:
+                          print("NLST_ERROR=" + repr(inner), flush=True)
+                  ftp.cwd(old)
+              except Exception as exc:
+                  print("CWD_ERROR=" + repr(exc), flush=True)
+
+          list_dir(".")
+          for candidate in (
+              "public_html",
+              "stage.mah-gold.ir",
+              "public_html/stage.mah-gold.ir",
+              "domains",
+              "domains/stage.mah-gold.ir",
+          ):
+              list_dir(candidate)
+
+          print("===== DIAGNOSTIC COMPLETE: NO FILES WERE CREATED, CHANGED, OR DELETED =====", flush=True)
+          ftp.quit()
+          PY
