@@ -29,16 +29,19 @@ export async function onRequest({ request, env, next }) {
       }
 
       const isProductDetail = /^\/api\/products\/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(url.pathname);
-      const isPublicCatalogueRoute = url.pathname === '/api/categories' ||
-        url.pathname === '/api/products' || isProductDetail;
-      if (request.method !== 'GET' || !isPublicCatalogueRoute) {
+      const isPublicPreviewRoute = url.pathname === '/api/categories' ||
+        url.pathname === '/api/products' ||
+        url.pathname === '/api/site-content' ||
+        url.pathname === '/api/market-quotes/gold-18k' ||
+        isProductDetail;
+      if (request.method !== 'GET' || !isPublicPreviewRoute) {
         return Response.json(
           { ok: false, error: 'preview_api_route_not_allowed' },
           { status: 403, headers: { 'Cache-Control': 'no-store' } }
         );
       }
 
-      if (url.pathname === '/api/categories' || isProductDetail) {
+      if (url.pathname !== '/api/products') {
         // Category and single-product reads have fixed paths. Do not forward
         // incidental query strings to the Stage API.
         upstreamSearch = '';
