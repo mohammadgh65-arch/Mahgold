@@ -81,8 +81,12 @@ if (!redirectRules.includes('/category/* /category/index.html 200')) {
 
 const newStoreOutput = path.join(output, 'new-store');
 fs.mkdirSync(newStoreOutput, { recursive: true });
-for (const file of ['index.html', 'storefront.css', 'design-system.css', 'storefront.js', 'storefront-theme.js', 'product.html', 'product-detail.js', 'cart.html', 'cart.js', 'shop.html', 'shop.css', 'shop.js']) {
+for (const file of ['index.html', 'storefront.css', 'design-system.css', 'storefront.js', 'storefront-theme.js', 'product.html', 'product-detail.js', 'cart.html', 'cart.js', 'shop.html', 'shop.css', 'shop.js', 'palette-lab.html']) {
   fs.copyFileSync(path.join(root, 'storefront-v2', file), path.join(newStoreOutput, file));
+}
+const paletteLabOutput = path.join(newStoreOutput, 'palette-lab.html');
+if (!fs.existsSync(paletteLabOutput) || !fs.statSync(paletteLabOutput).isFile()) {
+  throw new Error('Generated palette research page is missing from the Pages output.');
 }
 const shopOutput = path.join(newStoreOutput, 'shop');
 fs.mkdirSync(shopOutput, { recursive: true });
@@ -111,4 +115,4 @@ if (!fs.existsSync(newStoreHeroSource) || !fs.statSync(newStoreHeroSource).isFil
 }
 fs.copyFileSync(newStoreHeroSource, path.join(newStoreOutput, newStoreHeroImage));
 
-console.log('Mahgold storefront, direct category/product/cart routes, and isolated new-store home/shop pages copied to dist/.');
+console.log('Mahgold storefront, direct category/product/cart routes, and isolated new-store home/shop/palette-lab pages copied to dist/.');
