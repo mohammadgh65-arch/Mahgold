@@ -7,6 +7,7 @@ on:
       - feat/new-store-shop-page-20261221
       - feat/admin-storefront-visual-unification-20261222
       - feat/mahgold-unified-design-system-20261222
+      - fix/storefront-header-transparent-at-top-20261222
   workflow_dispatch:
 
 permissions:

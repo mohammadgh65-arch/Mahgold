@@ -14,9 +14,45 @@
     });
     return selected;
   }
+  function installHeaderState() {
+    var header = document.querySelector('#header');
+    if (!header) return;
+    var ticking = false;
+    function update() {
+      header.classList.remove('hide');
+      var scrolled = Math.max(0, window.scrollY) > 8;
+      header.classList.toggle('scrolled', scrolled);
+      if (scrolled) {
+        header.style.setProperty('background-color', 'var(--band-dark)', 'important');
+        header.style.setProperty('background-image', 'none', 'important');
+        header.style.setProperty('backdrop-filter', 'blur(16px) saturate(155%)', 'important');
+        header.style.setProperty('-webkit-backdrop-filter', 'blur(16px) saturate(155%)', 'important');
+        header.style.setProperty('border-bottom-color', 'color-mix(in srgb,var(--metal-mid) 62%,transparent)', 'important');
+        header.style.setProperty('box-shadow', '0 8px 30px rgba(0,0,0,.34)', 'important');
+      } else {
+        header.style.setProperty('background-color', 'transparent', 'important');
+        header.style.setProperty('background-image', 'none', 'important');
+        header.style.setProperty('backdrop-filter', 'none', 'important');
+        header.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
+        header.style.setProperty('border-bottom-color', 'transparent', 'important');
+        header.style.setProperty('box-shadow', 'none', 'important');
+      }
+      ticking = false;
+    }
+    function requestUpdate() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(update);
+    }
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('pageshow', update);
+    window.addEventListener('resize', update, { passive: true });
+    update();
+  }
   var saved = 'default';
   try { saved = normalize(window.localStorage.getItem(key)); } catch (_) {}
   apply(saved);
+  installHeaderState();
   window.MahgoldTheme = Object.freeze({
     set: function (value) {
       var selected = apply(value);

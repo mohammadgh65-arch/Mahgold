@@ -131,7 +131,6 @@
       root.style.setProperty('--band-main', theme.bandMain);
       root.style.setProperty('--band-dark', theme.bandDark);
       const header = document.querySelector('#header');
-      if (header) header.style.setProperty('background-color', theme.bandDark, 'important');
       root.style.setProperty('--metal-base', theme.base);
       root.style.setProperty('--metal-mid', theme.mid);
       root.style.setProperty('--metal-hi', theme.hi);
@@ -200,30 +199,6 @@
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
       }
     });
-  }
-
-  function installHeader() {
-    const header = $('#header');
-    if (!header) return;
-
-    // Keep the header visible while scrolling in either direction.
-    // The existing compact "scrolled" state is retained.
-    let ticking = false;
-    const update = () => {
-      const currentScrollY = Math.max(0, window.scrollY);
-      header.classList.remove('hide');
-      header.classList.toggle('scrolled', currentScrollY >= 10);
-      ticking = false;
-    };
-    const requestUpdate = () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(update);
-      }
-    };
-    window.addEventListener('scroll', requestUpdate, { passive:true });
-    update();
-
   }
 
   function installHeroParallax() {
@@ -530,7 +505,6 @@
     $('#collections').scrollIntoView({ behavior:reducedMotion ? 'auto' : 'smooth' });
   });
 
-  installHeader();
   installEditorialMenu();
   installHeroEntrance();
   installBuilder();
