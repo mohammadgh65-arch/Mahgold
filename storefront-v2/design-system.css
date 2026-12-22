@@ -471,3 +471,354 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
   background:linear-gradient(110deg,#1F0C14,var(--mg-violet-900));
   border-top-color:color-mix(in srgb,var(--mg-violet-300) 32%,transparent);
 }
+
+
+/* MAHGOLD PALETTE CONTROL — definitive desktop/mobile behavior.
+   This block is intentionally last in the final stylesheet so older responsive
+   experiments cannot override the palette geometry or jewel finish. */
+body.reference-storefront .skin-switcher{
+  position:fixed!important;
+  z-index:1200!important;
+  top:50%!important;
+  right:clamp(8px,1.35vw,20px)!important;
+  left:auto!important;
+  bottom:auto!important;
+  transform:translateY(-50%)!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  width:46px!important;
+  max-width:calc(100vw - 16px)!important;
+  max-height:calc(100vh - 32px)!important;
+  overflow:visible!important;
+  padding:10px 6px!important;
+  border:1px solid rgba(245,224,190,.48)!important;
+  border-radius:25px!important;
+  background:linear-gradient(155deg,rgba(35,17,25,.94),rgba(8,9,13,.94))!important;
+  box-shadow:0 12px 34px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.18),inset 0 -8px 18px rgba(0,0,0,.22)!important;
+  opacity:1!important;
+  filter:none!important;
+  -webkit-backdrop-filter:blur(16px) saturate(145%)!important;
+  backdrop-filter:blur(16px) saturate(145%)!important;
+}
+body.reference-storefront .skin-switcher .skin-label{
+  display:block!important;
+  writing-mode:vertical-rl!important;
+  transform:none!important;
+  color:#f4e4cb!important;
+  font:600 9px/1.2 Vazirmatn,Tahoma,sans-serif!important;
+  letter-spacing:0!important;
+  padding:0 0 5px!important;
+  margin:0 0 2px!important;
+  border:0!important;
+}
+body.reference-storefront .skin-switcher .skin-dot{
+  position:relative!important;
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 28px!important;
+  width:28px!important;
+  height:28px!important;
+  min-height:28px!important;
+  padding:2px!important;
+  margin:0!important;
+  border:1px solid transparent!important;
+  border-radius:50%!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  outline:0!important;
+  cursor:pointer!important;
+  transform:none!important;
+  transition:transform .28s ease,border-color .28s ease,filter .28s ease!important;
+}
+body.reference-storefront .skin-switcher .skin-swatch{
+  position:relative!important;
+  display:block!important;
+  flex:0 0 22px!important;
+  width:22px!important;
+  height:22px!important;
+  min-width:22px!important;
+  min-height:22px!important;
+  overflow:hidden!important;
+  border:1px solid rgba(255,255,255,.82)!important;
+  border-radius:50%!important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.72),inset 0 -3px 4px rgba(0,0,0,.38),0 2px 6px rgba(0,0,0,.36)!important;
+  background-size:220% 100%!important;
+  isolation:isolate;
+}
+body.reference-storefront .skin-switcher .skin-swatch:before{
+  content:""!important;
+  position:absolute!important;
+  inset:0!important;
+  z-index:1!important;
+  border-radius:inherit!important;
+  pointer-events:none!important;
+  background:radial-gradient(ellipse at 28% 18%,rgba(255,255,255,.82),rgba(255,255,255,.2) 28%,transparent 55%),linear-gradient(145deg,rgba(255,255,255,.12),transparent 48%,rgba(0,0,0,.28))!important;
+}
+body.reference-storefront .skin-switcher .skin-swatch:after{
+  content:""!important;
+  position:absolute!important;
+  z-index:2!important;
+  inset:-35% -75%!important;
+  border-radius:inherit!important;
+  pointer-events:none!important;
+  background:linear-gradient(105deg,transparent 36%,rgba(255,255,255,.08) 43%,rgba(255,255,255,.88) 50%,rgba(255,255,255,.12) 57%,transparent 66%)!important;
+  transform:translateX(-145%) rotate(8deg)!important;
+  animation:mahgoldPaletteSweep 4.8s cubic-bezier(.42,0,.28,1) infinite!important;
+}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(2) .skin-swatch:after{animation-delay:.45s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(3) .skin-swatch:after{animation-delay:.9s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(4) .skin-swatch:after{animation-delay:1.35s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(5) .skin-swatch:after{animation-delay:1.8s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(6) .skin-swatch:after{animation-delay:2.25s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(7) .skin-swatch:after{animation-delay:2.7s!important}
+@keyframes mahgoldPaletteSweep{
+  0%,12%{transform:translateX(-145%) rotate(8deg);opacity:0}
+  24%{opacity:1}
+  52%,100%{transform:translateX(145%) rotate(8deg);opacity:0}
+}
+body.reference-storefront .skin-switcher .skin-dot:hover{
+  transform:scale(1.12)!important;
+  filter:brightness(1.12) saturate(1.12)!important;
+}
+body.reference-storefront .skin-switcher .skin-dot.active{
+  border-color:rgba(255,255,255,.96)!important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 76%,transparent),0 0 15px color-mix(in srgb,var(--gold) 52%,transparent)!important;
+  filter:brightness(1.08) saturate(1.12)!important;
+}
+body.reference-storefront .skin-switcher .skin-dot:focus-visible{
+  outline:2px solid var(--gold-light)!important;
+  outline-offset:3px!important;
+}
+/* Ten editorial SKIN swatches in the approved order: ivory, light rose, dusty magenta, burgundy, violet, teal, forest, champagne, navy and charcoal. */
+body.reference-storefront .skin-switcher .swatch-burgundy{background:linear-gradient(135deg,#310d1c 0%,#84243e 25%,#e6a0a9 45%,#c34c68 62%,#ffe0df 78%,#3b101f 100%)!important}
+body.reference-storefront .skin-switcher .swatch-rose{background:linear-gradient(135deg,#351022 0%,#8d3c5a 25%,#f0a6b8 45%,#d97898 62%,#ffe7ee 78%,#351022 100%)!important}
+body.reference-storefront .skin-switcher .swatch-dusty-magenta{background:linear-gradient(135deg,#351426 0%,#71304f 25%,#d98ba8 45%,#b96888 62%,#f8dce7 78%,#29101f 100%)!important}
+body.reference-storefront .skin-switcher .swatch-violet{background:linear-gradient(135deg,#21102f 0%,#603c85 25%,#c8a9ee 45%,#9d70ca 62%,#f2e5ff 78%,#211033 100%)!important}
+body.reference-storefront .skin-switcher .swatch-emerald{background:linear-gradient(135deg,#08251e 0%,#14513d 25%,#79c5ae 45%,#286b60 62%,#d9fff3 78%,#0a2b23 100%)!important}
+body.reference-storefront .skin-switcher .swatch-forest{background:linear-gradient(135deg,#0a281a 0%,#285b3e 25%,#b5d1a2 45%,#5b956d 62%,#e4f4e4 78%,#0a281a 100%)!important}
+body.reference-storefront .skin-switcher .swatch-champagne{background:linear-gradient(135deg,#382714 0%,#92703b 25%,#f2d58c 45%,#d2ad62 62%,#fff5d8 78%,#2b2113 100%)!important}
+body.reference-storefront .skin-switcher .swatch-navy{background:linear-gradient(135deg,#0b172b 0%,#1d3e68 25%,#86a9d2 45%,#315d91 62%,#eff6ff 78%,#0d1c34 100%)!important}
+body.reference-storefront .skin-switcher .swatch-ivory{background:linear-gradient(135deg,#423725 0%,#9a8463 25%,#f7edda 45%,#c8b58f 62%,#fffdf5 78%,#423725 100%)!important}
+body.reference-storefront .skin-switcher .swatch-charcoal{background:linear-gradient(135deg,#171717 0%,#454545 25%,#c4b8a2 45%,#77736d 62%,#f4f0e8 78%,#202020 100%)!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(2) .skin-swatch:after{animation-delay:.4s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(3) .skin-swatch:after{animation-delay:.8s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(4) .skin-swatch:after{animation-delay:1.2s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(5) .skin-swatch:after{animation-delay:1.6s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(6) .skin-swatch:after{animation-delay:2s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(7) .skin-swatch:after{animation-delay:2.4s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(8) .skin-swatch:after{animation-delay:2.8s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(9) .skin-swatch:after{animation-delay:3.2s!important}
+@media(max-width:760px){
+  body.reference-storefront .skin-switcher{
+    top:50%!important;
+    right:6px!important;
+    left:auto!important;
+    bottom:auto!important;
+    transform:translateY(-50%)!important;
+    width:44px!important;
+    gap:7px!important;
+    padding:10px 5px!important;
+    max-height:calc(100dvh - 28px)!important;
+  }
+  body.reference-storefront .skin-switcher .skin-dot{
+    flex-basis:26px!important;
+    width:26px!important;
+    height:26px!important;
+    min-height:26px!important;
+  }
+  body.reference-storefront .skin-switcher .skin-swatch{
+    flex-basis:21px!important;
+    width:21px!important;
+    height:21px!important;
+    min-width:21px!important;
+    min-height:21px!important;
+  }
+}
+/* The user explicitly requested the palette animation; keep this small glint active
+   even when the OS reduces unrelated page motion. */
+@media(prefers-reduced-motion:reduce){
+  body.reference-storefront .skin-switcher .skin-dot .skin-swatch:after{
+    animation-duration:4.8s!important;
+    animation-iteration-count:infinite!important;
+  }
+}
+
+
+/* Final override: the base stylesheet hid the shimmer pseudo-element under
+   prefers-reduced-motion. Re-enable this explicitly requested palette effect. */
+@media(prefers-reduced-motion:reduce){
+  body.reference-storefront .skin-switcher .skin-swatch:after{
+    content:""!important;
+    display:block!important;
+    animation:mahgoldPaletteSweep 4.8s cubic-bezier(.42,0,.28,1) infinite!important;
+    transition:none!important;
+    opacity:1;
+  }
+}
+
+
+/* MAHGOLD — exact six-skin palette, mapped to the supplied production color values. */
+body.reference-storefront{
+  --mahgold-champagne:#c49646;
+  --gold:var(--mahgold-champagne);
+  --gold-light:#e6c27a;
+  --mg-gold:var(--mahgold-champagne);
+  --cream:#f8f2e8;
+  --cream-soft:#ded2bf;
+  --mg-ink:#f8f2e8;
+  --mg-muted:#ded2bf;
+  --mg-line:color-mix(in srgb,var(--mahgold-champagne) 26%,transparent);
+  background-color:var(--band-dark);
+  transition:background-color .7s ease-in-out,color .7s ease-in-out;
+}
+body.reference-storefront :is(.header,.hero-band,.marquee,.collections,.category-band,.market-strip,.atelier,.builder,.testimonial,.private,.reference-footer,.shop-page-wrap,.product-detail-wrap,.cart-page-wrap),
+body.reference-storefront :is(.header,.hero-band,.marquee,.collections,.category-band,.market-strip,.atelier,.builder,.testimonial,.private,.reference-footer) :is(h1,h2,h3,p,a,span,strong,small){
+  transition:background-color .7s ease-in-out,border-color .7s ease-in-out,color .7s ease-in-out,box-shadow .7s ease-in-out;
+}
+body.reference-storefront .header,
+body.reference-storefront .header.scrolled,
+body.reference-storefront .nav.open{
+  background-color:color-mix(in srgb,var(--band-dark) 92%,transparent)!important;
+  border-bottom-color:color-mix(in srgb,var(--mahgold-champagne) 34%,transparent)!important;
+}
+body.reference-storefront .btn-primary,
+body.reference-storefront .btn-outline,
+body.reference-storefront .shop-load-more,
+body.reference-storefront .shop-category-btn[aria-pressed="true"]{
+  background-color:var(--band-dark);
+  border:1px solid var(--mahgold-champagne);
+  color:var(--mahgold-champagne);
+}
+body.reference-storefront .section-eyebrow,
+body.reference-storefront .hero-eyebrow,
+body.reference-storefront .step-num,
+body.reference-storefront .product-card :is(h3,.product-title,.product-number),
+body.reference-storefront .shop-product-info h3,
+body.reference-storefront .product-detail-title,
+body.reference-storefront .footer-logo,
+body.reference-storefront .brand-script,
+body.reference-storefront .band-logo-circle{
+  color:var(--mahgold-champagne);
+}
+body.reference-storefront .hero-band,
+body.reference-storefront .marquee,
+body.reference-storefront .market-strip{
+  background:linear-gradient(110deg,var(--band-dark),var(--band-main),var(--band-dark));
+}
+body.reference-storefront .collections,
+body.reference-storefront .category-band,
+body.reference-storefront .atelier,
+body.reference-storefront .builder,
+body.reference-storefront .testimonial,
+body.reference-storefront .private,
+body.reference-storefront .reference-footer{
+  background-color:color-mix(in srgb,var(--band-dark) 94%,transparent)!important;
+  background-blend-mode:normal;
+}
+/* Low-intensity tinted-glass layer: let a small amount of the page backdrop show through. */
+body.reference-storefront .hero-band,
+body.reference-storefront .marquee,
+body.reference-storefront .market-strip{
+  background-image:
+    linear-gradient(110deg,
+      color-mix(in srgb,var(--band-dark) 94%,transparent),
+      color-mix(in srgb,var(--band-main) 94%,transparent),
+      color-mix(in srgb,var(--band-dark) 94%,transparent))!important;
+}
+body.reference-storefront .skin-switcher .skin-dot{
+  flex:0 0 30px!important;width:30px!important;height:30px!important;min-height:30px!important;
+}
+body.reference-storefront .skin-switcher .skin-swatch{
+  flex:0 0 26px!important;width:26px!important;height:26px!important;min-width:26px!important;min-height:26px!important;
+  background-size:100% 100%!important;
+}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(n+8){display:none!important}
+body.reference-storefront .skin-switcher .swatch-burgundy{background:linear-gradient(135deg,#2b0412 0%,#e8336d 100%)!important}
+body.reference-storefront .skin-switcher .swatch-amethyst{background:linear-gradient(135deg,#1c0a38 0%,#a85cf0 100%)!important}
+body.reference-storefront .skin-switcher .swatch-rose{background:linear-gradient(135deg,#4a0f2a 0%,#ff8ab8 100%)!important}
+body.reference-storefront .skin-switcher .swatch-sapphire{background:linear-gradient(135deg,#060f2e 0%,#4d8cf5 100%)!important}
+body.reference-storefront .skin-switcher .swatch-emerald{background:linear-gradient(135deg,#04201a 0%,#2cc58b 100%)!important}
+body.reference-storefront .skin-switcher .swatch-noir-gold{background:linear-gradient(135deg,#0c0a08 0%,#c49646 100%)!important}
+body.reference-storefront.skin-burgundy{--band-dark:#2b0412;--dark:#2b0412;--dark-2:#3b0a1e;--mg-bg:#2b0412;--band-main:#e8336d;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#e8336d}
+body.reference-storefront.skin-amethyst{--band-dark:#1c0a38;--dark:#1c0a38;--dark-2:#2b1250;--mg-bg:#1c0a38;--band-main:#a85cf0;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#a85cf0}
+body.reference-storefront.skin-rose{--band-dark:#4a0f2a;--dark:#4a0f2a;--dark-2:#5e1838;--mg-bg:#4a0f2a;--band-main:#ff8ab8;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#ff8ab8}
+body.reference-storefront.skin-sapphire{--band-dark:#060f2e;--dark:#060f2e;--dark-2:#101e46;--mg-bg:#060f2e;--band-main:#4d8cf5;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#4d8cf5}
+body.reference-storefront.skin-emerald{--band-dark:#04201a;--dark:#04201a;--dark-2:#0a3027;--mg-bg:#04201a;--band-main:#2cc58b;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#2cc58b}
+body.reference-storefront.skin-noir-gold{--band-dark:#0c0a08;--dark:#0c0a08;--dark-2:#1b1710;--mg-bg:#0c0a08;--band-main:#c49646;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#c49646}
+@media(max-width:760px){
+  body.reference-storefront .skin-switcher .skin-dot{flex-basis:28px!important;width:28px!important;height:28px!important;min-height:28px!important}
+  body.reference-storefront .skin-switcher .skin-swatch{flex-basis:24px!important;width:24px!important;height:24px!important;min-width:24px!important;min-height:24px!important}
+}
+
+
+/* MAHGOLD GLASS SPECTRUM — preserve each skin's exact hue endpoints; refine only tonal transitions. */
+body.reference-storefront{
+  --mg-glass-fill:rgba(255,255,255,.012);
+  --mg-glass-fill-strong:rgba(255,255,255,.022);
+  --mg-glass-edge:rgba(255,255,255,.28);
+  --mg-glass-highlight:rgba(255,255,255,.42);
+  --mg-glass-shadow:0 16px 42px rgba(0,0,0,.18);
+}
+
+/* Refined gemstone swatches: exact original dark and light hue endpoints retained. */
+body.reference-storefront .skin-switcher .swatch-burgundy{
+  background:linear-gradient(135deg,#2b0412 0%,color-mix(in srgb,#2b0412 68%,#e8336d) 28%,color-mix(in srgb,#2b0412 28%,#e8336d) 66%,#e8336d 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-amethyst{
+  background:linear-gradient(135deg,#1c0a38 0%,color-mix(in srgb,#1c0a38 68%,#a85cf0) 28%,color-mix(in srgb,#1c0a38 28%,#a85cf0) 66%,#a85cf0 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-rose{
+  background:linear-gradient(135deg,#4a0f2a 0%,color-mix(in srgb,#4a0f2a 68%,#ff8ab8) 28%,color-mix(in srgb,#4a0f2a 28%,#ff8ab8) 66%,#ff8ab8 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-sapphire{
+  background:linear-gradient(135deg,#060f2e 0%,color-mix(in srgb,#060f2e 68%,#4d8cf5) 28%,color-mix(in srgb,#060f2e 28%,#4d8cf5) 66%,#4d8cf5 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-emerald{
+  background:linear-gradient(135deg,#04201a 0%,color-mix(in srgb,#04201a 68%,#2cc58b) 28%,color-mix(in srgb,#04201a 28%,#2cc58b) 66%,#2cc58b 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-noir-gold{
+  background:linear-gradient(135deg,#0c0a08 0%,color-mix(in srgb,#0c0a08 68%,#c49646) 28%,color-mix(in srgb,#0c0a08 28%,#c49646) 66%,#c49646 100%)!important;
+}
+
+/* Subtle glass on existing surfaces only; no geometry or content changes. */
+body.reference-storefront .header.scrolled,
+body.reference-storefront .nav.open,
+body.reference-storefront .skin-switcher{
+  -webkit-backdrop-filter:blur(28px) saturate(145%)!important;
+  backdrop-filter:blur(18px) saturate(125%)!important;
+}
+body.reference-storefront .header.scrolled{
+  background:color-mix(in srgb,var(--band-dark) 78%,transparent)!important;
+  border-bottom-color:var(--mg-glass-edge)!important;
+}
+body.reference-storefront :is(.product-card,.category-tile,.step,.builder-preview,.testimonial,.private-item,.product-gallery,.product-fact,.cart-item,.cart-summary,.shop-product-card){
+  background-color:var(--mg-glass-fill);
+  border-color:var(--mg-glass-edge);
+  box-shadow:var(--mg-glass-shadow),inset 0 1px 0 var(--mg-glass-highlight);
+  -webkit-backdrop-filter:blur(22px) saturate(138%);
+  backdrop-filter:blur(12px) saturate(118%);
+}
+body.reference-storefront :is(.product-card,.category-tile,.step,.builder-preview,.testimonial,.private-item,.product-gallery,.product-fact,.cart-item,.cart-summary,.shop-product-card){
+  background-image:linear-gradient(145deg,rgba(255,255,255,.022),rgba(255,255,255,.002) 58%,rgba(0,0,0,.012));
+}
+body.reference-storefront .skin-switcher{
+  background:linear-gradient(155deg,rgba(255,255,255,.045),rgba(255,255,255,.006) 46%,rgba(0,0,0,.075))!important;
+  border-color:rgba(255,255,255,.22)!important;
+  box-shadow:0 14px 36px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.38),inset 0 -8px 18px rgba(0,0,0,.09)!important;
+}
+body.reference-storefront .skin-switcher .skin-swatch{
+  filter:saturate(1) contrast(1)!important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.62),inset 0 -3px 5px rgba(0,0,0,.34),0 2px 7px rgba(0,0,0,.28)!important;
+}
+body.reference-storefront .skin-switcher .skin-dot.active .skin-swatch{
+  filter:saturate(1.02) contrast(1.015) brightness(1.02)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  body.reference-storefront :is(.product-card,.category-tile,.step,.builder-preview,.testimonial,.private-item,.product-gallery,.product-fact,.cart-item,.cart-summary,.shop-product-card){
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+}
