@@ -61,6 +61,9 @@ psqlx -f migration/030_admin_manual_quote_session_authorization_pg13_DRAFT.sql
 psqlx -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
 psqlx -f migration/032_admin_talasanj_handoff_session_authorization_pg13_DRAFT.sql
 
+echo "== Install isolated API test dependencies =="
+npm ci --prefix migration/api-v2 --no-audit --no-fund
+
 echo "== Pricing subset regression tests =="
 psqlx -f migration/tests/pg13-pricing-regression.sql
 node migration/tests/pg13-talasanj-quote-persistence.test.js
