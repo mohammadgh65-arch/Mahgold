@@ -417,29 +417,36 @@ test('public store name update requires admin session, CSRF and exact fields', a
 
 
 
-test('admin product API accepts manual pricing and rejects automatic pricing without database writes', async t => {
+test('admin product API accepts automatic gold-rate pricing and manual fallback', async t => {
   const calls = [];
   const base = await serve({ async query(statement, values) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
     calls.push({ statement, values });
-    return { rows: [{ data: { product_id: PRODUCT_ID, action: 'created', price_toman: 145071 } }] };
+    return { rows: [{ data: { product_id: PRODUCT_ID, action: 'saved', price_toman: 145071 } }] };
   } }, t);
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
     'X-CSRF-Token': CSRF,
     'X-Admin-Step-Up-Token': STEP_UP_TOKEN
   };
-  const { pricing_mode, ...withoutMode } = PRODUCT_PAYLOAD;
+  const manualPayload = { ...PRODUCT_PAYLOAD };
+  const autoPayload = {
+    name: 'CI auto ring', category: 'انگشتر', description: 'fixture',
+    weight_grams: 1.25, karat: 18, stock: 0, is_active: true,
+    pricing_mode: 'auto', labor_mode: 'percent', labor_value: '5.0000',
+    seller_profit_percent: '7.0000', commission_percent: '0.0000', vat_percent: '10.0000'
+  };
   const invalidBodies = [
-    withoutMode,
-    { ...PRODUCT_PAYLOAD, pricing_mode: 'other' },
-    { ...PRODUCT_PAYLOAD, labor_value: '2.12345' },
-    { ...PRODUCT_PAYLOAD, pricing_mode: 'auto', price_toman: undefined,
-      labor_mode: 'percent', labor_value: '5.0000', seller_profit_percent: '7.0000',
-      commission_percent: '0.0000', vat_percent: '9.0000' },
-    { ...PRODUCT_PAYLOAD, pricing_mode: 'auto', price_toman: undefined,
-      labor_mode: 'percent', labor_value: '5.0000', seller_profit_percent: '7.0000',
-      commission_percent: '0.0000', vat_percent: '10.0000', category: 'سکه' }
+    { ...manualPayload, pricing_mode: undefined },
+    { ...manualPayload, pricing_mode: 'other' },
+    { ...manualPayload, labor_value: '2.12345' },
+    { ...autoPayload, price_toman: 12500000 },
+    { ...autoPayload, labor_value: '5.12345' },
+    { ...autoPayload, labor_mode: 'unknown' },
+    { ...autoPayload, vat_percent: '9.0000' },
+    { ...autoPayload, category: 'سکه' },
+    { ...autoPayload, weight_grams: 0 },
+    { ...manualPayload, labor_mode: 'percent', labor_value: '5.0000' }
   ];
   for (const body of invalidBodies) {
     const response = await fetch(base + '/api/admin/products', {
@@ -447,40 +454,41 @@ test('admin product API accepts manual pricing and rejects automatic pricing wit
     });
     assert.equal(response.status, 400);
   }
-  assert.equal(calls.length, 0);
+  assert.equal(calls.length, 0, 'invalid pricing payloads must be rejected before SQL');
 
-  const autoPayload = {
-    name: 'CI auto ring', category: 'انگشتر', description: 'fixture',
-    weight_grams: 1.25, karat: 18, stock: 0, is_active: true,
-    pricing_mode: 'auto', labor_mode: 'percent', labor_value: '5.0000',
-    seller_profit_percent: '7.0000', commission_percent: '0.0000', vat_percent: '10.0000'
-  };
   const autoCreate = await fetch(base + '/api/admin/products', {
     method: 'POST', headers, body: JSON.stringify(autoPayload)
   });
-  assert.equal(autoCreate.status, 400);
-  assert.deepEqual(await autoCreate.json(), {
-    ok: false, error: 'invalid_product_pricing_mode'
-  });
+  assert.equal(autoCreate.status, 201);
+  assert.match(calls[0].statement, /admin_save_product/);
+  assert.deepEqual(calls[0].values, [
+    digest(RAW_SESSION), digest(STEP_UP_TOKEN), null, JSON.stringify(autoPayload)
+  ]);
+
   const autoUpdate = await fetch(base + '/api/admin/products/' + PRODUCT_ID, {
     method: 'PATCH', headers, body: JSON.stringify(autoPayload)
   });
-  assert.equal(autoUpdate.status, 400);
-  assert.deepEqual(await autoUpdate.json(), {
-    ok: false, error: 'invalid_product_pricing_mode'
-  });
-  assert.equal(calls.length, 0, 'automatic pricing must be rejected before the database call');
+  assert.equal(autoUpdate.status, 200);
+  assert.deepEqual(calls[1].values, [
+    digest(RAW_SESSION), digest(STEP_UP_TOKEN), PRODUCT_ID, JSON.stringify(autoPayload)
+  ]);
 
-  const manualPayload = { ...PRODUCT_PAYLOAD };
-  const manualResponse = await fetch(base + '/api/admin/products', {
+  const manualCreate = await fetch(base + '/api/admin/products', {
     method: 'POST', headers, body: JSON.stringify(manualPayload)
   });
-  assert.equal(manualResponse.status, 201);
-  assert.match(calls[0].statement, /admin_save_product/);
-  assert.deepEqual(calls[0].values, [
+  assert.equal(manualCreate.status, 201);
+  assert.deepEqual(calls[2].values, [
     digest(RAW_SESSION), digest(STEP_UP_TOKEN), null, JSON.stringify(manualPayload)
   ]);
-  assert.equal(calls.length, 1);
+
+  const manualUpdate = await fetch(base + '/api/admin/products/' + PRODUCT_ID, {
+    method: 'PATCH', headers, body: JSON.stringify(manualPayload)
+  });
+  assert.equal(manualUpdate.status, 200);
+  assert.deepEqual(calls[3].values, [
+    digest(RAW_SESSION), digest(STEP_UP_TOKEN), PRODUCT_ID, JSON.stringify(manualPayload)
+  ]);
+  assert.equal(calls.length, 4);
 });
 
 test('admin category writes accept manager-defined names with safe slugs', async t => {
@@ -854,19 +862,19 @@ test('admin product save returns precise validation errors before database write
     { name: 'invalid karat', mutate: body => { body.karat = 0; }, error: 'invalid_product_karat' },
     { name: 'invalid name', mutate: body => { body.name = '  '; }, error: 'invalid_product_fields' },
     { name: 'invalid active flag', mutate: body => { body.is_active = 'yes'; }, error: 'invalid_product_active_flag' },
-    { name: 'automatic pricing is disabled', mutate: body => {
+    { name: 'invalid automatic pricing configuration', mutate: body => {
       body.pricing_mode = 'auto';
       delete body.price_toman;
       body.labor_mode = 'percent';
       body.labor_value = '5.0000';
       body.seller_profit_percent = '2.0000';
       body.commission_percent = '1.0000';
-      body.vat_percent = '10.0000';
-    }, error: 'invalid_product_pricing_mode' },
+      body.vat_percent = '9.0000';
+    }, error: 'invalid_auto_pricing_configuration' },
     { name: 'automatic pricing fields are forbidden in manual mode', mutate: body => {
       body.labor_mode = 'percent';
       body.labor_value = '5.0000';
-    }, error: 'invalid_auto_pricing_configuration' }
+    }, error: 'invalid_manual_product_price' }
   ];
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION,
