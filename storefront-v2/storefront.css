@@ -2169,3 +2169,10 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   .reference-storefront .header .cart-link .cart-icon{width:20px;height:20px;flex-basis:20px}
   .reference-storefront .header .cart-continue-shopping{display:none!important}
 }
+
+
+/* Collection and category listing pages: keep the first content row clear of the fixed header. */
+.reference-storefront.shop-page .shop-page-wrap{padding-top:132px}
+@media(max-width:760px){
+  .reference-storefront.shop-page .shop-page-wrap{padding-top:104px}
+}
