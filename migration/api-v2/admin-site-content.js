@@ -2,6 +2,22 @@
 (() => {
   const $ = id => document.getElementById(id);
   const scalarKeys = ['storeName','slogan','top1','top2','phone','address','footer'];
+  const DEFAULT_ATELIER = Object.freeze({
+    eyebrow: 'THE MAHGOLD ATELIER',
+    title: 'زیبایی در جزئیات',
+    subtitle: 'ساخته و انتخاب‌شده با دقت',
+    description: 'در انتخاب هر قطعه، کیفیت ساخت، ظرافت طراحی و شفافیت اطلاعات اهمیت دارد.',
+    steps: [
+      { title: 'انتخاب', description: 'از میان محصولات و دسته‌بندی‌های فعال مه‌گلد، سبک مورد علاقه‌تان را پیدا کنید.' },
+      { title: 'بررسی', description: 'مشخصات و اطلاعات هر محصول را پیش از تصمیم‌گیری بررسی کنید.' },
+      { title: 'شفافیت', description: 'قیمت‌های وابسته به نرخ روز تنها بر اساس اطلاعات معتبر سامانه نمایش داده می‌شوند.' },
+      { title: 'همراهی', description: 'برای انتخاب مناسب، از مسیرهای ارتباطی رسمی فروشگاه راهنمایی بگیرید.' }
+    ]
+  });
+  const ATELIER_FIELDS = [
+    ['atelierEyebrow', 'eyebrow'], ['atelierTitle', 'title'],
+    ['atelierSubtitle', 'subtitle'], ['atelierDescription', 'description']
+  ];
   // Keep the category-image editor aligned with the storefront's existing defaults.
   const DEFAULT_CATEGORY_NAMES = Object.freeze([
     'همه زیورآلات','انگشتر','گردنبند','دستبند','النگو','گوشواره',
@@ -90,8 +106,26 @@
     $('addSpecial').disabled=specials.length>=3;
   }
   function empty(parent,label){const p=document.createElement('p');p.className='empty-state';p.textContent=label;parent.append(p);}
+  function renderAtelier(){
+    const current=content.atelier&&typeof content.atelier==='object'&&!Array.isArray(content.atelier)?content.atelier:{};
+    const currentSteps=Array.isArray(current.steps)?current.steps:[];
+    content.atelier={
+      ...DEFAULT_ATELIER,
+      ...current,
+      steps:DEFAULT_ATELIER.steps.map((fallback,index)=>({
+        ...fallback,
+        ...(currentSteps[index]&&typeof currentSteps[index]==='object'&&!Array.isArray(currentSteps[index])?currentSteps[index]:{})
+      }))
+    };
+    ATELIER_FIELDS.forEach(([id,key])=>setValue(id,content.atelier[key]));
+    content.atelier.steps.forEach((step,index)=>{
+      setValue('atelierStep'+(index+1)+'Title',step.title);
+      setValue('atelierStep'+(index+1)+'Description',step.description);
+    });
+  }
   function render(){
     scalarKeys.forEach(key=>setValue(key,content[key]));
+    renderAtelier();
     if(!Array.isArray(content.heroImages))content.heroImages=[];
     if(!Array.isArray(content.specials))content.specials=[];
     renderHero();renderCategories();renderSpecials();updatePreview();
@@ -134,6 +168,18 @@
   $('addHero').addEventListener('click',()=>{if(content.heroImages.length>=6)return;content.heroImages.push('');renderHero();});
   $('addSpecial').addEventListener('click',()=>{if(content.specials.length>=3)return;content.specials.push({kicker:'',title:'',sub:'',category:'',image:''});renderSpecials();});
   scalarKeys.forEach(key=>$(key).addEventListener('input',()=>{content[key]=$(key).value;updatePreview();}));
+  ATELIER_FIELDS.forEach(([id,key])=>$(id).addEventListener('input',()=>{
+    if(!content.atelier||typeof content.atelier!=='object')content.atelier={};
+    content.atelier[key]=$(id).value;updatePreview();
+  }));
+  content.atelier.steps.forEach((step,index)=>{
+    $('atelierStep'+(index+1)+'Title').addEventListener('input',()=>{
+      content.atelier.steps[index].title=$('atelierStep'+(index+1)+'Title').value;updatePreview();
+    });
+    $('atelierStep'+(index+1)+'Description').addEventListener('input',()=>{
+      content.atelier.steps[index].description=$('atelierStep'+(index+1)+'Description').value;updatePreview();
+    });
+  });
   $('adminPasswordLoginForm').addEventListener('submit',async event=>{
     event.preventDefault();
     try{
