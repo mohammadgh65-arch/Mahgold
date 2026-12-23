@@ -417,12 +417,12 @@ test('public store name update requires admin session, CSRF and exact fields', a
 
 
 
-test('admin product API accepts manual pricing and rejects automatic pricing without database writes', async t => {
+test('admin product API validates and persists manual and automatic pricing payloads', async t => {
   const calls = [];
   const base = await serve({ async query(statement, values) {
     if (statement.includes('FROM mahgold_private.auth_sessions')) return adminSession();
     calls.push({ statement, values });
-    return { rows: [{ data: { product_id: PRODUCT_ID, action: 'created', price_toman: 145071 } }] };
+    return { rows: [{ data: { product_id: PRODUCT_ID, action: 'saved', price_toman: 145071 } }] };
   } }, t);
   const headers = {
     Cookie: 'mahgold_session=' + RAW_SESSION, 'Content-Type': 'application/json',
@@ -439,7 +439,13 @@ test('admin product API accepts manual pricing and rejects automatic pricing wit
       commission_percent: '0.0000', vat_percent: '9.0000' },
     { ...PRODUCT_PAYLOAD, pricing_mode: 'auto', price_toman: undefined,
       labor_mode: 'percent', labor_value: '5.0000', seller_profit_percent: '7.0000',
-      commission_percent: '0.0000', vat_percent: '10.0000', category: 'سکه' }
+      commission_percent: '0.0000', vat_percent: '10.0000', category: 'سکه' },
+    { ...PRODUCT_PAYLOAD, pricing_mode: 'auto', price_toman: undefined,
+      labor_mode: 'percent', labor_value: '-1.0000', seller_profit_percent: '7.0000',
+      commission_percent: '0.0000', vat_percent: '10.0000' },
+    { ...PRODUCT_PAYLOAD, pricing_mode: 'auto', labor_mode: 'percent',
+      labor_value: '5.0000', seller_profit_percent: '7.0000',
+      commission_percent: '0.0000', vat_percent: '10.0000' }
   ];
   for (const body of invalidBodies) {
     const response = await fetch(base + '/api/admin/products', {
@@ -458,29 +464,30 @@ test('admin product API accepts manual pricing and rejects automatic pricing wit
   const autoCreate = await fetch(base + '/api/admin/products', {
     method: 'POST', headers, body: JSON.stringify(autoPayload)
   });
-  assert.equal(autoCreate.status, 400);
-  assert.deepEqual(await autoCreate.json(), {
-    ok: false, error: 'invalid_product_pricing_mode'
-  });
+  assert.equal(autoCreate.status, 201);
+  assert.match(calls[0].statement, /admin_save_product/);
+  assert.deepEqual(calls[0].values, [
+    digest(RAW_SESSION), digest(STEP_UP_TOKEN), null, JSON.stringify(autoPayload)
+  ]);
+
   const autoUpdate = await fetch(base + '/api/admin/products/' + PRODUCT_ID, {
     method: 'PATCH', headers, body: JSON.stringify(autoPayload)
   });
-  assert.equal(autoUpdate.status, 400);
-  assert.deepEqual(await autoUpdate.json(), {
-    ok: false, error: 'invalid_product_pricing_mode'
-  });
-  assert.equal(calls.length, 0, 'automatic pricing must be rejected before the database call');
+  assert.equal(autoUpdate.status, 200);
+  assert.deepEqual(calls[1].values, [
+    digest(RAW_SESSION), digest(STEP_UP_TOKEN), PRODUCT_ID, JSON.stringify(autoPayload)
+  ]);
 
   const manualPayload = { ...PRODUCT_PAYLOAD };
   const manualResponse = await fetch(base + '/api/admin/products', {
     method: 'POST', headers, body: JSON.stringify(manualPayload)
   });
   assert.equal(manualResponse.status, 201);
-  assert.match(calls[0].statement, /admin_save_product/);
-  assert.deepEqual(calls[0].values, [
+  assert.match(calls[2].statement, /admin_save_product/);
+  assert.deepEqual(calls[2].values, [
     digest(RAW_SESSION), digest(STEP_UP_TOKEN), null, JSON.stringify(manualPayload)
   ]);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 3);
 });
 
 test('admin category writes accept manager-defined names with safe slugs', async t => {
@@ -854,15 +861,12 @@ test('admin product save returns precise validation errors before database write
     { name: 'invalid karat', mutate: body => { body.karat = 0; }, error: 'invalid_product_karat' },
     { name: 'invalid name', mutate: body => { body.name = '  '; }, error: 'invalid_product_fields' },
     { name: 'invalid active flag', mutate: body => { body.is_active = 'yes'; }, error: 'invalid_product_active_flag' },
-    { name: 'automatic pricing is disabled', mutate: body => {
+    { name: 'automatic pricing requires complete financial inputs', mutate: body => {
       body.pricing_mode = 'auto';
       delete body.price_toman;
       body.labor_mode = 'percent';
       body.labor_value = '5.0000';
-      body.seller_profit_percent = '2.0000';
-      body.commission_percent = '1.0000';
-      body.vat_percent = '10.0000';
-    }, error: 'invalid_product_pricing_mode' },
+    }, error: 'invalid_auto_pricing_configuration' },
     { name: 'automatic pricing fields are forbidden in manual mode', mutate: body => {
       body.labor_mode = 'percent';
       body.labor_value = '5.0000';
