@@ -241,6 +241,7 @@ jobs:
           node --check ../../storefront-v2/atelier-content.js
           node --check ../../storefront-v2/storefront.js
           node --check ../../scripts/build-pages.js
+          node --test admin-site-content.test.js
           node --check admin-orders.js
           node --check admin-orders.ui.test.js
           node --check api-contract-inventory.test.js
