@@ -34,7 +34,11 @@ jobs:
           test -s dist/new-store/index.html
           test -s dist/new-store/storefront.css
           test -s dist/new-store/storefront.js
-          grep -q 'src="/mahgold-logo.webp"' dist/new-store/index.html
+          grep -q 'src="/new-store/mahgold-logo-transparent.png"' dist/new-store/index.html
+          test -s dist/new-store/design-system.css
+          test -s dist/new-store/storefront-theme.js
+          test -s dist/new-store/shop.html
+          test -s dist/admin/store-theme.css
           find dist/new-store -maxdepth 2 -type f -print
 
       - name: Upload only to Stage /new-store/ over explicit FTPS
@@ -96,6 +100,18 @@ jobs:
               if ftp.size(remote) != path.stat().st_size:
                   raise RuntimeError("Remote size verification failed: " + relative.as_posix())
           print("REMOTE_SIZE_VERIFICATION=SUCCESS")
-          print("ROOT_SITE_ADMIN_API_DATABASE=NOT_TOUCHED")
+          ftp.cwd("/")
+          try:
+              ftp.mkd("admin")
+          except Exception:
+              pass
+          ftp.cwd("/admin")
+          admin_theme = Path("dist/admin/store-theme.css")
+          with admin_theme.open("rb") as stream:
+              ftp.storbinary("STOR store-theme.css", stream)
+          if ftp.size("/admin/store-theme.css") != admin_theme.stat().st_size:
+              raise RuntimeError("Remote admin theme size verification failed")
+          print("ADMIN_THEME_UPLOADED=/admin/store-theme.css")
+          print("ROOT_SITE_API_DATABASE_PRODUCTION=NOT_TOUCHED")
           ftp.quit()
           PY
