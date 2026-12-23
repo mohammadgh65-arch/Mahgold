@@ -42,6 +42,7 @@
         <button id="tab-categories" type="button" data-tab="categories" role="tab" aria-controls="panel-categories" aria-selected="false" tabindex="-1">دسته‌بندی‌ها</button>
         <button id="tab-specials" type="button" data-tab="specials" role="tab" aria-controls="panel-specials" aria-selected="false" tabindex="-1">پیشنهادهای ویژه</button>
         <button id="tab-atelier" type="button" data-tab="atelier" role="tab" aria-controls="panel-atelier" aria-selected="false" tabindex="-1">آتلیه</button>
+        <button id="tab-navigation" type="button" data-tab="navigation" role="tab" aria-controls="panel-navigation" aria-selected="false" tabindex="-1">منو و فوتر</button>
       </div>
 
       <section id="panel-general" class="panel editor-section" data-section="general" role="tabpanel" aria-labelledby="tab-general" tabindex="0">
@@ -92,6 +93,13 @@
           <label>مرحله چهارم · عنوان<input id="atelierStep4Title" type="text" maxlength="160" autocomplete="off"></label>
           <label>مرحله چهارم · توضیح<input id="atelierStep4Description" type="text" maxlength="500" autocomplete="off"></label>
         </div>
+      </section>
+
+      <section id="panel-navigation" class="panel editor-section" data-section="navigation" role="tabpanel" aria-labelledby="tab-navigation" tabindex="0" hidden>
+        <div class="section-heading"><div><h3>منوی هدر</h3><p class="muted">عنوان، نشانی، ترتیب و حضور لینک‌های منوی اصلی در تمام صفحات فروشگاه را مدیریت کنید.</p></div><button id="addNavLink" class="quiet" type="button">افزودن لینک منو</button></div>
+        <div id="navLinkList" class="repeat-list"></div>
+        <div class="section-heading navigation-footer-heading"><div><h3>لینک‌های فوتر</h3><p class="muted">فوتر هر صفحه جداگانه تنظیم می‌شود تا لینک‌های فعلی هر صفحه بدون جابه‌جایی حفظ شوند. صفحه‌هایی که فوتر لینک‌دار ندارند، همچنان بدون لینک باقی می‌مانند.</p></div></div>
+        <div id="footerLinkGroups" class="navigation-footer-groups"></div>
       </section>
 
       <section class="panel save-panel">
