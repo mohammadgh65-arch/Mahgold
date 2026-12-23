@@ -58,11 +58,6 @@ BEGIN
     RAISE NOTICE 'PASS | runtime API role exists with restricted role attributes';
   END IF;
 
-  IF to_regclass('public.products') IS NOT NULL
-     AND has_table_privilege('mahgoldi_mahgold_api','public.products','INSERT') IS NULL THEN
-    RAISE NOTICE 'INFO | product privilege inspection was inconclusive';
-  END IF;
-
   -- Existing relations required by the pricing and administrator migrations.
   FOR v_rel IN
     SELECT * FROM (VALUES
