@@ -145,6 +145,15 @@ async function main() {
   } finally {
     await c.query('RESET ROLE').catch(() => {});
     await concurrent.query('RESET ROLE').catch(() => {});
+    // Remove dependent pricing audit/provenance rows before quote history.
+    // The pricing migration adds RESTRICT foreign keys; swallowing a failed
+    // history delete here would leak a newer quote into the next isolated test.
+    await c.query(
+      "DELETE FROM mahgold_private.product_price_provenance WHERE quote_history_id IN (SELECT id FROM mahgold_private.market_quote_history WHERE symbol='gold_18k')"
+    ).catch(() => {});
+    await c.query(
+      "DELETE FROM mahgold_private.quote_pricing_batch_audit WHERE quote_history_id IN (SELECT id FROM mahgold_private.market_quote_history WHERE symbol='gold_18k')"
+    ).catch(() => {});
     await c.query("DELETE FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'").catch(() => {});
     await c.query("DELETE FROM public.market_quotes WHERE symbol='gold_18k'").catch(() => {});
     await c.query("DELETE FROM public.store_settings WHERE id=1").catch(() => {});
