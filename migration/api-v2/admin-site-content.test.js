@@ -55,7 +55,7 @@ test('atelier content editor exposes all existing copy fields and preserves exac
   assert.match(html,/data-tab="atelier"/);
   assert.match(html,/data-section="atelier"/);
   assert.match(js,/const DEFAULT_ATELIER = Object\.freeze\(/);
-  assert.match(js,/content\.atelier\.steps\.forEach/);
+  assert.match(js,/steps:DEFAULT_ATELIER\\.steps\\.map/);
   assert.match(js,/ATELIER_FIELDS\.forEach/);
   assert.match(js,/\/api\/admin\/site-content/);
 });
