@@ -148,6 +148,8 @@ app.use('/api', createMediaUploadRouter({
 app.get(['/admin', '/admin/'], (_req, res) => res.sendFile(path.join(__dirname, 'admin-dashboard.html')));
 app.get('/admin/dashboard.css', (_req, res) => res.sendFile(path.join(__dirname, 'admin-dashboard.css')));
 app.get('/admin/store-theme.css', (_req, res) => res.sendFile(path.join(__dirname, 'admin-store-theme.css')));
+app.get('/admin/admin-layout.css', (_req, res) => res.sendFile(path.join(__dirname, 'admin-layout.css')));
+app.get('/admin/admin-layout.js', (_req, res) => res.sendFile(path.join(__dirname, 'admin-layout.js')));
 app.get('/admin/dashboard.js', (_req, res) => res.sendFile(path.join(__dirname, 'admin-dashboard.js')));
 app.get('/admin/admin-session.js', (_req, res) => res.sendFile(path.join(__dirname, 'admin-session.js')));
 app.get('/admin/catalog', (_req, res) => res.sendFile(path.join(__dirname, 'admin-catalog.html')));
