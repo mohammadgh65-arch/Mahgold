@@ -111,6 +111,7 @@
       engage();
       switcher.querySelectorAll('.skin-dot').forEach((item) => item.classList.remove('active'));
       dot.classList.add('active');
+      if (window.MahgoldTheme && typeof window.MahgoldTheme.set === 'function') window.MahgoldTheme.set(dot.dataset.skin);
 
       const themes = {
         default: {gold:'#e6a0a9',goldLight:'#ffd4d7',bandMain:'#8e2944',bandDark:'#260b18',base:'#6f1934',mid:'#c34c68',hi:'#ffe0df',low:'#310b1c',shadow:'rgba(30,5,16,.42)'},
@@ -130,7 +131,6 @@
       root.style.setProperty('--band-main', theme.bandMain);
       root.style.setProperty('--band-dark', theme.bandDark);
       const header = document.querySelector('#header');
-      if (header) header.style.setProperty('background-color', theme.bandDark, 'important');
       root.style.setProperty('--metal-base', theme.base);
       root.style.setProperty('--metal-mid', theme.mid);
       root.style.setProperty('--metal-hi', theme.hi);
@@ -199,30 +199,6 @@
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
       }
     });
-  }
-
-  function installHeader() {
-    const header = $('#header');
-    if (!header) return;
-
-    // Keep the header visible while scrolling in either direction.
-    // The existing compact "scrolled" state is retained.
-    let ticking = false;
-    const update = () => {
-      const currentScrollY = Math.max(0, window.scrollY);
-      header.classList.remove('hide');
-      header.classList.toggle('scrolled', currentScrollY >= 10);
-      ticking = false;
-    };
-    const requestUpdate = () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(update);
-      }
-    };
-    window.addEventListener('scroll', requestUpdate, { passive:true });
-    update();
-
   }
 
   function installHeroParallax() {
@@ -529,7 +505,6 @@
     $('#collections').scrollIntoView({ behavior:reducedMotion ? 'auto' : 'smooth' });
   });
 
-  installHeader();
   installEditorialMenu();
   installHeroEntrance();
   installBuilder();
