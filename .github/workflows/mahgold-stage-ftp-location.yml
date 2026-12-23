@@ -1,6 +1,6 @@
 name: Mahgold Stage FTP location diagnostic
 
-# Read-only verification after Stage FTP credential update.
+# Read-only verification after Stage FTP credential update (retry 2).
 on:
   push:
     branches:
