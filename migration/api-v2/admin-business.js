@@ -4,6 +4,8 @@ const crypto = require('node:crypto');
 const express = require('express');
 const { createRequireAdmin } = require('./admin-auth');
 const { isExactNumericTypmodInput } = require('./numeric-typmod');
+const { JEWELRY_CATEGORIES } = require('./pricing');
+const { validatePrivatePricingConfig } = require('./pricing-contract');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CATEGORY_NAME_PATTERN = /^[^\u0000-\u001f\u007f<>]{2,80}$/u;
@@ -354,11 +356,20 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
       validationError = 'unknown_product_field';
     } else if (!isValidCategoryName(body.category)) {
       validationError = 'invalid_product_category';
-    } else if (body.pricing_mode !== 'manual') {
+    } else if (!['manual', 'auto'].includes(body.pricing_mode)) {
       validationError = 'invalid_product_pricing_mode';
-    } else if (!Number.isSafeInteger(body.price_toman) || body.price_toman < 0) {
+    } else if (body.pricing_mode === 'manual' &&
+        (!Number.isSafeInteger(body.price_toman) || body.price_toman < 0)) {
       validationError = 'invalid_manual_product_price';
-    } else if (hasPrivateFields) {
+    } else if (body.pricing_mode === 'manual' && hasPrivateFields) {
+      validationError = 'invalid_auto_pricing_configuration';
+    } else if (body.pricing_mode === 'auto' &&
+        (Object.prototype.hasOwnProperty.call(body, 'price_toman') ||
+         !JEWELRY_CATEGORIES.has(body.category) ||
+         typeof body.weight_grams !== 'number' || body.weight_grams <= 0 ||
+         !validatePrivatePricingConfig(Object.fromEntries(
+           privateFields.map(name => [name, body[name]])
+         )).ok)) {
       validationError = 'invalid_auto_pricing_configuration';
     } else if (!Number.isSafeInteger(body.stock) || body.stock < 0) {
       validationError = 'invalid_product_stock';
