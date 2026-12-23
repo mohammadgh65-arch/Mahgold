@@ -1984,3 +1984,80 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
  .reference-storefront.cart-page .cart-summary{position:static}
 }
 @media(prefers-reduced-motion:reduce){.reference-storefront .product-add-cart{transition:none}}
+
+
+/* Header state contract: transparent at the page top for every palette, tinted only after scrolling. */
+.reference-storefront .header:not(.scrolled){
+  background:transparent!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  border-bottom-color:transparent!important;
+  box-shadow:none!important;
+}
+.reference-storefront .header.scrolled{
+  background:color-mix(in srgb,var(--band-dark) 94%,transparent)!important;
+  background-color:var(--band-dark)!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:blur(16px) saturate(155%)!important;
+  backdrop-filter:blur(16px) saturate(155%)!important;
+  border-bottom:1px solid color-mix(in srgb,var(--metal-mid) 62%,transparent)!important;
+  box-shadow:0 8px 30px rgba(0,0,0,.34)!important;
+}
+
+
+/* Desktop M identity band: one uninterrupted, symmetric vertical reveal from its center line. */
+@supports (clip-path:inset(50% 0 50% 0)){
+  @media (min-width:901px){
+    .reference-storefront .hero-band{
+      min-height:194px;
+      -webkit-clip-path:inset(50% 0 50% 0);
+      clip-path:inset(50% 0 50% 0);
+      animation:mahgold-band-open-vertical-center 1.35s cubic-bezier(.16,1,.3,1) .12s both;
+      backface-visibility:hidden;
+    }
+  }
+  @keyframes mahgold-band-open-vertical-center{
+    from{
+      -webkit-clip-path:inset(50% 0 50% 0);
+      clip-path:inset(50% 0 50% 0);
+    }
+    to{
+      -webkit-clip-path:inset(0);
+      clip-path:inset(0);
+    }
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .reference-storefront .hero-band{
+    animation:none!important;
+    -webkit-clip-path:none!important;
+    clip-path:none!important;
+    backface-visibility:visible;
+  }
+}
+
+/* Header microcopy follows the M band with the same center-out vertical reveal. */
+@supports (clip-path:inset(50% 0 50% 0)){
+  @media (min-width:901px){
+    .reference-storefront .hero-float{
+      -webkit-clip-path:inset(50% 0 50% 0);
+      clip-path:inset(50% 0 50% 0);
+      animation:mahgold-header-copy-open-sync 1.35s cubic-bezier(.16,1,.3,1) .12s both;
+      backface-visibility:hidden;
+    }
+  }
+  @keyframes mahgold-header-copy-open-sync{
+    from{
+      opacity:0;
+      -webkit-clip-path:inset(50% 0 50% 0);
+      clip-path:inset(50% 0 50% 0);
+    }
+    to{
+      opacity:.85;
+      -webkit-clip-path:inset(0);
+      clip-path:inset(0);
+    }
+  }
+}
