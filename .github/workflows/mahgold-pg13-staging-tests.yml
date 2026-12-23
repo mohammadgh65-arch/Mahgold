@@ -8,6 +8,7 @@ on:
       - fix/checkout-auto-pricing-parity-047
       - feat/mahgold-admin-sidebar-layout-20261223
       - feat/mahgold-admin-atelier-content-controls-20261223
+      - feat/mahgold-admin-navigation-footer-controls-20261223
     paths:
       - "migration/**"
       - ".github/workflows/mahgold-pg13-staging-tests.yml"
@@ -240,11 +241,13 @@ jobs:
           node --check admin-site-content.js
           node --check admin-site-content.test.js
           node --check ../../storefront-v2/atelier-content.js
+          node --check ../../storefront-v2/navigation-content.js
           node --check ../../storefront-v2/storefront.js
           node --check ../../scripts/build-pages.js
           node --test admin-site-content.test.js
           node ../../scripts/build-pages.js
           test -f ../../dist/new-store/atelier-content.js
+          test -f ../../dist/new-store/navigation-content.js
           node --check admin-orders.js
           node --check admin-orders.ui.test.js
           node --check api-contract-inventory.test.js
