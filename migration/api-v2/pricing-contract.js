@@ -8,9 +8,9 @@ const PRIVATE_PRICING_FIELDS = Object.freeze([
 ]);
 
 /**
- * Validates the future admin-only per-product financial configuration shape.
- * This is deliberately not an API route and does not enable automatic pricing.
- * All decimal inputs are strings to avoid IEEE-754 conversion.
+ * Validates the admin-only per-product financial configuration shared by the
+ * API boundary and database write contract. All decimal inputs remain strings
+ * to avoid IEEE-754 conversion; this validator does not calculate or persist prices.
  */
 function validatePrivatePricingConfig(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
