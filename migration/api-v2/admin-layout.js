@@ -18,8 +18,7 @@
     const authPanel = document.getElementById('authPanel');
     if (!topbar) return;
 
-    topbar.querySelectorAll(':scope > nav, :scope > .admin-nav').forEach(nav => nav.remove());
-
+    const existingNavigation = topbar.querySelector('nav.mahgold-admin-navigation, nav.admin-nav, nav');
     const layout = document.createElement('div');
     layout.className = 'mahgold-admin-layout';
 
@@ -31,18 +30,20 @@
     title.className = 'mahgold-admin-sidebar-title';
     title.textContent = 'بخش‌های مدیریت';
 
-    const nav = document.createElement('nav');
-    nav.setAttribute('aria-label', 'بخش‌های پنل مدیریت');
-    const rawPath = window.location.pathname;
-    const currentPath = rawPath.length > 1 && rawPath.endsWith('/') ? rawPath.slice(0, -1) : (rawPath || '/admin');
-
-    for (const [href, label] of links) {
-      const anchor = document.createElement('a');
-      anchor.href = href;
-      anchor.textContent = label;
-      const isCurrent = currentPath === href || (href !== '/admin' && currentPath.startsWith(href + '/'));
-      if (isCurrent) anchor.setAttribute('aria-current', 'page');
-      nav.append(anchor);
+    let nav = existingNavigation;
+    if (!nav) {
+      nav = document.createElement('nav');
+      nav.setAttribute('aria-label', 'بخش‌های پنل مدیریت');
+      const rawPath = window.location.pathname;
+      const currentPath = rawPath.length > 1 && rawPath.endsWith('/') ? rawPath.slice(0, -1) : (rawPath || '/admin');
+      for (const [href, label] of links) {
+        const anchor = document.createElement('a');
+        anchor.href = href;
+        anchor.textContent = label;
+        const isCurrent = currentPath === href || (href !== '/admin' && currentPath.startsWith(href + '/'));
+        if (isCurrent) anchor.setAttribute('aria-current', 'page');
+        nav.append(anchor);
+      }
     }
 
     sidebar.append(title, nav);
