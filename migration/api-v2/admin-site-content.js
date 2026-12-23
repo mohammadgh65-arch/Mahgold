@@ -172,12 +172,19 @@
     if(!content.atelier||typeof content.atelier!=='object')content.atelier={};
     content.atelier[key]=$(id).value;updatePreview();
   }));
-  content.atelier.steps.forEach((step,index)=>{
+  [0,1,2,3].forEach(index=>{
+    const ensureAtelierStep=()=>{
+      if(!content.atelier||typeof content.atelier!=='object'||Array.isArray(content.atelier)){
+        content.atelier={...DEFAULT_ATELIER,steps:DEFAULT_ATELIER.steps.map(step=>({...step}))};
+      }
+      if(!Array.isArray(content.atelier.steps))content.atelier.steps=DEFAULT_ATELIER.steps.map(step=>({...step}));
+      if(!content.atelier.steps[index])content.atelier.steps[index]={...DEFAULT_ATELIER.steps[index]};
+    };
     $('atelierStep'+(index+1)+'Title').addEventListener('input',()=>{
-      content.atelier.steps[index].title=$('atelierStep'+(index+1)+'Title').value;updatePreview();
+      ensureAtelierStep();content.atelier.steps[index].title=$('atelierStep'+(index+1)+'Title').value;updatePreview();
     });
     $('atelierStep'+(index+1)+'Description').addEventListener('input',()=>{
-      content.atelier.steps[index].description=$('atelierStep'+(index+1)+'Description').value;updatePreview();
+      ensureAtelierStep();content.atelier.steps[index].description=$('atelierStep'+(index+1)+'Description').value;updatePreview();
     });
   });
   $('adminPasswordLoginForm').addEventListener('submit',async event=>{
