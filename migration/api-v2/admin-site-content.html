@@ -41,6 +41,7 @@
         <button id="tab-hero" type="button" data-tab="hero" role="tab" aria-controls="panel-hero" aria-selected="false" tabindex="-1">اسلایدر اصلی</button>
         <button id="tab-categories" type="button" data-tab="categories" role="tab" aria-controls="panel-categories" aria-selected="false" tabindex="-1">دسته‌بندی‌ها</button>
         <button id="tab-specials" type="button" data-tab="specials" role="tab" aria-controls="panel-specials" aria-selected="false" tabindex="-1">پیشنهادهای ویژه</button>
+        <button id="tab-atelier" type="button" data-tab="atelier" role="tab" aria-controls="panel-atelier" aria-selected="false" tabindex="-1">آتلیه</button>
       </div>
 
       <section id="panel-general" class="panel editor-section" data-section="general" role="tabpanel" aria-labelledby="tab-general" tabindex="0">
@@ -70,6 +71,27 @@
       <section id="panel-specials" class="panel editor-section" data-section="specials" role="tabpanel" aria-labelledby="tab-specials" tabindex="0" hidden>
         <div class="section-heading"><div><h3>پیشنهادهای ویژه</h3><p class="muted">حداکثر ۳ کارت؛ اطلاعات هر کارت و تصویر آن را ویرایش کنید.</p></div><button id="addSpecial" class="quiet" type="button">افزودن کارت</button></div>
         <div id="specialList" class="repeat-list"></div>
+      </section>
+
+      <section id="panel-atelier" class="panel editor-section" data-section="atelier" role="tabpanel" aria-labelledby="tab-atelier" tabindex="0" hidden>
+        <div class="section-heading"><div><h3>محتوای آتلیه</h3><p class="muted">این متن‌ها در بخش آتلیه صفحه اصلی و صفحه مستقل آتلیه نمایش داده می‌شوند.</p></div></div>
+        <div class="form-grid">
+          <label class="wide">عنوان کوچک آتلیه<input id="atelierEyebrow" type="text" maxlength="160" autocomplete="off"></label>
+          <label>عنوان اصلی<input id="atelierTitle" type="text" maxlength="240" autocomplete="off"></label>
+          <label>زیرعنوان<input id="atelierSubtitle" type="text" maxlength="240" autocomplete="off"></label>
+          <label class="wide">توضیحات آتلیه<input id="atelierDescription" type="text" maxlength="1200" autocomplete="off"></label>
+        </div>
+        <div class="section-heading" style="margin-top:22px"><div><h3>چهار مرحله آتلیه</h3><p class="muted">تعداد و ترتیب مراحل ثابت می‌ماند؛ فقط عنوان و توضیح هر مرحله قابل ویرایش است.</p></div></div>
+        <div class="form-grid">
+          <label>مرحله اول · عنوان<input id="atelierStep1Title" type="text" maxlength="160" autocomplete="off"></label>
+          <label>مرحله اول · توضیح<input id="atelierStep1Description" type="text" maxlength="500" autocomplete="off"></label>
+          <label>مرحله دوم · عنوان<input id="atelierStep2Title" type="text" maxlength="160" autocomplete="off"></label>
+          <label>مرحله دوم · توضیح<input id="atelierStep2Description" type="text" maxlength="500" autocomplete="off"></label>
+          <label>مرحله سوم · عنوان<input id="atelierStep3Title" type="text" maxlength="160" autocomplete="off"></label>
+          <label>مرحله سوم · توضیح<input id="atelierStep3Description" type="text" maxlength="500" autocomplete="off"></label>
+          <label>مرحله چهارم · عنوان<input id="atelierStep4Title" type="text" maxlength="160" autocomplete="off"></label>
+          <label>مرحله چهارم · توضیح<input id="atelierStep4Description" type="text" maxlength="500" autocomplete="off"></label>
+        </div>
       </section>
 
       <section class="panel save-panel">
