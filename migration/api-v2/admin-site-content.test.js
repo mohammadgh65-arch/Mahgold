@@ -45,3 +45,32 @@ test('category image editor falls back to the exact storefront category defaults
   assert.match(js,/Array\.isArray\(content\.categories\)&&content\.categories\.length\?content\.categories:DEFAULT_CATEGORY_NAMES/);
   for(const name of names)assert.ok(js.includes("'"+name+"'"),'missing category '+name);
 });
+
+test('atelier content editor exposes all existing copy fields and preserves exactly four steps',()=>{
+  for(const id of ['atelierEyebrow','atelierTitle','atelierSubtitle','atelierDescription',
+    'atelierStep1Title','atelierStep1Description','atelierStep2Title','atelierStep2Description',
+    'atelierStep3Title','atelierStep3Description','atelierStep4Title','atelierStep4Description']){
+    assert.ok(html.includes('id="'+id+'"'),'missing editor field '+id);
+  }
+  assert.match(html,/data-tab="atelier"/);
+  assert.match(html,/data-section="atelier"/);
+  assert.match(js,/const DEFAULT_ATELIER = Object\.freeze\(/);
+  assert.match(js,/steps:DEFAULT_ATELIER\.steps\.map/);
+  assert.match(js,/ATELIER_FIELDS\.forEach/);
+  assert.match(js,/\/api\/admin\/site-content/);
+});
+
+test('atelier content renderer is included on home and standalone atelier pages and in static build',()=>{
+  const rootRepo=path.resolve(root,'../..');
+  const home=fs.readFileSync(path.join(rootRepo,'storefront-v2','index.html'),'utf8');
+  const atelierPage=fs.readFileSync(path.join(rootRepo,'storefront-v2','atelier.html'),'utf8');
+  const renderer=fs.readFileSync(path.join(rootRepo,'storefront-v2','atelier-content.js'),'utf8');
+  const storefront=fs.readFileSync(path.join(rootRepo,'storefront-v2','storefront.js'),'utf8');
+  const build=fs.readFileSync(path.join(rootRepo,'scripts','build-pages.js'),'utf8');
+  assert.match(home,/atelier-content\.js/);
+  assert.match(atelierPage,/atelier-content\.js/);
+  assert.match(renderer,/window\.MahgoldAtelierContent/);
+  assert.match(renderer,/querySelectorAll\('\.steps \.step'\)/);
+  assert.match(storefront,/MahgoldAtelierContent\.apply\(siteContent\)/);
+  assert.match(build,/'atelier-content\.js'/);
+});
