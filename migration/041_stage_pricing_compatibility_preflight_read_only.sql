@@ -262,10 +262,9 @@ BEGIN
     $sql$ INTO v_count;
 
     IF v_count > 0 THEN
-      v_failures := array_append(v_failures,
-        format('migration 022 fingerprint backfill would collide for %s observation groups',v_count));
+      RAISE NOTICE 'INFO | % exact historical replay groups will be retained; migration 022 uses a non-unique lookup index and does not delete or merge history',v_count;
     ELSE
-      RAISE NOTICE 'PASS | no duplicate observation fingerprints predicted';
+      RAISE NOTICE 'PASS | no historical replay groups found';
     END IF;
 
     EXECUTE 'SELECT count(*) FROM mahgold_private.market_quote_history
