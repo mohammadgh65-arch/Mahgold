@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - mahgold-independent-backend-migration
+      - work/stage-pricing-install-preflight
       - ci/mahgold-pricing-deadlock-20261219
       - fix/checkout-auto-pricing-parity-047
     paths:
@@ -318,6 +319,8 @@ jobs:
         run: node migration/tests/pg13-manual-provider-concurrency.test.js
       - name: Run Stage 43J explicit MFA-gated provider handoff regression
         run: node migration/tests/pg13-provider-handoff.test.js
+      - name: Run read-only Stage pricing compatibility preflight on disposable PostgreSQL 13
+        run: psql -v ON_ERROR_STOP=1 -f migration/041_stage_pricing_compatibility_preflight_read_only.sql
       - name: Apply Stage 46A site content administration
         run: psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
       - name: Test recovered site-content seed insert, idempotency, and overwrite protection
