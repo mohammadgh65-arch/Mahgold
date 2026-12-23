@@ -79,6 +79,14 @@ if (!redirectRules.includes('/category/* /category/index.html 200')) {
   throw new Error('Category route rewrite is missing from the Pages output.');
 }
 
+const adminOutput = path.join(output, 'admin');
+fs.mkdirSync(adminOutput, { recursive: true });
+const adminThemeSource = path.join(root, 'migration/api-v2/admin-store-theme.css');
+if (!fs.existsSync(adminThemeSource) || !fs.statSync(adminThemeSource).isFile()) {
+  throw new Error('Shared admin theme stylesheet is missing.');
+}
+fs.copyFileSync(adminThemeSource, path.join(adminOutput, 'store-theme.css'));
+
 const newStoreOutput = path.join(output, 'new-store');
 fs.mkdirSync(newStoreOutput, { recursive: true });
 const newStoreFiles = [
