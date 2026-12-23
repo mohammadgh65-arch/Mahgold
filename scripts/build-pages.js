@@ -81,7 +81,7 @@ if (!redirectRules.includes('/category/* /category/index.html 200')) {
 
 const newStoreOutput = path.join(output, 'new-store');
 fs.mkdirSync(newStoreOutput, { recursive: true });
-for (const file of ['index.html', 'storefront.css', 'design-system.css', 'storefront.js', 'storefront-theme.js', 'product.html', 'product-detail.js', 'cart.html', 'cart.js', 'shop.html', 'shop.css', 'shop.js', 'palette-lab.html', 'categories.html', 'atelier.html', 'contact.html', 'contact.js', 'atelier-content.js', 'standalone-menu.js']) {
+for (const file of ['index.html', 'storefront.css', 'design-system.css', 'storefront.js', 'storefront-theme.js', 'product.html', 'product-detail.js', 'cart.html', 'cart.js', 'shop.html', 'shop.css', 'shop.js', 'palette-lab.html', 'categories.html', 'atelier.html', 'contact.html', 'contact.js', 'atelier-content.js', 'navigation-content.js', 'standalone-menu.js']) {
   fs.copyFileSync(path.join(root, 'storefront-v2', file), path.join(newStoreOutput, file));
 }
 const paletteLabOutput = path.join(newStoreOutput, 'palette-lab.html');

@@ -18,6 +18,61 @@
     ['atelierEyebrow', 'eyebrow'], ['atelierTitle', 'title'],
     ['atelierSubtitle', 'subtitle'], ['atelierDescription', 'description']
   ];
+  const DEFAULT_NAV_LINKS = Object.freeze([
+    { label: 'خانه', href: '/new-store/' },
+    { label: 'فروشگاه', href: '/new-store/shop/' },
+    { label: 'مجموعه‌ها', href: '/new-store/shop.html' },
+    { label: 'دسته‌بندی‌ها', href: '/new-store/categories.html' },
+    { label: 'آتلیه', href: '/new-store/atelier.html' },
+    { label: 'طراحی اختصاصی', href: '/new-store/#builder' },
+    { label: 'تماس', href: '/new-store/contact.html' }
+  ]);
+  const DEFAULT_FOOTER_LINKS = Object.freeze({
+    home: [
+      { label: 'فروشگاه', href: '/new-store/shop/' },
+      { label: 'مجموعه‌ها', href: '/new-store/shop.html' },
+      { label: 'دسته‌بندی‌ها', href: '/new-store/categories.html' },
+      { label: 'آتلیه', href: '/new-store/atelier.html' },
+      { label: 'طراحی اختصاصی', href: '#builder' },
+      { label: 'تماس', href: '/new-store/contact.html' }
+    ],
+    shop: [
+      { label: 'خانه', href: '/new-store/' },
+      { label: 'فروشگاه', href: '/new-store/shop/' },
+      { label: 'دسته‌بندی‌ها', href: '/new-store/categories.html' },
+      { label: 'آتلیه', href: '/new-store/atelier.html' },
+      { label: 'سبد خرید', href: '/new-store/cart.html' },
+      { label: 'تماس', href: '/new-store/contact.html' }
+    ],
+    categories: [
+      { label: 'خانه', href: '/new-store/' },
+      { label: 'فروشگاه', href: '/new-store/shop/' },
+      { label: 'دسته‌بندی‌ها', href: '/new-store/categories.html' },
+      { label: 'آتلیه', href: '/new-store/atelier.html' },
+      { label: 'تماس', href: '/new-store/contact.html' }
+    ],
+    atelier: [
+      { label: 'خانه', href: '/new-store/' },
+      { label: 'فروشگاه', href: '/new-store/shop/' },
+      { label: 'دسته‌بندی‌ها', href: '/new-store/categories.html' },
+      { label: 'آتلیه', href: '/new-store/atelier.html' },
+      { label: 'تماس', href: '/new-store/contact.html' }
+    ],
+    contact: [
+      { label: 'خانه', href: '/new-store/' },
+      { label: 'فروشگاه', href: '/new-store/shop/' },
+      { label: 'دسته‌بندی‌ها', href: '/new-store/categories.html' },
+      { label: 'آتلیه', href: '/new-store/atelier.html' },
+      { label: 'تماس', href: '/new-store/contact.html' }
+    ]
+  });
+  const FOOTER_PAGE_LABELS = Object.freeze({
+    home: 'صفحه اصلی',
+    shop: 'مجموعه‌ها',
+    categories: 'دسته‌بندی‌ها',
+    atelier: 'آتلیه',
+    contact: 'تماس'
+  });
   // Keep the category-image editor aligned with the storefront's existing defaults.
   const DEFAULT_CATEGORY_NAMES = Object.freeze([
     'همه زیورآلات','انگشتر','گردنبند','دستبند','النگو','گوشواره',
@@ -123,9 +178,69 @@
       setValue('atelierStep'+(index+1)+'Description',step.description);
     });
   }
+  function ensureNavigationContent(){
+    if(!Array.isArray(content.navLinks))content.navLinks=DEFAULT_NAV_LINKS.map(item=>({...item}));
+    if(!content.footerLinksByPage||typeof content.footerLinksByPage!=='object'||Array.isArray(content.footerLinksByPage))content.footerLinksByPage={};
+    Object.entries(DEFAULT_FOOTER_LINKS).forEach(([page,links])=>{
+      if(!Array.isArray(content.footerLinksByPage[page]))content.footerLinksByPage[page]=links.map(item=>({...item}));
+    });
+  }
+  function renderLinkList(container,links,kind,page){
+    container.replaceChildren();
+    links.slice(0,10).forEach((item,index)=>{
+      const card=document.createElement('article');card.className='repeat-card navigation-link-card';
+      const head=document.createElement('div');head.className='repeat-card-head';
+      const title=document.createElement('strong');title.textContent=(kind==='nav'?'لینک منو ':'لینک فوتر ')+(index+1);
+      const actions=document.createElement('div');actions.className='navigation-link-actions';
+      const up=document.createElement('button');up.type='button';up.className='quiet';up.textContent='بالا';up.disabled=index===0;
+      up.setAttribute('aria-label','انتقال لینک به بالا');
+      const down=document.createElement('button');down.type='button';down.className='quiet';down.textContent='پایین';down.disabled=index===links.length-1;
+      down.setAttribute('aria-label','انتقال لینک به پایین');
+      const remove=document.createElement('button');remove.type='button';remove.className='quiet';remove.textContent='حذف لینک';
+      actions.append(up,down,remove);head.append(title,actions);
+      const fields=document.createElement('div');fields.className='form-grid';
+      const labelWrap=document.createElement('label');labelWrap.textContent='عنوان لینک';
+      const labelInput=document.createElement('input');labelInput.type='text';labelInput.maxLength=100;labelInput.autocomplete='off';labelInput.value=typeof item.label==='string'?item.label:'';
+      labelInput.addEventListener('input',()=>{item.label=labelInput.value;updatePreview();});
+      labelWrap.append(labelInput);
+      const hrefWrap=document.createElement('label');hrefWrap.textContent='نشانی لینک';
+      const hrefInput=document.createElement('input');hrefInput.type='text';hrefInput.maxLength=2048;hrefInput.autocomplete='off';hrefInput.dir='ltr';hrefInput.value=typeof item.href==='string'?item.href:'';
+      hrefInput.placeholder='/new-store/contact.html یا #builder';
+      hrefInput.addEventListener('input',()=>{item.href=hrefInput.value;updatePreview();});
+      hrefWrap.append(hrefInput);fields.append(labelWrap,hrefWrap);
+      const mutate=(operation)=>{const list=kind==='nav'?content.navLinks:content.footerLinksByPage[page];operation(list);renderNavigation();updatePreview();};
+      up.addEventListener('click',()=>mutate(list=>{if(index>0)[list[index-1],list[index]]=[list[index],list[index-1]];}));
+      down.addEventListener('click',()=>mutate(list=>{if(index<list.length-1)[list[index+1],list[index]]=[list[index],list[index+1]];}));
+      remove.addEventListener('click',()=>mutate(list=>{list.splice(index,1);}));
+      card.append(head,fields);container.append(card);
+    });
+    if(!links.length)empty(container,'هنوز لینکی ثبت نشده است.');
+  }
+  function renderNavigation(){
+    ensureNavigationContent();
+    renderLinkList($('navLinkList'),content.navLinks,'nav',null);
+    const groups=$('footerLinkGroups');groups.replaceChildren();
+    Object.entries(FOOTER_PAGE_LABELS).forEach(([page,label])=>{
+      const group=document.createElement('section');group.className='navigation-footer-group';
+      const heading=document.createElement('div');heading.className='section-heading';
+      const titleWrap=document.createElement('div');const title=document.createElement('h4');title.textContent='فوتر '+label;
+      const description=document.createElement('p');description.className='muted';description.textContent='ترتیب و نشانی لینک‌های فوتر این صفحه را تنظیم کنید.';
+      titleWrap.append(title,description);
+      const add=document.createElement('button');add.type='button';add.className='quiet';add.textContent='افزودن لینک';
+      const links=content.footerLinksByPage[page];
+      add.disabled=links.length>=10;
+      add.addEventListener('click',()=>{links.push({label:'',href:''});renderNavigation();updatePreview();});
+      heading.append(titleWrap,add);
+      const list=document.createElement('div');list.className='repeat-list';
+      renderLinkList(list,links,'footer',page);
+      group.append(heading,list);groups.append(group);
+    });
+    $('addNavLink').disabled=content.navLinks.length>=10;
+  }
   function render(){
     scalarKeys.forEach(key=>setValue(key,content[key]));
     renderAtelier();
+    renderNavigation();
     if(!Array.isArray(content.heroImages))content.heroImages=[];
     if(!Array.isArray(content.specials))content.specials=[];
     renderHero();renderCategories();renderSpecials();updatePreview();
@@ -166,6 +281,7 @@
     });
   });
   $('addHero').addEventListener('click',()=>{if(content.heroImages.length>=6)return;content.heroImages.push('');renderHero();});
+  $('addNavLink').addEventListener('click',()=>{ensureNavigationContent();if(content.navLinks.length>=10)return;content.navLinks.push({label:'',href:''});renderNavigation();updatePreview();});
   $('addSpecial').addEventListener('click',()=>{if(content.specials.length>=3)return;content.specials.push({kicker:'',title:'',sub:'',category:'',image:''});renderSpecials();});
   scalarKeys.forEach(key=>$(key).addEventListener('input',()=>{content[key]=$(key).value;updatePreview();}));
   ATELIER_FIELDS.forEach(([id,key])=>$(id).addEventListener('input',()=>{
@@ -197,7 +313,16 @@
   $('reloadButton').addEventListener('click',async()=>{try{await loadContent();}catch(error){message('بارگذاری ناموفق بود: '+error.message,'error');}});
   $('saveButton').addEventListener('click',async()=>{
     try{
-      const payload=collect();updatePreview();
+      const payload=collect();
+      ensureNavigationContent();
+      const allLinks=[...payload.navLinks,...Object.values(payload.footerLinksByPage).flat()];
+      if(allLinks.some(item=>!item||typeof item.label!=='string'||!item.label.trim()||typeof item.href!=='string'||!item.href.trim())){
+        message('برای هر لینک، عنوان و نشانی را کامل کنید.','error');return;
+      }
+      if(allLinks.some(item=>item.label.length>100||item.href.length>2048)){
+        message('طول عنوان یا نشانی یکی از لینک‌ها بیش از حد مجاز است.','error');return;
+      }
+      updatePreview();
       await api('/api/admin/site-content',{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({content:payload})});
       message('محتوای فروشگاه با موفقیت ذخیره شد.','success');
     }catch(error){message('ذخیره ناموفق بود: '+error.message,'error');}

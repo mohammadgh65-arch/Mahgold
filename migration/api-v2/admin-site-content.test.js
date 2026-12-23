@@ -74,3 +74,29 @@ test('atelier content renderer is included on home and standalone atelier pages 
   assert.match(storefront,/MahgoldAtelierContent\.apply\(siteContent\)/);
   assert.match(build,/'atelier-content\.js'/);
 });
+
+test('navigation and per-page footer links are editable with the current page defaults preserved',()=>{
+  assert.match(html,/data-tab="navigation"/);
+  assert.match(html,/id="navLinkList"/);
+  assert.match(html,/id="footerLinkGroups"/);
+  assert.match(js,/const DEFAULT_NAV_LINKS = Object\.freeze\(/);
+  assert.match(js,/const DEFAULT_FOOTER_LINKS = Object\.freeze\(/);
+  assert.match(js,/footerLinksByPage/);
+  assert.match(js,/\/api\/admin\/site-content/);
+  for(const page of ['home','shop','categories','atelier','contact'])assert.match(js,new RegExp(page+':'));
+});
+
+test('managed navigation renderer is loaded by all seven storefront pages and copied to Pages output',()=>{
+  const rootRepo=path.resolve(root,'../..');
+  const pages=['index.html','shop.html','product.html','cart.html','categories.html','atelier.html','contact.html'];
+  for(const page of pages){
+    const htmlPage=fs.readFileSync(path.join(rootRepo,'storefront-v2',page),'utf8');
+    assert.match(htmlPage,/navigation-content\.js/,'missing navigation renderer on '+page);
+  }
+  const renderer=fs.readFileSync(path.join(rootRepo,'storefront-v2','navigation-content.js'),'utf8');
+  const build=fs.readFileSync(path.join(rootRepo,'scripts','build-pages.js'),'utf8');
+  assert.match(renderer,/footerLinksByPage/);
+  assert.match(renderer,/renderNavigation/);
+  assert.match(renderer,/renderFooter/);
+  assert.match(build,/'navigation-content\.js'/);
+});

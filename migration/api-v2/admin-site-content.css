@@ -45,3 +45,13 @@ input{width:100%;min-width:0}
 }
 [hidden]{display:none!important}
 .atelier-editor-subheading{margin-top:22px}
+
+.navigation-footer-heading{margin-top:28px}
+.navigation-footer-groups{display:grid;gap:18px}
+.navigation-footer-group{display:grid;gap:10px;padding:16px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:14px}
+.navigation-footer-group h4{margin:0 0 6px}
+.navigation-link-actions{display:flex;flex-wrap:wrap;gap:6px}
+.navigation-link-card .form-grid{margin-top:12px}
+.navigation-link-card input[dir="ltr"]{text-align:left}
+.navigation-link-actions button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:640px){.navigation-footer-group{padding:12px}.navigation-link-actions button{min-height:34px}}

@@ -8,14 +8,15 @@ const moduleUrl = 'data:text/javascript;base64,' + Buffer.from(source).toString(
 const { onRequest } = await import(moduleUrl);
 const allowedHosts = [
   'feat-new-store-shop-page-202-202.mahgold-loader-test.pages.dev',
-  'fix-preview-categories-query.mahgold-loader-test.pages.dev'
+  'fix-preview-categories-query.mahgold-loader-test.pages.dev',
+  'feat-mahgold-admin-navigatio.mahgold-loader-test.pages.dev'
 ];
 const env = {
   MAHGOLD_API_ORIGIN: 'https://stage.mah-gold.ir',
   MAHGOLD_API_PROXY_MODE: 'storefront-readonly',
   MAHGOLD_API_PROXY_ALLOWED_HOST: allowedHosts.join(',')
 };
-const preview = 'https://' + allowedHosts[1];
+const preview = 'https://' + allowedHosts[2];
 const productId = '123e4567-e89b-42d3-a456-426614174000';
 
 test('redirects the Preview admin entry to the authenticated Stage panel', async () => {
@@ -48,6 +49,26 @@ test('redirects the legacy site-content admin entry to Stage', async () => {
   });
   assert.equal(response.status, 302);
   assert.equal(response.headers.get('location'), 'https://stage.mah-gold.ir/admin/site-content-editor');
+});
+
+test('forwards public site-content GET through Stage without browser credentials or query strings', async () => {
+  const originalFetch = globalThis.fetch;
+  let forwarded;
+  globalThis.fetch = async request => { forwarded = request; return Response.json({ ok: true, content: {} }); };
+  try {
+    const request = new Request(preview + '/api/site-content?tracking_id=browser', {
+      headers: { Origin: preview, Cookie: 'must-not-forward', Authorization: 'Bearer must-not-forward', 'X-CSRF-Token': 'must-not-forward' }
+    });
+    const response = await onRequest({ request, env, next: () => new Response('next') });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(new URL(forwarded.url).origin, 'https://stage.mah-gold.ir');
+    assert.equal(new URL(forwarded.url).pathname, '/api/site-content');
+    assert.equal(new URL(forwarded.url).search, '');
+    assert.equal(forwarded.method, 'GET');
+    assert.equal(forwarded.headers.get('accept'), 'application/json');
+    for (const header of ['origin', 'cookie', 'authorization', 'x-csrf-token']) assert.equal(forwarded.headers.get(header), null);
+  } finally { globalThis.fetch = originalFetch; }
 });
 
 test('forwards public category GET through Stage without browser credentials', async () => {
@@ -125,7 +146,7 @@ for (const [name, path, method] of [
   ['checkout', '/api/checkout', 'POST'],
   ['admin API', '/api/admin/media', 'GET'],
   ['media files', '/media/private.webp', 'GET'],
-  ['site content', '/api/site-content', 'GET'],
+  ['site content mutation', '/api/site-content', 'PATCH'],
   ['gold quote', '/api/market-quotes/gold-18k', 'GET'],
   ['non-UUID product detail', '/api/products/not-a-uuid', 'GET'],
   ['product detail mutation', '/api/products/' + productId, 'DELETE']
