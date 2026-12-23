@@ -41,3 +41,11 @@ test('standalone Pages build copies the inline store and independent bridge', ()
   assert.match(build, /site-content-bridge\.js/);
   assert.match(build, /dist/);
 });
+
+test('read-only Preview proxy allows public site-content GET but keeps all non-GET requests blocked', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'functions', '_middleware.js'), 'utf8');
+  assert.match(source, /url\.pathname === '\/api\/site-content'/);
+  assert.match(source, /request\.method !== 'GET' \|\| !isPublicPreviewRoute/);
+  assert.match(source, /MAHGOLD_API_PROXY_MODE/);
+  assert.match(source, /preview_api_route_not_allowed/);
+});
