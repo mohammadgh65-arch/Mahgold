@@ -404,6 +404,39 @@ jobs:
       - name: Run Stage 46C public store settings integration regression
         run: node migration/tests/pg13-public-store-settings.test.js
 
+  pg13-pricing-subset-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:13.23
+        env:
+          POSTGRES_USER: mahgold_ci
+          POSTGRES_PASSWORD: mahgold_ci_ephemeral_only
+          POSTGRES_DB: mahgold_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mahgold_ci -d mahgold_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: mahgold_ci
+      PGPASSWORD: mahgold_ci_ephemeral_only
+      PGDATABASE: mahgold_ci
+    steps:
+      - name: Check out migration branch
+        uses: actions/checkout@v4
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.0
+      - name: Run pricing-only Stage migration rehearsal without customer SMS/auto-checkout
+        run: bash migration/tests/pg13-pricing-install-rehearsal.sh
+
   pg13-non-superuser-migration:
     runs-on: ubuntu-latest
     timeout-minutes: 10
