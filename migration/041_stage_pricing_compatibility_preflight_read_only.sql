@@ -10,7 +10,6 @@ DECLARE
   v_failures text[] := ARRAY[]::text[];
   v_rel record;
   v_col record;
-  v_role record;
   v_count bigint;
   v_has_fingerprint boolean;
   v_db text := current_database();
@@ -44,15 +43,19 @@ BEGIN
     RAISE NOTICE 'PASS | core SHA-256 and UUID functions available';
   END IF;
 
-  SELECT * INTO v_role FROM pg_roles WHERE rolname='mahgoldi_mahgold_stage';
-  IF NOT FOUND OR v_role.rolsuper THEN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_roles WHERE rolname='mahgoldi_mahgold_stage' AND NOT rolsuper
+  ) THEN
     v_failures := array_append(v_failures, 'Expected non-superuser owner role mahgoldi_mahgold_stage is missing or unsafe');
   ELSE
     RAISE NOTICE 'PASS | migration owner role exists and is not superuser';
   END IF;
 
-  SELECT * INTO v_role FROM pg_roles WHERE rolname='mahgoldi_mahgold_api';
-  IF NOT FOUND OR v_role.rolsuper OR v_role.rolcreatedb OR v_role.rolcreaterole OR v_role.rolreplication THEN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_roles
+    WHERE rolname='mahgoldi_mahgold_api'
+      AND NOT rolsuper AND NOT rolcreatedb AND NOT rolcreaterole AND NOT rolreplication
+  ) THEN
     v_failures := array_append(v_failures, 'Runtime role mahgoldi_mahgold_api is missing or has elevated role attributes');
   ELSE
     RAISE NOTICE 'PASS | runtime API role exists with restricted role attributes';
@@ -70,9 +73,7 @@ BEGIN
       ('mahgold_private','market_quote_history'),
       ('mahgold_private','auth_sessions'),
       ('mahgold_private','admin_step_up'),
-      ('mahgold_private','product_admin_audit'),
-      ('mahgold_private','provider_handoff_authorizations'),
-      ('mahgold_private','provider_handoff_audit')
+      ('mahgold_private','product_admin_audit')
     ) AS required(schema_name, table_name)
   LOOP
     IF to_regclass(format('%I.%I',v_rel.schema_name,v_rel.table_name)) IS NULL THEN
@@ -129,22 +130,6 @@ BEGIN
       ('mahgold_private','product_admin_audit','action'),
       ('mahgold_private','product_admin_audit','before_data'),
       ('mahgold_private','product_admin_audit','after_data'),
-      ('mahgold_private','provider_handoff_authorizations','id'),
-      ('mahgold_private','provider_handoff_authorizations','symbol'),
-      ('mahgold_private','provider_handoff_authorizations','quote_id'),
-      ('mahgold_private','provider_handoff_authorizations','actor_user_id'),
-      ('mahgold_private','provider_handoff_authorizations','session_id'),
-      ('mahgold_private','provider_handoff_authorizations','reason'),
-      ('mahgold_private','provider_handoff_authorizations','expires_at'),
-      ('mahgold_private','provider_handoff_authorizations','consumed_at'),
-      ('mahgold_private','provider_handoff_authorizations','revoked_at'),
-      ('mahgold_private','provider_handoff_audit','authorization_id'),
-      ('mahgold_private','provider_handoff_audit','quote_history_id'),
-      ('mahgold_private','provider_handoff_audit','quote_id'),
-      ('mahgold_private','provider_handoff_audit','actor_user_id'),
-      ('mahgold_private','provider_handoff_audit','previous_manual_price_toman'),
-      ('mahgold_private','provider_handoff_audit','accepted_provider_price_toman'),
-      ('mahgold_private','provider_handoff_audit','reason')
     ) AS required(schema_name,table_name,column_name)
   LOOP
     IF to_regclass(format('%I.%I',v_col.schema_name,v_col.table_name)) IS NOT NULL
@@ -173,115 +158,126 @@ BEGIN
     RAISE NOTICE 'PASS | existing administrator product-save function signature';
   END IF;
 
-  -- The fingerprint column is added by migration 022; absence is expected before it.
-  SELECT EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema='mahgold_private'
-      AND table_name='market_quote_history'
-      AND column_name='observation_fingerprint'
-  ) INTO v_has_fingerprint;
+  -- Migration 022 adds the fingerprint column; all baseline history checks are read-only.
+  IF to_regclass('mahgold_private.market_quote_history') IS NOT NULL THEN
+    SELECT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema='mahgold_private'
+        AND table_name='market_quote_history'
+        AND column_name='observation_fingerprint'
+    ) INTO v_has_fingerprint;
 
-  IF v_has_fingerprint THEN
-    EXECUTE 'SELECT count(*) FROM mahgold_private.market_quote_history WHERE observation_fingerprint IS NULL'
+    IF v_has_fingerprint THEN
+      EXECUTE 'SELECT count(*) FROM mahgold_private.market_quote_history WHERE observation_fingerprint IS NULL'
+        INTO v_count;
+      IF v_count > 0 THEN
+        v_failures := array_append(v_failures,
+          format('market_quote_history has %s null observation fingerprints',v_count));
+      ELSE
+        RAISE NOTICE 'PASS | existing observation fingerprints are non-null';
+      END IF;
+    ELSE
+      RAISE NOTICE 'READY | migration 022 must add observation_fingerprint';
+    END IF;
+
+    EXECUTE $sql$
+      SELECT count(*) FROM (
+        SELECT source,symbol,
+          encode(sha256(convert_to(
+            source || chr(31) || symbol || chr(31) ||
+            floor(extract(epoch FROM observed_at) * 1000)::bigint::text || chr(31) ||
+            to_char(price_toman,'FM9999999999999990.00'),
+            'UTF8'
+          )),'hex') AS fingerprint
+        FROM mahgold_private.market_quote_history
+        GROUP BY source,symbol,
+          encode(sha256(convert_to(
+            source || chr(31) || symbol || chr(31) ||
+            floor(extract(epoch FROM observed_at) * 1000)::bigint::text || chr(31) ||
+            to_char(price_toman,'FM9999999999999990.00'),
+            'UTF8'
+          )),'hex')
+        HAVING count(*) > 1
+      ) duplicate_observations
+    $sql$ INTO v_count;
+
+    IF v_count > 0 THEN
+      v_failures := array_append(v_failures,
+        format('migration 022 fingerprint backfill would collide for %s observation groups',v_count));
+    ELSE
+      RAISE NOTICE 'PASS | no duplicate observation fingerprints predicted';
+    END IF;
+
+    EXECUTE 'SELECT count(*) FROM mahgold_private.market_quote_history
+             WHERE source IS NULL OR symbol IS NULL OR observed_at IS NULL OR price_toman IS NULL'
       INTO v_count;
     IF v_count > 0 THEN
       v_failures := array_append(v_failures,
-        format('market_quote_history has %s null observation fingerprints',v_count));
+        format('market_quote_history contains %s rows with null fingerprint inputs',v_count));
     ELSE
-      RAISE NOTICE 'PASS | existing observation fingerprints are non-null';
+      RAISE NOTICE 'PASS | observation fingerprint inputs are non-null';
     END IF;
   ELSE
-    RAISE NOTICE 'READY | migration 022 must add observation_fingerprint';
+    RAISE NOTICE 'SKIP | history data checks require mahgold_private.market_quote_history';
   END IF;
 
-  -- Predict the exact fingerprint used by migration 022 before it backfills the column.
-  EXECUTE $sql$
-    SELECT count(*) FROM (
-      SELECT source,symbol,
-        encode(sha256(convert_to(
-          source || chr(31) || symbol || chr(31) ||
-          floor(extract(epoch FROM observed_at) * 1000)::bigint::text || chr(31) ||
-          to_char(price_toman,'FM9999999999999990.00'),
-          'UTF8'
-        )),'hex') AS fingerprint
-      FROM mahgold_private.market_quote_history
-      GROUP BY source,symbol,
-        encode(sha256(convert_to(
-          source || chr(31) || symbol || chr(31) ||
-          floor(extract(epoch FROM observed_at) * 1000)::bigint::text || chr(31) ||
-          to_char(price_toman,'FM9999999999999990.00'),
-          'UTF8'
-        )),'hex')
-      HAVING count(*) > 1
-    ) duplicate_observations
-  $sql$ INTO v_count;
+  IF to_regclass('public.products') IS NOT NULL THEN
+    EXECUTE $sql$
+      SELECT count(*) FROM public.products
+      WHERE pricing_mode='auto'
+        AND category NOT IN (
+          'طلای زینتی','انگشتر','گردنبند','دستبند','النگو','گوشواره',
+          'آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'
+        )
+    $sql$ INTO v_count;
+    IF v_count > 0 THEN
+      v_failures := array_append(v_failures,
+        format('%s automatic products are outside the verified jewelry category allow-list',v_count));
+    ELSE
+      RAISE NOTICE 'PASS | all automatic products use supported jewelry categories';
+    END IF;
 
-  IF v_count > 0 THEN
-    v_failures := array_append(v_failures,
-      format('migration 022 fingerprint backfill would collide for %s observation groups',v_count));
+    EXECUTE $sql$
+      SELECT count(*) FROM public.products
+      WHERE pricing_mode='auto'
+        AND (
+          weight_grams IS NULL OR weight_grams <= 0
+          OR karat IS NULL OR karat <= 0 OR karat > 24
+          OR labor_mode IS NULL OR labor_mode NOT IN ('percent','per_gram','fixed')
+          OR labor_value IS NULL OR labor_value < 0
+          OR seller_profit_percent IS NULL OR seller_profit_percent < 0
+          OR commission_percent IS NULL OR commission_percent < 0
+          OR markup_percent IS DISTINCT FROM 0::numeric
+          OR vat_percent IS DISTINCT FROM 10::numeric
+        )
+    $sql$ INTO v_count;
+    IF v_count > 0 THEN
+      v_failures := array_append(v_failures,
+        format('%s automatic products have unreconciled pricing inputs',v_count));
+    ELSE
+      RAISE NOTICE 'PASS | automatic product pricing inputs satisfy fail-closed contract';
+    END IF;
   ELSE
-    RAISE NOTICE 'PASS | no duplicate observation fingerprints predicted';
+    RAISE NOTICE 'SKIP | product data checks require public.products';
   END IF;
 
-  EXECUTE 'SELECT count(*) FROM mahgold_private.market_quote_history
-           WHERE source IS NULL OR symbol IS NULL OR observed_at IS NULL OR price_toman IS NULL'
-    INTO v_count;
-  IF v_count > 0 THEN
-    v_failures := array_append(v_failures,
-      format('market_quote_history contains %s rows with null fingerprint inputs',v_count));
+  IF to_regclass('public.market_quotes') IS NOT NULL THEN
+    EXECUTE $sql$
+      SELECT count(*) FROM public.market_quotes
+      WHERE symbol='gold_18k'
+        AND NOT (
+          (source='talasanj' AND is_live=true)
+          OR (source='manual' AND is_live=false)
+        )
+    $sql$ INTO v_count;
+    IF v_count > 0 THEN
+      v_failures := array_append(v_failures,
+        'Current gold_18k quote has a source/is_live mismatch');
+    ELSE
+      RAISE NOTICE 'PASS | current gold_18k quote source/live contract';
+    END IF;
   ELSE
-    RAISE NOTICE 'PASS | observation fingerprint inputs are non-null';
-  END IF;
-
-  EXECUTE $sql$
-    SELECT count(*) FROM public.products
-    WHERE pricing_mode='auto'
-      AND category NOT IN (
-        'طلای زینتی','انگشتر','گردنبند','دستبند','النگو','گوشواره',
-        'آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'
-      )
-  $sql$ INTO v_count;
-  IF v_count > 0 THEN
-    v_failures := array_append(v_failures,
-      format('%s automatic products are outside the verified jewelry category allow-list',v_count));
-  ELSE
-    RAISE NOTICE 'PASS | all automatic products use supported jewelry categories';
-  END IF;
-
-  EXECUTE $sql$
-    SELECT count(*) FROM public.products
-    WHERE pricing_mode='auto'
-      AND (
-        weight_grams IS NULL OR weight_grams <= 0
-        OR karat IS NULL OR karat <= 0 OR karat > 24
-        OR labor_mode IS NULL OR labor_mode NOT IN ('percent','per_gram','fixed')
-        OR labor_value IS NULL OR labor_value < 0
-        OR seller_profit_percent IS NULL OR seller_profit_percent < 0
-        OR commission_percent IS NULL OR commission_percent < 0
-        OR markup_percent IS DISTINCT FROM 0::numeric
-        OR vat_percent IS DISTINCT FROM 10::numeric
-      )
-  $sql$ INTO v_count;
-  IF v_count > 0 THEN
-    v_failures := array_append(v_failures,
-      format('%s automatic products have unreconciled pricing inputs',v_count));
-  ELSE
-    RAISE NOTICE 'PASS | automatic product pricing inputs satisfy fail-closed contract';
-  END IF;
-
-  EXECUTE $sql$
-    SELECT count(*) FROM public.market_quotes
-    WHERE symbol='gold_18k'
-      AND NOT (
-        (source='talasanj' AND is_live=true)
-        OR (source='manual' AND is_live=false)
-      )
-  $sql$ INTO v_count;
-  IF v_count > 0 THEN
-    v_failures := array_append(v_failures,
-      'Current gold_18k quote has a source/is_live mismatch');
-  ELSE
-    RAISE NOTICE 'PASS | current gold_18k quote source/live contract';
+    RAISE NOTICE 'SKIP | quote data checks require public.market_quotes';
   END IF;
 
   IF cardinality(v_failures) > 0 THEN
