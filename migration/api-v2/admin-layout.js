@@ -33,7 +33,8 @@
 
     const nav = document.createElement('nav');
     nav.setAttribute('aria-label', 'بخش‌های پنل مدیریت');
-    const currentPath = window.location.pathname.replace(/\\/+$/, '') || '/admin';
+    const rawPath = window.location.pathname;
+    const currentPath = rawPath.length > 1 && rawPath.endsWith('/') ? rawPath.slice(0, -1) : (rawPath || '/admin');
 
     for (const [href, label] of links) {
       const anchor = document.createElement('a');
