@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Disposable PostgreSQL 13 pricing-install rehearsal only.
+# Disposable PostgreSQL 13/16 pricing-install rehearsal only.
 # Deliberately excludes migration 046 (customer SMS OTP) and 047 (customer checkout auto pricing).
 : "${PGHOST:?PGHOST is required}"
 : "${PGPORT:?PGPORT is required}"
@@ -16,8 +16,8 @@ fi
 
 psqlx() { psql -X -v ON_ERROR_STOP=1 "$@"; }
 
-echo "== PostgreSQL 13 pricing-only migration rehearsal =="
-psqlx -Atc "SHOW server_version_num" | awk '$1 >= 130000 && $1 < 140000 { ok=1 } END { exit !ok }'
+echo "== PostgreSQL pricing-only migration rehearsal =="
+psqlx -Atc "SHOW server_version_num" | awk '$1 >= 130000 && $1 < 140000 || $1 >= 160000 && $1 < 170000 { ok=1 } END { exit !ok }'
 
 # Recreate the Stage 001-021 baseline without the later SMS-OTP migration.
 psqlx -f migration/001_initial_schema_pg13_DRAFT.sql
