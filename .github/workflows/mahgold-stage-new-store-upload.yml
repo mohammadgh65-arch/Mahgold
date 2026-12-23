@@ -1,0 +1,101 @@
+name: Mahgold Stage new-store scoped upload
+
+on:
+  push:
+    branches:
+      - mahgold-independent-backend-migration
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mahgold-stage-new-store-upload
+  cancel-in-progress: false
+
+jobs:
+  upload-new-store-only:
+    name: Build and upload only /new-store/
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: mahgold-independent-backend-migration
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.0
+
+      - name: Build Stage package
+        run: |
+          node scripts/build-pages.js
+          test -s dist/new-store/index.html
+          test -s dist/new-store/storefront.css
+          test -s dist/new-store/storefront.js
+          grep -q 'src="/mahgold-logo.webp"' dist/new-store/index.html
+          find dist/new-store -maxdepth 2 -type f -print
+
+      - name: Upload only to Stage /new-store/ over explicit FTPS
+        env:
+          STAGE_FTP_USERNAME: ${{ secrets.STAGE_FTP_USERNAME }}
+          STAGE_FTP_PASSWORD: ${{ secrets.STAGE_FTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from ftplib import FTP_TLS
+
+          root = Path("dist/new-store")
+          files = sorted(p for p in root.rglob("*") if p.is_file())
+          if not files:
+              raise SystemExit("No new-store files found; refusing upload.")
+          if any(p.resolve().is_relative_to(Path("dist").resolve()) is False for p in files):
+              raise SystemExit("Unexpected path outside build output.")
+
+          ftp = FTP_TLS(timeout=30)
+          ftp.connect("ftp.mah-gold.ir", 21)
+          ftp.auth()
+          ftp.login(os.environ["STAGE_FTP_USERNAME"], os.environ["STAGE_FTP_PASSWORD"])
+          ftp.prot_p()
+          ftp.cwd("/")
+          try:
+              ftp.mkd("new-store")
+          except Exception:
+              pass
+          ftp.cwd("/new-store")
+
+          uploaded = []
+          for path in files:
+              relative = path.relative_to(root)
+              remote_dir = relative.parent.as_posix()
+              if remote_dir != ".":
+                  current = ftp.pwd()
+                  for part in relative.parent.parts:
+                      try:
+                          ftp.mkd(part)
+                      except Exception:
+                          pass
+                      ftp.cwd(part)
+              with path.open("rb") as stream:
+                  ftp.storbinary("STOR " + relative.name, stream)
+              uploaded.append(relative.as_posix())
+              if remote_dir != ".":
+                  ftp.cwd("/new-store")
+
+          print("FTP_LOGIN=SUCCESS")
+          print("REMOTE_TARGET=/new-store/")
+          print("UPLOADED_FILE_COUNT=" + str(len(uploaded)))
+          for name in uploaded:
+              print("UPLOADED=" + name)
+          for path in files:
+              relative = path.relative_to(root)
+              remote = "/new-store/" + relative.as_posix()
+              if ftp.size(remote) != path.stat().st_size:
+                  raise RuntimeError("Remote size verification failed: " + relative.as_posix())
+          print("REMOTE_SIZE_VERIFICATION=SUCCESS")
+          print("ROOT_SITE_ADMIN_API_DATABASE=NOT_TOUCHED")
+          ftp.quit()
+          PY
