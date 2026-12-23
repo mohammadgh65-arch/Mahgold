@@ -81,16 +81,24 @@ if (!redirectRules.includes('/category/* /category/index.html 200')) {
 
 const newStoreOutput = path.join(output, 'new-store');
 fs.mkdirSync(newStoreOutput, { recursive: true });
-for (const file of ['index.html', 'storefront.css', 'storefront.js', 'product.html', 'product-detail.js', 'cart.html', 'cart.js']) {
-  fs.copyFileSync(path.join(root, 'storefront-v2', file), path.join(newStoreOutput, file));
+const newStoreFiles = [
+  'index.html', 'storefront.css', 'storefront.js', 'design-system.css',
+  'storefront-theme.js', 'product.html', 'product-detail.js', 'cart.html',
+  'cart.js', 'shop.css', 'shop.html', 'shop.js'
+];
+for (const file of newStoreFiles) {
+  const source = path.join(root, 'storefront-v2', file);
+  if (!fs.existsSync(source) || !fs.statSync(source).isFile()) {
+    throw new Error('Required new-store asset is missing: ' + file);
+  }
+  fs.copyFileSync(source, path.join(newStoreOutput, file));
 }
-const newStoreLogoImage = 'grok_1797711581684.jpg';
-const newStoreLogoSource = path.join(root, 'storefront-v2', newStoreLogoImage);
-if (!fs.existsSync(newStoreLogoSource) || !fs.statSync(newStoreLogoSource).isFile()) {
-  throw new Error('Required new-store logo image is missing: ' + newStoreLogoImage);
-}
-fs.copyFileSync(newStoreLogoSource, path.join(newStoreOutput, newStoreLogoImage));
 
+const newStoreHtml = fs.readFileSync(path.join(newStoreOutput, 'index.html'), 'utf8');
+for (const asset of ['/new-store/design-system.css', '/new-store/storefront-theme.js', '/new-store/mahgold-logo-transparent.png']) {
+  if (!newStoreHtml.includes(asset)) throw new Error('New-store HTML is missing required reference: ' + asset);
+}
+if (!newStoreHtml.includes('/new-store/shop/')) throw new Error('New-store shop navigation is missing.');
 const newStoreHeroImage = '1797776617566.jpg';
 const newStoreHeroSource = path.join(root, 'storefront-v2', newStoreHeroImage);
 if (!fs.existsSync(newStoreHeroSource) || !fs.statSync(newStoreHeroSource).isFile()) {
