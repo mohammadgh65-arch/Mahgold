@@ -243,6 +243,8 @@ jobs:
           node --check ../../storefront-v2/storefront.js
           node --check ../../scripts/build-pages.js
           node --test admin-site-content.test.js
+          node ../../scripts/build-pages.js
+          test -f ../../dist/new-store/atelier-content.js
           node --check admin-orders.js
           node --check admin-orders.ui.test.js
           node --check api-contract-inventory.test.js
