@@ -130,7 +130,7 @@ BEGIN
       ('mahgold_private','product_admin_audit','action'),
       ('mahgold_private','product_admin_audit','before_data'),
       ('mahgold_private','product_admin_audit','after_data'),
-      ('mahgold_private','product_admin_audit','created_at'),
+      ('mahgold_private','product_admin_audit','created_at')
     ) AS required(schema_name,table_name,column_name)
   LOOP
     IF to_regclass(format('%I.%I',v_col.schema_name,v_col.table_name)) IS NOT NULL
