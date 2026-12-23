@@ -8,14 +8,15 @@ const moduleUrl = 'data:text/javascript;base64,' + Buffer.from(source).toString(
 const { onRequest } = await import(moduleUrl);
 const allowedHosts = [
   'feat-new-store-shop-page-202-202.mahgold-loader-test.pages.dev',
-  'fix-preview-categories-query.mahgold-loader-test.pages.dev'
+  'fix-preview-categories-query.mahgold-loader-test.pages.dev',
+  'feat-mahgold-admin-navigatio.mahgold-loader-test.pages.dev'
 ];
 const env = {
   MAHGOLD_API_ORIGIN: 'https://stage.mah-gold.ir',
   MAHGOLD_API_PROXY_MODE: 'storefront-readonly',
   MAHGOLD_API_PROXY_ALLOWED_HOST: allowedHosts.join(',')
 };
-const preview = 'https://' + allowedHosts[1];
+const preview = 'https://' + allowedHosts[2];
 const productId = '123e4567-e89b-42d3-a456-426614174000';
 
 test('redirects the Preview admin entry to the authenticated Stage panel', async () => {
