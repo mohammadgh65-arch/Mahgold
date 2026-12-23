@@ -3,7 +3,7 @@
   const validHref = value => {
     if (typeof value !== 'string' || !value || value.length > 2048 || /[\u0000-\u001f\u007f]/.test(value)) return false;
     if (value.startsWith('/')) {
-      if (value.startsWith('//') || value.includes('\\\\')) return false;
+      if (value.startsWith('//') || value.includes(String.fromCharCode(92))) return false;
       let decoded;
       try { decoded = decodeURIComponent(value.split(/[?#]/, 1)[0]); } catch (_) { return false; }
       return !decoded.split('/').some(part => part === '.' || part === '..');
@@ -16,7 +16,7 @@
   };
 
   function pageKey() {
-    const path = window.location.pathname.replace(/\\/+$/, '') || '/new-store';
+    const path = window.location.pathname.replace(/\/+$/, '') || '/new-store';
     if (path.endsWith('/shop.html') || path.endsWith('/shop')) return 'shop';
     if (path.endsWith('/categories.html')) return 'categories';
     if (path.endsWith('/atelier.html')) return 'atelier';
