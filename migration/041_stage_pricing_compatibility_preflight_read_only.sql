@@ -159,7 +159,15 @@ BEGIN
   END IF;
 
   -- Migration 022 adds the fingerprint column; all baseline history checks are read-only.
-  IF to_regclass('mahgold_private.market_quote_history') IS NOT NULL THEN
+  IF to_regclass('mahgold_private.market_quote_history') IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM unnest(ARRAY['id','quote_id','symbol','price_toman','source','observed_at','provider_updated_at']) AS expected(column_name)
+       WHERE NOT EXISTS (
+         SELECT 1 FROM pg_attribute a
+         WHERE a.attrelid=to_regclass('mahgold_private.market_quote_history')
+           AND a.attname=expected.column_name AND a.attnum>0 AND NOT a.attisdropped
+       )
+     ) THEN
     SELECT EXISTS (
       SELECT 1 FROM information_schema.columns
       WHERE table_schema='mahgold_private'
@@ -221,7 +229,18 @@ BEGIN
     RAISE NOTICE 'SKIP | history data checks require mahgold_private.market_quote_history';
   END IF;
 
-  IF to_regclass('public.products') IS NOT NULL THEN
+  IF to_regclass('public.products') IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM unnest(ARRAY[
+         'category','pricing_mode','weight_grams','karat','labor_mode','labor_value',
+         'seller_profit_percent','commission_percent','markup_percent','vat_percent'
+       ]) AS expected(column_name)
+       WHERE NOT EXISTS (
+         SELECT 1 FROM pg_attribute a
+         WHERE a.attrelid=to_regclass('public.products')
+           AND a.attname=expected.column_name AND a.attnum>0 AND NOT a.attisdropped
+       )
+     ) THEN
     EXECUTE $sql$
       SELECT count(*) FROM public.products
       WHERE pricing_mode='auto'
@@ -261,7 +280,15 @@ BEGIN
     RAISE NOTICE 'SKIP | product data checks require public.products';
   END IF;
 
-  IF to_regclass('public.market_quotes') IS NOT NULL THEN
+  IF to_regclass('public.market_quotes') IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM unnest(ARRAY['symbol','source','is_live']) AS expected(column_name)
+       WHERE NOT EXISTS (
+         SELECT 1 FROM pg_attribute a
+         WHERE a.attrelid=to_regclass('public.market_quotes')
+           AND a.attname=expected.column_name AND a.attnum>0 AND NOT a.attisdropped
+       )
+     ) THEN
     EXECUTE $sql$
       SELECT count(*) FROM public.market_quotes
       WHERE symbol='gold_18k'
@@ -279,6 +306,8 @@ BEGIN
   ELSE
     RAISE NOTICE 'SKIP | quote data checks require public.market_quotes';
   END IF;
+
+  RAISE NOTICE 'INFO | migrations 023, 025/032 and 044 create their own audit/provenance tables; their absence before installation is expected';
 
   IF cardinality(v_failures) > 0 THEN
     RAISE EXCEPTION 'MAHGOLD_PRICING_PREFLIGHT_BLOCKED: %',
