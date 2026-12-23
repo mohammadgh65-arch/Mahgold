@@ -286,6 +286,7 @@
       if (!payload || payload.ok !== true || !payload.content ||
           typeof payload.content !== 'object' || Array.isArray(payload.content)) return {};
       siteContent = payload.content;
+      if (window.MahgoldAtelierContent) window.MahgoldAtelierContent.apply(siteContent);
 
       const storeName = typeof siteContent.storeName === 'string' ? siteContent.storeName.trim() : '';
       if (storeName) {
