@@ -88,9 +88,16 @@
     $('shop-results-count').textContent = number.format(products.length) + ' محصول در این صفحه';
     $('shop-status').hidden = products.length > 0;
     root.hidden = products.length === 0;
-    $('shop-load-more').hidden = !state.hasMore || Boolean(state.query.trim());
+    $('shop-load-more').hidden = !state.hasMore;
     if (!products.length) {
-      status(state.products.length ? 'با این عبارت محصولی پیدا نشد.' : 'در این دسته‌بندی هنوز محصول فعالی ثبت نشده است.');
+      const message = state.query.trim() && state.products.length && state.hasMore
+        ? 'در محصولات دریافت‌شده نتیجه‌ای پیدا نشد. برای جست‌وجوی کامل‌تر، محصولات بیشتری را بارگذاری کنید.'
+        : state.query.trim() && state.products.length
+          ? 'با این عبارت محصولی پیدا نشد.'
+          : state.products.length
+            ? 'در این دسته‌بندی محصولی در نتایج دریافت‌شده پیدا نشد.'
+            : 'در این دسته‌بندی هنوز محصول فعالی ثبت نشده است.';
+      status(message);
     }
   }
 

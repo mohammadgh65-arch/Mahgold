@@ -2138,3 +2138,120 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 @media(prefers-reduced-motion:reduce){
   .reference-storefront .skin-switcher .skin-swatch{filter:none}
 }
+
+
+/* Standalone pages: reserve space below the fixed header so headings never sit under the logo/nav. */
+.reference-storefront.atelier-page main{padding-top:104px}
+.reference-storefront.cart-page .cart-page-wrap{padding-top:132px}
+.reference-storefront .header .cart-link{
+  position:relative;display:inline-flex!important;align-items:center;justify-content:center;
+  width:48px;height:48px;min-width:48px;padding:0!important;border-radius:50%;
+  border:1px solid color-mix(in srgb,var(--metal-mid) 62%,transparent);
+  background:color-mix(in srgb,var(--band-dark) 45%,transparent);
+  color:var(--cream)!important;overflow:visible;
+}
+.reference-storefront .header .cart-link .cart-icon{display:block;width:23px;height:23px;flex:0 0 23px}
+.reference-storefront .header .cart-link .cart-count{
+  position:absolute;top:-5px;right:-5px;display:grid;place-items:center;
+  min-width:19px;height:19px;padding:0 4px;border-radius:999px;
+  background:var(--metal-hi);color:#17120c;font-size:10px;line-height:1;
+  border:1px solid var(--band-dark);
+}
+.reference-storefront .header .cart-link:hover{transform:translateY(-2px);border-color:var(--metal-hi)}
+.reference-storefront .header .cart-continue-shopping{
+  width:auto;min-width:0;height:40px;padding:0 12px!important;border-radius:2px;
+  white-space:nowrap;font-size:11px;
+}
+@media(max-width:760px){
+  .reference-storefront.atelier-page main{padding-top:90px}
+  .reference-storefront.cart-page .cart-page-wrap{padding-top:104px}
+  .reference-storefront .header .cart-link{width:40px;height:40px;min-width:40px}
+  .reference-storefront .header .cart-link .cart-icon{width:20px;height:20px;flex-basis:20px}
+  .reference-storefront .header .cart-continue-shopping{display:none!important}
+}
+
+
+/* Collection and category listing pages: keep the first content row clear of the fixed header. */
+.reference-storefront.shop-page .shop-page-wrap{padding-top:132px}
+@media(max-width:760px){
+  .reference-storefront.shop-page .shop-page-wrap{padding-top:104px}
+}
+
+
+/* Header safe-area and consistent basket icon across all standalone storefront pages. */
+.reference-storefront .header{
+  column-gap:clamp(14px,2.4vw,36px);
+  padding-inline:clamp(14px,4vw,48px);
+}
+.reference-storefront .header .logo{
+  flex:0 0 clamp(78px,9vw,112px);
+  width:clamp(78px,9vw,112px);
+  min-width:0;
+  justify-content:center;
+}
+.reference-storefront .header .mahgold-logo{
+  display:block;
+  width:100%;
+  max-width:100%;
+  height:58px;
+  max-height:58px;
+  object-fit:contain;
+}
+.reference-storefront .header.scrolled .mahgold-logo{height:48px;max-height:48px}
+.reference-storefront .header .header-actions{
+  flex:0 0 auto;
+  gap:10px;
+}
+.reference-storefront .header .cart-link{
+  width:46px;
+  height:46px;
+  min-width:46px;
+  flex:0 0 46px;
+  padding:0!important;
+}
+.reference-storefront .header .cart-link .cart-icon{
+  width:25px;
+  height:25px;
+  flex:0 0 25px;
+}
+.reference-storefront .header .cart-link .cart-count{
+  top:-4px;
+  right:-4px;
+  min-width:18px;
+  height:18px;
+  font-size:10px;
+}
+.reference-storefront.contact-page main{padding-top:124px}
+.reference-storefront.product-page .product-detail-wrap{padding-top:126px}
+@media(max-width:700px){
+  .reference-storefront .header{
+    column-gap:10px;
+    padding-inline:14px;
+  }
+  .reference-storefront .header .logo{
+    flex-basis:82px;
+    width:82px;
+  }
+  .reference-storefront .header .mahgold-logo{
+    height:50px;
+    max-height:50px;
+  }
+  .reference-storefront .header.scrolled .mahgold-logo{
+    height:44px;
+    max-height:44px;
+  }
+  .reference-storefront .header .header-actions{gap:8px}
+  .reference-storefront .header .cart-link{
+    width:40px;
+    height:40px;
+    min-width:40px;
+    flex-basis:40px;
+  }
+  .reference-storefront .header .cart-link .cart-icon{
+    width:22px;
+    height:22px;
+    flex-basis:22px;
+  }
+  .reference-storefront.contact-page main{padding-top:108px}
+  .reference-storefront.product-page .product-detail-wrap{padding-top:108px}
+}

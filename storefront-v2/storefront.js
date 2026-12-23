@@ -160,7 +160,7 @@
     curtain.id = 'editorial-menu';
     curtain.setAttribute('aria-label', 'منوی اصلی مه‌گلد');
     curtain.setAttribute('aria-hidden', 'true');
-    curtain.innerHTML = '<span class="menu-close-label">CLOSE ✕</span><div class="menu-curtain-copy"><div class="menu-kicker">MAHGOLD — FINE JEWELLERY</div><h2 class="menu-title">Discover<span>your glow.</span></h2><p class="menu-caption">زیبایی در جزئیات شکل می‌گیرد؛ مجموعه‌های مه‌گلد را با آرامش کشف کنید.</p></div><nav class="menu-curtain-links" aria-label="ناوبری فروشگاه"></nav>';
+    curtain.innerHTML = '<span class="menu-close-label">CLOSE ✕</span><nav class="menu-curtain-links" aria-label="ناوبری فروشگاه"></nav>';
     const links = curtain.querySelector('.menu-curtain-links');
     Array.from(nav.querySelectorAll('a')).forEach((anchor, index) => {
       const item = document.createElement('a');

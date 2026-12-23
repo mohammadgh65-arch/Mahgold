@@ -9,20 +9,24 @@
   <link rel="stylesheet" href="/new-store/design-system.css">
   <script src="/new-store/storefront-theme.js" defer></script>
   <script src="/new-store/cart.js" defer></script>
+  <script src="/new-store/standalone-menu.js" defer></script>
 </head>
 <body class="reference-storefront skin-default cart-page">
   <header class="header" id="header">
     <svg aria-hidden="true" width="0" height="0" style="position:absolute"><filter id="mahgold-logo-cutout" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  2 -1 -1 0 -0.08"/></filter></svg>
     <a href="/new-store/" class="logo" aria-label="مه‌گلد، صفحه اصلی"><img class="mahgold-logo" src="/new-store/grok_1797711581684.jpg" alt="لوگوی مه‌گلد"></a>
-    <nav class="nav" aria-label="ناوبری اصلی"><a href="/new-store/" class="nav-link">خانه</a><a href="/new-store/#collections" class="nav-link">مجموعه‌ها</a><a href="/new-store/#categories" class="nav-link">دسته‌بندی‌ها</a></nav>
-    <div class="header-actions"><a class="icon-btn cart-link" href="/new-store/" aria-label="بازگشت به فروشگاه">ادامه خرید</a></div>
+    <nav class="nav" id="main-nav" aria-label="ناوبری اصلی"><a href="/new-store/" class="nav-link">خانه</a><a href="/new-store/shop/" class="nav-link">فروشگاه</a><a href="/new-store/shop.html" class="nav-link">مجموعه‌ها</a><a href="/new-store/categories.html" class="nav-link">دسته‌بندی‌ها</a><a href="/new-store/atelier.html" class="nav-link">آتلیه</a><a href="/new-store/#builder" class="nav-link">طراحی اختصاصی</a><a href="/new-store/contact.html" class="nav-link">تماس</a></nav>
+    <div class="header-actions"><a class="icon-btn cart-link" href="/new-store/cart.html" aria-label="سبد خرید" title="سبد خرید">
+        <svg class="cart-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 9.5h15l-1.35 10H5.85L4.5 9.5Z" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 9.5 12 4l3 5.5M8.5 13v3.2M12 13v3.2M15.5 13v3.2" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="cart-count" data-cart-count>۰</span>
+      </a><a class="icon-btn cart-continue-shopping" href="/new-store/shop/">ادامه خرید</a><button class="icon-btn mobile-menu" id="menu-toggle" type="button" aria-label="باز کردن منو" aria-controls="main-nav" aria-expanded="false">☰</button></div>
   </header>
   <main class="cart-page-wrap">
     <div class="cart-heading"><div><div class="section-eyebrow">YOUR SELECTION</div><h1>سبد خرید شما</h1><p class="cart-disclaimer">اقلام انتخاب‌شده را بررسی کنید؛ قیمت و موجودی هر محصول از سامانه مه‌گلد دوباره دریافت می‌شود.</p></div></div>
     <div id="cart-status" class="cart-status" role="status" aria-live="polite">در حال بررسی سبد خرید…</div>
     <div id="cart-layout" class="cart-layout" hidden>
       <section id="cart-items" class="cart-items" aria-label="اقلام سبد خرید"></section>
-      <aside class="cart-summary"><h2>خلاصه سبد</h2><div class="cart-total"><span>جمع اقلام دارای قیمت تأییدشده</span><strong id="cart-total">—</strong></div><p class="cart-disclaimer">محصولاتی که قیمت آن‌ها نیازمند استعلام است، در جمع محاسبه نمی‌شوند. این صفحه فعلاً برای بررسی اقلام است؛ ثبت سفارش و پرداخت فعال نیست.</p><a class="cart-continue" href="/new-store/#collections">بازگشت به مجموعه‌ها</a></aside>
+      <aside class="cart-summary"><h2>خلاصه سبد</h2><div class="cart-total"><span>جمع اقلام دارای قیمت تأییدشده</span><strong id="cart-total">—</strong></div><p class="cart-disclaimer">محصولاتی که قیمت آن‌ها نیازمند استعلام است، در جمع محاسبه نمی‌شوند. این صفحه فعلاً برای بررسی اقلام است؛ ثبت سفارش و پرداخت فعال نیست.</p><a class="cart-continue" href="/new-store/shop.html">بازگشت به مجموعه‌ها</a></aside>
     </div>
   </main>
   <footer class="reference-footer"><small>© مه‌گلد — تمامی حقوق محفوظ است.</small></footer>
