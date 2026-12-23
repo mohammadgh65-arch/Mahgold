@@ -18,10 +18,10 @@ BEGIN
   RAISE NOTICE 'Mahgold pricing preflight | database=% | user=% | PostgreSQL=%',
     v_db, current_user, current_setting('server_version');
 
-  IF v_major <> 13 THEN
-    v_failures := array_append(v_failures, 'PostgreSQL major version must be 13');
+  IF v_major NOT IN (13,16) THEN
+    v_failures := array_append(v_failures, 'PostgreSQL major version must be 13 or 16');
   ELSE
-    RAISE NOTICE 'PASS | PostgreSQL major version 13';
+    RAISE NOTICE 'PASS | supported PostgreSQL major version %',v_major;
   END IF;
 
   IF v_db !~ '_stage$' AND v_db <> 'mahgold_ci' THEN
