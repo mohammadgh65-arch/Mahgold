@@ -7,6 +7,7 @@ on:
       - ci/mahgold-pricing-deadlock-20261219
       - fix/checkout-auto-pricing-parity-047
       - feat/mahgold-admin-sidebar-layout-20261223
+      - feat/mahgold-admin-atelier-content-controls-20261223
     paths:
       - "migration/**"
       - ".github/workflows/mahgold-pg13-staging-tests.yml"
