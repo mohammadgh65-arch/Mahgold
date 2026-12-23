@@ -130,6 +130,7 @@ BEGIN
       ('mahgold_private','product_admin_audit','action'),
       ('mahgold_private','product_admin_audit','before_data'),
       ('mahgold_private','product_admin_audit','after_data'),
+      ('mahgold_private','product_admin_audit','created_at'),
     ) AS required(schema_name,table_name,column_name)
   LOOP
     IF to_regclass(format('%I.%I',v_col.schema_name,v_col.table_name)) IS NOT NULL
@@ -145,6 +146,57 @@ BEGIN
           v_col.schema_name,v_col.table_name,v_col.column_name));
     END IF;
   END LOOP;
+
+  -- Handoff relations are created by 025/032; validate their shape only when already present.
+  IF to_regclass('mahgold_private.provider_handoff_authorizations') IS NOT NULL THEN
+    IF EXISTS (
+      SELECT 1 FROM unnest(ARRAY[
+        'id','symbol','quote_id','actor_user_id','session_id','reason',
+        'expires_at','consumed_at','revoked_at'
+      ]) AS expected(column_name)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM pg_attribute a
+        WHERE a.attrelid=to_regclass('mahgold_private.provider_handoff_authorizations')
+          AND a.attname=expected.column_name AND a.attnum>0 AND NOT a.attisdropped
+      )
+    ) THEN
+      v_failures := array_append(v_failures,
+        'Existing provider_handoff_authorizations table is missing required 025/032 columns');
+    ELSIF EXISTS (
+      SELECT 1 FROM pg_attribute a
+      WHERE a.attrelid=to_regclass('mahgold_private.provider_handoff_authorizations')
+        AND a.attname='step_up_id' AND a.attnum>0 AND NOT a.attisdropped
+        AND a.attnotnull
+    ) THEN
+      v_failures := array_append(v_failures,
+        'provider_handoff_authorizations.step_up_id must be nullable after migration 032');
+    ELSE
+      RAISE NOTICE 'PASS | existing provider handoff authorization schema is compatible with 032';
+    END IF;
+  ELSE
+    RAISE NOTICE 'READY | migrations 025/032 will create provider_handoff_authorizations';
+  END IF;
+
+  IF to_regclass('mahgold_private.provider_handoff_audit') IS NOT NULL THEN
+    IF EXISTS (
+      SELECT 1 FROM unnest(ARRAY[
+        'authorization_id','quote_history_id','quote_id','actor_user_id',
+        'previous_manual_price_toman','accepted_provider_price_toman','reason'
+      ]) AS expected(column_name)
+      WHERE NOT EXISTS (
+        SELECT 1 FROM pg_attribute a
+        WHERE a.attrelid=to_regclass('mahgold_private.provider_handoff_audit')
+          AND a.attname=expected.column_name AND a.attnum>0 AND NOT a.attisdropped
+      )
+    ) THEN
+      v_failures := array_append(v_failures,
+        'Existing provider_handoff_audit table is missing required 025/032 columns');
+    ELSE
+      RAISE NOTICE 'PASS | existing provider handoff audit schema is compatible with 032';
+    END IF;
+  ELSE
+    RAISE NOTICE 'READY | migrations 025/032 will create provider_handoff_audit';
+  END IF;
 
   IF to_regprocedure('mahgold_private.ingest_talasanj_gold18_quote(numeric,timestamp with time zone,timestamp with time zone)') IS NULL THEN
     v_failures := array_append(v_failures, 'Existing Talasanj quote-ingest function signature is missing');
