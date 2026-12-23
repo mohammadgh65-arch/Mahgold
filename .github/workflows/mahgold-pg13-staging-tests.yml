@@ -245,6 +245,7 @@ jobs:
           node --check ../../storefront-v2/storefront.js
           node --check ../../scripts/build-pages.js
           node --test admin-site-content.test.js
+          node --test test/cloudflare-content-middleware.test.js
           node ../../scripts/build-pages.js
           test -f ../../dist/new-store/atelier-content.js
           test -f ../../dist/new-store/navigation-content.js
