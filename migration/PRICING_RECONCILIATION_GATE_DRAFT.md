@@ -227,12 +227,13 @@ This section supersedes the earlier statement that direct recovered-trigger pari
 
 - The exact `mahgold_set_calculated_product_price()` and `mahgold_refresh_auto_product_prices()` definitions were recovered from the already-existing GitHub Actions log for isolated-backup restore run `47326331032` (backup selected by that historical run: `47269095546`, snapshot date 2026-12-04).
 - The schema-only definitions are now preserved in `.github/pricing-source-parity/recovered-backup-pricing-functions.sql`. No application rows, credentials, or backup payload were added to the repository.
-- The parity workflow now installs those definitions into a disposable PostgreSQL 13.23 database, runs the source-trigger behavior fixture, and compares the independent JavaScript calculator against the actual recovered trigger output over 512 deterministic vectors.
-- Workflow run `51535231923` completed successfully:
+- The parity workflow installs those definitions into a disposable PostgreSQL 13.23 database, runs the source-trigger behavior fixture, and compares the independent JavaScript calculator against both recovered trigger paths over 512 deterministic vectors per trigger (1,024 direct trigger assertions).
+- Final direct-parity workflow run `51535732760` completed successfully:
   - historical PostgreSQL NUMERIC comparison: 4,122 passed, 0 failed;
   - recovered trigger behavior fixture: passed;
-  - direct recovered-trigger vs JavaScript comparison: 512 vectors, 0 mismatches.
-- The complete isolated PostgreSQL 13 migration/regression workflow run `51535231696` also completed successfully, including PostgreSQL 13 and 16 pricing subset rehearsals, non-superuser migration checks, and the full database/Node regression job.
+  - quote AFTER trigger vs JavaScript: 512 vectors, 0 mismatches;
+  - product BEFORE trigger vs JavaScript: 512 vectors, 0 mismatches.
+- The complete isolated PostgreSQL 13 migration/regression workflow run `51535732799` also completed successfully, including PostgreSQL 13 and 16 pricing subset rehearsals, non-superuser migration checks, and the full database/Node regression job.
 
 ### Remaining source-freshness limitation
 
