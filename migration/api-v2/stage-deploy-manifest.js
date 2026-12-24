@@ -53,12 +53,12 @@ function buildManifest(rootDirectory) {
   const selected = new Set(['package.json', 'package-lock.json']);
   // Browser-loaded runtime assets are not visible to the CommonJS dependency
   // walker. Keep this explicit list in the deployment manifest.
-  const requiredBrowserAssets = ['customer-auth-bridge.js'];
-  for (const asset of requiredBrowserAssets) {
-    if (!safeRelative(asset) || FORBIDDEN.test(asset)) throw new Error('unsafe_browser_asset_path');
+  const requiredRuntimeAssets = ['customer-auth-bridge.js', 'talasanj-sync-cron.js'];
+  for (const asset of requiredRuntimeAssets) {
+    if (!safeRelative(asset) || FORBIDDEN.test(asset)) throw new Error('unsafe_required_runtime_asset_path');
     const assetPath = path.join(root, asset);
     const assetStat = fs.lstatSync(assetPath);
-    if (!assetStat.isFile() || assetStat.isSymbolicLink()) throw new Error('browser_asset_not_regular');
+    if (!assetStat.isFile() || assetStat.isSymbolicLink()) throw new Error('required_runtime_asset_not_regular');
     selected.add(asset);
   }
   const queue = ['app.js'];
