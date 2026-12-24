@@ -993,3 +993,26 @@ body.reference-storefront .skin-switcher .skin-dot{flex:0 0 28px!important}
   body.reference-storefront .skin-switcher .skin-toggle{width:34px!important;height:34px!important;min-height:34px!important}
   body.reference-storefront .skin-switcher.is-open{width:44px!important;padding:7px 5px!important}
 }
+
+
+/* Desktop-only cart header: enlarge the original mark and keep clear space before the English cart heading. */
+@media(min-width:701px){
+  .reference-storefront.cart-page .header .logo{
+    flex:0 0 132px;
+    width:132px;
+    min-width:132px;
+  }
+  .reference-storefront.cart-page .header .mahgold-logo{
+    width:124px;
+    max-width:124px;
+    height:76px;
+    max-height:76px;
+  }
+  .reference-storefront.cart-page .header.scrolled .mahgold-logo{
+    height:66px;
+    max-height:66px;
+  }
+  .reference-storefront.cart-page .cart-page-wrap{
+    padding-top:152px;
+  }
+}
