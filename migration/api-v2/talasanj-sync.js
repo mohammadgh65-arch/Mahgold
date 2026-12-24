@@ -63,15 +63,23 @@ function createTalasanjSyncRouter({ pool, client = null, syncSecret = null, pric
         return res.status(409).json({ ok: false, error: 'sync_already_running' });
       }
     } catch (_) {
-      if (lockClient) lockClient.release();
+      if (lockClient) {
+        try {
+          await lockClient.query(
+            "SELECT pg_advisory_unlock(hashtext('mahgold:talasanj:sync-runner'))"
+          );
+        } catch (_) {}
+        lockClient.release();
+      }
       return res.status(503).json({ ok: false, error: 'quote_sync_unavailable' });
     }
 
-    const attemptId = health.newAttemptId();
-    // Health persistence is best-effort and isolated from the atomic quote-ingestion transaction.
-    const trackingEnabled = await health.beginAttempt(attemptId);
+    let trackingEnabled = false;
     let failureRecorded = false;
     try {
+      const attemptId = health.newAttemptId();
+      // Health persistence is best-effort and isolated from the atomic quote-ingestion transaction.
+      trackingEnabled = await health.beginAttempt(attemptId);
       const quote = await client.fetchGold18kQuote();
       if (trackingEnabled) await health.markProviderSuccess(attemptId);
 
