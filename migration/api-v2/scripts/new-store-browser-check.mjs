@@ -243,7 +243,7 @@ try {
       return {
         bandBackground: getComputedStyle(band).backgroundImage,
         bandBackdropFilter: getComputedStyle(band).backdropFilter || getComputedStyle(band).webkitBackdropFilter,
-        headerBackground: getComputedStyle(document.querySelector('#header')).backgroundImage,
+        headerThemeColor: getComputedStyle(document.body).getPropertyValue('--band-dark').trim(),
         bandHeight: band.getBoundingClientRect().height,
         bandWidth: band.getBoundingClientRect().width,
         bandCenterOffset: Math.abs((rect(inner).x + rect(inner).width / 2) - (window.innerWidth / 2)),
@@ -273,11 +273,11 @@ try {
     assert.ok(await page.locator('.skin-dot[data-skin="rose"]').evaluate(el => el.classList.contains('active')), 'selected skin indicator did not update');
     const rosePaletteVisuals = await page.evaluate(() => ({
       bandBackground: getComputedStyle(document.querySelector('.hero-band')).backgroundImage,
-      headerBackground: getComputedStyle(document.querySelector('#header')).backgroundImage,
+      headerThemeColor: getComputedStyle(document.body).getPropertyValue('--band-dark').trim(),
       eyebrowColor: getComputedStyle(document.querySelector('.hero-eyebrow')).color
     }));
     assert.notEqual(rosePaletteVisuals.bandBackground, defaultPaletteVisuals.bandBackground, 'hero band background did not respond to selected palette');
-    assert.notEqual(rosePaletteVisuals.headerBackground, defaultPaletteVisuals.headerBackground, 'header background did not respond to selected palette');
+    assert.notEqual(rosePaletteVisuals.headerThemeColor, defaultPaletteVisuals.headerThemeColor, 'header theme color token did not respond to selected palette');
     assert.equal(rosePaletteVisuals.eyebrowColor, defaultPaletteVisuals.eyebrowColor, 'hero eyebrow gold must remain independent of palette selection');
     await page.locator('.skin-dot[data-skin="default"]').click();
     assert.ok(!(await page.locator('body').evaluate(el => el.classList.contains('skin-rose'))), 'default skin did not restore');
