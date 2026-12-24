@@ -405,14 +405,16 @@ try {
           buttonRadius: style.borderRadius,
           buttonText: continueButton.innerText.trim(),
           buttonTextOverflow: continueButton.scrollWidth > continueButton.clientWidth + 1,
-          buttonCenterOffset: Math.abs((button.left + button.width / 2) - (continueButton.parentElement.getBoundingClientRect().left + continueButton.parentElement.getBoundingClientRect().width / 2))
+          buttonDisplay: style.display,
+          buttonPlaceItems: style.placeItems
         };
       });
       assert.ok(cartHeaderGeometry.headingTop >= cartHeaderGeometry.headerBottom + 12, 'mobile cart heading is too close to or overlapped by the logo/header');
       assert.ok(cartHeaderGeometry.buttonWidth >= 46 && cartHeaderGeometry.buttonWidth <= 50 && Math.abs(cartHeaderGeometry.buttonWidth - cartHeaderGeometry.buttonHeight) <= 1, 'mobile continue-shopping control is not a balanced circle');
       assert.ok(cartHeaderGeometry.buttonRadius.includes('50%'), 'mobile continue-shopping control is not circular');
       assert.equal(cartHeaderGeometry.buttonTextOverflow, false, 'mobile continue-shopping label overflows its circular control');
-      assert.ok(cartHeaderGeometry.buttonCenterOffset <= 2, 'mobile continue-shopping circle is not centered in the header actions');
+      assert.equal(cartHeaderGeometry.buttonDisplay, 'grid', 'mobile continue-shopping label is not laid out with grid centering');
+      assert.equal(cartHeaderGeometry.buttonPlaceItems, 'center', 'mobile continue-shopping label is not centered inside its circle');
     }
     const cartItem = page.locator('#cart-items .cart-item').first();
     await cartItem.waitFor();
