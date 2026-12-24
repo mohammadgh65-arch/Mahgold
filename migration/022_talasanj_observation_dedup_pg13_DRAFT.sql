@@ -6,8 +6,8 @@ BEGIN;
 ALTER TABLE mahgold_private.market_quote_history
   ADD COLUMN IF NOT EXISTS observation_fingerprint text;
 
--- Backfill existing history deterministically. Duplicate historical observations
--- cause the unique index to fail closed; this migration never deletes history.
+-- Backfill every historical row deterministically. Legacy exact replays are
+-- retained because audit tables may reference their IDs; they are not deleted or merged.
 UPDATE mahgold_private.market_quote_history
 SET observation_fingerprint = encode(
   sha256(convert_to(
@@ -37,8 +37,12 @@ BEGIN
 END
 $constraint$;
 
-CREATE UNIQUE INDEX IF NOT EXISTS market_quote_history_observation_uq
-  ON mahgold_private.market_quote_history(source, symbol, observation_fingerprint);
+-- The advisory transaction lock in the ingest function serializes all accepted
+-- provider writes. A non-unique lookup index preserves legacy duplicate rows and
+-- their foreign-key/audit references while still making replay lookup efficient.
+DROP INDEX IF EXISTS mahgold_private.market_quote_history_observation_uq;
+CREATE INDEX IF NOT EXISTS market_quote_history_observation_idx
+  ON mahgold_private.market_quote_history(source, symbol, observation_fingerprint, id);
 
 CREATE OR REPLACE FUNCTION mahgold_private.ingest_talasanj_gold18_quote(
   p_price_toman numeric,

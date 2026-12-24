@@ -220,3 +220,55 @@ The recovered historical SQL and the isolated-backup metadata provide the source
 - Did not rerun the backup job: that job performs a fresh `pg_dump` against the live Supabase database, and project constraints prohibit initiating live-database reads. Did not weaken the 26-hour freshness guard or use an older backup.
 - Direct recovered-trigger vs JavaScript parity therefore remains pending. The new isolated harness is ready in the migration branch and will run only when the scheduled backup pipeline independently produces a fresh encrypted artifact.
 - Pricing mutation, quote ingestion, and bulk repricing remain fail-closed. No Stage, production, DNS, Supabase, or database changes were made.
+
+## Direct recovered-trigger parity — 2026-12-24
+
+This section supersedes the earlier statement that direct recovered-trigger parity was still pending. No new backup was requested and no live Supabase connection was made.
+
+- The exact `mahgold_set_calculated_product_price()` and `mahgold_refresh_auto_product_prices()` definitions were recovered from the already-existing GitHub Actions log for isolated-backup restore run `47326331032` (backup selected by that historical run: `47269095546`, snapshot date 2026-12-04).
+- The schema-only definitions are now preserved in `.github/pricing-source-parity/recovered-backup-pricing-functions.sql`. No application rows, credentials, or backup payload were added to the repository.
+- The parity workflow installs those definitions into a disposable PostgreSQL 13.23 database, runs the source-trigger behavior fixture, and compares the independent JavaScript calculator against both recovered trigger paths over 512 deterministic vectors per trigger (1,024 direct trigger assertions).
+- Final direct-parity workflow run `51535732760` completed successfully:
+  - historical PostgreSQL NUMERIC comparison: 4,122 passed, 0 failed;
+  - recovered trigger behavior fixture: passed;
+  - quote AFTER trigger vs JavaScript: 512 vectors, 0 mismatches;
+  - product BEFORE trigger vs JavaScript: 512 vectors, 0 mismatches.
+- The complete isolated PostgreSQL 13 migration/regression workflow run `51535732799` also completed successfully, including PostgreSQL 13 and 16 pricing subset rehearsals, non-superuser migration checks, and the full database/Node regression job.
+
+### Remaining source-freshness limitation
+
+The recovered functions are from the 2026-12-04 backup snapshot, not a newly verified current source database. The snapshot's quote trigger fires on `INSERT OR UPDATE OF price_toman, observed_at, is_live`; a `source`-only update does not invoke repricing. That behavior is covered by the fixture. This event-list limitation is specific to the historical trigger: the independent migration design does not rely on that trigger. `ingest_talasanj_gold18_quote()` and `admin_set_manual_gold18_quote()` explicitly call `reprice_products_for_quote()` in the same transaction after quote/history writes, while `admin_save_product()` calculates a changed/new auto product directly under the shared advisory lock. The independent API runtime role has no direct table mutation privileges.
+
+Therefore the arithmetic implementation is now directly parity-tested against the recovered trigger snapshot, and the independent quote mutation paths explicitly invoke atomic repricing. What remains unestablished is whether the current source behavior or source pricing functions changed after the 2026-12-04 snapshot. Do not open the production/runtime pricing gate solely from this result. Keep quote sync and bulk repricing fail-closed until current source semantics are confirmed through an already-approved non-live artifact or an explicit owner decision. No Stage, production, Supabase, DNS, or database changes were made by this work.
+
+## Operational pricing contract audit — 2026-12-24
+
+Read-only review of the draft migrations, API routes, and existing PostgreSQL integration tests. No database or Stage operations were performed.
+
+### Verified transaction and locking contract
+
+- `023_atomic_talasanj_product_repricing_pg13_DRAFT.sql`, `024_admin_manual_quote_pg13_DRAFT.sql`, `025_admin_talasanj_handoff_pg13_DRAFT.sql`, and `045_admin_auto_pricing_pg13_DRAFT.sql` use the same transaction-scoped advisory lock key: `mahgold:quote:talasanj:gold_18k`.
+- Automatic product saves acquire the shared advisory lock before locking a product or reading the quote. Provider ingestion and manual quote changes acquire it before locking the quote and repricing products. The batch repricer locks eligible products in deterministic UUID order.
+- Provider quote ingestion writes the current quote, history, any one-time handoff audit, repriced product rows, per-product provenance, batch audit, and successful provider status in one SQL function call/transaction. The manual quote path similarly writes quote, history, repricing/provenance, consumes its one-use step-up proof, and writes manual audit atomically.
+- A quote is accepted for Talasanj only when it is positive, an integer within JavaScript safe-integer range, and its observation/provider timestamps are within the five-minute freshness window and one-minute future tolerance. Manual quotes are explicitly marked `source='manual'`, `is_live=false`; Talasanj quotes require `source='talasanj'`, `is_live=true`.
+- Exact provider replays do not repeat history, repricing, or audit side effects. Older observations and conflicting same-timestamp observations are rejected. Provider takeover from a manual quote requires a live, unused, five-minute, one-observation handoff authorization.
+- Repricing is fail-closed for any eligible auto product with invalid configuration or an out-of-range calculated price. Manual products and unsupported categories are excluded; inactive eligible auto products are included to keep their stored prices synchronized.
+- The API runtime role is granted execute on approved security-definer functions, not direct mutation privileges on quote/product tables. Quote sync remains disabled by the runtime default `pricingReconciled=false`; manual quote and handoff HTTP endpoints return 423 while reconciliation is pending.
+
+### Existing regression coverage confirmed
+
+- `pg13-atomic-talasanj-repricing.test.js`: exact replay idempotency, eligible-category coverage, manual/unsupported-category immutability, provenance, no-op behavior, invalid configuration rollback, audit-failure rollback, and later-product-failure rollback.
+- `pg13-admin-talasanj-deadlock.test.js`: both admin-save/ingest lock-order races; final quote, product price, audit, and provenance.
+- `pg13-talasanj-concurrent-observations.test.js`: concurrent observations, out-of-order rejection, newest quote preservation, matching history/batch audit counts, and final product price.
+- `pg13-manual-quote-admin.test.js`: admin session and one-use step-up, manual quote create/update, provider handoff guard, audit, and rollback of quote/history/repricing/proof consumption on injected failures.
+- `pg13-admin-auto-pricing.test.js`: stale quote rejection on pricing-input edits, successful non-pricing edits with stale quotes, price history, manual transition, and inventory-ledger guard.
+- `pg13-talasanj-sync-http-integration.test.js` and `talasanj-sync.test.js`: bearer authentication, rate limiting, body validation, parser-to-SQL path, safe error responses, and replay idempotency.
+- The latest isolated regression run `51535732799` completed successfully for PostgreSQL 13, PostgreSQL 16 pricing rehearsal, non-superuser migration checks, and the full database/Node regression job.
+
+### Operational monitoring gap (not changed)
+
+The sync HTTP catch path logs a sanitized error code and returns HTTP 503, but does not update `store_settings.price_provider_status`. The quote-ingest SQL sets that field to `connected` only after a successful accepted provider observation. Consequently, a previous `connected` value can remain after a later provider/network/database failure. This field must not be interpreted as a live health heartbeat; actual pricing safety continues to depend on quote freshness checks, which fail closed. No UI/status semantics were changed in this audit.
+
+### Audit conclusion
+
+The reviewed draft paths satisfy the intended atomicity, shared-lock serialization, deterministic product lock ordering, replay handling, stale/invalid quote rejection, manual-price isolation, and audit/provenance rollback requirements in isolated CI. The remaining blockers are unchanged: the recovered trigger source is from the 2026-12-04 snapshot rather than a current source artifact; the runtime gate remains closed; provider-health freshness is not separately represented; and no Stage deployment or live quote sync is authorized by this audit.

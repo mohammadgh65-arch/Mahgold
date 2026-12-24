@@ -108,10 +108,15 @@ test('root-mounted quote router does not throttle unrelated API routes', async t
 
 test('quote sync validates body and atomically persists the validated provider quote', async t => {
   let query, values, fetches = 0;
+  const statements = [];
   const base = await serve({
     pool: { async query(sql, params) {
-      query = sql; values = params;
-      return { rows: [{ data: { quote_id: 1, history_id: 1, symbol: 'gold_18k', price_toman: '26217739' } }] };
+      statements.push(sql);
+      if (sql.includes('ingest_talasanj_gold18_quote')) {
+        query = sql; values = params;
+        return { rows: [{ data: { quote_id: 1, history_id: 1, symbol: 'gold_18k', price_toman: '26217739' } }] };
+      }
+      return { rows: [], rowCount: 1 };
     } },
     client: { async fetchGold18kQuote() { fetches++; return QUOTE; } },
     syncSecret: SECRET,
@@ -134,6 +139,34 @@ test('quote sync validates body and atomically persists the validated provider q
   assert.match(query, /ingest_talasanj_gold18_quote/);
   assert.deepEqual(values, [QUOTE.price_toman, QUOTE.observed_at, QUOTE.provider_updated_at]);
   assert.equal(fetches, 1);
+  assert.match(statements[0], /INSERT INTO mahgold_private.provider_health_state/);
+  assert.match(statements[1], /last_provider_success_at/);
+  assert.match(statements[2], /ingest_talasanj_gold18_quote/);
+  assert.match(statements[3], /last_sync_success_at/);
+});
+
+test('provider health write failure does not roll back a successful quote ingestion', async t => {
+  const calls = [];
+  const base = await serve({
+    pool: { async query(sql) {
+      calls.push(sql);
+      if (sql.includes('last_provider_success_at')) throw new Error('health store temporarily unavailable');
+      if (sql.includes('ingest_talasanj_gold18_quote')) {
+        return { rows: [{ data: { quote_id: 9, history_id: 9, symbol: 'gold_18k', price_toman: '26217739' } }] };
+      }
+      return { rows: [], rowCount: 1 };
+    } },
+    client: { async fetchGold18kQuote() { return QUOTE; } },
+    syncSecret: SECRET,
+    pricingReconciled: true
+  }, t);
+  const response = await fetch(base + '/internal/market-quotes/gold-18k/sync', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + SECRET }
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).ok, true);
+  assert.ok(calls.some(sql => sql.includes('ingest_talasanj_gold18_quote')));
+  assert.ok(calls.some(sql => sql.includes('last_sync_success_at')));
 });
 
 test('quote sync hides provider and database errors and never returns their messages', async t => {

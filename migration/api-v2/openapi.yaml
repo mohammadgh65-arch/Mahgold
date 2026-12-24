@@ -1011,6 +1011,19 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+  /api/admin/market-quotes/provider-health:
+    get:
+      tags: [Administrator]
+      operationId: getTalasanjProviderHealth
+      description: Read-only operational health derived from the latest persisted Talasanj sync state. Does not contact the provider or trigger synchronization.
+      security: [{ administratorSession: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '503': { $ref: '#/components/responses/Error' }
   /api/admin/market-quotes/gold-18k/manual:
     post:
       tags: [Administrator]

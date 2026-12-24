@@ -3,6 +3,10 @@
 const crypto = require('node:crypto');
 const express = require('express');
 const rateLimit = require('express-rate-limit');
+const {
+  createProviderHealthRecorder,
+  classifyProviderFailure
+} = require('./provider-health');
 
 function digest(value) {
   return crypto.createHash('sha256').update(value).digest();
@@ -18,6 +22,7 @@ function createTalasanjSyncRouter({ pool, client = null, syncSecret = null, pric
     legacyHeaders: false,
     message: { ok: false, error: 'rate_limit_exceeded' }
   });
+  const health = createProviderHealthRecorder({ pool });
 
   // Scope provider throttling to this internal endpoint, not every route on the root-mounted router.
   router.post('/internal/market-quotes/gold-18k/sync', syncLimiter, async (req, res) => {
@@ -38,17 +43,38 @@ function createTalasanjSyncRouter({ pool, client = null, syncSecret = null, pric
       return res.status(400).json({ ok: false, error: 'request_body_not_allowed' });
     }
 
+    const attemptId = health.newAttemptId();
+    // Health persistence is best-effort and isolated from the atomic quote-ingestion transaction.
+    const trackingEnabled = await health.beginAttempt(attemptId);
+    let failureRecorded = false;
     try {
       const quote = await client.fetchGold18kQuote();
-      const result = await pool.query(
-        'SELECT mahgold_private.ingest_talasanj_gold18_quote($1::numeric,$2::timestamptz,$3::timestamptz) AS data',
-        [quote.price_toman, quote.observed_at, quote.provider_updated_at || quote.observed_at]
-      );
+      if (trackingEnabled) await health.markProviderSuccess(attemptId);
+
+      let result;
+      try {
+        result = await pool.query(
+          'SELECT mahgold_private.ingest_talasanj_gold18_quote($1::numeric,$2::timestamptz,$3::timestamptz) AS data',
+          [quote.price_toman, quote.observed_at, quote.provider_updated_at || quote.observed_at]
+        );
+      } catch (error) {
+        if (trackingEnabled) {
+          const failure = classifyProviderFailure(error, 'database_ingest');
+          await health.markFailure(attemptId, failure);
+          failureRecorded = true;
+        }
+        throw error;
+      }
+
+      if (trackingEnabled) await health.markSyncSuccess(attemptId, quote.observed_at);
       return res.json({ ok: true, quote: result.rows[0].data });
     } catch (error) {
-      // Only stable error codes are logged/returned; provider bodies and secrets are never exposed.
-      const code = typeof error.code === 'string' && /^[a-z0-9_]{1,80}$/.test(error.code)
-        ? error.code : 'quote_sync_failed';
+      if (trackingEnabled && !failureRecorded) {
+        const failure = classifyProviderFailure(error);
+        await health.markFailure(attemptId, failure);
+      }
+      const code = error && typeof error.code === 'string' &&
+        /^[a-z0-9_]{1,80}$/.test(error.code) ? error.code : 'quote_sync_failed';
       console.error('Talasanj quote sync failed:', code);
       return res.status(503).json({ ok: false, error: 'quote_sync_unavailable' });
     }

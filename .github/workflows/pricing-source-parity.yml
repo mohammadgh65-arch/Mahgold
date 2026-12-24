@@ -62,3 +62,9 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Compare JavaScript with exact historical PostgreSQL NUMERIC expressions
         run: NODE_PATH=./migration/api-v2/node_modules node --test .github/pricing-source-parity/pricing-source-parity.test.js
+      - name: Install recovered December 4 source pricing trigger functions
+        run: psql -v ON_ERROR_STOP=1 -f .github/pricing-source-parity/recovered-backup-pricing-functions.sql
+      - name: Verify recovered source trigger behavior in disposable PostgreSQL
+        run: psql -v ON_ERROR_STOP=1 -f .github/pricing-source-parity/backup-trigger-behavior.test.sql
+      - name: Compare JavaScript with recovered source trigger over 512 deterministic vectors
+        run: NODE_PATH=./migration/api-v2/node_modules node .github/pricing-source-parity/backup-trigger-js-parity.test.js

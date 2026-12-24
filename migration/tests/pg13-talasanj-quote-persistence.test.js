@@ -52,7 +52,19 @@ async function main() {
       throw new Error('newer observation did not update the existing current quote');
     }
 
-    // Exact replay is idempotent and does not append another history row.
+    // Simulate legacy history from the Stage database: the same accepted
+    // observation was persisted twice before fingerprint migration existed.
+    // Keep both IDs; later audit rows may reference either one.
+    await observer.query(`
+      INSERT INTO mahgold_private.market_quote_history(
+        quote_id,symbol,price_toman,source,observed_at,provider_updated_at,observation_fingerprint
+      )
+      SELECT quote_id,symbol,price_toman,source,observed_at,provider_updated_at,observation_fingerprint
+      FROM mahgold_private.market_quote_history WHERE id=$1
+    `,[second.rows[0].data.history_id]);
+
+    // Exact replay is idempotent even when legacy duplicate rows already exist.
+    // The ingest function returns the earliest canonical row and appends nothing.
     const beforeReplay = await historyCount(observer);
     const replay = await ingest(c, '26218888', secondAt);
     if (replay.rows[0].data.duplicate !== true || replay.rows[0].data.history_id !== second.rows[0].data.history_id) {
@@ -106,7 +118,7 @@ async function main() {
         current.rows[0].source !== 'talasanj' || current.rows[0].is_live !== true) {
       throw new Error('current quote state mismatch after concurrent idempotent upsert');
     }
-    if (await historyCount(observer) !== 3) throw new Error('history should contain exactly three distinct accepted observations');
+    if (await historyCount(observer) !== 4) throw new Error('legacy duplicate history row was not retained alongside three distinct accepted observations');
 
     // Provider sync cannot silently take over a manual quote.
     await observer.query("UPDATE public.market_quotes SET source='manual',is_live=false WHERE symbol='gold_18k'");
@@ -123,7 +135,7 @@ async function main() {
         manualState.rows[0].is_live !== false || manualState.rows[0].price_toman !== '26219900.00') {
       throw new Error('provider sync modified a manual quote');
     }
-    if (await historyCount(observer) !== 3) throw new Error('rejected manual handoff changed quote history');
+    if (await historyCount(observer) !== 4) throw new Error('rejected manual handoff changed quote history');
 
     const settings = await observer.query('SELECT price_provider_status FROM public.store_settings WHERE id=1');
     if (settings.rowCount !== 1 || settings.rows[0].price_provider_status !== 'connected') {
@@ -141,10 +153,19 @@ async function main() {
     if (!historyDenied) throw new Error('mahgoldi_mahgold_api unexpectedly has direct quote history SELECT');
     await c.query('RESET ROLE');
 
-    console.log('PASS: Stage 43B Talasanj fingerprint deduplication, exact replay, equal-time conflict, stale/order checks, concurrent duplicate serialization and least-privilege API function');
+    console.log('PASS: Stage 43B Talasanj legacy duplicate preservation, exact replay idempotency, equal-time conflict, stale/order checks, concurrent duplicate serialization and least-privilege API function');
   } finally {
     await c.query('RESET ROLE').catch(() => {});
     await concurrent.query('RESET ROLE').catch(() => {});
+    // Remove dependent pricing audit/provenance rows before quote history.
+    // The pricing migration adds RESTRICT foreign keys; swallowing a failed
+    // history delete here would leak a newer quote into the next isolated test.
+    await c.query(
+      "DELETE FROM mahgold_private.product_price_provenance WHERE quote_history_id IN (SELECT id FROM mahgold_private.market_quote_history WHERE symbol='gold_18k')"
+    ).catch(() => {});
+    await c.query(
+      "DELETE FROM mahgold_private.quote_pricing_batch_audit WHERE quote_history_id IN (SELECT id FROM mahgold_private.market_quote_history WHERE symbol='gold_18k')"
+    ).catch(() => {});
     await c.query("DELETE FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'").catch(() => {});
     await c.query("DELETE FROM public.market_quotes WHERE symbol='gold_18k'").catch(() => {});
     await c.query("DELETE FROM public.store_settings WHERE id=1").catch(() => {});
