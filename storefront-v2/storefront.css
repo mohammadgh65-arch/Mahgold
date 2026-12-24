@@ -2061,3 +2061,15 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
     }
   }
 }
+
+
+/* Increase the vertical breathing room of the centered M hero band across breakpoints. */
+.reference-storefront .hero-band{
+  min-height:224px;
+}
+@media(max-width:900px){
+  .reference-storefront .hero-band{min-height:174px}
+}
+@media(max-width:700px){
+  .reference-storefront .hero-band{min-height:184px}
+}
