@@ -348,12 +348,12 @@ jobs:
           focused_listener = Atspi.EventListener.new(
               make_state_callback("focused_events", "focused")
           )
-          register_method = getattr(listener, "register", None)
+          register_method = getattr(selected_listener, "register", None)
           if not callable(register_method):
               raise RuntimeError(
-                  "Installed PyGObject AT-SPI EventListener has no callable register() method; "
+                  "Installed PyGObject AT-SPI selected EventListener has no callable register() method; "
                   "available methods: " + ", ".join(
-                      name for name in dir(listener) if not name.startswith("_")
+                      name for name in dir(selected_listener) if not name.startswith("_")
                   )
               )
           register_method("object:state-changed:selected")
@@ -531,8 +531,6 @@ jobs:
               ]
           }
 
-          selected_listener.deregister("object:state-changed:selected")
-          focused_listener.deregister("object:state-changed:focused")
           output = json.dumps(report, indent=2)
           print(output)
           with open(os.path.join(cdp_dir, "atspi-report.json"), "w", encoding="utf-8") as handle:
