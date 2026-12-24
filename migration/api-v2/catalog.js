@@ -151,11 +151,13 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
     const limit = parseLimit(req.query.limit);
     const category = req.query.category === undefined ? null : req.query.category;
     const parsedCursor = parseCursor(req.query.cursor);
-    if (limit === null || !parsedCursor.ok ||
+    const parsedSearch = parseSearchQuery(req.query.q);
+    if (limit === null || !parsedCursor.ok || !parsedSearch.ok ||
         (category !== null && !isValidCategoryName(category))) {
       return res.status(400).json({ ok: false, error: 'invalid_catalog_query' });
     }
     const cursor = parsedCursor.cursor;
+    const search = parsedSearch.search;
     try {
       if (category !== null) {
         const categoryResult = await pool.query(
@@ -176,8 +178,9 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
         'AND ($1::text IS NULL OR category = $1) ' +
         'AND ($2::timestamptz IS NULL OR created_at < $2::timestamptz ' +
         'OR (created_at = $2::timestamptz AND id > $3::uuid)) ' +
-        'ORDER BY created_at DESC, id ASC LIMIT $4',
-        [category, cursor ? cursor.created_at : null, cursor ? cursor.id : null, limit + 1]
+        'AND ($4::text IS NULL OR name ILIKE \'%\' || $4 || \'%\' OR category ILIKE \'%\' || $4 || \'%\') ' +
+        'ORDER BY created_at DESC, id ASC LIMIT $5',
+        [category, cursor ? cursor.created_at : null, cursor ? cursor.id : null, search, limit + 1]
       );
       const hasMore = result.rows.length > limit;
       const pageRows = hasMore ? result.rows.slice(0, limit) : result.rows;
@@ -213,6 +216,6 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
 }
 
 module.exports = {
-  createCatalogRouter, parseLimit, parseCursor, encodeCursor,
+  createCatalogRouter, parseLimit, parseSearchQuery, parseCursor, encodeCursor,
   projectPublicProduct, isPositiveWholeToman, ALLOWED_CATEGORIES
 };
