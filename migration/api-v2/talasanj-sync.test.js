@@ -110,8 +110,11 @@ test('quote sync validates body and atomically persists the validated provider q
   let query, values, fetches = 0;
   const base = await serve({
     pool: { async query(sql, params) {
-      query = sql; values = params;
-      return { rows: [{ data: { quote_id: 1, history_id: 1, symbol: 'gold_18k', price_toman: '26217739' } }] };
+      if (sql.includes('ingest_talasanj_gold18_quote')) {
+        query = sql; values = params;
+        return { rows: [{ data: { quote_id: 1, history_id: 1, symbol: 'gold_18k', price_toman: '26217739' } }] };
+      }
+      return { rows: [], rowCount: 1 };
     } },
     client: { async fetchGold18kQuote() { fetches++; return QUOTE; } },
     syncSecret: SECRET,
