@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const { createCatalogRouter, parseLimit, parseSearchQuery } = require('./catalog');
+const { createCatalogRouter, parseLimit, parseSearchQuery, parseSort } = require('./catalog');
 
 const NOW = Date.parse('2026-12-03T12:00:00.000Z');
 
@@ -33,6 +33,14 @@ test('catalog search parser accepts bounded plain text and normalizes whitespace
   assert.equal(parseSearchQuery('x'.repeat(101)).ok, false);
   assert.equal(parseSearchQuery('bad\nquery').ok, false);
   assert.equal(parseSearchQuery(['انگشتر']).ok, false);
+});
+
+
+test('catalog sort parser allows only newest and oldest modes', () => {
+  assert.deepEqual(parseSort(undefined), { ok: true, sort: 'newest' });
+  assert.deepEqual(parseSort('newest'), { ok: true, sort: 'newest' });
+  assert.deepEqual(parseSort('oldest'), { ok: true, sort: 'oldest' });
+  for (const value of ['price-asc', 'price-desc', '', ['oldest']]) assert.equal(parseSort(value).ok, false);
 });
 
 
@@ -119,7 +127,7 @@ test('GET products applies parameterized category and full-text substring search
     pricing_mode: 'manual', stock: 4, pricing_status: 'manual', pricing_verified: true
   }]);
   assert.deepEqual(categoryLookupValues, ['انگشتر']);
-  assert.deepEqual(values, ['انگشتر', 'Ring', null, null, 13]);
+  assert.deepEqual(values, ['انگشتر', 'Ring', null, null, 'newest', 13]);
   assert.match(query, /is_active = true/);
   assert.match(query, /EXISTS \(SELECT 1 FROM public\.categories c/);
   assert.match(query, /c\.is_active = true/);
@@ -273,7 +281,21 @@ test('GET products returns a stable next cursor and resumes without gaps', async
   assert.equal(secondBody.next_cursor, null);
   assert.equal(secondValues[2], '2026-12-03 10:00:00+00');
   assert.equal(secondValues[3], secondId);
-  assert.equal(secondValues[4], 3);
+  assert.equal(secondValues[4], 'newest');
+  assert.equal(secondValues[5], 3);
+});
+
+test('GET products supports oldest-first ordering with stable cursor parameters', async t => {
+  let query, values;
+  const row = { id: '00000000-0000-4000-8000-000000000001', name: 'Oldest', category: 'انگشتر',
+    cursor_created_at: '2026-11-01T10:00:00.000Z' };
+  const base = await serve({ async query(sql, params) { query = sql; values = params; return { rows: [row], rowCount: 1 }; } }, t);
+  const response = await fetch(base + '/api/products?sort=oldest&limit=1');
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.sort, 'oldest');
+  assert.match(query, /ORDER BY created_at ASC, id ASC LIMIT \\$6/);
+  assert.deepEqual(values, [null, null, null, null, 'oldest', 2]);
 });
 
 test('GET products rejects malformed search queries before querying the database', async t => {
