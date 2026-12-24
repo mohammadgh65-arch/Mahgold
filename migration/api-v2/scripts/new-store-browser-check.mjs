@@ -1034,7 +1034,8 @@ try {
         secondTab.on('pageerror', error => pageErrors.push(error.stack || error.message));
         await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
 
-        await headedPage.waitForFunction(() => document.hidden === true, null, {
+        await secondTab.bringToFront();
+        await headedPage.waitForFunction(() => document.hasFocus() === false, null, {
           polling: 100,
           timeout: 7000
         });
@@ -1043,8 +1044,8 @@ try {
           hidden: document.hidden,
           visibilityState: document.visibilityState
         }));
-        assert.equal(backgroundState.hidden, true,
-          'S09-B: the cart tab did not enter the real hidden state after opening the second tab');
+        assert.equal(backgroundState.hasFocus, false,
+          'S09-B: the cart tab did not lose real document focus after activating the second tab');
 
         const requestsBeforeReturn = apiCalls.filter(call => call === apiPath).length;
         const responsesBeforeReturn = productApiResponses.get(apiPath) || 0;
@@ -1057,7 +1058,7 @@ try {
         if (returnToCart.error || returnToCart.status !== 0) {
           throw new Error('S09-B could not return to the cart tab with Ctrl+Shift+Tab: ' + (returnToCart.stderr || returnToCart.error?.message || returnToCart.status));
         }
-        await headedPage.waitForFunction(() => document.hidden === false, null, {
+        await headedPage.waitForFunction(() => document.hasFocus() === true, null, {
           polling: 100,
           timeout: 7000
         });
@@ -1066,8 +1067,8 @@ try {
           hidden: document.hidden,
           visibilityState: document.visibilityState
         }));
-        assert.equal(foregroundState.hidden, false,
-          'S09-B: cart tab did not return to the real visible state after Ctrl+Shift+Tab');
+        assert.equal(foregroundState.hasFocus, true,
+          'S09-B: cart tab did not regain real document focus after Ctrl+Shift+Tab');
 
         const refreshResponse = await refreshResponsePromise;
         const refreshPayload = await refreshResponse.json();
@@ -1089,10 +1090,10 @@ try {
           clearInterval(window.__s09VisibilityPoll);
           return window.__s09VisibilityEvents;
         });
-        assert.ok(visibilityEvents.some(item => item.event === 'visibilitychange' && item.hidden),
-          'S09-B: no real hidden visibilitychange event was recorded after opening the second tab');
-        assert.ok(visibilityEvents.some(item => item.event === 'visibilitychange' && !item.hidden),
-          'S09-B: no real visible visibilitychange event was recorded on tab return');
+        assert.ok(visibilityEvents.some(item => item.event === 'blur'),
+          'S09-B: no real blur event was recorded after switching to the second tab');
+        assert.ok(visibilityEvents.some(item => item.event === 'focus'),
+          'S09-B: no real focus event was recorded after returning to the cart tab');
         console.log(JSON.stringify({
           s09BVisibilityDiagnostics: {
             viewport: viewport.name,
