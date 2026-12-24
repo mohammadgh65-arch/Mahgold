@@ -4,6 +4,8 @@
   const number = new Intl.NumberFormat('fa-IR');
   const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   const money = (value) => Number.isFinite(Number(value)) ? number.format(Math.round(Number(value))) + ' تومان' : 'استعلام قیمت';
+  const formatWeight = (value) => Number.isFinite(Number(value)) && value !== null && value !== '' && Number(value) > 0 ? number.format(Number(value)) + ' گرم' : 'وزن ثبت نشده';
+  const formatKarat = (value) => Number.isFinite(Number(value)) && value !== null && value !== '' && Number(value) > 0 ? number.format(Number(value)) + ' عیار' : 'عیار ثبت نشده';
   const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const safeMediaPath = (value) => {
     const path = String(value ?? '');
@@ -410,14 +412,24 @@
       root.innerHTML = products.slice(0, 8).map((product, index) => {
         const imagePath = safeContentImage(product.image_url);
         const image = imagePath
-          ? '<img loading="lazy" src="' + safe(imagePath) + '" alt="' + safe(product.name) + '" class="product-image">'
+          ? '<img loading="lazy" decoding="async" src="' + safe(imagePath) + '" alt="' + safe(product.name) + '" class="product-image">'
           : '<div class="product-image product-placeholder" aria-hidden="true">✦</div>';
-        const price = product.pricing_mode === 'manual' && product.pricing_verified === true ? money(product.price_toman) : 'استعلام قیمت';
-        return '<a class="product-card fade-up" href="/new-store/product.html?id=' + encodeURIComponent(product.id) + '" aria-label="مشاهده جزئیات ' + safe(product.name) + '">' + image +
-          '<div class="product-info"><span class="product-index">0' + (index + 1) + '</span>' +
+        const price = product.pricing_mode === 'manual' && product.pricing_verified === true
+          ? money(product.price_toman) : 'استعلام قیمت';
+        const stockValue = product.stock === null || product.stock === undefined || product.stock === ''
+          ? null : Number(product.stock);
+        const stockClass = stockValue === null || !Number.isFinite(stockValue)
+          ? 'is-unknown' : stockValue > 0 ? 'is-available' : 'is-unavailable';
+        const stockLabel = stockValue === null || !Number.isFinite(stockValue)
+          ? 'موجودی نامشخص' : stockValue > 0 ? 'موجود' : 'ناموجود';
+        const weight = formatWeight(product.weight_grams);
+        const karat = formatKarat(product.karat);
+        return '<a class="product-card home-product-card fade-up" href="/new-store/product.html?id=' + encodeURIComponent(product.id) + '" aria-label="مشاهده جزئیات ' + safe(product.name) + '">' +
+          '<div class="home-product-media">' + image + '<span class="home-product-stock ' + stockClass + '">' + stockLabel + '</span></div>' +
+          '<div class="product-info home-product-info"><div class="home-product-category">' + safe(product.category || 'محصول مه‌گلد') + '</div>' +
           '<h3 class="product-name">' + safe(product.name) + '</h3>' +
-          '<div class="product-price">' + price + '</div><span class="product-more">مشاهده جزئیات ←</span></div></a>';
-      }).join('');
+          '<div class="home-product-specs"><span>' + weight + '</span><span>' + karat + '</span></div>' +
+          '<div class="home-product-footer"><strong class="product-price">' + price + '</strong><span class="product-more">مشاهده جزئیات ←</span></div></div></a>';
       installDynamicReveals(root);
     } catch {
       if (request !== productsRequest) return;
