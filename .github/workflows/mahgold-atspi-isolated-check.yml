@@ -1199,7 +1199,6 @@ jobs:
           name: mahgold-atspi-s09h-independent-sessions
           path: |
             ${{ runner.temp }}/mahgold-atspi/session-*/*
-          if-no-files-found: warn
             ${{ runner.temp }}/mahgold-atspi/s09-h-cross-session-summary.json
           if-no-files-found: warn
           retention-days: 7
