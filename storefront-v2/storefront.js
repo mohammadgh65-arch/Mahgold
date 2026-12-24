@@ -430,6 +430,7 @@
           '<h3 class="product-name">' + safe(product.name) + '</h3>' +
           '<div class="home-product-specs"><span>' + weight + '</span><span>' + karat + '</span></div>' +
           '<div class="home-product-footer"><strong class="product-price">' + price + '</strong><span class="product-more">مشاهده جزئیات ←</span></div></div></a>';
+      }).join('');
       installDynamicReveals(root);
     } catch {
       if (request !== productsRequest) return;
