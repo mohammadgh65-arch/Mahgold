@@ -91,7 +91,7 @@ const newStoreOutput = path.join(output, 'new-store');
 fs.mkdirSync(newStoreOutput, { recursive: true });
 const newStoreFiles = [
   'index.html', 'storefront.css', 'storefront.js', 'design-system.css',
-  'storefront-theme.js', 'product.html', 'product-detail.js', 'cart.html',
+  'storefront-theme.js', 'product.html', 'product-detail.js', 'cart-store.js', 'cart.html',
   'cart.js', 'shop.css', 'shop.html', 'shop.js', 'categories.html', 'atelier.html', 'contact.html', 'contact.js', 'standalone-menu.js'
 ];
 for (const file of newStoreFiles) {

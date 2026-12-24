@@ -18,7 +18,7 @@ const mime = {
   '.woff2': 'font/woff2'
 };
 
-for (const name of ['index.html', 'storefront.css', 'design-system.css', 'storefront-theme.js', 'storefront.js', 'product.html', 'product-detail.js', 'cart.html', 'cart.js', 'shop/index.html', 'shop.css', 'shop.js']) {
+for (const name of ['index.html', 'storefront.css', 'design-system.css', 'storefront-theme.js', 'storefront.js', 'product.html', 'product-detail.js', 'cart-store.js', 'cart.html', 'cart.js', 'shop/index.html', 'shop.css', 'shop.js']) {
   assert.ok(fs.existsSync(path.join(dist, name)), `dist/new-store is missing ${name}`);
 }
 const logoImageName = 'grok_1797711581684.jpg';
