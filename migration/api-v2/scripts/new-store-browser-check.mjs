@@ -551,6 +551,11 @@ try {
     await page.locator('#cart-items .cart-item').waitFor();
     assert.equal(await page.locator('#cart-items .cart-item .cart-qty').innerText(), '۲', 'cart quantity did not persist after reload');
     await page.locator('#cart-items .cart-item [data-action="plus"]').click();
+    await page.waitForFunction(() => {
+      const quantity = document.querySelector('#cart-items .cart-item .cart-qty')?.textContent?.trim();
+      const subtotal = document.querySelector('#cart-total')?.textContent || '';
+      return quantity === '۳' && subtotal.includes('۳۷٬۵۰۰٬۰۰۰');
+    }, null, { timeout: 5000 });
     assert.equal(await page.locator('#cart-items .cart-item .cart-qty').innerText(), '۳', 'cart increment did not update quantity');
     await page.locator('#cart-items .cart-item [data-action="remove"]').click();
     await page.waitForFunction(() => document.querySelector('#cart-status')?.textContent.includes('خالی'));
