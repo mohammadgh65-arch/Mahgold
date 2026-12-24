@@ -28,7 +28,8 @@ async function scalar(client, sql, params = []) {
 
 async function main() {
   const c = db();
-  await c.connect();
+  const lockDb = db();
+  await Promise.all([c.connect(), lockDb.connect()]);
   const observedAt = new Date(Date.now() - 1000).toISOString();
   let server;
   try {
@@ -69,14 +70,20 @@ async function main() {
       }
     });
 
-    await c.query('SET ROLE mahgoldi_mahgold_api');
+    await Promise.all([c.query('SET ROLE mahgoldi_mahgold_api'), lockDb.query('SET ROLE mahgoldi_mahgold_api')]);
     const app = express();
     app.use(express.json());
     app.use(createTalasanjSyncRouter({
-      pool: c,
+      pool: {
+        query: c.query.bind(c),
+        connect: async () => ({
+          query: lockDb.query.bind(lockDb),
+          release() {}
+        })
+      },
       client: provider,
       syncSecret: SYNC_SECRET,
-      pricingReconciled: true
+      pricingCertificationCheck: async () => true
     }));
     server = await new Promise(resolve => {
       const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
@@ -116,6 +123,7 @@ async function main() {
       throw new Error('HTTP sync did not update the auto-priced product');
     }
 
+    await c.query('SET ROLE mahgoldi_mahgold_api');
     const second = await fetch(url, { method: 'POST', headers, body: '{}' });
     const secondBody = await second.json();
     if (second.status !== 200 || secondBody.ok !== true ||
@@ -124,6 +132,7 @@ async function main() {
       throw new Error('exact HTTP replay was not idempotent: ' + JSON.stringify(secondBody));
     }
 
+    await c.query('RESET ROLE');
     const historyCount = await scalar(
       c, "SELECT count(*)::int AS value FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'"
     );
@@ -141,7 +150,10 @@ async function main() {
     console.log('PASS: Stage 43H HTTP bearer gate -> Talasanj parser -> runtime-role SQL function -> atomic quote/history/product/audit; exact replay is idempotent');
   } finally {
     if (server) await new Promise(resolve => server.close(resolve));
-    await c.query('RESET ROLE').catch(() => {});
+    await Promise.all([
+      c.query('RESET ROLE').catch(() => {}),
+      lockDb.query('RESET ROLE').catch(() => {})
+    ]);
     await c.query(
       "DELETE FROM mahgold_private.provider_health_state WHERE provider='talasanj' AND symbol='gold_18k'"
     ).catch(() => {});
@@ -155,7 +167,7 @@ async function main() {
     await c.query("DELETE FROM public.market_quotes WHERE symbol='gold_18k'").catch(() => {});
     await c.query('DELETE FROM public.products WHERE id=$1', [PRODUCT_ID]).catch(() => {});
     await c.query('DELETE FROM public.store_settings WHERE id=1').catch(() => {});
-    await c.end();
+    await Promise.all([c.end(), lockDb.end()]);
   }
 }
 

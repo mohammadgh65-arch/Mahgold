@@ -20,6 +20,7 @@ function fixture() {
   fs.writeFileSync(path.join(root, 'app.js'), "require('./routes');\n");
   fs.writeFileSync(path.join(root, 'routes.js'), "module.exports = 1;\n");
   fs.writeFileSync(path.join(root, 'customer-auth-bridge.js'), "window.customerBridgeLoaded = true;\n");
+  fs.writeFileSync(path.join(root, 'talasanj-sync-cron.js'), "process.exitCode = 0;\\n");
   return root;
 }
 
@@ -33,17 +34,18 @@ test('builds sorted SHA-256 manifest from runtime dependency closure', () => {
   try {
     const result = buildManifest(root);
     assert.equal(result.format, 'mahgold-stage-deploy-manifest-v1');
-    assert.equal(result.fileCount, 5);
-    assert.deepEqual(result.files.map(file => file.path), ['app.js', 'customer-auth-bridge.js', 'package-lock.json', 'package.json', 'routes.js']);
+    assert.equal(result.fileCount, 6);
+    assert.deepEqual(result.files.map(file => file.path), ['app.js', 'customer-auth-bridge.js', 'package-lock.json', 'package.json', 'routes.js', 'talasanj-sync-cron.js']);
     assert.match(result.files[0].sha256, /^[a-f0-9]{64}$/);
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 
-test('always includes the browser-loaded customer auth bridge in Stage payload', () => {
+test('always includes the customer auth bridge and one-shot Talasanj cron runner in Stage payload', () => {
   const root = fixture();
   try {
     const result = buildManifest(root);
     assert.ok(result.files.some(file => file.path === 'customer-auth-bridge.js'));
+    assert.ok(result.files.some(file => file.path === 'talasanj-sync-cron.js'));
   } finally { fs.rmSync(root, { recursive: true, force: true }); }
 });
 

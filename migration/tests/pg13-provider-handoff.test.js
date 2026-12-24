@@ -32,9 +32,17 @@ async function manual(c, sessionDigest, proofDigest, price, reason) {
   );
 }
 async function authorize(c, sessionDigest, reason) {
+  const proofDigest = sha(token());
+  const proof = await c.query(
+    "INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,expires_at) " +
+    "SELECT user_id,$2,'market_quotes.write',now()+interval '5 minutes' " +
+    "FROM mahgold_private.auth_sessions WHERE token_digest=$1 RETURNING id",
+    [sessionDigest,proofDigest]
+  );
+  if (proof.rowCount !== 1) throw new Error('test provider-handoff Step-up proof could not be issued');
   return c.query(
-    'SELECT mahgold_private.admin_authorize_talasanj_gold18_handoff($1,NULL,$2) AS data',
-    [sessionDigest,reason]
+    'SELECT mahgold_private.admin_authorize_talasanj_gold18_handoff($1,$2,$3) AS data',
+    [sessionDigest,proofDigest,reason]
   );
 }
 async function ingest(c, price, observedAt) {

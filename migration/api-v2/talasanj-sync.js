@@ -12,7 +12,7 @@ function digest(value) {
   return crypto.createHash('sha256').update(value).digest();
 }
 
-function createTalasanjSyncRouter({ pool, client = null, syncSecret = null, pricingReconciled = false }) {
+function createTalasanjSyncRouter({ pool, client = null, syncSecret = null, pricingCertificationCheck = null }) {
   if (!pool || typeof pool.query !== 'function') throw new Error('pool is required');
   const router = express.Router();
   const syncLimiter = rateLimit({
@@ -26,7 +26,14 @@ function createTalasanjSyncRouter({ pool, client = null, syncSecret = null, pric
 
   // Scope provider throttling to this internal endpoint, not every route on the root-mounted router.
   router.post('/internal/market-quotes/gold-18k/sync', syncLimiter, async (req, res) => {
-    if (pricingReconciled !== true) {
+    let pricingCertified = false;
+    try {
+      pricingCertified = typeof pricingCertificationCheck === 'function' &&
+        await pricingCertificationCheck() === true;
+    } catch (_) {
+      pricingCertified = false;
+    }
+    if (!pricingCertified) {
       return res.status(503).json({ ok: false, error: 'pricing_reconciliation_pending' });
     }
     if (!client || typeof client.fetchGold18kQuote !== 'function' ||
@@ -43,11 +50,37 @@ function createTalasanjSyncRouter({ pool, client = null, syncSecret = null, pric
       return res.status(400).json({ ok: false, error: 'request_body_not_allowed' });
     }
 
-    const attemptId = health.newAttemptId();
-    // Health persistence is best-effort and isolated from the atomic quote-ingestion transaction.
-    const trackingEnabled = await health.beginAttempt(attemptId);
-    let failureRecorded = false;
+    // Hold a database session lock across provider fetch + ingestion so multiple
+    // cPanel cron invocations or app workers cannot overlap a Talasanj sync.
+    let lockClient;
     try {
+      lockClient = await pool.connect();
+      const lockResult = await lockClient.query(
+        "SELECT pg_try_advisory_lock(hashtext('mahgold:talasanj:sync-runner')) AS acquired"
+      );
+      if (lockResult.rows[0]?.acquired !== true) {
+        lockClient.release();
+        return res.status(409).json({ ok: false, error: 'sync_already_running' });
+      }
+    } catch (_) {
+      if (lockClient) {
+        try {
+          await lockClient.query(
+            "SELECT pg_advisory_unlock(hashtext('mahgold:talasanj:sync-runner'))"
+          );
+        } catch (_) {}
+        lockClient.release();
+      }
+      return res.status(503).json({ ok: false, error: 'quote_sync_unavailable' });
+    }
+
+    let trackingEnabled = false;
+    let failureRecorded = false;
+    let attemptId;
+    try {
+      attemptId = health.newAttemptId();
+      // Health persistence is best-effort and isolated from the atomic quote-ingestion transaction.
+      trackingEnabled = await health.beginAttempt(attemptId);
       const quote = await client.fetchGold18kQuote();
       if (trackingEnabled) await health.markProviderSuccess(attemptId);
 
@@ -77,6 +110,13 @@ function createTalasanjSyncRouter({ pool, client = null, syncSecret = null, pric
         /^[a-z0-9_]{1,80}$/.test(error.code) ? error.code : 'quote_sync_failed';
       console.error('Talasanj quote sync failed:', code);
       return res.status(503).json({ ok: false, error: 'quote_sync_unavailable' });
+    } finally {
+      try {
+        await lockClient.query(
+          "SELECT pg_advisory_unlock(hashtext('mahgold:talasanj:sync-runner'))"
+        );
+      } catch (_) {}
+      lockClient.release();
     }
   });
 

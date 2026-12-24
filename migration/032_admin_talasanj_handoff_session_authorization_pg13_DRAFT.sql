@@ -1,4 +1,4 @@
--- Stage 43JR: one-observation Talasanj handoff authorized by the authenticated admin session.
+-- Stage 43JR: one-observation Talasanj handoff requires a live admin session and one-time Step-up MFA.
 -- Draft only; apply exclusively to disposable PostgreSQL 13 in CI until separately approved.
 BEGIN;
 
@@ -7,7 +7,7 @@ CREATE TABLE IF NOT EXISTS mahgold_private.provider_handoff_authorizations (
   symbol text NOT NULL CHECK (symbol='gold_18k'),
   quote_id bigint NOT NULL REFERENCES public.market_quotes(id) ON DELETE RESTRICT,
   actor_user_id uuid NOT NULL REFERENCES public.app_users(id) ON DELETE RESTRICT,
-  step_up_id uuid UNIQUE REFERENCES mahgold_private.admin_step_up(id) ON DELETE RESTRICT,
+  step_up_id uuid NOT NULL UNIQUE REFERENCES mahgold_private.admin_step_up(id) ON DELETE RESTRICT,
   session_id uuid REFERENCES mahgold_private.auth_sessions(id) ON DELETE RESTRICT,
   reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 1 AND 500),
   created_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
@@ -18,7 +18,16 @@ CREATE TABLE IF NOT EXISTS mahgold_private.provider_handoff_authorizations (
   CHECK (consumed_at IS NULL OR revoked_at IS NULL)
 );
 ALTER TABLE mahgold_private.provider_handoff_authorizations ADD COLUMN IF NOT EXISTS session_id uuid REFERENCES mahgold_private.auth_sessions(id) ON DELETE RESTRICT;
-ALTER TABLE mahgold_private.provider_handoff_authorizations ALTER COLUMN step_up_id DROP NOT NULL;
+DO $provider_handoff_step_up_guard$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM mahgold_private.provider_handoff_authorizations WHERE step_up_id IS NULL
+  ) THEN
+    RAISE EXCEPTION 'STOP: provider handoff authorization contains rows without Step-up MFA evidence';
+  END IF;
+END
+$provider_handoff_step_up_guard$;
+ALTER TABLE mahgold_private.provider_handoff_authorizations ALTER COLUMN step_up_id SET NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS provider_handoff_one_pending_per_symbol_idx
   ON mahgold_private.provider_handoff_authorizations(symbol)
   WHERE consumed_at IS NULL AND revoked_at IS NULL;
@@ -53,12 +62,14 @@ AS $$
 DECLARE
   v_admin uuid;
   v_session_id uuid;
+  v_step_up_id uuid;
   v_quote public.market_quotes%ROWTYPE;
   v_authorization_id uuid;
   v_now timestamptz := transaction_timestamp();
   v_reason text;
 BEGIN
   IF p_session_digest IS NULL OR p_session_digest !~ '^[a-f0-9]{64}$'
+     OR p_step_up_digest IS NULL OR p_step_up_digest !~ '^[a-f0-9]{64}$'
      OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 500
      OR p_reason ~ '[[:cntrl:]]' THEN
     RAISE EXCEPTION 'invalid_provider_handoff_request' USING ERRCODE='22023';
@@ -78,6 +89,17 @@ BEGIN
     RAISE EXCEPTION 'admin_authentication_required' USING ERRCODE='28000';
   END IF;
 
+  UPDATE mahgold_private.admin_step_up
+  SET consumed_at=v_now
+  WHERE user_id=v_admin AND proof_digest=p_step_up_digest
+    AND action_scope='market_quotes.write'
+    AND consumed_at IS NULL AND revoked_at IS NULL
+    AND expires_at > v_now
+  RETURNING id INTO v_step_up_id;
+  IF v_step_up_id IS NULL THEN
+    RAISE EXCEPTION 'admin_step_up_required' USING ERRCODE='42501';
+  END IF;
+
   PERFORM pg_advisory_xact_lock(hashtext('mahgold:quote:talasanj:gold_18k'));
 
   SELECT * INTO v_quote
@@ -94,9 +116,9 @@ BEGIN
     AND revoked_at IS NULL AND expires_at <= v_now;
 
   INSERT INTO mahgold_private.provider_handoff_authorizations(
-    symbol,quote_id,actor_user_id,session_id,reason,created_at,expires_at
+    symbol,quote_id,actor_user_id,step_up_id,session_id,reason,created_at,expires_at
   ) VALUES(
-    'gold_18k',v_quote.id,v_admin,v_session_id,v_reason,v_now,v_now+interval '5 minutes'
+    'gold_18k',v_quote.id,v_admin,v_step_up_id,v_session_id,v_reason,v_now,v_now+interval '5 minutes'
   ) RETURNING id INTO v_authorization_id;
 
   RETURN jsonb_build_object(

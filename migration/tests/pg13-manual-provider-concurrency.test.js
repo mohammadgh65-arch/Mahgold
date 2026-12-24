@@ -1,6 +1,6 @@
 'use strict';
 
-// Stage 43IR boundary: provider and session-authorized manual writes share one
+// Stage 43IR boundary: provider and Step-up MFA-authorized manual writes share one
 // advisory lock. Irrespective of lock winner, the explicit manual action wins.
 const { Client } = require('../api-v2/node_modules/pg');
 const { randomUUID, randomBytes, createHash } = require('node:crypto');
@@ -50,12 +50,18 @@ async function main() {
     );
     await setup.query('RESET ROLE');
 
+    const stepUpDigest = sha(token());
+    await setup.query(
+      "INSERT INTO mahgold_private.admin_step_up(user_id,proof_digest,action_scope,expires_at) " +
+      "VALUES($1,$2,'market_quotes.write',now()+interval '5 minutes')",
+      [adminId,stepUpDigest]
+    );
     await Promise.all([manual.query('SET ROLE mahgoldi_mahgold_api'), provider.query('SET ROLE mahgoldi_mahgold_api')]);
     ready = true;
     const providerAt = new Date().toISOString();
     const manualWrite = manual.query(
-      'SELECT mahgold_private.admin_set_manual_gold18_quote($1,NULL,$2::numeric,$3) AS data',
-      [sessionDigest, '5100000', 'concurrent manual override']
+      'SELECT mahgold_private.admin_set_manual_gold18_quote($1,$2,$3::numeric,$4) AS data',
+      [sessionDigest,stepUpDigest,'5100000','concurrent manual override']
     );
     const providerWrite = provider.query(
       'SELECT mahgold_private.ingest_talasanj_gold18_quote($1::numeric,$2::timestamptz,$2::timestamptz) AS data',
@@ -110,6 +116,7 @@ async function main() {
     await setup.query("DELETE FROM public.market_quotes WHERE symbol='gold_18k'").catch(() => {});
     await setup.query('DELETE FROM public.products WHERE id=$1', [productId]).catch(() => {});
     await setup.query('DELETE FROM mahgold_private.auth_sessions WHERE token_digest=$1', [sessionDigest]).catch(() => {});
+    await setup.query('DELETE FROM mahgold_private.admin_step_up WHERE user_id=$1', [adminId]).catch(() => {});
     await setup.query('DELETE FROM public.store_admins WHERE user_id=$1', [adminId]).catch(() => {});
     await setup.query('DELETE FROM public.app_users WHERE id=$1', [adminId]).catch(() => {});
     await setup.query('DELETE FROM public.store_settings WHERE id=1').catch(() => {});

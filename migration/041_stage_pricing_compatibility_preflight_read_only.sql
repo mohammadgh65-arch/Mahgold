@@ -1,7 +1,7 @@
 -- Read-only compatibility preflight for the existing Mahgold Stage database.
 -- PostgreSQL 13.23 compatible. This file performs no DDL, DML, role or extension changes.
 -- Run only after selecting the intended Stage database. CI also permits its disposable mahgold_ci database.
--- It checks prerequisites for migrations 022, 023, 032, 044 and 045; it does not apply them.
+-- It checks prerequisites for migrations 022, 023, 024, 025, 030, 032, 044, 045 and 048; it does not apply them.
 
 BEGIN READ ONLY;
 
@@ -12,6 +12,8 @@ DECLARE
   v_col record;
   v_count bigint;
   v_has_fingerprint boolean;
+  v_function_def text;
+  v_step_up_not_null boolean;
   v_db text := current_database();
   v_major integer := current_setting('server_version_num')::integer / 10000;
 BEGIN
@@ -84,7 +86,7 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- Columns directly read or written by migrations 022, 023, 032, 044 and 045.
+  -- Columns directly read or written by migrations 022, 023, 024, 025, 044 and 045.
   FOR v_col IN
     SELECT * FROM (VALUES
       ('public','products','id'),('public','products','name'),
@@ -147,11 +149,12 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- Handoff relations are created by 025/032; validate their shape only when already present.
+  -- Preserve the project rule that every administrator quote mutation requires Step-up MFA.
+  -- Migrations 030 and 032 are deliberately excluded: they replace Step-up with session-only authorization.
   IF to_regclass('mahgold_private.provider_handoff_authorizations') IS NOT NULL THEN
     IF EXISTS (
       SELECT 1 FROM unnest(ARRAY[
-        'id','symbol','quote_id','actor_user_id','session_id','reason',
+        'id','symbol','quote_id','actor_user_id','step_up_id','reason',
         'expires_at','consumed_at','revoked_at'
       ]) AS expected(column_name)
       WHERE NOT EXISTS (
@@ -161,20 +164,72 @@ BEGIN
       )
     ) THEN
       v_failures := array_append(v_failures,
-        'Existing provider_handoff_authorizations table is missing required 025/032 columns');
-    ELSIF EXISTS (
-      SELECT 1 FROM pg_attribute a
-      WHERE a.attrelid=to_regclass('mahgold_private.provider_handoff_authorizations')
-        AND a.attname='step_up_id' AND a.attnum>0 AND NOT a.attisdropped
-        AND a.attnotnull
-    ) THEN
-      v_failures := array_append(v_failures,
-        'provider_handoff_authorizations.step_up_id must be nullable after migration 032');
+        'Existing provider_handoff_authorizations table is missing required MFA-gated 025 columns');
     ELSE
-      RAISE NOTICE 'PASS | existing provider handoff authorization schema is compatible with 032';
+      SELECT a.attnotnull INTO v_step_up_not_null
+      FROM pg_attribute a
+      WHERE a.attrelid='mahgold_private.provider_handoff_authorizations'::regclass
+        AND a.attname='step_up_id' AND a.attnum>0 AND NOT a.attisdropped;
+      IF v_step_up_not_null IS DISTINCT FROM true THEN
+        EXECUTE 'SELECT count(*) FROM mahgold_private.provider_handoff_authorizations WHERE step_up_id IS NULL'
+          INTO v_count;
+        IF v_count > 0 THEN
+          v_failures := array_append(v_failures,
+            format('provider handoff authorization has %s rows without Step-up MFA evidence',v_count));
+        ELSE
+          RAISE NOTICE 'READY | migration 032 must restore provider handoff step_up_id NOT NULL before certification';
+        END IF;
+      ELSE
+        RAISE NOTICE 'PASS | provider handoff authorization retains mandatory Step-up MFA';
+      END IF;
     END IF;
   ELSE
-    RAISE NOTICE 'READY | migrations 025/032 will create provider_handoff_authorizations';
+    RAISE NOTICE 'READY | migration 025 creates provider_handoff_authorizations with mandatory Step-up MFA';
+  END IF;
+
+  IF to_regclass('mahgold_private.manual_quote_audit') IS NOT NULL THEN
+    SELECT a.attnotnull INTO v_step_up_not_null
+    FROM pg_attribute a
+    WHERE a.attrelid='mahgold_private.manual_quote_audit'::regclass
+      AND a.attname='step_up_id' AND a.attnum>0 AND NOT a.attisdropped;
+    IF v_step_up_not_null IS DISTINCT FROM true THEN
+      EXECUTE 'SELECT count(*) FROM mahgold_private.manual_quote_audit WHERE step_up_id IS NULL'
+        INTO v_count;
+      IF v_count > 0 THEN
+        v_failures := array_append(v_failures,
+          format('manual quote audit has %s rows without Step-up MFA evidence',v_count));
+      ELSE
+        RAISE NOTICE 'READY | migration 030 must restore manual quote step_up_id NOT NULL before certification';
+      END IF;
+    ELSE
+      RAISE NOTICE 'PASS | manual quote audit retains mandatory Step-up MFA';
+    END IF;
+  ELSE
+    RAISE NOTICE 'READY | migration 024 creates the MFA-gated manual quote audit';
+  END IF;
+
+  IF to_regprocedure('mahgold_private.admin_set_manual_gold18_quote(text,text,numeric,text)') IS NOT NULL THEN
+    SELECT pg_get_functiondef(
+      'mahgold_private.admin_set_manual_gold18_quote(text,text,numeric,text)'::regprocedure
+    ) INTO v_function_def;
+    IF position('admin_step_up' IN v_function_def)=0
+       OR position('market_quotes.write' IN v_function_def)=0 THEN
+      RAISE NOTICE 'READY | migration 030 must restore Step-up MFA enforcement before certification';
+    ELSE
+      RAISE NOTICE 'PASS | manual quote mutation function enforces Step-up MFA';
+    END IF;
+  END IF;
+
+  IF to_regprocedure('mahgold_private.admin_authorize_talasanj_gold18_handoff(text,text,text)') IS NOT NULL THEN
+    SELECT pg_get_functiondef(
+      'mahgold_private.admin_authorize_talasanj_gold18_handoff(text,text,text)'::regprocedure
+    ) INTO v_function_def;
+    IF position('admin_step_up' IN v_function_def)=0
+       OR position('market_quotes.write' IN v_function_def)=0 THEN
+      RAISE NOTICE 'READY | migration 032 must restore Step-up MFA enforcement before certification';
+    ELSE
+      RAISE NOTICE 'PASS | provider handoff function enforces Step-up MFA';
+    END IF;
   END IF;
 
   IF to_regclass('mahgold_private.provider_handoff_audit') IS NOT NULL THEN
@@ -190,12 +245,12 @@ BEGIN
       )
     ) THEN
       v_failures := array_append(v_failures,
-        'Existing provider_handoff_audit table is missing required 025/032 columns');
+        'Existing provider_handoff_audit table is missing required 025 columns');
     ELSE
-      RAISE NOTICE 'PASS | existing provider handoff audit schema is compatible with 032';
+      RAISE NOTICE 'PASS | provider handoff audit schema';
     END IF;
   ELSE
-    RAISE NOTICE 'READY | migrations 025/032 will create provider_handoff_audit';
+    RAISE NOTICE 'READY | migration 025 creates provider_handoff_audit';
   END IF;
 
   IF to_regprocedure('mahgold_private.ingest_talasanj_gold18_quote(numeric,timestamp with time zone,timestamp with time zone)') IS NULL THEN

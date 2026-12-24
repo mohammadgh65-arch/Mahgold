@@ -16,7 +16,8 @@
     "stage:manifest": "node stage-deploy-manifest.js",
     "stage:package": "node stage-package.js . ../mahgold-stage-deploy.tar",
     "stage:rehearse": "node stage-install-rehearsal.js .",
-    "stage:doctor": "node stage-doctor.js"
+    "stage:doctor": "node stage-doctor.js",
+    "sync:talasanj": "node talasanj-sync-cron.js"
   },
   "engines": {
     "node": ">=22.23.0"

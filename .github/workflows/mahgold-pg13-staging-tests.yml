@@ -5,6 +5,7 @@ on:
     branches:
       - mahgold-independent-backend-migration
       - work/stage-pricing-install-preflight
+      - work/stage-pricing-provisional-gate
       - ci/mahgold-pricing-deadlock-20261219
       - fix/checkout-auto-pricing-parity-047
     paths:
@@ -300,11 +301,11 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/024_admin_manual_quote_pg13_DRAFT.sql
       - name: Apply Stage 57 verified automatic customer checkout pricing
         run: psql -v ON_ERROR_STOP=1 -f migration/047_customer_checkout_auto_pricing_pg13_DRAFT.sql
-      - name: Apply Stage 43IR session-only manual quote authorization
+      - name: Apply Stage 43IR session-bound manual quote authorization with mandatory Step-up MFA
         run: psql -v ON_ERROR_STOP=1 -f migration/030_admin_manual_quote_session_authorization_pg13_DRAFT.sql
       - name: Apply Stage 43J explicit provider handoff authorization
         run: psql -v ON_ERROR_STOP=1 -f migration/025_admin_talasanj_handoff_pg13_DRAFT.sql
-      - name: Apply Stage 43JR session-only provider handoff authorization
+      - name: Apply Stage 43JR session-bound provider handoff authorization with mandatory Step-up MFA
         run: psql -v ON_ERROR_STOP=1 -f migration/032_admin_talasanj_handoff_session_authorization_pg13_DRAFT.sql
       - name: Verify quote mutation function-only runtime privileges
         run: node migration/tests/pg13-quote-mutation-privileges.test.js
@@ -326,6 +327,12 @@ jobs:
         run: node migration/tests/pg13-provider-handoff.test.js
       - name: Run post-migration Stage pricing compatibility verification on disposable PostgreSQL 13
         run: psql -v ON_ERROR_STOP=1 -f migration/041_stage_pricing_compatibility_preflight_read_only.sql
+      - name: Apply provisional Stage-only pricing certification to disposable PostgreSQL 13
+        run: psql -v ON_ERROR_STOP=1 -f migration/049_stage_pricing_provisional_certification_pg13_DRAFT.sql
+      - name: Verify Stage-only pricing certificate, least privilege and revocation
+        run: psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-pricing-certification.sql
+      - name: Verify provisional certification migration is idempotent
+        run: psql -v ON_ERROR_STOP=1 -f migration/049_stage_pricing_provisional_certification_pg13_DRAFT.sql
       - name: Apply Stage 46A site content administration
         run: psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
       - name: Test recovered site-content seed insert, idempotency, and overwrite protection
@@ -623,6 +630,20 @@ jobs:
           END
           $verify$;
           SQL
+
+      - name: Apply consolidated Stage pricing installer in isolated exact-name PostgreSQL 13 database
+        env:
+          PGUSER: mahgoldi
+          PGPASSWORD: mahgoldi_ci_only
+          PGDATABASE: mahgoldi_mahgold_stage
+        run: psql -v ON_ERROR_STOP=1 -f migration/901_stage_install_022_049_REVIEW_ONLY.sql
+
+      - name: Verify Stage-only pricing certificate, least privilege and revocation on exact-name database
+        env:
+          PGUSER: mahgoldi
+          PGPASSWORD: mahgoldi_ci_only
+          PGDATABASE: mahgoldi_mahgold_stage
+        run: psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-pricing-certification.sql
 
   pg16-provider-health-migration:
     name: PostgreSQL 16 provider health migration and privilege regression

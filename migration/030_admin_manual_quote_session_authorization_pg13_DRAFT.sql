@@ -14,6 +14,7 @@ AS $$
 DECLARE
   v_admin uuid;
   v_session_id uuid;
+  v_step_up_id uuid;
   v_quote public.market_quotes%ROWTYPE;
   v_quote_found boolean := false;
   v_history_id bigint;
@@ -29,6 +30,7 @@ DECLARE
   v_now timestamptz := transaction_timestamp();
 BEGIN
   IF p_session_digest IS NULL OR p_session_digest !~ '^[a-f0-9]{64}$'
+     OR p_step_up_digest IS NULL OR p_step_up_digest !~ '^[a-f0-9]{64}$'
      OR p_price_toman IS NULL OR p_price_toman <= 0
      OR p_price_toman <> trunc(p_price_toman)
      OR p_price_toman > 9007199254740991
@@ -69,7 +71,18 @@ BEGIN
     v_action := 'created';
   END IF;
 
-  -- The authenticated one-hour admin session authorizes this quote mutation.
+  -- Both the live admin session and a fresh, one-time Step-up proof are mandatory.
+  UPDATE mahgold_private.admin_step_up
+  SET consumed_at=v_now
+  WHERE user_id=v_admin AND proof_digest=p_step_up_digest
+    AND action_scope='market_quotes.write'
+    AND consumed_at IS NULL AND revoked_at IS NULL
+    AND expires_at > v_now
+  RETURNING id INTO v_step_up_id;
+  IF v_step_up_id IS NULL THEN
+    RAISE EXCEPTION 'admin_step_up_required' USING ERRCODE='42501';
+  END IF;
+
   IF v_quote_found THEN
     UPDATE public.market_quotes
     SET title='طلای ۱۸ عیار، هر گرم',
@@ -112,11 +125,11 @@ BEGIN
   v_changed_count := (v_repricing->>'repriced_products')::integer;
 
   INSERT INTO mahgold_private.manual_quote_audit(
-    quote_history_id,quote_id,actor_user_id,session_id,action,
+    quote_history_id,quote_id,actor_user_id,step_up_id,session_id,action,
     previous_source,previous_price_toman,new_price_toman,reason,
     eligible_product_count,changed_product_count
   ) VALUES(
-    v_history_id,v_quote.id,v_admin,v_session_id,v_action,
+    v_history_id,v_quote.id,v_admin,v_step_up_id,v_session_id,v_action,
     v_previous_source,v_previous_price,p_price_toman,v_reason,
     v_eligible_count,v_changed_count
   ) RETURNING id INTO v_audit_id;
@@ -139,7 +152,16 @@ $$;
 ALTER TABLE mahgold_private.manual_quote_audit OWNER TO mahgoldi_mahgold_stage;
 ALTER TABLE mahgold_private.manual_quote_audit
   ADD COLUMN IF NOT EXISTS session_id uuid REFERENCES mahgold_private.auth_sessions(id) ON DELETE RESTRICT;
-ALTER TABLE mahgold_private.manual_quote_audit ALTER COLUMN step_up_id DROP NOT NULL;
+DO $manual_quote_step_up_guard$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM mahgold_private.manual_quote_audit WHERE step_up_id IS NULL
+  ) THEN
+    RAISE EXCEPTION 'STOP: manual quote audit contains rows without Step-up MFA evidence';
+  END IF;
+END
+$manual_quote_step_up_guard$;
+ALTER TABLE mahgold_private.manual_quote_audit ALTER COLUMN step_up_id SET NOT NULL;
 ALTER FUNCTION mahgold_private.admin_set_manual_gold18_quote(text,text,numeric,text)
   OWNER TO mahgoldi_mahgold_stage;
 
@@ -148,7 +170,5 @@ REVOKE ALL ON FUNCTION mahgold_private.admin_set_manual_gold18_quote(text,text,n
   FROM PUBLIC,mahgoldi_mahgold_api;
 GRANT EXECUTE ON FUNCTION mahgold_private.admin_set_manual_gold18_quote(text,text,numeric,text)
   TO mahgoldi_mahgold_api;
-
-COMMIT;
 
 COMMIT;

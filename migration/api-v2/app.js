@@ -126,7 +126,13 @@ const talasanjClient = process.env.TALASANJ_KEY
 app.use('/', createTalasanjSyncRouter({
   pool,
   client: talasanjClient,
-  syncSecret: process.env.TALASANJ_SYNC_SECRET
+  syncSecret: process.env.TALASANJ_SYNC_SECRET,
+  pricingCertificationCheck: async () => {
+    const result = await pool.query(
+      'SELECT mahgold_private.talasanj_pricing_reconciliation_is_certified() AS certified'
+    );
+    return result.rows[0]?.certified === true;
+  }
 }));
 
 app.use('/api', createCatalogRouter({ pool }));
