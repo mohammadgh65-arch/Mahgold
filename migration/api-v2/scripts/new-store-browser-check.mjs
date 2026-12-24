@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
 
@@ -68,7 +69,6 @@ const server = http.createServer((req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ headless: true });
-const headedBrowser = await chromium.launch({ headless: false, args: ['--disable-dev-shm-usage'] });
 const stockScenarioResults = [];
 try {
   for (const viewport of [
@@ -940,11 +940,14 @@ try {
       const apiPath = '/api/products/' + id;
       stockFixtures.set(id, 3);
 
-      const headedContext = await headedBrowser.newContext({
-        viewport: { width: viewport.width, height: viewport.height }
+      const headedUserDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mahgold-s09b-' + viewport.name + '-'));
+      const headedContext = await chromium.launchPersistentContext(headedUserDataDir, {
+        headless: false,
+        viewport: { width: viewport.width, height: viewport.height },
+        args: ['--disable-dev-shm-usage']
       });
       await headedContext.route('**/api/**', apiRouteHandler);
-      const headedPage = await headedContext.newPage();
+      const headedPage = headedContext.pages()[0] || await headedContext.newPage();
       headedPage.on('pageerror', error => pageErrors.push(error.stack || error.message));
       headedPage.on('response', response => {
         const responsePath = decodeURIComponent(new URL(response.url()).pathname);
@@ -1060,6 +1063,7 @@ try {
         }));
       } finally {
         await headedContext.close();
+        fs.rmSync(headedUserDataDir, { recursive: true, force: true });
       }
     });
 
@@ -1082,7 +1086,6 @@ try {
   }
 } finally {
   await browser.close();
-  await headedBrowser.close();
   await new Promise(resolve => server.close(resolve));
 }
 const failedStockScenarios = stockScenarioResults.filter(item => item.result === 'failed');
