@@ -2037,7 +2037,7 @@ GRANT EXECUTE ON FUNCTION mahgold_private.admin_set_manual_gold18_quote(text,tex
 COMMIT;
 
 -- ===== MIGRATION migration/032_admin_talasanj_handoff_session_authorization_pg13_DRAFT.sql =====
--- Stage 43JR: one-observation Talasanj handoff authorized by the authenticated admin session.
+-- Stage 43JR: one-observation Talasanj handoff requires a live admin session and one-time Step-up MFA.
 -- Draft only; apply exclusively to disposable PostgreSQL 13 in CI until separately approved.
 BEGIN;
 
@@ -2788,6 +2788,12 @@ AS $function$
          AND c.symbol='gold_18k'
          AND c.status='provisional_owner_approved'
          AND c.source_snapshot_date=DATE '2026-12-04'
+         AND c.backup_restore_workflow_run_id=47326331032
+         AND c.selected_backup_run_id=47269095546
+         AND c.source_functions_blob_sha1='2cefc472923659365c4902839dc2b20f55099527'
+         AND c.parity_test_blob_sha1='ad43c54bfdcd4f63163ec568905fa31e7f854474'
+         AND c.parity_workflow_run_id=51540641600
+         AND c.pg13_workflow_run_id=51540641642
          AND c.quote_trigger_vectors=512
          AND c.product_trigger_vectors=512
          AND c.mismatch_count=0
