@@ -29,7 +29,7 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
 
 /* MAHGOLD MASTER PALETTE — Ruby Atelier with Emerald and Royal Violet accents.
    Scoped to the selected default storefront skin; alternate skins remain untouched. */
-.reference-storefront.skin-default{
+.reference-storefront{
   color-scheme:dark;
 
   /* Brand identity */
@@ -59,7 +59,7 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
   --mg-bg:var(--mg-dark);
   --mg-surface:var(--mg-dark-raised);
   --mg-ink:var(--mg-dark-text);
-  --mg-muted:#DCC7C6;
+  --mg-muted:var(--mg-muted);
   --mg-line:rgba(217,175,168,.24);
 
   /* Semantic states */
@@ -72,14 +72,14 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
 
   /* Existing storefront aliases: retain the metallic treatment, update its hue. */
   --gold:var(--mg-rose-gold);
-  --gold-light:#F0D8D2;
+  --gold-light:var(--gold-light);
   --band-main:var(--mg-brand-primary);
   --band-dark:var(--mg-dark);
   --dark:var(--mg-dark);
   --dark-2:var(--mg-dark-raised);
   --cream:var(--mg-dark-text);
-  --cream-soft:#DCC7C6;
-  --cream-muted:#DCC7C6;
+  --cream-soft:var(--mg-muted);
+  --cream-muted:var(--mg-muted);
   --mg-accent:var(--mg-rose-gold);
 
   /* Rose-gold metallic ramp */
@@ -93,22 +93,22 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
 }
 
 /* Semantic accent mapping: ruby remains primary; emerald and violet are restrained secondary roles. */
-.reference-storefront.skin-default .option-btn.active,
-.reference-storefront.skin-default .option-btn:hover{
+.reference-storefront .option-btn.active,
+.reference-storefront .option-btn:hover{
   border-color:var(--mg-emerald);
   background:color-mix(in srgb,var(--mg-emerald) 12%,transparent);
-  color:#9DD5B8;
+  color:var(--mg-emerald-highlight);
 }
-.reference-storefront.skin-default .builder-selection{
-  color:#C8B3E8;
+.reference-storefront .builder-selection{
+  color:var(--mg-violet-highlight);
   border-top-color:color-mix(in srgb,var(--mg-violet) 45%,transparent);
 }
-.reference-storefront.skin-default .hero-float.float-4{color:#D4C2F0}
-.reference-storefront.skin-default .hero-float.float-5{color:#A8D9C2}
-.reference-storefront.skin-default .btn-outline{
+.reference-storefront .hero-float.float-4{color:var(--mg-violet-highlight)}
+.reference-storefront .hero-float.float-5{color:var(--mg-emerald-highlight)}
+.reference-storefront .btn-outline{
   border-color:color-mix(in srgb,var(--mg-violet) 68%,transparent);
 }
-.reference-storefront.skin-default .btn-outline:hover{
+.reference-storefront .btn-outline:hover{
   border-color:var(--mg-violet);
   background:color-mix(in srgb,var(--mg-violet) 16%,transparent);
 }
@@ -119,119 +119,119 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
    hero, CTA, collection, category, market, atelier and footer rules. These
    scoped overrides connect those rendered components to the master tokens.
    No layout, spacing, typography, imagery, animation or alternate skin changes. */
-.reference-storefront.skin-default{
+.reference-storefront{
   background-color:var(--mg-bg);
   color:var(--mg-ink);
 }
-.reference-storefront.skin-default .hero-band{
+.reference-storefront .hero-band{
   background:linear-gradient(90deg,var(--mg-dark),var(--mg-brand-primary) 50%,var(--mg-dark));
   border-block-color:color-mix(in srgb,var(--mg-rose-gold) 55%,transparent);
 }
-.reference-storefront.skin-default .hero-eyebrow,
-.reference-storefront.skin-default .section-eyebrow{
+.reference-storefront .hero-eyebrow,
+.reference-storefront .section-eyebrow{
   color:var(--mg-rose-gold);
 }
-.reference-storefront.skin-default .hero-title,
-.reference-storefront.skin-default .section-title{
+.reference-storefront .hero-title,
+.reference-storefront .section-title{
   color:var(--mg-dark-text);
 }
-.reference-storefront.skin-default .btn-primary{
+.reference-storefront .btn-primary{
   background:var(--mg-brand-primary);
   border-color:var(--mg-brand-secondary);
   color:var(--mg-dark-text);
 }
-.reference-storefront.skin-default .btn-primary:hover{
+.reference-storefront .btn-primary:hover{
   background:var(--mg-brand-hover);
   border-color:var(--mg-rose);
   box-shadow:0 10px 25px color-mix(in srgb,var(--mg-brand-primary) 35%,transparent);
 }
-.reference-storefront.skin-default .btn-outline{
+.reference-storefront .btn-outline{
   color:var(--mg-dark-text);
   border-color:color-mix(in srgb,var(--mg-violet) 78%,var(--mg-rose-gold));
 }
-.reference-storefront.skin-default .btn-outline:hover{
+.reference-storefront .btn-outline:hover{
   background:color-mix(in srgb,var(--mg-violet) 22%,transparent);
   border-color:var(--mg-violet);
 }
-.reference-storefront.skin-default .collections{
+.reference-storefront .collections{
   background:var(--mg-dark);
 }
-.reference-storefront.skin-default .product-card{
+.reference-storefront .product-card{
   background:var(--mg-dark-raised);
   border:1px solid var(--mg-line);
 }
-.reference-storefront.skin-default .product-card:hover{
+.reference-storefront .product-card:hover{
   box-shadow:0 25px 50px color-mix(in srgb,var(--mg-brand-primary) 28%,transparent);
 }
-.reference-storefront.skin-default .product-placeholder{
+.reference-storefront .product-placeholder{
   background:linear-gradient(135deg,var(--mg-dark-raised),var(--mg-brand-primary));
   color:var(--mg-rose-gold);
 }
-.reference-storefront.skin-default .category-band{
+.reference-storefront .category-band{
   background:var(--mg-dark-raised);
 }
-.reference-storefront.skin-default .category-tile{
+.reference-storefront .category-tile{
   border-color:color-mix(in srgb,var(--mg-rose-gold) 38%,transparent);
   color:var(--mg-dark-text);
 }
-.reference-storefront.skin-default .category-tile:hover{
+.reference-storefront .category-tile:hover{
   background:color-mix(in srgb,var(--mg-emerald) 18%,var(--mg-dark-raised));
   border-color:var(--mg-emerald);
 }
-.reference-storefront.skin-default .category-number,
-.reference-storefront.skin-default .category-arrow{
-  color:#A8D9C2;
+.reference-storefront .category-number,
+.reference-storefront .category-arrow{
+  color:var(--mg-emerald-highlight);
 }
-.reference-storefront.skin-default .market-strip{
+.reference-storefront .market-strip{
   background:var(--mg-brand-primary);
   color:var(--mg-dark-text);
 }
-.reference-storefront.skin-default .atelier{
+.reference-storefront .atelier{
   background:linear-gradient(180deg,var(--mg-dark-raised),var(--mg-dark));
 }
-.reference-storefront.skin-default .atelier-title span,
-.reference-storefront.skin-default .step-num,
-.reference-storefront.skin-default .author{
+.reference-storefront .atelier-title span,
+.reference-storefront .step-num,
+.reference-storefront .author{
   color:var(--mg-rose-gold);
 }
-.reference-storefront.skin-default .step{
+.reference-storefront .step{
   border-color:color-mix(in srgb,var(--mg-rose-gold) 25%,transparent);
 }
-.reference-storefront.skin-default .step:hover{
+.reference-storefront .step:hover{
   border-color:var(--mg-emerald);
   background:color-mix(in srgb,var(--mg-emerald) 10%,transparent);
 }
-.reference-storefront.skin-default .builder{
+.reference-storefront .builder{
   background:var(--mg-dark);
 }
-.reference-storefront.skin-default .builder-preview{
+.reference-storefront .builder-preview{
   background:var(--mg-dark-raised);
 }
-.reference-storefront.skin-default .option-btn{
+.reference-storefront .option-btn{
   border-color:color-mix(in srgb,var(--mg-rose-gold) 35%,transparent);
 }
-.reference-storefront.skin-default .option-btn.active,
-.reference-storefront.skin-default .option-btn:hover{
+.reference-storefront .option-btn.active,
+.reference-storefront .option-btn:hover{
   border-color:var(--mg-emerald);
   background:color-mix(in srgb,var(--mg-emerald) 16%,transparent);
-  color:#A8D9C2;
+  color:var(--mg-emerald-highlight);
 }
-.reference-storefront.skin-default .builder-selection{
+.reference-storefront .builder-selection{
   border-top-color:color-mix(in srgb,var(--mg-violet) 65%,transparent);
-  color:#D4C2F0;
+  color:var(--mg-violet-highlight);
 }
-.reference-storefront.skin-default .testimonial{
+.reference-storefront .testimonial{
   background:var(--mg-dark-raised);
 }
-.reference-storefront.skin-default .reference-footer{
-  background:#1F0C14;
+.reference-storefront .reference-footer{
+  background:color-mix(in srgb,var(--band-dark) 88%,#000);
   color:var(--mg-muted);
   border-top-color:var(--mg-line);
 }
-.reference-storefront.skin-default .footer-logo{
+.reference-storefront .footer-logo{
   color:var(--mg-rose-gold);
 }
-.reference-storefront.skin-default .toast{
+.reference-storefront .toast{
   background:var(--mg-dark-raised);
   color:var(--mg-dark-text);
   border-color:var(--mg-line);
@@ -242,7 +242,7 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
    Supporting hues now have balanced perceptual ramps rather than single flat swatches.
    Core Ruby identity (#7C233E) is intentionally unchanged.
    Ramp steps are ordered 50/100/200/300/400/500/600/700/800/900. */
-.reference-storefront.skin-default{
+.reference-storefront{
   /* Rose: soft blush through confident berry, harmonized to the ruby brand. */
   --mg-rose-50:#FBF2F3;
   --mg-rose-100:#F5E3E6;
@@ -271,7 +271,7 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
   --mg-emerald-50:#F0F8F3;
   --mg-emerald-100:#DCEFE3;
   --mg-emerald-200:#C1E2D0;
-  --mg-emerald-300:#9DD5B8;
+  --mg-emerald-300:var(--mg-emerald-highlight);
   --mg-emerald-400:#70B997;
   --mg-emerald-500:#398D70;
   --mg-emerald-600:#176B55;
@@ -318,57 +318,57 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
 }
 
 /* Use the refined supporting ramps consistently on the existing storefront elements. */
-.reference-storefront.skin-default .hero-eyebrow,
-.reference-storefront.skin-default .section-eyebrow,
-.reference-storefront.skin-default .atelier-title span,
-.reference-storefront.skin-default .step-num,
-.reference-storefront.skin-default .author,
-.reference-storefront.skin-default .footer-logo{
+.reference-storefront .hero-eyebrow,
+.reference-storefront .section-eyebrow,
+.reference-storefront .atelier-title span,
+.reference-storefront .step-num,
+.reference-storefront .author,
+.reference-storefront .footer-logo{
   color:var(--mg-rose-gold-300);
 }
-.reference-storefront.skin-default .hero-band{
+.reference-storefront .hero-band{
   border-block-color:color-mix(in srgb,var(--mg-rose-gold-500) 62%,transparent);
 }
-.reference-storefront.skin-default .product-card{
+.reference-storefront .product-card{
   border-color:color-mix(in srgb,var(--mg-rose-gold-500) 24%,transparent);
 }
-.reference-storefront.skin-default .product-card:hover{
+.reference-storefront .product-card:hover{
   border-color:color-mix(in srgb,var(--mg-rose-500) 72%,transparent);
 }
-.reference-storefront.skin-default .category-tile{
+.reference-storefront .category-tile{
   border-color:color-mix(in srgb,var(--mg-rose-gold-400) 42%,transparent);
 }
-.reference-storefront.skin-default .category-tile:hover,
-.reference-storefront.skin-default .step:hover{
+.reference-storefront .category-tile:hover,
+.reference-storefront .step:hover{
   border-color:var(--mg-emerald-500);
   background:color-mix(in srgb,var(--mg-emerald-700) 22%,var(--mg-dark-raised));
 }
-.reference-storefront.skin-default .category-number,
-.reference-storefront.skin-default .category-arrow,
-.reference-storefront.skin-default .option-btn.active,
-.reference-storefront.skin-default .option-btn:hover{
+.reference-storefront .category-number,
+.reference-storefront .category-arrow,
+.reference-storefront .option-btn.active,
+.reference-storefront .option-btn:hover{
   color:var(--mg-emerald-300);
 }
-.reference-storefront.skin-default .option-btn.active,
-.reference-storefront.skin-default .option-btn:hover{
+.reference-storefront .option-btn.active,
+.reference-storefront .option-btn:hover{
   border-color:var(--mg-emerald-500);
   background:color-mix(in srgb,var(--mg-emerald-700) 25%,transparent);
 }
-.reference-storefront.skin-default .builder-selection{
+.reference-storefront .builder-selection{
   color:var(--mg-violet-300);
   border-top-color:color-mix(in srgb,var(--mg-violet-500) 72%,transparent);
 }
-.reference-storefront.skin-default .btn-outline{
+.reference-storefront .btn-outline{
   border-color:color-mix(in srgb,var(--mg-violet-400) 78%,transparent);
 }
-.reference-storefront.skin-default .btn-outline:hover{
+.reference-storefront .btn-outline:hover{
   border-color:var(--mg-violet-500);
   background:color-mix(in srgb,var(--mg-violet-700) 28%,transparent);
 }
-.reference-storefront.skin-default .market-strip{
+.reference-storefront .market-strip{
   background:linear-gradient(100deg,var(--mg-brand-primary),var(--mg-brand-secondary));
 }
-.reference-storefront.skin-default .product-placeholder{
+.reference-storefront .product-placeholder{
   background:linear-gradient(135deg,var(--mg-dark-raised),var(--mg-brand-primary) 58%,var(--mg-rose-800));
   color:var(--mg-rose-gold-200);
 }
@@ -376,98 +376,98 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
 /* RUBY ATELIER — visible jewel-tone balance.
    Ruby remains the primary brand color. Emerald and violet now receive
    unmistakable section-level roles on existing storefront components. */
-.reference-storefront.skin-default .category-band{
+.reference-storefront .category-band{
   background:
     radial-gradient(ellipse at 12% 18%,color-mix(in srgb,var(--mg-emerald-500) 24%,transparent),transparent 48%),
-    linear-gradient(118deg,var(--mg-emerald-900),#17231F 58%,var(--mg-dark));
+    linear-gradient(118deg,var(--mg-emerald-900),color-mix(in srgb,var(--band-dark) 78%,#4f9) 58%,var(--mg-dark));
   border-block:1px solid color-mix(in srgb,var(--mg-emerald-400) 35%,transparent);
 }
-.reference-storefront.skin-default .category-tile{
+.reference-storefront .category-tile{
   background:color-mix(in srgb,var(--mg-emerald-800) 30%,var(--mg-dark-raised));
   border-color:color-mix(in srgb,var(--mg-emerald-400) 48%,transparent);
 }
-.reference-storefront.skin-default .category-tile:hover{
+.reference-storefront .category-tile:hover{
   background:color-mix(in srgb,var(--mg-emerald-700) 42%,var(--mg-dark-raised));
   border-color:var(--mg-emerald-300);
   box-shadow:0 12px 28px color-mix(in srgb,var(--mg-emerald-900) 55%,transparent);
 }
-.reference-storefront.skin-default .market-strip{
+.reference-storefront .market-strip{
   background:linear-gradient(100deg,var(--mg-violet-900),var(--mg-violet-700) 52%,var(--mg-brand-primary));
   border-block:1px solid color-mix(in srgb,var(--mg-violet-300) 40%,transparent);
 }
-.reference-storefront.skin-default .atelier{
+.reference-storefront .atelier{
   background:
     radial-gradient(ellipse at 88% 12%,color-mix(in srgb,var(--mg-violet-600) 30%,transparent),transparent 52%),
-    linear-gradient(145deg,var(--mg-violet-900),#21172E 58%,var(--mg-dark));
+    linear-gradient(145deg,var(--mg-violet-900),color-mix(in srgb,var(--band-dark) 78%,#a8f) 58%,var(--mg-dark));
   border-block:1px solid color-mix(in srgb,var(--mg-violet-400) 32%,transparent);
 }
-.reference-storefront.skin-default .step{
+.reference-storefront .step{
   background:color-mix(in srgb,var(--mg-violet-800) 24%,var(--mg-dark-raised));
   border-color:color-mix(in srgb,var(--mg-violet-300) 32%,transparent);
 }
-.reference-storefront.skin-default .step:hover{
+.reference-storefront .step:hover{
   background:color-mix(in srgb,var(--mg-violet-700) 38%,var(--mg-dark-raised));
   border-color:var(--mg-violet-300);
 }
-.reference-storefront.skin-default .builder{
+.reference-storefront .builder{
   background:
     radial-gradient(ellipse at 8% 85%,color-mix(in srgb,var(--mg-emerald-700) 25%,transparent),transparent 52%),
-    linear-gradient(120deg,var(--mg-dark),#18251F 58%,var(--mg-dark));
+    linear-gradient(120deg,var(--mg-dark),color-mix(in srgb,var(--band-dark) 78%,#4f9) 58%,var(--mg-dark));
   border-block:1px solid color-mix(in srgb,var(--mg-emerald-500) 28%,transparent);
 }
-.reference-storefront.skin-default .builder-preview{
+.reference-storefront .builder-preview{
   background:linear-gradient(145deg,var(--mg-violet-900),var(--mg-emerald-900));
   border:1px solid color-mix(in srgb,var(--mg-violet-300) 38%,transparent);
 }
-.reference-storefront.skin-default .builder-form .section-eyebrow{
+.reference-storefront .builder-form .section-eyebrow{
   color:var(--mg-violet-300);
 }
-.reference-storefront.skin-default .option-btn{
+.reference-storefront .option-btn{
   background:color-mix(in srgb,var(--mg-emerald-900) 24%,transparent);
   border-color:color-mix(in srgb,var(--mg-emerald-300) 36%,transparent);
 }
-.reference-storefront.skin-default .option-btn.active,
-.reference-storefront.skin-default .option-btn:hover{
+.reference-storefront .option-btn.active,
+.reference-storefront .option-btn:hover{
   color:var(--mg-emerald-100);
   background:color-mix(in srgb,var(--mg-emerald-600) 38%,transparent);
   border-color:var(--mg-emerald-300);
 }
-.reference-storefront.skin-default .builder-selection{
+.reference-storefront .builder-selection{
   color:var(--mg-violet-200);
   border-top-color:var(--mg-violet-400);
 }
-.reference-storefront.skin-default .btn-outline{
+.reference-storefront .btn-outline{
   background:color-mix(in srgb,var(--mg-violet-900) 24%,transparent);
   border-color:var(--mg-violet-300);
 }
-.reference-storefront.skin-default .btn-outline:hover{
+.reference-storefront .btn-outline:hover{
   color:#FFFDFC;
   background:var(--mg-violet-700);
   border-color:var(--mg-violet-200);
 }
-.reference-storefront.skin-default .hero-float.float-4{
+.reference-storefront .hero-float.float-4{
   color:var(--mg-violet-300);
 }
-.reference-storefront.skin-default .hero-float.float-5{
+.reference-storefront .hero-float.float-5{
   color:var(--mg-emerald-300);
 }
-.reference-storefront.skin-default .product-card:hover{
+.reference-storefront .product-card:hover{
   border-color:var(--mg-emerald-400);
   box-shadow:0 18px 42px color-mix(in srgb,var(--mg-emerald-900) 42%,transparent);
 }
-.reference-storefront.skin-default .testimonial{
+.reference-storefront .testimonial{
   background:linear-gradient(115deg,var(--mg-dark-raised),color-mix(in srgb,var(--mg-violet-900) 48%,var(--mg-dark-raised)));
   border-block:1px solid color-mix(in srgb,var(--mg-violet-400) 28%,transparent);
 }
-.reference-storefront.skin-default .private{
+.reference-storefront .private{
   background:
     radial-gradient(ellipse at 90% 10%,color-mix(in srgb,var(--mg-emerald-800) 24%,transparent),transparent 50%),
     var(--mg-dark);
 }
-.reference-storefront.skin-default .private-item{
+.reference-storefront .private-item{
   border-color:color-mix(in srgb,var(--mg-rose-gold-500) 24%,transparent);
 }
-.reference-storefront.skin-default .reference-footer{
-  background:linear-gradient(110deg,#1F0C14,var(--mg-violet-900));
+.reference-storefront .reference-footer{
+  background:linear-gradient(110deg,color-mix(in srgb,var(--band-dark) 88%,#000),var(--mg-violet-900));
   border-top-color:color-mix(in srgb,var(--mg-violet-300) 32%,transparent);
 }
