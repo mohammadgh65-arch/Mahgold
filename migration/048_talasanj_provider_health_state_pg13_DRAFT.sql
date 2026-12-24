@@ -4,7 +4,7 @@
 
 BEGIN;
 
-CREATE TABLE mahgold_private.provider_health_state (
+CREATE TABLE IF NOT EXISTS mahgold_private.provider_health_state (
   provider text NOT NULL CHECK (provider = 'talasanj'),
   symbol text NOT NULL CHECK (symbol = 'gold_18k'),
   active_attempt_id uuid NOT NULL,
