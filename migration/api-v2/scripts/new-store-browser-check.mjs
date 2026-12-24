@@ -1001,7 +1001,7 @@ try {
           }, 50);
         });
 
-        await headedPage.waitForFunction(() => document.hidden === true, null, { timeout: 5000 });
+        // Background tabs may pause requestAnimationFrame; read their real DOM state directly.
         const backgroundState = await headedPage.evaluate(() => ({
           hasFocus: document.hasFocus(),
           hidden: document.hidden,
@@ -1018,7 +1018,7 @@ try {
           new URL(response.url()).pathname === apiPath && response.ok(),
         { timeout: 6000 });
         await headedPage.bringToFront();
-        await headedPage.waitForFunction(() => document.hidden === false, null, { timeout: 5000 });
+        await headedPage.waitForFunction(() => document.hidden === false, null, { polling: 100, timeout: 5000 });
         const foregroundState = await headedPage.evaluate(() => ({
           hasFocus: document.hasFocus(),
           hidden: document.hidden,
