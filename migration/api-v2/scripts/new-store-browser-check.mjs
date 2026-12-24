@@ -111,6 +111,7 @@ try {
           { id: '123e4567-e89b-42d3-a456-426614174001', name: 'دستبند چرمی آزمایشی', category: 'دستبند چرمی', price_toman: 18500000, pricing_mode: 'auto', pricing_verified: false }
         ];
         const category = url.searchParams.get('category');
+        if (category === 'انگشتر') await new Promise(resolve => setTimeout(resolve, 140));
         return route.fulfill({
           status: 200, contentType: 'application/json',
           body: JSON.stringify({ ok: true, products: category ? products.filter(p => p.category === category) : products, has_more: false, next_cursor: null, limit: 8 })
@@ -228,8 +229,17 @@ try {
     await page.locator('#special-grid .special-card').first().click();
     await page.waitForFunction(() => document.querySelectorAll('#product-grid .product-card').length === 1);
     assert.ok(apiCalls.some(call => new URL(call, origin).searchParams.get('category') === 'انگشتر'), 'special card did not filter the linked catalog category');
+    await page.locator('#category-list [data-category="انگشتر"]').click();
     await page.locator('#category-list [data-category="دستبند چرمی"]').click();
-    await page.waitForFunction(() => document.querySelectorAll('#product-grid .product-card').length === 1);
+    await page.waitForFunction(() => {
+      const grid = document.querySelector('#product-grid');
+      return grid?.querySelectorAll('.product-card').length === 1 &&
+        grid.textContent.includes('دستبند چرمی آزمایشی');
+    });
+    await page.waitForTimeout(220);
+    assert.ok((await page.locator('#product-grid').innerText()).includes('دستبند چرمی آزمایشی'),
+      'a slower earlier category response overwrote the latest category selection');
+
     const defaultPaletteVisuals = await page.evaluate(() => {
       const band = document.querySelector('.hero-band');
       const inner = document.querySelector('.hero-band-inner');
