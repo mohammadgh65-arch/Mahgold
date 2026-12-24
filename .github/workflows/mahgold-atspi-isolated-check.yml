@@ -95,7 +95,7 @@ jobs:
                 visiblePageIndices: pageState.filter(item => !item.hidden).map(item => item.index)
               };
               snapshots.push(sample);
-              fs.appendFileSync(outDir + '/cdp-snapshots.jsonl', JSON.stringify(sample) + '\\n');
+              fs.appendFileSync(outDir + '/cdp-snapshots.jsonl', JSON.stringify(sample) + '\n');
             }
 
             for (const index of [1, 0, 2, 1, 0]) {
@@ -196,6 +196,9 @@ jobs:
           import json
           import os
           import time
+          from datetime import datetime
+          import gi
+          gi.require_version("Atspi", "2.0")
           from gi.repository import Atspi, GLib
 
           init_result = Atspi.init()
@@ -290,19 +293,46 @@ jobs:
                       except json.JSONDecodeError:
                           pass
 
-          titles = [
-              page.get("title", "")
-              for sample in snapshots
-              for page in sample.get("pages", [])
-          ]
-          unique_titles = list(dict.fromkeys(titles))
           for event in report["selected_events"]:
               event_name = event.get("name", "")
-              matches = [
-                  title for title in unique_titles
-                  if title and (title in event_name or event_name in title)
-              ]
-              event["matched_page_titles"] = matches
+              matches = []
+              if event_name:
+                  for sample in snapshots:
+                      for page in sample.get("pages", []):
+                          title = page.get("title", "")
+                          if title and (title in event_name or event_name in title):
+                              matches.append({
+                                  "index": page.get("index"),
+                                  "title": title
+                              })
+              event["matched_pages"] = list({
+                  (item["index"], item["title"]): item for item in matches
+              }.values())
+
+              if snapshots:
+                  event_time = event.get("timestamp", 0)
+                  nearest = min(
+                      snapshots,
+                      key=lambda sample: abs(
+                          datetime.fromisoformat(sample["timestamp"]).timestamp() - event_time
+                      )
+                  )
+                  event["nearest_cdp_sample"] = {
+                      "timestamp": nearest.get("timestamp"),
+                      "label": nearest.get("label"),
+                      "visible_page_indices": nearest.get("visiblePageIndices", [])
+                  }
+                  visible = set(nearest.get("visiblePageIndices", []))
+                  comparisons = []
+                  for page in event["matched_pages"]:
+                      is_visible = page["index"] in visible
+                      comparisons.append({
+                          **page,
+                          "cdp_visible": is_visible,
+                          "atspi_selected": bool(event.get("selected")),
+                          "visibility_agrees": is_visible == bool(event.get("selected"))
+                      })
+                  event["page_visibility_comparisons"] = comparisons
 
           report["cdp_snapshot_count"] = len(snapshots)
           report["cdp_active_page_samples"] = [
@@ -313,11 +343,21 @@ jobs:
               }
               for sample in snapshots
           ]
+          comparisons = [
+              comparison
+              for event in report["selected_events"]
+              for comparison in event.get("page_visibility_comparisons", [])
+          ]
           report["correlation"] = {
               "event_count": len(report["selected_events"]),
               "events_with_page_title_match": sum(
                   1 for event in report["selected_events"]
-                  if event.get("matched_page_titles")
+                  if event.get("matched_pages")
+              ),
+              "visibility_comparisons": len(comparisons),
+              "visibility_agreements": sum(
+                  1 for comparison in comparisons
+                  if comparison["visibility_agrees"]
               ),
               "unique_visible_page_indices": sorted({
                   index
