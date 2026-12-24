@@ -133,9 +133,6 @@ test('GET products applies parameterized category and full-text substring search
   assert.match(query, /LIMIT \$5/);
   assert.match(query, /mahgold_private\.get_public_product_gallery\(id\) AS gallery_images/);
   assert.match(query, /created_at::text AS cursor_created_at/);
-  assert.match(query, /created_at < \$2::timestamptz/);
-  assert.match(query, /created_at = \$2::timestamptz AND id > \$3::uuid/);
-  assert.match(query, /LIMIT \$4/);
   assert.doesNotMatch(query, /seller_profit_percent|commission_percent|labor_value/);
 });
 
