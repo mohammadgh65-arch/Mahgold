@@ -471,3 +471,97 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
   background:linear-gradient(110deg,color-mix(in srgb,var(--band-dark) 88%,#000),var(--mg-violet-900));
   border-top-color:color-mix(in srgb,var(--mg-violet-300) 32%,transparent);
 }
+
+
+/* MAHGOLD GLOBAL THEME TOKENS
+   One palette contract for every customer-facing storefront page.
+   The selected base hue drives brand, surfaces, borders, controls and metallic accents. */
+.reference-storefront{
+  --mg-brand-primary:var(--band-main);
+  --mg-brand-hover:color-mix(in srgb,var(--band-main) 82%,#000);
+  --mg-brand-secondary:color-mix(in srgb,var(--band-main) 72%,#fff);
+  --mg-rose:color-mix(in srgb,var(--band-main) 58%,var(--gold));
+  --mg-rose-gold:var(--metal-mid);
+  --mg-emerald:color-mix(in srgb,var(--band-main) 68%,#72c49b);
+  --mg-emerald-soft:color-mix(in srgb,var(--band-dark) 82%,#72c49b);
+  --mg-violet:color-mix(in srgb,var(--band-main) 68%,#a88bd6);
+  --mg-violet-soft:color-mix(in srgb,var(--band-dark) 82%,#a88bd6);
+  --mg-page-bg:var(--band-dark);
+  --mg-surface-light:color-mix(in srgb,var(--band-dark) 90%,#fff);
+  --mg-ink-on-light:var(--mg-dark-text);
+  --mg-muted-on-light:var(--mg-muted);
+  --mg-line-light:var(--mg-line);
+  --mg-dark:var(--band-dark);
+  --mg-dark-raised:color-mix(in srgb,var(--band-dark) 84%,#fff);
+  --mg-dark-text:color-mix(in srgb,var(--gold-light) 76%,#fff);
+  --mg-bg:var(--band-dark);
+  --mg-surface:var(--mg-dark-raised);
+  --mg-ink:var(--mg-dark-text);
+  --mg-muted:color-mix(in srgb,var(--gold-light) 64%,#fff);
+  --mg-line:color-mix(in srgb,var(--gold) 24%,transparent);
+  --mg-success:color-mix(in srgb,var(--band-main) 68%,#72c49b);
+  --mg-success-bg:color-mix(in srgb,var(--band-dark) 82%,#72c49b);
+  --mg-warning:#d6a24b;
+  --mg-warning-bg:color-mix(in srgb,var(--band-dark) 84%,#d6a24b);
+  --mg-danger:#d96b78;
+  --mg-danger-bg:color-mix(in srgb,var(--band-dark) 84%,#d96b78);
+  --dark:var(--band-dark);
+  --dark-2:var(--mg-dark-raised);
+  --cream:var(--mg-dark-text);
+  --cream-soft:var(--mg-muted);
+  --cream-muted:var(--mg-muted);
+  --mg-accent:var(--gold);
+  --mg-rose-50:color-mix(in srgb,var(--band-dark) 94%,#fff);
+  --mg-rose-100:color-mix(in srgb,var(--gold) 12%,var(--band-dark));
+  --mg-rose-200:color-mix(in srgb,var(--gold) 28%,var(--band-dark));
+  --mg-rose-300:color-mix(in srgb,var(--gold) 48%,var(--band-dark));
+  --mg-rose-400:color-mix(in srgb,var(--gold) 68%,var(--band-dark));
+  --mg-rose-500:var(--gold);
+  --mg-rose-600:var(--band-main);
+  --mg-rose-700:color-mix(in srgb,var(--band-main) 82%,#000);
+  --mg-rose-800:color-mix(in srgb,var(--band-main) 68%,#000);
+  --mg-rose-900:var(--band-dark);
+  --mg-rose-gold-50:color-mix(in srgb,var(--gold-light) 12%,var(--band-dark));
+  --mg-rose-gold-100:color-mix(in srgb,var(--gold-light) 24%,var(--band-dark));
+  --mg-rose-gold-200:color-mix(in srgb,var(--gold-light) 42%,var(--band-dark));
+  --mg-rose-gold-300:color-mix(in srgb,var(--gold-light) 62%,var(--band-dark));
+  --mg-rose-gold-400:color-mix(in srgb,var(--gold-light) 82%,var(--band-dark));
+  --mg-rose-gold-500:var(--gold);
+  --mg-rose-gold-600:var(--metal-mid);
+  --mg-rose-gold-700:var(--metal-base);
+  --mg-rose-gold-800:var(--metal-low);
+  --mg-rose-gold-900:var(--band-dark);
+  --mg-emerald-50:color-mix(in srgb,var(--band-dark) 94%,#72c49b);
+  --mg-emerald-100:color-mix(in srgb,var(--band-dark) 84%,#72c49b);
+  --mg-emerald-200:color-mix(in srgb,var(--band-dark) 68%,#72c49b);
+  --mg-emerald-300:color-mix(in srgb,var(--band-main) 38%,#72c49b);
+  --mg-emerald-400:color-mix(in srgb,var(--band-main) 54%,#72c49b);
+  --mg-emerald-500:color-mix(in srgb,var(--band-main) 70%,#72c49b);
+  --mg-emerald-600:color-mix(in srgb,var(--band-main) 82%,#72c49b);
+  --mg-emerald-700:color-mix(in srgb,var(--band-main) 84%,#000);
+  --mg-emerald-800:var(--band-dark);
+  --mg-emerald-900:var(--band-dark);
+  --mg-violet-50:color-mix(in srgb,var(--band-dark) 94%,#a88bd6);
+  --mg-violet-100:color-mix(in srgb,var(--band-dark) 84%,#a88bd6);
+  --mg-violet-200:color-mix(in srgb,var(--band-dark) 68%,#a88bd6);
+  --mg-violet-300:color-mix(in srgb,var(--band-main) 38%,#a88bd6);
+  --mg-violet-400:color-mix(in srgb,var(--band-main) 54%,#a88bd6);
+  --mg-violet-500:color-mix(in srgb,var(--band-main) 70%,#a88bd6);
+  --mg-violet-600:color-mix(in srgb,var(--band-main) 82%,#a88bd6);
+  --mg-violet-700:color-mix(in srgb,var(--band-main) 84%,#000);
+  --mg-violet-800:var(--band-dark);
+  --mg-violet-900:var(--band-dark);
+  --mg-rose-highlight:var(--mg-rose-200);
+  --mg-rose-strong:var(--mg-rose-700);
+  --mg-rose-gold-highlight:var(--gold-light);
+  --mg-rose-gold-shadow:var(--metal-low);
+  --mg-emerald-highlight:color-mix(in srgb,var(--band-main) 44%,#a8edc5);
+  --mg-emerald-strong:var(--mg-emerald-600);
+  --mg-violet-highlight:color-mix(in srgb,var(--band-main) 42%,#d6c2ff);
+  --mg-violet-strong:var(--mg-violet-600);
+  --mg-neutral-text:var(--mg-dark-text);
+  --mg-neutral-muted:var(--mg-muted);
+  --mg-neutral-border:var(--mg-line);
+  --metal-soft:linear-gradient(120deg,color-mix(in srgb,var(--gold-light) 18%,transparent),color-mix(in srgb,var(--gold) 9%,transparent) 38%,color-mix(in srgb,var(--band-dark) 20%,transparent));
+  --mg-shadow:0 12px 32px color-mix(in srgb,var(--band-dark) 72%,#000);
+}
