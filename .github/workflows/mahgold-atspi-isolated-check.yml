@@ -236,6 +236,8 @@ jobs:
               "tab_candidates": [],
               "selected_or_focused": [],
               "selected_events": [],
+              "focused_events": [],
+              "focus_event_registration": None,
               "traversal_errors": [],
               "event_listener_registered": False
           }
@@ -298,25 +300,54 @@ jobs:
 
           scan_tree()
 
-          def on_selected(event, user_data=None):
-              try:
-                  source = event.source
-                  role = source.get_role()
-                  report["selected_events"].append({
-                      "timestamp": time.time(),
-                      "event_type": str(event.type),
-                      "name": source.get_name() or "",
-                      "role": getattr(role, "value_nick", str(role)),
-                      "selected": bool(event.detail1),
-                      "states": states_for(source)
-                  })
-              except Exception as exc:
-                  report["selected_events"].append({
-                      "timestamp": time.time(),
-                      "callback_error": str(exc)[:240]
-                  })
+          def describe_event_source(source):
+              chain = []
+              node = source
+              for depth in range(8):
+                  if node is None:
+                      break
+                  try:
+                      role = node.get_role()
+                      chain.append({
+                          "name": node.get_name() or "",
+                          "role": getattr(role, "value_nick", str(role)),
+                          "states": states_for(node)
+                      })
+                      node = node.get_parent()
+                  except Exception as exc:
+                      chain.append({"error": str(exc)[:160]})
+                      break
+              return chain
 
-          listener = Atspi.EventListener.new(on_selected)
+          def make_state_callback(collection_name, state_name):
+              def callback(event, user_data=None):
+                  try:
+                      source = event.source
+                      role = source.get_role()
+                      record = {
+                          "timestamp": time.time(),
+                          "event_type": str(event.type),
+                          "name": source.get_name() or "",
+                          "role": getattr(role, "value_nick", str(role)),
+                          "detail1": int(event.detail1),
+                          "state_present": bool(event.detail1),
+                          "states": states_for(source),
+                          "source_ancestry": describe_event_source(source)
+                      }
+                      report[collection_name].append(record)
+                  except Exception as exc:
+                      report[collection_name].append({
+                          "timestamp": time.time(),
+                          "callback_error": str(exc)[:240]
+                      })
+              return callback
+
+          selected_listener = Atspi.EventListener.new(
+              make_state_callback("selected_events", "selected")
+          )
+          focused_listener = Atspi.EventListener.new(
+              make_state_callback("focused_events", "focused")
+          )
           register_method = getattr(listener, "register", None)
           if not callable(register_method):
               raise RuntimeError(
@@ -326,8 +357,13 @@ jobs:
                   )
               )
           register_method("object:state-changed:selected")
+          focused_register = getattr(focused_listener, "register", None)
+          if not callable(focused_register):
+              raise RuntimeError("AT-SPI focused listener has no callable register() method")
+          focused_register("object:state-changed:focused")
           report["event_listener_registered"] = True
           report["event_listener_registration_api"] = "Atspi.EventListener.register"
+          report["focus_event_registration"] = "object:state-changed:focused"
 
           loop = GLib.MainLoop()
           GLib.timeout_add(500, scan_tree)
@@ -440,6 +476,26 @@ jobs:
               if multi_visible_samples else
               "No multi-visible-page samples were observed in a shared window."
           )
+          focus_events_with_tab_ancestor = [
+              event for event in report["focused_events"]
+              if any("tab" in ancestor.get("role", "").lower()
+                     for ancestor in event.get("source_ancestry", []))
+          ]
+          focus_events_with_page_title = [
+              event for event in report["focused_events"]
+              if any(page.get("title") and (
+                  page["title"] in ancestor.get("name", "")
+                  or ancestor.get("name", "") in page["title"]
+              ) for ancestor in event.get("source_ancestry", [])
+                for sample in snapshots for page in sample.get("pages", []))
+          ]
+          report["focus_analysis"] = {
+              "focused_event_count": len(report["focused_events"]),
+              "events_with_tab_role_in_ancestry": len(focus_events_with_tab_ancestor),
+              "events_with_page_title_in_ancestry": len(focus_events_with_page_title),
+              "focused_event_names": [event.get("name", "") for event in report["focused_events"]],
+              "focus_is_independent_signal": len(report["focused_events"]) > 0
+          }
           report["correlation"] = {
               "event_count": len(report["selected_events"]),
               "events_with_page_title_match": sum(
@@ -468,9 +524,15 @@ jobs:
               }),
               "selected_event_names": [
                   event.get("name", "") for event in report["selected_events"]
+              ],
+              "focused_event_count": len(report["focused_events"]),
+              "focused_event_names": [
+                  event.get("name", "") for event in report["focused_events"]
               ]
           }
 
+          selected_listener.deregister("object:state-changed:selected")
+          focused_listener.deregister("object:state-changed:focused")
           output = json.dumps(report, indent=2)
           print(output)
           with open(os.path.join(cdp_dir, "atspi-report.json"), "w", encoding="utf-8") as handle:
