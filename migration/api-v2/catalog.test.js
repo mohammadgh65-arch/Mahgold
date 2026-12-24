@@ -113,6 +113,7 @@ test('GET products applies parameterized category and full-text substring search
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.ok, true);
+  assert.equal(body.search_query, 'Ring');
   assert.deepEqual(body.products, [{
     id: 'p1', name: 'Ring', category: 'انگشتر', price_toman: '1250000',
     pricing_mode: 'manual', stock: 4, pricing_status: 'manual', pricing_verified: true
