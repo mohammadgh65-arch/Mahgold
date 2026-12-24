@@ -11,7 +11,16 @@ BEGIN
   IF has_table_privilege('mahgoldi_mahgold_api', 'mahgold_private.provider_health_state', 'DELETE') THEN
     RAISE EXCEPTION 'runtime API unexpectedly has DELETE privilege';
   END IF;
-  IF has_table_privilege('PUBLIC', 'mahgold_private.provider_health_state', 'SELECT') THEN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    CROSS JOIN LATERAL aclexplode(COALESCE(c.relacl, acldefault('r', c.relowner))) acl
+    WHERE n.nspname = 'mahgold_private'
+      AND c.relname = 'provider_health_state'
+      AND acl.grantee = 0
+      AND acl.privilege_type = 'SELECT'
+  ) THEN
     RAISE EXCEPTION 'PUBLIC unexpectedly has SELECT privilege';
   END IF;
   IF (SELECT count(*) FROM mahgold_private.provider_health_state) <> 0 THEN
