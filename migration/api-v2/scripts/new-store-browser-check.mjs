@@ -18,10 +18,14 @@ const mime = {
   '.woff2': 'font/woff2'
 };
 
-for (const name of ['index.html', 'storefront.css', 'storefront.js', 'product.html', 'product-detail.js']) {
+for (const name of ['index.html', 'storefront.css', 'storefront.js', 'product.html', 'product-detail.js', 'shop/index.html', 'shop.css', 'shop.js']) {
   assert.ok(fs.existsSync(path.join(dist, name)), `dist/new-store is missing ${name}`);
 }
 const logoImageName = 'grok_1797711581684.jpg';
+const footerLogoImageName = 'grok_1797455465675.jpg';
+assert.ok(fs.existsSync(path.join(dist, footerLogoImageName)), 'footer Mahgold logo image is missing from dist/new-store');
+assert.ok(fs.readFileSync(path.join(dist, 'index.html'), 'utf8').includes('/new-store/' + footerLogoImageName), 'new-store footer does not reference its packaged logo image');
+assert.ok(fs.existsSync(path.join(dist, 'shop', 'index.html')), 'shop directory route index is missing');
 assert.ok(fs.existsSync(path.join(dist, logoImageName)), 'latest Mahgold logo asset is missing from dist/new-store');
 assert.ok(fs.readFileSync(path.join(dist, 'index.html'), 'utf8').includes('/new-store/' + logoImageName), 'new-store header does not reference the latest Mahgold logo');
 const heroImageName = '1797776617566.jpg';
@@ -35,7 +39,8 @@ const server = http.createServer((req, res) => {
     : pathname.startsWith('/new-store/')
       ? pathname.slice('/new-store/'.length)
       : pathname.startsWith('/') ? pathname.slice(1) : pathname;
-  const file = path.resolve(pathname.startsWith('/new-store/') || pathname === '/new-store/' ? dist : path.join(root, 'dist'), relative);
+  let file = path.resolve(pathname.startsWith('/new-store/') || pathname === '/new-store/' ? dist : path.join(root, 'dist'), relative);
+  if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
   const allowedRoot = pathname.startsWith('/new-store/') || pathname === '/new-store/' ? dist : path.join(root, 'dist');
   if (!file.startsWith(allowedRoot + path.sep) && file !== path.join(allowedRoot, 'index.html')) {
     res.writeHead(403).end('Forbidden');
@@ -161,6 +166,16 @@ try {
     });
     assert.ok(heroVisual.backgroundImage.includes('/new-store/' + heroImageName), `${viewport.name}: visible hero layer is not using the uploaded satin image`);
     assert.ok(heroVisual.width > 0 && heroVisual.height > 0 && heroVisual.visible, `${viewport.name}: hero image layer has no visible dimensions`);
+    await page.goto(origin + '/new-store/shop/', { waitUntil: 'networkidle' });
+    assert.equal(new URL(page.url()).pathname, '/new-store/shop/', `${viewport.name}: shop directory route did not resolve`);
+    assert.equal(await page.title(), 'فروشگاه | مه‌گلد', `${viewport.name}: shop page title mismatch`);
+    await page.locator('#shop-products .shop-product-card').first().waitFor();
+    assert.ok((await page.locator('#shop-products').innerText()).includes('انگشتر آزمایشی مه‌گلد'), `${viewport.name}: shop route did not render API products`);
+    assert.ok(await page.locator('.header .mahgold-logo').evaluate(img => img.complete && img.naturalWidth > 0), `${viewport.name}: shop route logo did not load`);
+    assert.deepEqual(pageErrors, [], `${viewport.name}: shop route browser errors: ${pageErrors.join('; ')}`);
+    await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
+    assert.equal((await page.locator('.header .mahgold-logo').getAttribute('src')), '/new-store/' + logoImageName);
+
     await page.locator('.special-card').first().waitFor();
     assert.ok(apiCalls.includes('/api/site-content'), `${viewport.name}: site content API was not requested`);
     assert.equal(await page.title(), 'مه‌گلد آزمایش پنل | طلا و جواهرات', `${viewport.name}: admin store name was not applied`);
