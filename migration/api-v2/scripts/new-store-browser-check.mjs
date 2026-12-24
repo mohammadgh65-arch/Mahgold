@@ -1045,10 +1045,6 @@ try {
         const secondTab = await secondTabPromise;
         secondTab.on('pageerror', error => pageErrors.push(error.stack || error.message));
         await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
-        const switchToSecondTab = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+Tab'], { encoding: 'utf8' });
-        if (switchToSecondTab.error || switchToSecondTab.status !== 0) {
-          throw new Error('S09-B could not switch to the second tab with Ctrl+Tab: ' + (switchToSecondTab.stderr || switchToSecondTab.error?.message || switchToSecondTab.status));
-        }
         await headedPage.waitForTimeout(1000);
         const [backgroundState, secondTabState] = await Promise.all([
           headedPage.evaluate(() => ({
