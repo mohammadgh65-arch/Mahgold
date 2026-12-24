@@ -584,144 +584,248 @@ jobs:
           }
 
           def requested_tab_index(sample):
-              label = sample.get("label", "")
-              suffix = label.rsplit("bringToFront-tab-", 1)[-1]
-              return int(suffix) if suffix.isdigit() else None
+              """Parse the controlled Chromium activation label; return None if malformed."""
+              label = sample.get("label", "") if isinstance(sample, dict) else ""
+              prefix = "bringToFront-tab-"
+              if not label.startswith(prefix):
+                  return None
+              suffix = label[len(prefix):]
+              return int(suffix) if suffix in ("1", "2", "3") else None
 
-          page_index_by_title = {
-              page.get("title"): page.get("index")
-              for sample in snapshots
-              for page in sample.get("pages", [])
-              if page.get("title")
-          }
-          page_tabs = [
-              item for item in report.get("tab_candidates", [])
-              if item.get("role") == "page-tab"
-          ]
-          final_tree = report.get("tab_tree_snapshots", [])[-1] if report.get("tab_tree_snapshots") else {}
-          final_tabs = [
-              item for item in final_tree.get("tab_candidates", [])
-              if item.get("role") == "page-tab"
-          ]
-          final_selected = [item for item in final_tabs if "selected" in item.get("states", [])]
-          final_cdp = snapshots[-1] if snapshots else {}
-          final_cdp_active_index = requested_tab_index(final_cdp) if final_cdp else None
-          final_selected_index = page_index_by_title.get(final_selected[0].get("name")) if len(final_selected) == 1 else None
-
-          selected_gain_correlations = []
-          ignored_unmapped_selected_gains = []
-          ignored_unconfirmed_selected_gains = []
-          for event in report.get("selected_events", []):
-              if event.get("role") != "page-tab" or event.get("detail1") != 1:
-                  continue
-              if "selected" not in event.get("states", []):
-                  ignored_unconfirmed_selected_gains.append({
-                      "tab_name": event.get("name", ""),
-                      "reason": "event detail indicated gain but AT-SPI state set did not confirm SELECTED"
-                  })
-                  continue
-              page_index = page_index_by_title.get(event.get("name"))
-              if page_index is None:
-                  ignored_unmapped_selected_gains.append({
-                      "tab_name": event.get("name", ""),
-                      "reason": "transient AT-SPI page-tab name has no matching CDP page title"
-                  })
-                  continue
-              event_time = event.get("timestamp", 0)
-              nearest = min(
+          def nearest_cdp_sample(snapshots, event_timestamp):
+              if not snapshots:
+                  return None
+              return min(
                   snapshots,
                   key=lambda sample: abs(
-                      datetime.fromisoformat(sample["timestamp"]).timestamp() - event_time
+                      datetime.fromisoformat(sample["timestamp"]).timestamp()
+                      - float(event_timestamp or 0)
                   )
-              ) if snapshots else None
-              active_index = requested_tab_index(nearest) if nearest else None
-              selected_gain_correlations.append({
-                  "tab_name": event.get("name", ""),
-                  "page_index": page_index,
-                  "cdp_active_index": active_index,
-                  "agrees": page_index is not None and active_index is not None and page_index == active_index
-              })
+              )
 
-          focus_gain_correlations = [
-              item for item in focus_cdp_correlations
-              if item.get("source_role") == "document-web" and item.get("focus_gain")
-          ]
-          selected_covered = sorted({
-              item["page_index"] for item in selected_gain_correlations
-              if item.get("page_index") is not None and item.get("agrees")
-          })
-          focus_covered = sorted({
-              item["page_index"] for item in focus_gain_correlations
-              if item.get("page_index") is not None and item.get("cdp_focus_agrees")
-          })
-          shared_window_samples = [
-              sample for sample in snapshots
-              if sample.get("allPagesShareWindow")
-              and len(sample.get("pages", [])) == 3
-              and len(sample.get("distinctWindowIds", [])) == 1
-          ]
-          criteria = {
-              "three_distinct_atspi_page_tabs": {
-                  "pass": len(page_tabs) == 3 and len({item.get("name") for item in page_tabs}) == 3,
-                  "observed": len(page_tabs),
-                  "names": [item.get("name", "") for item in page_tabs]
-              },
-              "exactly_one_selected_tab_in_final_tree": {
-                  "pass": len(final_tabs) == 3 and len(final_selected) == 1,
-                  "observed_selected_count": len(final_selected),
-                  "selected_name": final_selected[0].get("name") if len(final_selected) == 1 else None
-              },
-              "selected_state_matches_cdp_for_all_three_tabs": {
-                  "pass": len(selected_gain_correlations) >= 3
-                         and len(selected_covered) == 3
-                         and all(item.get("agrees") for item in selected_gain_correlations),
-                  "gain_event_count": len(selected_gain_correlations),
-                  "covered_page_indices": selected_covered,
-                  "correlations": selected_gain_correlations
-              },
-              "document_focused_state_matches_cdp_for_all_three_tabs": {
-                  "pass": len(focus_gain_correlations) >= 3
-                         and len(focus_covered) == 3
-                         and all(item.get("cdp_focus_agrees") for item in focus_gain_correlations),
-                  "focus_gain_count": len(focus_gain_correlations),
-                  "covered_page_indices": focus_covered,
-                  "correlations": focus_gain_correlations
-              },
-              "final_selected_tab_matches_final_cdp_active_tab": {
-                  "pass": final_selected_index is not None
-                         and final_cdp_active_index is not None
-                         and final_selected_index == final_cdp_active_index,
-                  "atspi_selected_page_index": final_selected_index,
-                  "cdp_active_page_index": final_cdp_active_index
-              },
-              "cdp_has_three_pages_in_one_window": {
-                  "pass": len(shared_window_samples) >= 3,
-                  "valid_sample_count": len(shared_window_samples),
-                  "window_ids": sorted({
-                      window_id for sample in shared_window_samples
-                      for window_id in sample.get("distinctWindowIds", [])
+          def evaluate_s09_active_tab(atspi_report, cdp_snapshots):
+              """
+              Reusable, side-effect-free acceptance evaluator.
+              Returns explicit PASS/FAIL criteria and actionable diagnostics.
+              """
+              diagnostics = []
+              criteria = {}
+
+              def record(key, passed, expected, observed, reason, evidence=None):
+                  criteria[key] = {
+                      "status": "PASS" if passed else "FAIL",
+                      "expected": expected,
+                      "observed": observed,
+                      "reason": reason,
+                      "evidence": evidence or []
+                  }
+                  if not passed:
+                      diagnostics.append({
+                          "code": key.upper(),
+                          "expected": expected,
+                          "observed": observed,
+                          "reason": reason,
+                          "evidence": evidence or []
+                      })
+
+              pages_by_title = {}
+              for sample in cdp_snapshots:
+                  for page in sample.get("pages", []):
+                      if page.get("title"):
+                          pages_by_title[page["title"]] = page.get("index")
+
+              tabs = [
+                  item for item in atspi_report.get("tab_candidates", [])
+                  if item.get("role") == "page-tab"
+              ]
+              tab_names = [item.get("name", "") for item in tabs]
+              unique_tab_names = sorted(set(tab_names))
+              record(
+                  "three_distinct_atspi_page_tabs",
+                  len(tabs) == 3 and len(unique_tab_names) == 3,
+                  {"page_tab_count": 3, "unique_names": 3},
+                  {"page_tab_count": len(tabs), "unique_names": len(unique_tab_names), "names": tab_names},
+                  "AT-SPI must expose exactly three uniquely named PAGE_TAB elements.",
+                  [{"role": item.get("role"), "name": item.get("name"), "states": item.get("states", [])} for item in tabs]
+              )
+
+              tree_snapshots = atspi_report.get("tab_tree_snapshots", [])
+              final_tree = tree_snapshots[-1] if tree_snapshots else {}
+              final_tabs = [
+                  item for item in final_tree.get("tab_candidates", [])
+                  if item.get("role") == "page-tab"
+              ]
+              final_selected = [
+                  item for item in final_tabs
+                  if "selected" in item.get("states", [])
+              ]
+              record(
+                  "exactly_one_selected_tab_in_final_tree",
+                  len(final_tabs) == 3 and len(final_selected) == 1,
+                  {"final_page_tab_count": 3, "selected_count": 1},
+                  {"final_page_tab_count": len(final_tabs), "selected_count": len(final_selected),
+                   "selected_names": [item.get("name", "") for item in final_selected]},
+                  "The final stable AT-SPI tree must contain three page tabs and exactly one SELECTED state.",
+                  [{"name": item.get("name", ""), "states": item.get("states", [])} for item in final_tabs]
+              )
+
+              selected_correlations = []
+              ignored_selected = []
+              for event in atspi_report.get("selected_events", []):
+                  if event.get("role") != "page-tab" or event.get("detail1") != 1:
+                      continue
+                  if "selected" not in event.get("states", []):
+                      ignored_selected.append({
+                          "tab_name": event.get("name", ""),
+                          "reason": "detail1=1 without SELECTED in the event source state set"
+                      })
+                      continue
+                  page_index = pages_by_title.get(event.get("name"))
+                  if page_index is None:
+                      ignored_selected.append({
+                          "tab_name": event.get("name", ""),
+                          "reason": "event source name did not exactly match a CDP page title"
+                      })
+                      continue
+                  sample = nearest_cdp_sample(cdp_snapshots, event.get("timestamp"))
+                  cdp_index = requested_tab_index(sample) if sample else None
+                  selected_correlations.append({
+                      "tab_name": event.get("name", ""),
+                      "atspi_page_index": page_index,
+                      "cdp_active_page_index": cdp_index,
+                      "agrees": page_index is not None and cdp_index is not None and page_index == cdp_index
                   })
-              }
-          }
-          report["s09_d_acceptance"] = {
-              "status": "PASS" if all(item["pass"] for item in criteria.values()) else "FAIL",
-              "criteria": criteria,
-              "ignored_unmapped_selected_gains": ignored_unmapped_selected_gains,
-              "ignored_unconfirmed_selected_gains": ignored_unconfirmed_selected_gains,
-              "passed": sum(1 for item in criteria.values() if item["pass"]),
-              "total": len(criteria),
-              "active_tab_rule": "AT-SPI PAGE_TAB with SELECTED is the primary tab signal; "
-                                 "DOCUMENT_WEB FOCUSED gain is an independent confirmation; "
-                                 "both must agree with the CDP active target. "
-                                 "document.hidden is excluded."
-          }
+              selected_covered = sorted({
+                  item["atspi_page_index"] for item in selected_correlations if item.get("agrees")
+              })
+              selected_ok = (
+                  len(selected_correlations) >= 3
+                  and selected_covered == [1, 2, 3]
+                  and all(item.get("agrees") for item in selected_correlations)
+              )
+              record(
+                  "selected_state_matches_cdp_for_all_three_tabs",
+                  selected_ok,
+                  {"minimum_confirmed_selected_gains": 3, "covered_page_indices": [1, 2, 3],
+                   "all_correlations_agree": True},
+                  {"confirmed_gain_count": len(selected_correlations), "covered_page_indices": selected_covered,
+                   "agreements": sum(1 for item in selected_correlations if item.get("agrees")),
+                   "disagreements": [item for item in selected_correlations if not item.get("agrees")]},
+                  "Every confirmed SELECTED gain must map to the same CDP-active page, and all three pages must be covered.",
+                  selected_correlations
+              )
 
+              focus_correlations = [
+                  item for item in atspi_report.get("focus_cdp_correlations", [])
+                  if item.get("source_role") == "document-web" and item.get("focus_gain")
+              ]
+              focus_covered = sorted({
+                  item["page_index"] for item in focus_correlations
+                  if item.get("page_index") is not None and item.get("cdp_focus_agrees")
+              })
+              focus_ok = (
+                  len(focus_correlations) >= 3
+                  and focus_covered == [1, 2, 3]
+                  and all(item.get("cdp_focus_agrees") for item in focus_correlations)
+              )
+              record(
+                  "document_focused_state_matches_cdp_for_all_three_tabs",
+                  focus_ok,
+                  {"minimum_document_web_focus_gains": 3, "covered_page_indices": [1, 2, 3],
+                   "all_correlations_agree": True},
+                  {"focus_gain_count": len(focus_correlations), "covered_page_indices": focus_covered,
+                   "agreements": sum(1 for item in focus_correlations if item.get("cdp_focus_agrees")),
+                   "disagreements": [item for item in focus_correlations if not item.get("cdp_focus_agrees")]},
+                  "DOCUMENT_WEB FOCUSED gain must independently confirm each CDP-active page.",
+                  focus_correlations
+              )
+
+              final_selected_index = (
+                  pages_by_title.get(final_selected[0].get("name"))
+                  if len(final_selected) == 1 else None
+              )
+              final_cdp = cdp_snapshots[-1] if cdp_snapshots else None
+              final_cdp_index = requested_tab_index(final_cdp) if final_cdp else None
+              record(
+                  "final_selected_tab_matches_final_cdp_active_tab",
+                  final_selected_index is not None and final_cdp_index is not None
+                  and final_selected_index == final_cdp_index,
+                  {"AT_SPI_selected_page_index": "equal to CDP active page index"},
+                  {"AT_SPI_selected_page_index": final_selected_index,
+                   "CDP_active_page_index": final_cdp_index,
+                   "final_cdp_label": final_cdp.get("label") if final_cdp else None},
+                  "The final stable AT-SPI selected tab and final CDP activation sample must identify the same page."
+              )
+
+              shared_window_samples = [
+                  sample for sample in cdp_snapshots
+                  if sample.get("allPagesShareWindow")
+                  and len(sample.get("pages", [])) == 3
+                  and len(sample.get("distinctWindowIds", [])) == 1
+              ]
+              window_ids = sorted({
+                  window_id for sample in shared_window_samples
+                  for window_id in sample.get("distinctWindowIds", [])
+              })
+              record(
+                  "cdp_has_three_pages_in_one_window",
+                  len(shared_window_samples) >= 3 and len(window_ids) == 1,
+                  {"minimum_valid_samples": 3, "distinct_window_count": 1},
+                  {"valid_sample_count": len(shared_window_samples), "window_ids": window_ids},
+                  "CDP must observe all three pages in the same single browser window in at least three samples."
+              )
+
+              passed = sum(1 for item in criteria.values() if item["status"] == "PASS")
+              return {
+                  "status": "PASS" if not diagnostics else "FAIL",
+                  "passed": passed,
+                  "total": len(criteria),
+                  "criteria": criteria,
+                  "diagnostics": diagnostics,
+                  "ignored_transient_selected_gains": ignored_selected,
+                  "active_tab_rule": "PAGE_TAB+SELECTED is primary; DOCUMENT_WEB+FOCUSED gain independently confirms content focus; both correlate to CDP. document.hidden is excluded."
+              }
+
+          # Small deterministic self-tests protect the reusable CDP label parser.
+          parser_self_tests = [
+              {"case": "tab-1", "sample": {"label": "bringToFront-tab-1"}, "expected": 1},
+              {"case": "tab-3", "sample": {"label": "bringToFront-tab-3"}, "expected": 3},
+              {"case": "malformed-label", "sample": {"label": "bringToFront-tab-x"}, "expected": None},
+              {"case": "missing-label", "sample": {}, "expected": None}
+          ]
+          parser_self_test_results = [
+              {"case": test["case"], "expected": test["expected"],
+               "observed": requested_tab_index(test["sample"]),
+               "pass": requested_tab_index(test["sample"]) == test["expected"]}
+              for test in parser_self_tests
+          ]
+          acceptance = evaluate_s09_active_tab(report, snapshots)
+          acceptance["evaluator"] = "evaluate_s09_active_tab"
+          acceptance["diagnostic_schema_version"] = 1
+          acceptance["self_tests"] = {
+              "status": "PASS" if all(item["pass"] for item in parser_self_test_results) else "FAIL",
+              "passed": sum(1 for item in parser_self_test_results if item["pass"]),
+              "total": len(parser_self_test_results),
+              "cases": parser_self_test_results
+          }
+          if acceptance["self_tests"]["status"] != "PASS":
+              acceptance["status"] = "FAIL"
+              acceptance["diagnostics"].append({
+                  "code": "EVALUATOR_SELF_TEST_FAILED",
+                  "expected": "all parser self-tests PASS",
+                  "observed": acceptance["self_tests"],
+                  "reason": "The reusable CDP label parser failed a deterministic input test."
+              })
+          report["s09_e_acceptance"] = acceptance
+          report["s09_d_acceptance"] = acceptance
           output = json.dumps(report, indent=2)
           print(output)
           with open(os.path.join(cdp_dir, "atspi-report.json"), "w", encoding="utf-8") as handle:
               handle.write(output)
-          if report["s09_d_acceptance"]["status"] != "PASS":
-              print("S09-D acceptance criteria failed; failing the workflow.", file=sys.stderr)
+          if report["s09_e_acceptance"]["status"] != "PASS":
+              print("S09-E active-tab validation failed; see diagnostics in atspi-report.json.", file=sys.stderr)
+              for diagnostic in report["s09_e_acceptance"]["diagnostics"]:
+                  print(json.dumps(diagnostic, ensure_ascii=False), file=sys.stderr)
               sys.exit(1)
           PY
 
