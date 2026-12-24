@@ -123,6 +123,16 @@ for (const asset of ['/new-store/design-system.css', '/new-store/storefront-them
   if (!newStoreHtml.includes(asset)) throw new Error('New-store HTML is missing required reference: ' + asset);
 }
 if (!newStoreHtml.includes('/new-store/shop/')) throw new Error('New-store shop navigation is missing.');
+for (const page of ['categories.html', 'atelier.html', 'contact.html']) {
+  const html = fs.readFileSync(path.join(newStoreOutput, page), 'utf8');
+  if (!html.includes('/new-store/design-system.css') || !html.includes('/new-store/storefront-theme.js')) {
+    throw new Error('Standalone page is missing shared theme assets: ' + page);
+  }
+}
+const contactHtml = fs.readFileSync(path.join(newStoreOutput, 'contact.html'), 'utf8');
+if (!contactHtml.includes('/new-store/contact.js')) throw new Error('Contact page is missing its public site-content loader.');
+const categoriesHtml = fs.readFileSync(path.join(newStoreOutput, 'categories.html'), 'utf8');
+if (!categoriesHtml.includes('/new-store/shop.js') || !categoriesHtml.includes('/new-store/shop.css')) throw new Error('Categories page is missing its catalog assets.');
 const generatedShopHtml = fs.readFileSync(path.join(shopOutput, 'index.html'), 'utf8');
 if (!generatedShopHtml.includes('/new-store/shop.js') || !generatedShopHtml.includes('/new-store/shop.css')) {
   throw new Error('Generated shop route is missing its stylesheet or script references.');
