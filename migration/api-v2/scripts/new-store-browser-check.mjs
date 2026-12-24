@@ -939,44 +939,10 @@ try {
       const id = '123e4567-e89b-42d3-a456-426614174029';
       const apiPath = '/api/products/' + id;
       stockFixtures.set(id, 3);
-      await openStockCart(id, 3);
-      await headedPage.locator('#cart-items .cart-item').waitFor();
 
-      const waitForInitialResponses = async (minimum, timeoutMs = 6000) => {
-        const deadline = Date.now() + timeoutMs;
-        while (Date.now() < deadline) {
-          if ((productApiResponses.get(apiPath) || 0) >= minimum) return;
-          await page.waitForTimeout(100);
-        }
-        throw new Error('S09-B: initial product API responses did not settle');
-      };
-      await waitForInitialResponses(2);
-      assert.equal(await headedPage.locator('#cart-items .cart-qty').innerText(), '۳',
-        'S09-B: initial cart quantity must be three');
-
-      await headedPage.evaluate(() => {
-        window.__s09VisibilityEvents = [];
-        const snapshot = event => ({
-          event,
-          at: performance.now(),
-          hasFocus: document.hasFocus(),
-          hidden: document.hidden,
-          visibilityState: document.visibilityState
-        });
-        for (const eventName of ['blur', 'focus', 'pageshow', 'pagehide', 'visibilitychange']) {
-          window.addEventListener(eventName, () => window.__s09VisibilityEvents.push(snapshot(eventName)));
-        }
-        let previous = { hasFocus: document.hasFocus(), hidden: document.hidden };
-        window.__s09VisibilityPoll = window.setInterval(() => {
-          const current = { hasFocus: document.hasFocus(), hidden: document.hidden };
-          if (current.hasFocus !== previous.hasFocus || current.hidden !== previous.hidden) {
-            window.__s09VisibilityEvents.push(snapshot('state-change'));
-          }
-          previous = current;
-        }, 50);
+      const headedContext = await headedBrowser.newContext({
+        viewport: { width: viewport.width, height: viewport.height }
       });
-
-      const headedContext = await headedBrowser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
       await headedContext.route('**/api/**', apiRouteHandler);
       const headedPage = await headedContext.newPage();
       headedPage.on('pageerror', error => pageErrors.push(error.stack || error.message));
@@ -986,11 +952,48 @@ try {
           productApiResponses.set(responsePath, (productApiResponses.get(responsePath) || 0) + 1);
         }
       });
+
       try {
+        const initialResponses = productApiResponses.get(apiPath) || 0;
         await headedPage.goto(origin + '/new-store/cart.html', { waitUntil: 'networkidle' });
-        await headedPage.evaluate(({ id }) => localStorage.setItem('mahgold_v2_cart', JSON.stringify([{ id, quantity: 3 }])), { id });
+        await headedPage.evaluate(({ id }) =>
+          localStorage.setItem('mahgold_v2_cart', JSON.stringify([{ id, quantity: 3 }])), { id });
         await headedPage.reload({ waitUntil: 'networkidle' });
         await headedPage.locator('#cart-items .cart-item').waitFor();
+
+        const waitForInitialResponses = async (minimum, timeoutMs = 6000) => {
+          const deadline = Date.now() + timeoutMs;
+          while (Date.now() < deadline) {
+            if ((productApiResponses.get(apiPath) || 0) >= initialResponses + minimum) return;
+            await headedPage.waitForTimeout(100);
+          }
+          throw new Error('S09-B: initial product API responses did not settle');
+        };
+        await waitForInitialResponses(2);
+        assert.equal(await headedPage.locator('#cart-items .cart-qty').innerText(), '۳',
+          'S09-B: initial cart quantity must be three');
+
+        await headedPage.evaluate(() => {
+          window.__s09VisibilityEvents = [];
+          const snapshot = event => ({
+            event,
+            at: performance.now(),
+            hasFocus: document.hasFocus(),
+            hidden: document.hidden,
+            visibilityState: document.visibilityState
+          });
+          for (const eventName of ['blur', 'focus', 'pageshow', 'pagehide', 'visibilitychange']) {
+            window.addEventListener(eventName, () => window.__s09VisibilityEvents.push(snapshot(eventName)));
+          }
+          let previous = { hasFocus: document.hasFocus(), hidden: document.hidden };
+          window.__s09VisibilityPoll = window.setInterval(() => {
+            const current = { hasFocus: document.hasFocus(), hidden: document.hidden };
+            if (current.hasFocus !== previous.hasFocus || current.hidden !== previous.hidden) {
+              window.__s09VisibilityEvents.push(snapshot('state-change'));
+            }
+            previous = current;
+          }, 50);
+        });
 
         const secondTab = await headedContext.newPage();
         secondTab.on('pageerror', error => pageErrors.push(error.stack || error.message));
@@ -1010,7 +1013,7 @@ try {
         const responsesBeforeReturn = productApiResponses.get(apiPath) || 0;
         stockFixtures.set(id, 1);
 
-        const refreshResponsePromise = page.waitForResponse(response =>
+        const refreshResponsePromise = headedPage.waitForResponse(response =>
           new URL(response.url()).pathname === apiPath && response.ok(),
         { timeout: 6000 });
         await headedPage.bringToFront();
@@ -1057,9 +1060,6 @@ try {
         }));
       } finally {
         await headedContext.close();
-        await headedPage.evaluate(() => {
-          if (window.__s09VisibilityPoll) clearInterval(window.__s09VisibilityPoll);
-        }).catch(() => {});
       }
     });
 
