@@ -29,7 +29,7 @@ Primary key: `(provider, symbol)`.
 |---|---|---|---|
 | provider | text | NOT NULL | Check constraint permits only `talasanj` |
 | symbol | text | NOT NULL | Check constraint permits only `gold_18k` |
-| active_attempt_id | uuid | NULL | Identifier of the most recently started attempt |
+| active_attempt_id | uuid | NOT NULL | Identifier of the most recently started attempt; row is created on first attempt |
 | last_attempt_at | timestamptz | NULL | Database clock time of latest attempt start |
 | last_provider_success_at | timestamptz | NULL | Latest provider response validated by the client and accepted for the current attempt |
 | last_sync_success_at | timestamptz | NULL | Latest complete successful quote-ingestion transaction |
@@ -231,3 +231,16 @@ No step in this document authorizes merge, Stage migration, service restart, rea
 - Admin UI, dashboard layout, store settings routes, and public storefront.
 - Supabase, Cloudflare Production, DNS, customer/order/payment/OTP data.
 
+
+## 11. Implementation status (branch-only)
+
+The first implementation slice is now present on `work/stage-pricing-preflight-final`:
+
+- `migration/048_talasanj_provider_health_state_pg13_DRAFT.sql`: isolated health-state table and least-privilege runtime grants.
+- `migration/api-v2/provider-health.js`: attempt-scoped, best-effort recorder and finite failure classification.
+- `migration/api-v2/talasanj-sync.js`: health events recorded outside the quote-ingestion transaction; the existing pricing reconciliation gate is unchanged.
+- `migration/api-v2/admin-business.js`: read-only, administrator-session and CSRF-protected health endpoint.
+- `migration/api-v2/provider-health.test.js` and `migration/tests/pg13-provider-health.sql`: unit/HTTP and database privilege coverage.
+- OpenAPI and API README updated. No admin UI was changed.
+
+CI is being run against disposable PostgreSQL instances only. A successful CI run is not approval to apply migration 048 to Stage. The PR remains draft and unmerged.
