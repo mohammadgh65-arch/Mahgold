@@ -18,6 +18,16 @@ CREATE TABLE IF NOT EXISTS mahgold_private.provider_handoff_authorizations (
   CHECK (consumed_at IS NULL OR revoked_at IS NULL)
 );
 ALTER TABLE mahgold_private.provider_handoff_authorizations ADD COLUMN IF NOT EXISTS session_id uuid REFERENCES mahgold_private.auth_sessions(id) ON DELETE RESTRICT;
+DO $provider_handoff_step_up_guard$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM mahgold_private.provider_handoff_authorizations WHERE step_up_id IS NULL
+  ) THEN
+    RAISE EXCEPTION 'STOP: provider handoff authorization contains rows without Step-up MFA evidence';
+  END IF;
+END
+$provider_handoff_step_up_guard$;
+ALTER TABLE mahgold_private.provider_handoff_authorizations ALTER COLUMN step_up_id SET NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS provider_handoff_one_pending_per_symbol_idx
   ON mahgold_private.provider_handoff_authorizations(symbol)
   WHERE consumed_at IS NULL AND revoked_at IS NULL;
