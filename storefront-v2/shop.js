@@ -12,7 +12,6 @@
   };
   const state = { category:'', query:'', cursor:null, hasMore:false, products:[], loading:false, request:0 };
   let searchTimer = null;
-  let searchTimer = null;
   const status = message => { $('shop-status').hidden = false; $('shop-status').textContent = message; $('shop-products').hidden = true; };
   const syncCartCount = () => {
     try {
