@@ -36,6 +36,7 @@ function fixture() {
   fs.writeFileSync(path.join(root, 'app.js'), "require('./routes');\n");
   fs.writeFileSync(path.join(root, 'routes.js'), "module.exports = 'synthetic';\n");
   fs.writeFileSync(path.join(root, 'customer-auth-bridge.js'), "window.customerBridgeLoaded = true;\n");
+  fs.writeFileSync(path.join(root, 'talasanj-sync-cron.js'), "process.exitCode = 0;\\n");
   fs.writeFileSync(path.join(root, '.env'), 'MUST_NOT_BE_INCLUDED');
   return { parent, root, archive: path.join(parent, 'mahgold-stage.tar') };
 }
