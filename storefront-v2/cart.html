@@ -9,12 +9,13 @@
   <link rel="stylesheet" href="/new-store/design-system.css">
   <script src="/new-store/storefront-theme.js" defer></script>
   <script src="/new-store/cart.js" defer></script>
+  <script src="/new-store/standalone-menu.js" defer></script>
 </head>
 <body class="reference-storefront skin-default cart-page">
   <header class="header" id="header">
     <a href="/new-store/" class="logo" aria-label="مه‌گلد، صفحه اصلی"><img class="mahgold-logo" src="/new-store/grok_1797711581684.jpg" alt="لوگوی مه‌گلد"></a>
-    <nav class="nav" aria-label="ناوبری اصلی"><a href="/new-store/" class="nav-link">خانه</a><a href="/new-store/#collections" class="nav-link">مجموعه‌ها</a><a href="/new-store/#categories" class="nav-link">دسته‌بندی‌ها</a></nav>
-    <div class="header-actions"><a class="icon-btn cart-link" href="/new-store/" aria-label="بازگشت به فروشگاه">ادامه خرید</a></div>
+    <nav class="nav" id="main-nav" aria-label="ناوبری اصلی"><a href="/new-store/" class="nav-link">خانه</a><a href="/new-store/shop.html" class="nav-link">مجموعه‌ها</a><a href="/new-store/categories.html" class="nav-link">دسته‌بندی‌ها</a><a href="/new-store/atelier.html" class="nav-link">آتلیه</a><a href="/new-store/contact.html" class="nav-link">تماس</a></nav>
+    <div class="header-actions"><a class="icon-btn cart-link" href="/new-store/" aria-label="بازگشت به فروشگاه">ادامه خرید</a><button class="icon-btn mobile-menu" id="menu-toggle" type="button" aria-label="باز کردن منو" aria-controls="main-nav" aria-expanded="false">☰</button></div>
   </header>
   <main class="cart-page-wrap">
     <div class="cart-heading"><div><div class="section-eyebrow">YOUR SELECTION</div><h1>سبد خرید شما</h1><p class="cart-disclaimer">اقلام انتخاب‌شده را بررسی کنید؛ قیمت و موجودی هر محصول از سامانه مه‌گلد دوباره دریافت می‌شود.</p></div></div>
