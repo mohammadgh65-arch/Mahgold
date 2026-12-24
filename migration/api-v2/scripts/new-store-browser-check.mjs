@@ -427,6 +427,9 @@ try {
         await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
         await page.locator('.skin-toggle').click();
         await page.locator('.skin-dot[data-skin="rose"]').waitFor({ state: 'visible' });
+        await page.locator('.skin-toggle').click();
+        assert.equal(await page.locator('.skin-toggle').getAttribute('aria-expanded'), 'false',
+          'palette should be closed before the next color iteration');
       }
     }
     assert.equal(observedBaseColors.size, 6, 'the six palette options do not produce six distinct base colors');
