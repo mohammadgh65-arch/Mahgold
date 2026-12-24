@@ -796,7 +796,7 @@ try {
         const button = document.querySelector('#cart-items [data-action="plus"]');
         return button && !button.disabled;
       }, null, { timeout: 6500 });
-      assert.equal(await page.locator('#cart-items .cart-qty').innerText(), '۱', 'server stock increase must not increase the customer's selected quantity');
+      assert.equal(await page.locator('#cart-items .cart-qty').innerText(), '۱', "server stock increase must not increase the customer's selected quantity");
       assert.equal(await page.locator('#cart-items [data-action="plus"]').isDisabled(), false);
     });
 
