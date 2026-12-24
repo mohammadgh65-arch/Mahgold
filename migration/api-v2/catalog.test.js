@@ -295,7 +295,7 @@ test('GET products supports oldest-first ordering with stable cursor parameters'
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.sort, 'oldest');
-  assert.match(query, /ORDER BY created_at ASC, id ASC LIMIT \\$6/);
+  assert.ok(query.includes('ORDER BY created_at ASC, id ASC LIMIT $6'));
   assert.deepEqual(values, [null, null, null, null, 'oldest', 2]);
 });
 
