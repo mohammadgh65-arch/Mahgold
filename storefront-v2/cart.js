@@ -133,6 +133,8 @@
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) load();
   });
+  window.addEventListener('focus', () => load());
+  window.addEventListener('pageshow', () => load());
   const refreshTimer = window.setInterval(() => {
     if (!document.hidden) load();
   }, 15000);
