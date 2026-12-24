@@ -852,10 +852,62 @@ try {
       await openStockCart(id, 3);
       await page.locator('#cart-items .cart-item').waitFor();
       const secondTab = await page.context().newPage();
+      const installFocusDiagnostics = async target => target.evaluate(() => {
+        const events = [];
+        const snapshot = label => events.push({
+          type: label,
+          at: Math.round(performance.now()),
+          hasFocus: document.hasFocus(),
+          hidden: document.hidden,
+          visibilityState: document.visibilityState
+        });
+        window.__mahgoldFocusDiagnostics = events;
+        ['blur', 'focus', 'pageshow', 'pagehide'].forEach(type => {
+          window.addEventListener(type, () => snapshot(type), true);
+        });
+        document.addEventListener('visibilitychange', () => snapshot('visibilitychange'), true);
+        let lastFocus = document.hasFocus();
+        let lastHidden = document.hidden;
+        const poll = window.setInterval(() => {
+          const focused = document.hasFocus();
+          const hidden = document.hidden;
+          if (focused !== lastFocus) snapshot('hasFocus:' + lastFocus + '->' + focused);
+          if (hidden !== lastHidden) snapshot('hidden:' + lastHidden + '->' + hidden);
+          lastFocus = focused;
+          lastHidden = hidden;
+        }, 50);
+        window.addEventListener('pagehide', () => window.clearInterval(poll), { once: true });
+        snapshot('diagnostics-installed');
+      });
       try {
         await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
+        await installFocusDiagnostics(page);
+        await installFocusDiagnostics(secondTab);
         stockFixtures.set(id, 1);
+        const beforeBringToFront = await page.evaluate(() => ({
+          hasFocus: document.hasFocus(),
+          hidden: document.hidden,
+          visibilityState: document.visibilityState
+        }));
         await page.bringToFront();
+        await page.waitForTimeout(700);
+        const focusDiagnostics = {
+          viewport: viewport.name,
+          beforeBringToFront,
+          cartTab: await page.evaluate(() => ({
+            hasFocus: document.hasFocus(),
+            hidden: document.hidden,
+            visibilityState: document.visibilityState,
+            events: window.__mahgoldFocusDiagnostics || []
+          })),
+          secondTab: await secondTab.evaluate(() => ({
+            hasFocus: document.hasFocus(),
+            hidden: document.hidden,
+            visibilityState: document.visibilityState,
+            events: window.__mahgoldFocusDiagnostics || []
+          }))
+        };
+        console.log(JSON.stringify({ s09FocusDiagnostics: focusDiagnostics }));
         await page.waitForFunction(() => document.querySelector('#cart-items .cart-qty')?.textContent?.trim() === '۱', null, { timeout: 5000 });
         assert.equal(await page.locator('#cart-items [data-action="plus"]').isDisabled(), true);
       } finally {
