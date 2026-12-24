@@ -565,3 +565,14 @@ body.reference-storefront{font-family:Vazirmatn,Tahoma,sans-serif;background-col
   --metal-soft:linear-gradient(120deg,color-mix(in srgb,var(--gold-light) 18%,transparent),color-mix(in srgb,var(--gold) 9%,transparent) 38%,color-mix(in srgb,var(--band-dark) 20%,transparent));
   --mg-shadow:0 12px 32px color-mix(in srgb,var(--band-dark) 72%,#000);
 }
+
+
+/* Standalone storefront page offsets below the fixed header. */
+.reference-storefront.atelier-page main{padding-top:104px}
+.reference-storefront.contact-page main{padding-top:124px}
+.reference-storefront.shop-page .shop-page-wrap{padding-top:132px}
+@media(max-width:700px){
+  .reference-storefront.atelier-page main{padding-top:90px}
+  .reference-storefront.contact-page main{padding-top:108px}
+  .reference-storefront.shop-page .shop-page-wrap{padding-top:104px}
+}
