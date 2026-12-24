@@ -1025,9 +1025,30 @@ try {
           }, 50);
         });
 
-        // Switch to the other real Chromium tab. Openbox supplies the window manager;
-        // the browser itself owns document.hidden/visibilityState and emits the events.
+        // First activate the second real Chromium tab and record both documents.
+        // Some CI window managers keep separate page targets visible; the explicit
+        // minimize/restore below then exercises the browser's real Page Visibility lifecycle.
         await secondTab.bringToFront();
+        await headedPage.waitForTimeout(500);
+        const tabSwitchState = await Promise.all([
+          headedPage.evaluate(() => ({
+            hasFocus: document.hasFocus(),
+            hidden: document.hidden,
+            visibilityState: document.visibilityState
+          })),
+          secondTab.evaluate(() => ({
+            hasFocus: document.hasFocus(),
+            hidden: document.hidden,
+            visibilityState: document.visibilityState
+          }))
+        ]);
+
+        const browserSession = await headedContext.newCDPSession(headedPage);
+        const { windowId } = await browserSession.send('Browser.getWindowForTarget');
+        await browserSession.send('Browser.setWindowBounds', {
+          windowId,
+          bounds: { windowState: 'minimized' }
+        });
         await headedPage.waitForFunction(() => document.hidden === true, null, {
           polling: 100,
           timeout: 7000
@@ -1038,7 +1059,7 @@ try {
           visibilityState: document.visibilityState
         }));
         assert.equal(backgroundState.hidden, true,
-          'S09-B: cart tab did not enter the browser hidden state after switching to the second tab');
+          'S09-B: minimizing the real Chromium window did not hide the cart document');
 
         const requestsBeforeReturn = apiCalls.filter(call => call === apiPath).length;
         const responsesBeforeReturn = productApiResponses.get(apiPath) || 0;
@@ -1047,6 +1068,10 @@ try {
         const refreshResponsePromise = headedPage.waitForResponse(response =>
           new URL(response.url()).pathname === apiPath && response.ok(),
         { timeout: 7000 });
+        await browserSession.send('Browser.setWindowBounds', {
+          windowId,
+          bounds: { windowState: 'normal' }
+        });
         await headedPage.bringToFront();
         await headedPage.waitForFunction(() => document.hidden === false, null, {
           polling: 100,
@@ -1058,7 +1083,7 @@ try {
           visibilityState: document.visibilityState
         }));
         assert.equal(foregroundState.hidden, false,
-          'S09-B: cart tab did not return to the visible state after switching back');
+          'S09-B: cart document did not return to the visible state after restoring its Chromium window');
 
         const refreshResponse = await refreshResponsePromise;
         const refreshPayload = await refreshResponse.json();
@@ -1085,6 +1110,7 @@ try {
         console.log(JSON.stringify({
           s09BVisibilityDiagnostics: {
             viewport: viewport.name,
+            tabSwitchState,
             backgroundState,
             foregroundState,
             events: visibilityEvents
