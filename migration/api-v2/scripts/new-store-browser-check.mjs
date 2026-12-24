@@ -121,12 +121,44 @@ try {
       }
       if (url.pathname.startsWith('/api/products/')) {
         const id = url.pathname.split('/').pop();
+        const galleryFixtures = {
+          '123e4567-e89b-42d3-a456-426614174010': {
+            image_url: '/test-gallery/main.svg',
+            gallery_images: ['/test-gallery/main.svg', '/test-gallery/second.svg', { url: '/test-gallery/third.svg' }]
+          },
+          '123e4567-e89b-42d3-a456-426614174011': {
+            image_url: '/test-gallery/main.svg',
+            gallery_images: ['/test-gallery/string.svg', { url: '/test-gallery/object-url.svg' }, { image_url: '/test-gallery/object-image-url.svg' }]
+          },
+          '123e4567-e89b-42d3-a456-426614174012': {
+            image_url: null,
+            gallery_images: []
+          },
+          '123e4567-e89b-42d3-a456-426614174013': {
+            image_url: '/test-gallery/broken-main.svg',
+            gallery_images: []
+          },
+          '123e4567-e89b-42d3-a456-426614174014': {
+            image_url: '/test-gallery/main.svg',
+            gallery_images: ['/test-gallery/broken-thumb.svg']
+          },
+          '123e4567-e89b-42d3-a456-426614174015': {
+            image_url: '/test-gallery/main.svg',
+            gallery_images: ['/test-gallery/select-fails.svg']
+          },
+          '123e4567-e89b-42d3-a456-426614174016': {
+            image_url: '/test-gallery/main.svg',
+            gallery_images: ['/test-gallery/valid.svg', 'javascript:alert(1)', 'ftp://example.com/image.jpg']
+          }
+        };
+        const gallery = galleryFixtures[id];
         return route.fulfill({
           status: 200, contentType: 'application/json',
           body: JSON.stringify({ ok: true, product: {
-            id, name: 'انگشتر آزمایشی مه‌گلد', category: 'انگشتر',
-            description: 'طراحی ظریف و ماندگار', image_url: '/new-store/grok_1797711581684.jpg',
-            gallery_images: [
+            id, name: gallery ? 'محصول آزمایشی گالری' : 'انگشتر آزمایشی مه‌گلد', category: 'انگشتر',
+            description: 'طراحی ظریف و ماندگار',
+            image_url: gallery?.image_url ?? (id.endsWith('012') ? null : '/new-store/grok_1797711581684.jpg'),
+            gallery_images: gallery?.gallery_images ?? [
               { url: '/new-store/grok_1797711581684.jpg' },
               { url: '/new-store/1797776617566.jpg' }
             ],
@@ -145,6 +177,22 @@ try {
         });
       }
       return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ ok: false }) });
+    });
+    const galleryImageRequestCounts = new Map();
+    await page.route('**/test-gallery/**', async route => {
+      const pathname = new URL(route.request().url()).pathname;
+      const requestCount = (galleryImageRequestCounts.get(pathname) || 0) + 1;
+      galleryImageRequestCounts.set(pathname, requestCount);
+      if (pathname.endsWith('/broken-main.svg') ||
+          pathname.endsWith('/broken-thumb.svg') ||
+          (pathname.endsWith('/select-fails.svg') && requestCount >= 2)) {
+        return route.fulfill({ status: 404, contentType: 'text/plain', body: 'fixture image unavailable' });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#b08d57"/></svg>'
+      });
     });
     await page.route('**/media/**', route => route.fulfill({
       status: 200, contentType: 'image/jpeg', path: path.join(dist, heroImageName)
@@ -235,6 +283,72 @@ try {
     assert.equal(await page.locator('.product-thumb-button').count(), 1, 'additional gallery image is not exposed as a button');
     await page.locator('.product-thumb-button').click();
     assert.equal(await page.locator('.product-thumb-button').getAttribute('aria-pressed'), 'true', 'selected gallery image state is not announced');
+
+    // Isolated gallery fixtures: these assertions exercise gallery behavior without changing storefront logic or presentation.
+    const openGalleryFixture = async fixtureId => {
+      await page.goto(origin + '/new-store/product.html?id=' + fixtureId, { waitUntil: 'networkidle' });
+      await page.waitForSelector('#product-detail:not([hidden])');
+    };
+    const multiImageId = '123e4567-e89b-42d3-a456-426614174010';
+    await openGalleryFixture(multiImageId);
+    const multiThumbs = page.locator('.product-thumb-button');
+    assert.equal(await multiThumbs.count(), 2, 'G01: three unique gallery images must expose two thumbnails');
+    assert.equal(await multiThumbs.count(), 2, 'G07: duplicate primary image URL must be removed from thumbnails');
+    const firstThumbSrc = await multiThumbs.nth(0).locator('img').getAttribute('src');
+    await multiThumbs.nth(0).click();
+    assert.equal(await page.locator('#product-main-image').getAttribute('src'), firstThumbSrc, 'G02: first thumbnail did not update the main image');
+    const secondThumbSrc = await multiThumbs.nth(1).locator('img').getAttribute('src');
+    await multiThumbs.nth(1).click();
+    assert.equal(await page.locator('#product-main-image').getAttribute('src'), secondThumbSrc, 'G03: second thumbnail did not update the main image');
+    assert.equal(await page.locator('.product-thumb-button[aria-pressed="true"]').count(), 1, 'G04: only the most recently selected thumbnail may be pressed');
+    await page.waitForFunction(() => {
+      const image = document.querySelector('#product-main-image');
+      return image && image.complete && image.naturalWidth > 0;
+    });
+    assert.ok(await page.locator('#product-main-image').isVisible(), 'G05: selected gallery image must remain visible after loading');
+
+    await openGalleryFixture('123e4567-e89b-42d3-a456-426614174011');
+    const shapeThumbs = page.locator('.product-thumb-button img');
+    const shapeSources = await shapeThumbs.evaluateAll(images => images.map(image => image.getAttribute('src')));
+    assert.deepEqual(shapeSources, [
+      '/test-gallery/string.svg',
+      '/test-gallery/object-url.svg',
+      '/test-gallery/object-image-url.svg'
+    ], 'G08/G09: string, object.url, and object.image_url gallery entries must be resolved');
+
+    await openGalleryFixture('123e4567-e89b-42d3-a456-426614174016');
+    assert.equal(await page.locator('.product-thumb-button').count(), 1, 'G10: unsafe gallery protocols must be excluded while valid URLs remain');
+
+    await openGalleryFixture('123e4567-e89b-42d3-a456-426614174012');
+    assert.equal(await page.locator('#product-thumbs').innerText(), 'تصویری برای این محصول ثبت نشده است.', 'G06: empty gallery must show the no-image message');
+
+    await openGalleryFixture('123e4567-e89b-42d3-a456-426614174013');
+    await page.waitForFunction(() => document.querySelector('#product-thumbs')?.textContent === 'بارگذاری تصویر محصول ممکن نشد.');
+    assert.equal(await page.locator('#product-main-image').isHidden(), true, 'G11: failed main image must be hidden');
+
+    await openGalleryFixture('123e4567-e89b-42d3-a456-426614174014');
+    const brokenThumb = page.locator('.product-thumb-button').first();
+    await page.waitForFunction(() => document.querySelector('.product-thumb-button')?.disabled === true);
+    assert.equal(await brokenThumb.isDisabled(), true, 'G12: failed thumbnail must be disabled');
+    assert.equal(await brokenThumb.getAttribute('aria-label'), 'تصویر در دسترس نیست', 'G12: failed thumbnail must expose an unavailable accessible label');
+
+    await openGalleryFixture('123e4567-e89b-42d3-a456-426614174015');
+    await page.waitForFunction(() => {
+      const image = document.querySelector('.product-thumb-button img');
+      return image && image.complete && image.naturalWidth > 0;
+    });
+    await page.locator('.product-thumb-button').click();
+    await page.waitForFunction(() => document.querySelector('#product-thumbs')?.textContent === 'بارگذاری تصویر محصول ممکن نشد.');
+    assert.equal(await page.locator('#product-main-image').isHidden(), true, 'G13: failed selected image must hide the main image');
+
+    await openGalleryFixture(multiImageId);
+    await page.waitForFunction(() => {
+      const image = document.querySelector('#product-main-image');
+      return image && image.complete && image.naturalWidth > 0;
+    });
+    assert.ok(await page.locator('#product-main-image').evaluate(image => image.naturalWidth > 0), 'G14: valid primary gallery image must load successfully');
+    await page.goto(origin + '/new-store/product.html?id=123e4567-e89b-42d3-a456-426614174000', { waitUntil: 'networkidle' });
+    await page.waitForSelector('#product-detail:not([hidden])');
     assert.ok(page.url().includes('product.html?id='), 'product detail URL is not addressable');
     await page.goto(origin + '/new-store/product.html?id=123e4567-e89b-42d3-a456-426614174001', { waitUntil: 'networkidle' });
     await page.waitForSelector('#product-detail:not([hidden])');
