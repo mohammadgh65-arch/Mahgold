@@ -18,6 +18,10 @@ jobs:
   atspi-validation:
     name: Validate Chromium tab accessibility on Ubuntu
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        session: [1, 2, 3]
     timeout-minutes: 15
     steps:
       - name: Install AT-SPI, D-Bus, and virtual display dependencies
@@ -167,6 +171,7 @@ jobs:
           export NO_AT_BRIDGE=0
           export GTK_MODULES=gail:atk-bridge
           export QT_ACCESSIBILITY=1
+          export MAHGOLD_ATSPI_SESSION_ID="${{ matrix.session }}"
 
           {
             echo "D-Bus session address is available."
@@ -232,6 +237,8 @@ jobs:
           init_result = Atspi.init()
           desktop_count = int(Atspi.get_desktop_count())
           report = {
+              "session_id": os.environ.get("MAHGOLD_ATSPI_SESSION_ID", "unknown"),
+              "session_isolation": "independent GitHub Actions matrix job with its own runner, D-Bus session, AT-SPI bus, Xvfb display, and Chromium process",
               "atspi_init_result": str(init_result),
               "atspi_desktop_available": desktop_count > 0,
               "desktop_count": desktop_count,
@@ -1094,10 +1101,129 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mahgold-atspi-isolated-report
+          name: mahgold-atspi-isolated-report-session-${{ matrix.session }}
           path: |
             ${{ runner.temp }}/mahgold-atspi/atspi-report.json
             ${{ runner.temp }}/mahgold-atspi/cdp-targets.json
             ${{ runner.temp }}/mahgold-atspi/*.log
+          if-no-files-found: warn
+          retention-days: 7
+
+  compare-independent-sessions:
+    name: Compare independent Chromium sessions
+    needs: atspi-validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download all isolated session reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: mahgold-atspi-isolated-report-session-*
+          path: ${{ runner.temp }}/mahgold-atspi-session-reports
+
+      - name: Compare AT-SPI and CDP results across sessions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob
+          import json
+          import os
+          import sys
+
+          root = os.path.join(os.environ["RUNNER_TEMP"], "mahgold-atspi-session-reports")
+          report_paths = sorted(glob.glob(os.path.join(root, "**", "atspi-report.json"), recursive=True))
+          expected_sessions = 3
+          sessions = []
+          errors = []
+
+          for path in report_paths:
+              with open(path, encoding="utf-8") as handle:
+                  report = json.load(handle)
+              acceptance = report.get("s09_e_acceptance", {})
+              negative = acceptance.get("negative_self_tests", {})
+              stability = acceptance.get("stability_tests", {})
+              focus = report.get("focus_analysis", {})
+              correlation = report.get("correlation", {})
+              final_criterion = acceptance.get("criteria", {}).get(
+                  "final_selected_tab_matches_final_cdp_active_tab", {}
+              )
+              observed = final_criterion.get("observed", {})
+              selected_index = observed.get("AT_SPI_selected_page_index")
+              cdp_index = observed.get("CDP_active_page_index")
+              session = {
+                  "session_id": str(report.get("session_id", "unknown")),
+                  "acceptance_status": acceptance.get("status"),
+                  "acceptance_passed": acceptance.get("passed"),
+                  "acceptance_total": acceptance.get("total"),
+                  "negative_tests_status": negative.get("status"),
+                  "negative_tests_passed": negative.get("passed"),
+                  "negative_tests_total": negative.get("total"),
+                  "stability_tests_status": stability.get("status"),
+                  "tab_candidate_count": len(report.get("tab_candidates", [])),
+                  "final_selected_tab_index": selected_index,
+                  "final_cdp_active_tab_index": cdp_index,
+                  "focused_pages": sorted(focus.get("focused_page_indices", [])),
+                  "selected_cdp_agreements": correlation.get("selected_cdp_agreements"),
+                  "cdp_shared_window_samples": correlation.get("cdp_shared_window_sample_count"),
+                  "diagnostic_codes": sorted(item.get("code", "") for item in acceptance.get("diagnostics", []))
+              }
+              sessions.append(session)
+              if session["acceptance_status"] != "PASS":
+                  errors.append(f"session {session['session_id']}: active-tab acceptance is not PASS")
+              if session["acceptance_passed"] != 6 or session["acceptance_total"] != 6:
+                  errors.append(f"session {session['session_id']}: expected 6/6 acceptance criteria")
+              if session["negative_tests_status"] != "PASS" or session["negative_tests_passed"] != 3:
+                  errors.append(f"session {session['session_id']}: S09-F negative tests did not pass 3/3")
+              if session["stability_tests_status"] != "PASS":
+                  errors.append(f"session {session['session_id']}: S09-G repeatability test did not PASS")
+              if session["tab_candidate_count"] != 3:
+                  errors.append(f"session {session['session_id']}: expected exactly three AT-SPI tab candidates")
+              if selected_index is None or selected_index != cdp_index:
+                  errors.append(f"session {session['session_id']}: final AT-SPI selected tab differs from CDP")
+              if len(session["focused_pages"]) != 3:
+                  errors.append(f"session {session['session_id']}: DOCUMENT_WEB FOCUSED coverage does not include all three pages")
+
+          if len(sessions) != expected_sessions:
+              errors.append(f"expected {expected_sessions} independent session reports, found {len(sessions)}")
+          ids = [item["session_id"] for item in sessions]
+          if len(set(ids)) != expected_sessions or set(ids) != {"1", "2", "3"}:
+              errors.append(f"session IDs must be unique and exactly 1, 2, 3; observed {ids}")
+
+          comparable = [
+              (
+                  item["acceptance_status"], item["acceptance_passed"], item["acceptance_total"],
+                  item["negative_tests_status"], item["negative_tests_passed"], item["negative_tests_total"],
+                  item["stability_tests_status"], item["tab_candidate_count"],
+                  item["final_selected_tab_index"], item["final_cdp_active_tab_index"],
+                  tuple(item["focused_pages"]), tuple(item["diagnostic_codes"])
+              )
+              for item in sessions
+          ]
+          if len(comparable) == expected_sessions and len(set(comparable)) != 1:
+              errors.append("independent sessions produced different acceptance signatures")
+
+          result = {
+              "status": "PASS" if not errors else "FAIL",
+              "expected_independent_sessions": expected_sessions,
+              "observed_independent_sessions": len(sessions),
+              "sessions": sessions,
+              "cross_session_signatures_identical": len(comparable) == expected_sessions and len(set(comparable)) == 1,
+              "errors": errors,
+              "scope": "Only this isolated GitHub Actions workflow; each matrix job has a separate hosted runner and independent browser/accessibility session."
+          }
+          print(json.dumps(result, indent=2))
+          with open(os.path.join(root, "s09-h-cross-session-summary.json"), "w", encoding="utf-8") as handle:
+              json.dump(result, handle, indent=2)
+          if errors:
+              sys.exit(1)
+          PY
+
+      - name: Upload S09-H cross-session comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mahgold-atspi-s09h-cross-session-summary
+          path: ${{ runner.temp }}/mahgold-atspi-session-reports/s09-h-cross-session-summary.json
           if-no-files-found: warn
           retention-days: 7
