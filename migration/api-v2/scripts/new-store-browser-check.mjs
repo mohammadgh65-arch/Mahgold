@@ -126,10 +126,15 @@ try {
           body: JSON.stringify({ ok: true, product: {
             id, name: 'انگشتر آزمایشی مه‌گلد', category: 'انگشتر',
             description: 'طراحی ظریف و ماندگار', image_url: '/new-store/grok_1797711581684.jpg',
-            gallery_images: [{ url: '/new-store/grok_1797711581684.jpg' }],
+            gallery_images: [
+              { url: '/new-store/grok_1797711581684.jpg' },
+              { url: '/new-store/grok_1797711581684.jpg' }
+            ],
             weight_grams: '2.100', karat: 18, price_toman: '12500000',
-            pricing_mode: 'manual', pricing_status: 'manual', pricing_verified: true,
-            stock: 3, attributes: {}
+            pricing_mode: id.endsWith('001') ? 'auto' : 'manual',
+            pricing_status: id.endsWith('001') ? 'unverified' : 'manual',
+            pricing_verified: !id.endsWith('001'),
+            stock: id.endsWith('001') ? null : 3, attributes: {}
           } })
         });
       }
@@ -227,7 +232,14 @@ try {
     assert.equal(await page.locator('#product-price').innerText(), '۱۲٬۵۰۰٬۰۰۰ تومان');
     assert.ok((await page.locator('#product-description').innerText()).includes('طراحی ظریف'));
     assert.ok(await page.locator('#product-main-image').evaluate(img => img.complete && img.naturalWidth > 0), 'product detail image did not load');
+    assert.equal(await page.locator('.product-thumb-button').count(), 1, 'additional gallery image is not exposed as a button');
+    await page.locator('.product-thumb-button').click();
+    assert.equal(await page.locator('.product-thumb-button').getAttribute('aria-pressed'), 'true', 'selected gallery image state is not announced');
     assert.ok(page.url().includes('product.html?id='), 'product detail URL is not addressable');
+    await page.goto(origin + '/new-store/product.html?id=123e4567-e89b-42d3-a456-426614174001', { waitUntil: 'networkidle' });
+    await page.waitForSelector('#product-detail:not([hidden])');
+    assert.equal(await page.locator('#product-stock').innerText(), 'موجودی نامشخص', 'unknown stock must not be reported as out of stock');
+    assert.equal(await page.locator('#add-product-to-cart').isDisabled(), true, 'add-to-cart must stay disabled when stock is unknown');
     await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
     await page.locator('#product-grid .product-card').first().waitFor();
     await page.locator('#category-list .category-tile').first().waitFor();
