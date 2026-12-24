@@ -1,0 +1,169 @@
+name: Mahgold S09-B read-only CDP diagnostic
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mahgold-s09b-readonly-cdp-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  cdp-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the current functional storefront branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/storefront-functional-20261224
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.0
+
+      - name: Build storefront locally in the runner
+        run: |
+          node scripts/build-pages.js
+          test -s dist/new-store/index.html
+          test -s dist/new-store/cart.html
+
+      - name: Install Chromium and virtual display dependencies
+        run: |
+          npm install --no-save --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+
+      - name: Serve the built storefront
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory dist >/tmp/mahgold-s09b-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/new-store/cart.html >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4173/new-store/cart.html >/dev/null
+
+      - name: Collect read-only CDP and Playwright target snapshots
+        run: |
+          xvfb-run -a -s "-screen 0 1920x1080x24" node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+
+          const browser = await chromium.launch({
+            headless: false,
+            args: ['--no-sandbox', '--disable-dev-shm-usage']
+          });
+
+          let cdp;
+          let context;
+          const eventLog = [];
+          const errors = [];
+
+          const stamp = () => new Date().toISOString();
+          const record = (event, payload) => eventLog.push({ at: stamp(), event, payload });
+
+          try {
+            cdp = await browser.newBrowserCDPSession();
+            cdp.on('Target.targetCreated', info => record('Target.targetCreated', info));
+            cdp.on('Target.targetInfoChanged', info => record('Target.targetInfoChanged', info));
+
+            await cdp.send('Target.setDiscoverTargets', { discover: true });
+            const initial = await cdp.send('Target.getTargets');
+            record('Target.getTargets.initial', initial);
+
+            context = await browser.newContext({
+              viewport: { width: 1440, height: 1000 }
+            });
+
+            const cartPage = await context.newPage();
+            await cartPage.goto('http://127.0.0.1:4173/new-store/cart.html', { waitUntil: 'domcontentloaded' });
+
+            const homePage = await context.newPage();
+            await homePage.goto('http://127.0.0.1:4173/new-store/', { waitUntil: 'domcontentloaded' });
+
+            await new Promise(resolve => setTimeout(resolve, 1200));
+
+            const pages = await Promise.all(context.pages().map(async (page, index) => ({
+              index,
+              url: page.url(),
+              title: await page.title().catch(error => {
+                errors.push({ scope: 'page.title', message: error.message });
+                return null;
+              }),
+              document: await page.evaluate(() => ({
+                url: location.href,
+                title: document.title,
+                hidden: document.hidden,
+                visibilityState: document.visibilityState,
+                hasFocus: document.hasFocus()
+              })).catch(error => {
+                errors.push({ scope: 'page.evaluate', message: error.message });
+                return null;
+              })
+            })));
+
+            const finalTargets = await cdp.send('Target.getTargets');
+            record('Target.getTargets.final', finalTargets);
+
+            const pageTargets = finalTargets.targetInfos.filter(target => target.type === 'page');
+            const windowResults = [];
+            for (const target of pageTargets) {
+              try {
+                const windowInfo = await cdp.send('Browser.getWindowForTarget', {
+                  targetId: target.targetId
+                });
+                windowResults.push({ targetId: target.targetId, url: target.url, ...windowInfo });
+              } catch (error) {
+                windowResults.push({
+                  targetId: target.targetId,
+                  url: target.url,
+                  error: error.message
+                });
+              }
+            }
+
+            const correlations = pages.map(page => {
+              const matches = pageTargets.filter(target => target.url === page.url);
+              return {
+                pageIndex: page.index,
+                pageUrl: page.url,
+                pageTitle: page.title,
+                matchingTargets: matches.map(target => ({
+                  targetId: target.targetId,
+                  type: target.type,
+                  title: target.title,
+                  url: target.url,
+                  attached: target.attached,
+                  openerId: target.openerId ?? null,
+                  browserContextId: target.browserContextId ?? null
+                }))
+              };
+            });
+
+            console.log(JSON.stringify({
+              diagnostic: 'S09-B read-only CDP target inventory',
+              startedAt: stamp(),
+              browserVersion: await browser.version(),
+              constraints: {
+                targetActivationCommandsUsed: false,
+                pageBringToFrontUsed: false,
+                xdotoolOrKeyboardFocusCommandsUsed: false,
+                repositoryFilesModifiedByDiagnostic: false
+              },
+              initialTargetSnapshot: initial,
+              finalTargetSnapshot: finalTargets,
+              targetEvents: eventLog,
+              playwrightPages: pages,
+              targetPageCorrelations: correlations,
+              browserWindows: windowResults,
+              errors
+            }, null, 2));
+          } finally {
+            if (context) await context.close();
+            if (cdp) await cdp.detach().catch(() => {});
+            await browser.close();
+          }
+          NODE
