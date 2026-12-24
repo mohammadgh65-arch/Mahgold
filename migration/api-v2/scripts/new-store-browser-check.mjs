@@ -112,9 +112,11 @@ try {
         ];
         const category = url.searchParams.get('category');
         if (category === 'انگشتر') await new Promise(resolve => setTimeout(resolve, 140));
+        const listedProducts = category ? products.filter(p => p.category === category) : products;
+        if (url.searchParams.get('sort') === 'oldest') listedProducts.reverse();
         return route.fulfill({
           status: 200, contentType: 'application/json',
-          body: JSON.stringify({ ok: true, products: category ? products.filter(p => p.category === category) : products, has_more: false, next_cursor: null, limit: 8 })
+          body: JSON.stringify({ ok: true, products: listedProducts, has_more: false, next_cursor: null, limit: 8 })
         });
       }
       if (url.pathname.startsWith('/api/products/')) {
@@ -172,6 +174,13 @@ try {
     assert.equal(await page.title(), 'فروشگاه | مه‌گلد', `${viewport.name}: shop page title mismatch`);
     await page.locator('#shop-products .shop-product-card').first().waitFor();
     assert.ok((await page.locator('#shop-products').innerText()).includes('انگشتر آزمایشی مه‌گلد'), `${viewport.name}: shop route did not render API products`);
+    assert.equal(await page.locator('#shop-sort').inputValue(), 'newest', `${viewport.name}: newest is not the default shop sort`);
+    assert.ok(apiCalls.some(call => new URL(call, origin).searchParams.get('sort') === 'newest'), `${viewport.name}: default sort was not sent to catalog API`);
+    await page.locator('#shop-sort').selectOption('oldest');
+    await page.waitForFunction(() => document.querySelector('#shop-products .shop-product-card')?.textContent?.includes('دستبند چرمی آزمایشی'));
+    assert.ok(apiCalls.some(call => new URL(call, origin).searchParams.get('sort') === 'oldest'), `${viewport.name}: oldest sort was not sent to catalog API`);
+    await page.locator('#shop-sort').selectOption('newest');
+    await page.waitForFunction(() => document.querySelector('#shop-products .shop-product-card')?.textContent?.includes('انگشتر آزمایشی مه‌گلد'));
     assert.ok(await page.locator('.header .mahgold-logo').evaluate(img => img.complete && img.naturalWidth > 0), `${viewport.name}: shop route logo did not load`);
     assert.deepEqual(pageErrors, [], `${viewport.name}: shop route browser errors: ${pageErrors.join('; ')}`);
     await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
