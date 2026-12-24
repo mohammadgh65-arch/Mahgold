@@ -311,7 +311,8 @@ try {
         await page.goto(origin + '/new-store/cart.html', { waitUntil: 'networkidle' });
         assert.equal(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--band-main').trim()), selectedBase, 'selected palette was not restored on cart page');
         await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
-        await page.locator('.skin-dot[data-skin="rose"]').waitFor();
+        await page.locator('.skin-toggle').click();
+        await page.locator('.skin-dot[data-skin="rose"]').waitFor({ state: 'visible' });
       }
     }
     assert.equal(observedBaseColors.size, 6, 'the six palette options do not produce six distinct base colors');
@@ -373,6 +374,33 @@ try {
       await standaloneToggle.click();
       assert.equal(await standaloneToggle.getAttribute('aria-expanded'), 'false', standalonePage + ': standalone menu did not close');
     }
+    await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
+    await page.evaluate(() => localStorage.setItem('mahgold_v2_cart', JSON.stringify([
+      { id: '123e4567-e89b-42d3-a456-426614174000', quantity: 1 },
+      { id: '123e4567-e89b-42d3-a456-426614174000', quantity: 2 },
+      { id: 'invalid-product-id', quantity: 7 },
+      { id: '123e4567-e89b-42d3-a456-426614174001', quantity: -1 }
+    ])));
+    await page.goto(origin + '/new-store/cart.html', { waitUntil: 'networkidle' });
+    const cartItem = page.locator('#cart-items .cart-item').first();
+    await cartItem.waitFor();
+    assert.equal(await page.locator('#cart-items .cart-item').count(), 1, 'cart did not discard invalid entries and merge duplicate product rows');
+    assert.equal(await cartItem.locator('.cart-qty').innerText(), '۳', 'cart quantity was not normalized and clamped to stock');
+    assert.ok((await page.locator('#cart-total').innerText()).includes('۳۷٬۵۰۰٬۰۰۰'), 'cart subtotal did not reflect the normalized quantity');
+    assert.equal(await cartItem.locator('[data-action="plus"]').isDisabled(), true, 'cart allowed quantity to exceed available stock');
+    await cartItem.locator('[data-action="minus"]').click();
+    assert.equal(await page.locator('#cart-items .cart-item .cart-qty').innerText(), '۲', 'cart decrement did not update quantity');
+    assert.ok((await page.locator('#cart-total').innerText()).includes('۲۵٬۰۰۰٬۰۰۰'), 'cart subtotal did not recalculate after decrement');
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.locator('#cart-items .cart-item').waitFor();
+    assert.equal(await page.locator('#cart-items .cart-item .cart-qty').innerText(), '۲', 'cart quantity did not persist after reload');
+    await page.locator('#cart-items .cart-item [data-action="plus"]').click();
+    assert.equal(await page.locator('#cart-items .cart-item .cart-qty').innerText(), '۳', 'cart increment did not update quantity');
+    await page.locator('#cart-items .cart-item [data-action="remove"]').click();
+    await page.waitForFunction(() => document.querySelector('#cart-status')?.textContent.includes('خالی'));
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]').length), 0, 'removing the last cart item did not persist an empty cart');
+    assert.equal(await page.locator('[data-cart-count]').first().innerText(), '۰', 'header cart badge did not reset after removing all items');
+
     await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
     const homeToggle = page.locator('#menu-toggle');
     await homeToggle.click();
