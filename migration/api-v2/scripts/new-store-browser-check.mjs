@@ -968,6 +968,13 @@ try {
       const headedContext = await chromium.launchPersistentContext(headedUserDataDir, {
         headless: false,
         viewport: { width: viewport.width, height: viewport.height },
+        // Keep Chromium's normal background-tab lifecycle for S09-B.
+        // Playwright disables these behaviors by default to stabilize automation.
+        ignoreDefaultArgs: [
+          '--disable-background-timer-throttling',
+          '--disable-backgrounding-occluded-windows',
+          '--disable-renderer-backgrounding'
+        ],
         args: ['--disable-dev-shm-usage']
       });
       await headedContext.route('**/api/**', apiRouteHandler);
