@@ -962,3 +962,34 @@ body.reference-storefront .skin-switcher .skin-dot.active .skin-swatch{
 }
 /* The menu closes through its toggle, backdrop, or Escape; no floating CLOSE caption. */
 .reference-storefront .menu-curtain .menu-close-label{display:none!important;}
+
+
+/* Compact, on-demand palette control shared by all storefront routes. */
+body.reference-storefront .skin-switcher{
+  width:auto!important;max-width:calc(100vw - 16px)!important;
+  padding:7px!important;gap:8px!important;overflow:visible!important;
+}
+body.reference-storefront .skin-switcher .skin-toggle{
+  display:grid!important;place-items:center!important;
+  width:36px!important;height:36px!important;min-height:36px!important;
+  padding:0!important;border:1px solid rgba(245,224,190,.48)!important;
+  border-radius:50%!important;background:rgba(255,255,255,.07)!important;
+  color:#f4e4cb!important;cursor:pointer!important;
+}
+body.reference-storefront .skin-switcher .skin-toggle svg{width:21px!important;height:21px!important;display:block!important}
+body.reference-storefront .skin-switcher .skin-options{
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:center!important;gap:7px!important;
+}
+body.reference-storefront .skin-switcher .skin-options[hidden]{display:none!important}
+body.reference-storefront .skin-switcher:not(.is-open) .skin-options{display:none!important}
+body.reference-storefront .skin-switcher .skin-label{display:none!important}
+body.reference-storefront .skin-switcher.is-open{
+  width:46px!important;padding:8px 6px!important;
+}
+body.reference-storefront .skin-switcher .skin-dot{flex:0 0 28px!important}
+@media(max-width:760px){
+  body.reference-storefront .skin-switcher{right:6px!important;padding:6px!important}
+  body.reference-storefront .skin-switcher .skin-toggle{width:34px!important;height:34px!important;min-height:34px!important}
+  body.reference-storefront .skin-switcher.is-open{width:44px!important;padding:7px 5px!important}
+}
