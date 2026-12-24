@@ -112,15 +112,19 @@
       toggle.setAttribute('aria-expanded', 'true');
     };
 
-    switcher.addEventListener('click', event => {
-      const toggleButton = event.target.closest('.skin-toggle');
-      if (toggleButton) {
-        event.preventDefault();
+    toggle.addEventListener('pointerdown', event => {
+      event.stopPropagation();
+      if (!switcher.classList.contains('is-open')) open();
+    });
+    toggle.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.detail === 0) {
         if (switcher.classList.contains('is-open')) close();
         else open();
-        return;
       }
-
+    });
+    switcher.addEventListener('click', event => {
       const dot = event.target.closest('[data-skin]');
       if (!dot) return;
       if (window.MahgoldTheme && typeof window.MahgoldTheme.set === 'function') {
