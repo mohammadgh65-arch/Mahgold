@@ -1170,7 +1170,10 @@ jobs:
                   "negative_status": negative.get("status"),
                   "negative_passed": negative.get("passed"),
                   "stability_status": stability.get("status"),
-                  "tab_candidate_count": len(report.get("tab_candidates", [])),
+                  "tab_candidate_count": sum(
+                      1 for item in report.get("tab_candidates", [])
+                      if item.get("role") == "page-tab"
+                  ),
                   "final_atspi_selected_index": selected,
                   "final_cdp_active_index": cdp_active,
                   "focused_page_indices": focus_pages,
