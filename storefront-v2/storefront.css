@@ -1805,6 +1805,11 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
     radial-gradient(ellipse at 50% 42%,rgba(255,255,255,.075),transparent 58%),
     linear-gradient(145deg,rgba(255,255,255,.025),rgba(0,0,0,.13));
 }
+/* Preserve the native hidden state even when the image has display:block above. */
+.reference-storefront.product-page .product-main-image[hidden]{
+  display:none!important;
+}
+
 .reference-storefront.product-page .product-thumbs{
   gap:9px;
   margin-top:12px;
