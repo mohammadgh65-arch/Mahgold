@@ -1,7 +1,11 @@
 name: Mahgold isolated AT-SPI validation
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - integration/storefront-six-color-safe-port-20261224
+    paths:
+      - .github/workflows/mahgold-atspi-isolated-check.yml
 
 permissions:
   contents: read
