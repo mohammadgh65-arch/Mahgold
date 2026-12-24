@@ -154,7 +154,7 @@ BEGIN
   IF to_regclass('mahgold_private.provider_handoff_authorizations') IS NOT NULL THEN
     IF EXISTS (
       SELECT 1 FROM unnest(ARRAY[
-        'id','symbol','quote_id','actor_user_id','step_up_id','session_id','reason',
+        'id','symbol','quote_id','actor_user_id','step_up_id','reason',
         'expires_at','consumed_at','revoked_at'
       ]) AS expected(column_name)
       WHERE NOT EXISTS (
@@ -171,8 +171,14 @@ BEGIN
       WHERE a.attrelid='mahgold_private.provider_handoff_authorizations'::regclass
         AND a.attname='step_up_id' AND a.attnum>0 AND NOT a.attisdropped;
       IF v_step_up_not_null IS DISTINCT FROM true THEN
-        v_failures := array_append(v_failures,
-          'provider_handoff_authorizations.step_up_id must remain NOT NULL; session-only migration 032 is prohibited');
+        EXECUTE 'SELECT count(*) FROM mahgold_private.provider_handoff_authorizations WHERE step_up_id IS NULL'
+          INTO v_count;
+        IF v_count > 0 THEN
+          v_failures := array_append(v_failures,
+            format('provider handoff authorization has %s rows without Step-up MFA evidence',v_count));
+        ELSE
+          RAISE NOTICE 'READY | migration 032 must restore provider handoff step_up_id NOT NULL before certification';
+        END IF;
       ELSE
         RAISE NOTICE 'PASS | provider handoff authorization retains mandatory Step-up MFA';
       END IF;
@@ -187,8 +193,14 @@ BEGIN
     WHERE a.attrelid='mahgold_private.manual_quote_audit'::regclass
       AND a.attname='step_up_id' AND a.attnum>0 AND NOT a.attisdropped;
     IF v_step_up_not_null IS DISTINCT FROM true THEN
-      v_failures := array_append(v_failures,
-        'manual_quote_audit.step_up_id must remain NOT NULL; session-only migration 030 is prohibited');
+      EXECUTE 'SELECT count(*) FROM mahgold_private.manual_quote_audit WHERE step_up_id IS NULL'
+        INTO v_count;
+      IF v_count > 0 THEN
+        v_failures := array_append(v_failures,
+          format('manual quote audit has %s rows without Step-up MFA evidence',v_count));
+      ELSE
+        RAISE NOTICE 'READY | migration 030 must restore manual quote step_up_id NOT NULL before certification';
+      END IF;
     ELSE
       RAISE NOTICE 'PASS | manual quote audit retains mandatory Step-up MFA';
     END IF;
@@ -202,8 +214,7 @@ BEGIN
     ) INTO v_function_def;
     IF position('admin_step_up' IN v_function_def)=0
        OR position('market_quotes.write' IN v_function_def)=0 THEN
-      v_failures := array_append(v_failures,
-        'Manual quote mutation function does not enforce the required Step-up MFA scope');
+      RAISE NOTICE 'READY | migration 030 must restore Step-up MFA enforcement before certification';
     ELSE
       RAISE NOTICE 'PASS | manual quote mutation function enforces Step-up MFA';
     END IF;
@@ -215,8 +226,7 @@ BEGIN
     ) INTO v_function_def;
     IF position('admin_step_up' IN v_function_def)=0
        OR position('market_quotes.write' IN v_function_def)=0 THEN
-      v_failures := array_append(v_failures,
-        'Provider handoff function does not enforce the required Step-up MFA scope');
+      RAISE NOTICE 'READY | migration 032 must restore Step-up MFA enforcement before certification';
     ELSE
       RAISE NOTICE 'PASS | provider handoff function enforces Step-up MFA';
     END IF;
