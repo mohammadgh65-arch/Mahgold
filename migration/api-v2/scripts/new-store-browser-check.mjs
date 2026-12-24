@@ -1045,7 +1045,10 @@ try {
         const secondTab = await secondTabPromise;
         secondTab.on('pageerror', error => pageErrors.push(error.stack || error.message));
         await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
-        await secondTab.bringToFront();
+        const switchToSecondTab = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+Tab'], { encoding: 'utf8' });
+        if (switchToSecondTab.error || switchToSecondTab.status !== 0) {
+          throw new Error('S09-B could not switch to the second tab with Ctrl+Tab: ' + (switchToSecondTab.stderr || switchToSecondTab.error?.message || switchToSecondTab.status));
+        }
         await headedPage.waitForTimeout(1000);
         const [backgroundState, secondTabState] = await Promise.all([
           headedPage.evaluate(() => ({
@@ -1080,7 +1083,10 @@ try {
         const refreshResponsePromise = headedPage.waitForResponse(response =>
           new URL(response.url()).pathname === apiPath && response.ok(),
         { timeout: 7000 });
-        await headedPage.bringToFront();
+        const returnToCartTab = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+shift+Tab'], { encoding: 'utf8' });
+        if (returnToCartTab.error || returnToCartTab.status !== 0) {
+          throw new Error('S09-B could not return to cart tab with Ctrl+Shift+Tab: ' + (returnToCartTab.stderr || returnToCartTab.error?.message || returnToCartTab.status));
+        }
         await headedPage.waitForFunction(() => document.hidden === false, null, {
           polling: 100,
           timeout: 7000
