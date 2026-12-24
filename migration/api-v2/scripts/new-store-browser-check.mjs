@@ -540,6 +540,11 @@ try {
     assert.ok((await page.locator('#cart-total').innerText()).includes('۳۷٬۵۰۰٬۰۰۰'), 'cart subtotal did not reflect the normalized quantity');
     assert.equal(await cartItem.locator('[data-action="plus"]').isDisabled(), true, 'cart allowed quantity to exceed available stock');
     await cartItem.locator('[data-action="minus"]').click();
+    await page.waitForFunction(() => {
+      const quantity = document.querySelector('#cart-items .cart-item .cart-qty')?.textContent?.trim();
+      const subtotal = document.querySelector('#cart-total')?.textContent || '';
+      return quantity === '۲' && subtotal.includes('۲۵٬۰۰۰٬۰۰۰');
+    }, null, { timeout: 5000 });
     assert.equal(await page.locator('#cart-items .cart-item .cart-qty').innerText(), '۲', 'cart decrement did not update quantity');
     assert.ok((await page.locator('#cart-total').innerText()).includes('۲۵٬۰۰۰٬۰۰۰'), 'cart subtotal did not recalculate after decrement');
     await page.reload({ waitUntil: 'networkidle' });
