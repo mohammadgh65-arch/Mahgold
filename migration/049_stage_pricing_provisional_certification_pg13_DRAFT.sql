@@ -1,6 +1,6 @@
 -- Stage-only provisional certification for the recovered 2026-12-04 pricing trigger snapshot.
 -- Owner approval recorded 2026-12-24. This does NOT certify current Production source semantics.
--- Never run outside mahgoldi_mahgold_stage. Manual quote/handoff writes remain MFA-gated.
+-- Apply only to mahgoldi_mahgold_stage or disposable mahgold_ci. Manual quote/handoff writes remain MFA-gated.
 BEGIN;
 
 DO $pricing_cert_preflight$
@@ -22,8 +22,8 @@ DECLARE
   v_step_up_not_null boolean;
   v_function_def text;
 BEGIN
-  IF current_database() <> 'mahgoldi_mahgold_stage' THEN
-    RAISE EXCEPTION 'STOP: provisional pricing certification is Stage-only';
+  IF current_database() NOT IN ('mahgoldi_mahgold_stage','mahgold_ci') THEN
+    RAISE EXCEPTION 'STOP: provisional pricing certification is Stage/CI-only';
   END IF;
   IF current_setting('server_version_num')::integer < 130000
      OR current_setting('server_version_num')::integer >= 140000 THEN
