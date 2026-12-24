@@ -199,6 +199,7 @@ test('admin health endpoint returns generic 503 on database failure', async t =>
     }
   });
   assert.equal(response.status, 503);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await response.json(), {
     ok: false, error: 'provider_health_unavailable'
   });
