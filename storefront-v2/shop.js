@@ -111,7 +111,8 @@
     const params = new URLSearchParams({limit:searchQuery ? '100' : '24'});
     if (state.category) params.set('category', state.category);
     if (searchQuery) params.set('q', searchQuery);
-    params.set('sort', state.sort);\n    params.set('availability', state.availability);
+    params.set('sort', state.sort);
+    params.set('availability', state.availability);
     if (state.cursor) params.set('cursor', state.cursor);
     try {
       const payload = await get('/api/products?' + params.toString());
@@ -166,7 +167,11 @@
     searchTimer = window.setTimeout(() => loadProducts(true), 280);
   });
   $('shop-load-more').addEventListener('click', () => { if (!state.loading && state.hasMore) loadProducts(false); });
-  $('shop-availability').addEventListener('change', event => {\n    state.availability = event.target.checked ? 'available' : 'all';\n    loadProducts(true);\n  });\n  $('shop-sort').addEventListener('change', event => {
+  $('shop-availability').addEventListener('change', event => {
+    state.availability = event.target.checked ? 'available' : 'all';
+    loadProducts(true);
+  });
+  $('shop-sort').addEventListener('change', event => {
     const nextSort = event.target.value;
     if (nextSort !== 'newest' && nextSort !== 'oldest') return;
     if (state.sort === nextSort) return;
