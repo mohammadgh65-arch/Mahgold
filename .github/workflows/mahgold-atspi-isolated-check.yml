@@ -80,6 +80,40 @@ jobs:
             const pageSessions = await Promise.all(pages.map(page => context.newCDPSession(page)));
             const browserCdp = await browser.newBrowserCDPSession();
             const snapshots = [];
+            const sessionSeed = 9100 + Number(process.env.SESSION_INDEX || 0);
+            let randomState = sessionSeed >>> 0;
+            function seededRandom() {
+              randomState ^= randomState << 13;
+              randomState ^= randomState >>> 17;
+              randomState ^= randomState << 5;
+              return (randomState >>> 0) / 4294967296;
+            }
+            const activationSequence = [];
+            for (let round = 0; round < 5; round++) {
+              const roundTabs = [0, 1, 2];
+              for (let i = roundTabs.length - 1; i > 0; i--) {
+                const j = Math.floor(seededRandom() * (i + 1));
+                [roundTabs[i], roundTabs[j]] = [roundTabs[j], roundTabs[i]];
+              }
+              activationSequence.push(...roundTabs);
+            }
+            activationSequence.push(1);
+            const activationCounts = activationSequence.reduce((counts, index) => {
+              counts[index + 1] = (counts[index + 1] || 0) + 1;
+              return counts;
+            }, {});
+            fs.writeFileSync(
+              outDir + '/stress-sequence.json',
+              JSON.stringify({
+                test: 'S09-I',
+                session_id: Number(process.env.SESSION_INDEX || 0),
+                seed: sessionSeed,
+                activation_sequence: activationSequence.map(index => index + 1),
+                activation_counts: activationCounts,
+                final_expected_tab_index: 2,
+                samples_per_activation: 3
+              }, null, 2)
+            );
 
             async function capture(label) {
               const targets = await browserCdp.send('Target.getTargets');
@@ -126,15 +160,15 @@ jobs:
             await pages[1].waitForTimeout(1000);
             await capture('baseline-tab-2');
 
-            for (const index of [1, 0, 2, 1, 0]) {
+            for (const index of activationSequence) {
               const targetInfo = await pageSessions[index].send('Target.getTargetInfo');
               await browserCdp.send('Target.activateTarget', { targetId: targetInfo.targetInfo.targetId });
               await pages[index].bringToFront();
-              for (let sample = 0; sample < 8; sample++) {
+              for (let sample = 0; sample < 3; sample++) {
                 await capture('bringToFront-tab-' + (index + 1));
-                await pages[index].waitForTimeout(200);
+                await pages[index].waitForTimeout(120);
               }
-              await pages[index].waitForTimeout(500);
+              await pages[index].waitForTimeout(220);
             }
 
             const finalTargets = await browserCdp.send('Target.getTargets');
@@ -1101,16 +1135,69 @@ jobs:
                   "reason": "Repeated evaluation was inconsistent, did not PASS, or diverged from the live acceptance result."
               })
 
+          # S09-I: validate seeded randomized activation pressure against live AT-SPI and CDP evidence.
+          sequence_path = os.path.join(cdp_dir, "stress-sequence.json")
+          with open(sequence_path, encoding="utf-8") as handle:
+              stress_plan = json.load(handle)
+          activation_sequence = stress_plan.get("activation_sequence", [])
+          requested_counts = {str(index): activation_sequence.count(index) for index in (1, 2, 3)}
+          cdp_sample_counts = {
+              str(index): sum(1 for sample in snapshots if sample.get("label") == "bringToFront-tab-" + str(index))
+              for index in (1, 2, 3)
+          }
+          selected_gain_counts = {"1": 0, "2": 0, "3": 0}
+          selected_gain_agreements = 0
+          selected_gain_disagreements = 0
+          for event in report.get("selected_events", []):
+              if event.get("role") == "page-tab" and event.get("detail1") == 1 and event.get("selected") is True:
+                  page_index = next((
+                      item.get("index") for item in event.get("matched_pages", [])
+                      if item.get("title") == event.get("name")
+                  ), None)
+                  if page_index in (1, 2, 3):
+                      selected_gain_counts[str(page_index)] += 1
+                      agreement = event.get("cdp_activation_agrees_with_atspi")
+                      if agreement is True:
+                          selected_gain_agreements += 1
+                      elif agreement is False:
+                          selected_gain_disagreements += 1
+          selected_gain_coverage = sorted(int(index) for index, count in selected_gain_counts.items() if count > 0)
+          stress_checks = {
+              "sequence_has_16_activations": len(activation_sequence) == 16,
+              "all_three_tabs_activated_at_least_five_times": min(requested_counts.values()) >= 5,
+              "cdp_has_three_samples_per_activation": all(
+                  cdp_sample_counts[str(index)] >= requested_counts[str(index)] * 3 for index in (1, 2, 3)
+              ),
+              "atspi_selected_gain_coverage_includes_all_tabs": selected_gain_coverage == [1, 2, 3],
+              "all_mapped_atspi_selected_gains_agree_with_cdp": selected_gain_disagreements == 0 and selected_gain_agreements > 0,
+              "final_activation_is_tab_two": bool(activation_sequence) and activation_sequence[-1] == 2 and stress_plan.get("final_expected_tab_index") == 2
+          }
+          report["stress_test"] = {
+              "status": "PASS" if all(stress_checks.values()) else "FAIL",
+              "seed": stress_plan.get("seed"),
+              "session_id": stress_plan.get("session_id"),
+              "activation_sequence": activation_sequence,
+              "requested_activation_counts": requested_counts,
+              "cdp_samples_per_tab": cdp_sample_counts,
+              "atspi_selected_gains_per_tab": selected_gain_counts,
+              "atspi_selected_gain_coverage": selected_gain_coverage,
+              "selected_gain_cdp_agreements": selected_gain_agreements,
+              "selected_gain_cdp_disagreements": selected_gain_disagreements,
+              "checks": stress_checks,
+              "randomization": "Deterministic seeded Fisher-Yates shuffle: five independently shuffled rounds of tabs 1, 2, 3, followed by a fixed tab-2 final activation for cross-session final-state comparison."
+          }
+
           report["s09_e_acceptance"] = acceptance
           report["s09_d_acceptance"] = acceptance
           output = json.dumps(report, indent=2)
           print(output)
           with open(os.path.join(cdp_dir, "atspi-report.json"), "w", encoding="utf-8") as handle:
               handle.write(output)
-          if report["s09_e_acceptance"]["status"] != "PASS":
-              print("S09-F acceptance failed; see diagnostics in atspi-report.json.", file=sys.stderr)
+          if report["s09_e_acceptance"]["status"] != "PASS" or report["stress_test"]["status"] != "PASS":
+              print("S09-I acceptance or randomized stress validation failed; see atspi-report.json.", file=sys.stderr)
               for diagnostic in report["s09_e_acceptance"]["diagnostics"]:
                   print(json.dumps(diagnostic, ensure_ascii=False), file=sys.stderr)
+              print(json.dumps(report["stress_test"], ensure_ascii=False), file=sys.stderr)
               sys.exit(1)
           PY
 
@@ -1155,6 +1242,7 @@ jobs:
               acceptance = report.get("s09_e_acceptance", {})
               negative = acceptance.get("negative_self_tests", {})
               stability = acceptance.get("stability_tests", {})
+              stress = report.get("stress_test", {})
               criterion = acceptance.get("criteria", {}).get(
                   "final_selected_tab_matches_final_cdp_active_tab", {}
               )
@@ -1170,6 +1258,12 @@ jobs:
                   "negative_status": negative.get("status"),
                   "negative_passed": negative.get("passed"),
                   "stability_status": stability.get("status"),
+                  "stress_status": stress.get("status"),
+                  "stress_activation_counts": stress.get("requested_activation_counts", {}),
+                  "stress_cdp_samples_per_tab": stress.get("cdp_samples_per_tab", {}),
+                  "stress_selected_gain_coverage": stress.get("atspi_selected_gain_coverage", []),
+                  "stress_selected_gain_disagreements": stress.get("selected_gain_cdp_disagreements"),
+                  "stress_seed": stress.get("seed"),
                   "tab_candidate_count": sum(
                       1 for item in report.get("tab_candidates", [])
                       if item.get("role") == "page-tab"
@@ -1186,6 +1280,12 @@ jobs:
                   errors.append(f"session {session['session_id']}: negative fault tests are not 3/3 PASS")
               if session["stability_status"] != "PASS":
                   errors.append(f"session {session['session_id']}: repeatability test did not PASS")
+              if session["stress_status"] != "PASS":
+                  errors.append(f"session {session['session_id']}: randomized S09-I stress test did not PASS")
+              if session["stress_activation_counts"] != {"1": 5, "2": 6, "3": 5}:
+                  errors.append(f"session {session['session_id']}: randomized activation counts are incomplete")
+              if session["stress_selected_gain_coverage"] != [1, 2, 3] or session["stress_selected_gain_disagreements"] != 0:
+                  errors.append(f"session {session['session_id']}: AT-SPI selected gains did not fully agree with CDP")
               if session["tab_candidate_count"] != 3:
                   errors.append(f"session {session['session_id']}: expected three AT-SPI page-tab candidates")
               if selected is None or selected != cdp_active:
@@ -1201,6 +1301,9 @@ jobs:
               (
                   item["acceptance_status"], item["acceptance_passed"], item["acceptance_total"],
                   item["negative_status"], item["negative_passed"], item["stability_status"],
+                  item["stress_status"], tuple(sorted(item["stress_activation_counts"].items())),
+                  tuple(sorted(item["stress_cdp_samples_per_tab"].items())),
+                  tuple(item["stress_selected_gain_coverage"]), item["stress_selected_gain_disagreements"],
                   item["tab_candidate_count"], item["final_atspi_selected_index"],
                   item["final_cdp_active_index"], tuple(item["focused_page_indices"]),
                   tuple(item["diagnostic_codes"])
@@ -1218,10 +1321,10 @@ jobs:
               "sessions": sessions,
               "cross_session_signatures_identical": identical,
               "errors": errors,
-              "isolation_model": "Three sequential fresh Chromium processes, each with a fresh browser context, separate Xvfb display, separate D-Bus session and separate AT-SPI bus on one isolated GitHub-hosted runner."
+              "isolation_model": "Three sequential fresh Chromium processes, each with a fresh browser context, separate Xvfb display, separate D-Bus session and separate AT-SPI bus on one isolated GitHub-hosted runner; each session runs a seeded randomized 16-activation tab-switch stress sequence."
           }
           print(json.dumps(summary, indent=2))
-          with open(os.path.join(root, "s09-h-cross-session-summary.json"), "w", encoding="utf-8") as handle:
+          with open(os.path.join(root, "s09-i-cross-session-summary.json"), "w", encoding="utf-8") as handle:
               json.dump(summary, handle, indent=2)
           if errors:
               sys.exit(1)
@@ -1231,9 +1334,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mahgold-atspi-s09h-independent-sessions
+          name: mahgold-atspi-s09i-randomized-stress
           path: |
             ${{ runner.temp }}/mahgold-atspi/session-*/*
-            ${{ runner.temp }}/mahgold-atspi/s09-h-cross-session-summary.json
+            ${{ runner.temp }}/mahgold-atspi/s09-i-cross-session-summary.json
           if-no-files-found: warn
           retention-days: 7
