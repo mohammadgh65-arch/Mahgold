@@ -1,7 +1,7 @@
 -- Read-only compatibility preflight for the existing Mahgold Stage database.
 -- PostgreSQL 13.23 compatible. This file performs no DDL, DML, role or extension changes.
 -- Run only after selecting the intended Stage database. CI also permits its disposable mahgold_ci database.
--- It checks prerequisites for migrations 022, 023, 024, 025, 044, 045 and 048; it does not apply them.
+-- It checks prerequisites for migrations 022, 023, 024, 025, 030, 032, 044, 045 and 048; it does not apply them.
 
 BEGIN READ ONLY;
 
@@ -154,7 +154,7 @@ BEGIN
   IF to_regclass('mahgold_private.provider_handoff_authorizations') IS NOT NULL THEN
     IF EXISTS (
       SELECT 1 FROM unnest(ARRAY[
-        'id','symbol','quote_id','actor_user_id','step_up_id','reason',
+        'id','symbol','quote_id','actor_user_id','step_up_id','session_id','reason',
         'expires_at','consumed_at','revoked_at'
       ]) AS expected(column_name)
       WHERE NOT EXISTS (
