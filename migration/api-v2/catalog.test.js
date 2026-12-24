@@ -147,7 +147,7 @@ test('GET products applies parameterized category and full-text substring search
   assert.match(query, /created_at < \$3::timestamptz/);
   assert.match(query, /created_at > \$3::timestamptz/);
   assert.match(query, /created_at = \$3::timestamptz AND id > \$4::uuid/);
-  assert.match(query, /ORDER BY created_at DESC, id ASC LIMIT \$6/);
+  assert.match(query, /ORDER BY created_at DESC, id ASC LIMIT \$7/);
   assert.match(query, /mahgold_private\.get_public_product_gallery\(id\) AS gallery_images/);
   assert.match(query, /created_at::text AS cursor_created_at/);
   assert.doesNotMatch(query, /seller_profit_percent|commission_percent|labor_value/);
