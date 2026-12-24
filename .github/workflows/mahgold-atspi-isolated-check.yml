@@ -18,13 +18,6 @@ jobs:
   atspi-validation:
     name: Validate Chromium tab accessibility on Ubuntu
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - session: "1"
-          - session: "2"
-          - session: "3"
     timeout-minutes: 15
     steps:
       - name: Install AT-SPI, D-Bus, and virtual display dependencies
@@ -83,7 +76,7 @@ jobs:
             }
 
             const fs = require('fs');
-            const outDir = process.env.RUNNER_TEMP + '/mahgold-atspi';
+            const outDir = process.env.MAHGOLD_ATSPI_DIR;
             const pageSessions = await Promise.all(pages.map(page => context.newCDPSession(page)));
             const browserCdp = await browser.newBrowserCDPSession();
             const snapshots = [];
@@ -152,29 +145,35 @@ jobs:
           });
           NODE
 
-          export DISPLAY=:99
-          Xvfb :99 -screen 0 1280x900x24 > "$TEST_DIR/xvfb.log" 2>&1 &
-          XVFB_PID=$!
-          cleanup_xvfb() {
-            kill "$XVFB_PID" 2>/dev/null || true
-          }
-          trap cleanup_xvfb EXIT
+          for SESSION_INDEX in 1 2 3; do
+            TEST_DIR="$RUNNER_TEMP/mahgold-atspi/session-$SESSION_INDEX"
+            mkdir -p "$TEST_DIR"
+            cp "$RUNNER_TEMP/mahgold-atspi/launch-tabs.cjs" "$TEST_DIR/launch-tabs.cjs"
+            export MAHGOLD_ATSPI_DIR="$TEST_DIR"
+            export SESSION_INDEX
+            export DISPLAY=":$((98 + SESSION_INDEX))"
+            Xvfb "$DISPLAY" -screen 0 1280x900x24 > "$TEST_DIR/xvfb.log" 2>&1 &
+            XVFB_PID=$!
+            cleanup_xvfb() {
+              kill "$XVFB_PID" 2>/dev/null || true
+            }
+            trap cleanup_xvfb EXIT
 
-          for attempt in $(seq 1 20); do
-            if xdpyinfo -display :99 >/dev/null 2>&1; then
-              break
-            fi
-            sleep 1
-          done
-          xdpyinfo -display :99 >/dev/null
+            for attempt in $(seq 1 20); do
+              if xdpyinfo -display "$DISPLAY" >/dev/null 2>&1; then
+                break
+              fi
+              sleep 1
+            done
+            xdpyinfo -display "$DISPLAY" >/dev/null
 
-          dbus-run-session -- bash -euo pipefail <<'SESSION'
-          TEST_DIR="$RUNNER_TEMP/mahgold-atspi"
-          export DISPLAY=:99
+            dbus-run-session -- bash -euo pipefail <<'SESSION'
+          TEST_DIR="$MAHGOLD_ATSPI_DIR"
+          export DISPLAY="$DISPLAY"
           export NO_AT_BRIDGE=0
           export GTK_MODULES=gail:atk-bridge
           export QT_ACCESSIBILITY=1
-          export MAHGOLD_ATSPI_SESSION_ID="${{ matrix.session }}"
+          export MAHGOLD_ATSPI_SESSION_ID="$SESSION_INDEX"
 
           {
             echo "D-Bus session address is available."
@@ -241,7 +240,7 @@ jobs:
           desktop_count = int(Atspi.get_desktop_count())
           report = {
               "session_id": os.environ.get("MAHGOLD_ATSPI_SESSION_ID", "unknown"),
-              "session_isolation": "independent GitHub Actions matrix job with its own runner, D-Bus session, AT-SPI bus, Xvfb display, and Chromium process",
+              "session_isolation": "independent sequential session with its own Xvfb display, D-Bus session, AT-SPI bus, fresh Chromium process, and fresh browser context on the isolated GitHub-hosted runner",
               "atspi_init_result": str(init_result),
               "atspi_desktop_available": desktop_count > 0,
               "desktop_count": desktop_count,
@@ -390,7 +389,7 @@ jobs:
               report["tab_tree_last_nonempty_timestamp"] = tab_tree_snapshots[-1]["timestamp"]
           report["tab_tree_snapshots"] = tab_tree_snapshots
 
-          cdp_dir = os.path.join(os.environ["RUNNER_TEMP"], "mahgold-atspi")
+          cdp_dir = os.environ["MAHGOLD_ATSPI_DIR"]
           snapshots = []
           snapshot_path = os.path.join(cdp_dir, "cdp-snapshots.jsonl")
           if os.path.exists(snapshot_path):
@@ -1099,15 +1098,108 @@ jobs:
             exit 1
           }
           SESSION
+            kill "$XVFB_PID" 2>/dev/null || true
+            wait "$XVFB_PID" 2>/dev/null || true
+          done
+
+      - name: Compare three independent session reports
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import glob
+          import json
+          import os
+          import sys
+
+          root = os.path.join(os.environ["RUNNER_TEMP"], "mahgold-atspi")
+          paths = sorted(glob.glob(os.path.join(root, "session-*", "atspi-report.json")))
+          sessions = []
+          errors = []
+
+          for path in paths:
+              with open(path, encoding="utf-8") as handle:
+                  report = json.load(handle)
+              acceptance = report.get("s09_e_acceptance", {})
+              negative = acceptance.get("negative_self_tests", {})
+              stability = acceptance.get("stability_tests", {})
+              criterion = acceptance.get("criteria", {}).get(
+                  "final_selected_tab_matches_final_cdp_active_tab", {}
+              )
+              observed = criterion.get("observed", {})
+              selected = observed.get("AT_SPI_selected_page_index")
+              cdp_active = observed.get("CDP_active_page_index")
+              focus_pages = sorted(report.get("focus_analysis", {}).get("focused_page_indices", []))
+              session = {
+                  "session_id": str(report.get("session_id", "unknown")),
+                  "acceptance_status": acceptance.get("status"),
+                  "acceptance_passed": acceptance.get("passed"),
+                  "acceptance_total": acceptance.get("total"),
+                  "negative_status": negative.get("status"),
+                  "negative_passed": negative.get("passed"),
+                  "stability_status": stability.get("status"),
+                  "tab_candidate_count": len(report.get("tab_candidates", [])),
+                  "final_atspi_selected_index": selected,
+                  "final_cdp_active_index": cdp_active,
+                  "focused_page_indices": focus_pages,
+                  "diagnostic_codes": sorted(item.get("code", "") for item in acceptance.get("diagnostics", []))
+              }
+              sessions.append(session)
+              if session["acceptance_status"] != "PASS" or session["acceptance_passed"] != 6 or session["acceptance_total"] != 6:
+                  errors.append(f"session {session['session_id']}: active-tab acceptance is not 6/6 PASS")
+              if session["negative_status"] != "PASS" or session["negative_passed"] != 3:
+                  errors.append(f"session {session['session_id']}: negative fault tests are not 3/3 PASS")
+              if session["stability_status"] != "PASS":
+                  errors.append(f"session {session['session_id']}: repeatability test did not PASS")
+              if session["tab_candidate_count"] != 3:
+                  errors.append(f"session {session['session_id']}: expected three AT-SPI page-tab candidates")
+              if selected is None or selected != cdp_active:
+                  errors.append(f"session {session['session_id']}: final AT-SPI selection does not match CDP")
+              if focus_pages != [1, 2, 3]:
+                  errors.append(f"session {session['session_id']}: FOCUSED coverage does not include pages 1, 2, 3")
+
+          ids = [item["session_id"] for item in sessions]
+          if len(sessions) != 3 or set(ids) != {"1", "2", "3"} or len(set(ids)) != 3:
+              errors.append(f"expected exactly three unique session reports (1, 2, 3); found {ids}")
+
+          signatures = [
+              (
+                  item["acceptance_status"], item["acceptance_passed"], item["acceptance_total"],
+                  item["negative_status"], item["negative_passed"], item["stability_status"],
+                  item["tab_candidate_count"], item["final_atspi_selected_index"],
+                  item["final_cdp_active_index"], tuple(item["focused_page_indices"]),
+                  tuple(item["diagnostic_codes"])
+              )
+              for item in sessions
+          ]
+          identical = len(signatures) == 3 and len(set(signatures)) == 1
+          if len(signatures) == 3 and not identical:
+              errors.append("independent Chromium sessions produced different acceptance signatures")
+
+          summary = {
+              "status": "PASS" if not errors else "FAIL",
+              "expected_sessions": 3,
+              "observed_sessions": len(sessions),
+              "sessions": sessions,
+              "cross_session_signatures_identical": identical,
+              "errors": errors,
+              "isolation_model": "Three sequential fresh Chromium processes, each with a fresh browser context, separate Xvfb display, separate D-Bus session and separate AT-SPI bus on one isolated GitHub-hosted runner."
+          }
+          print(json.dumps(summary, indent=2))
+          with open(os.path.join(root, "s09-h-cross-session-summary.json"), "w", encoding="utf-8") as handle:
+              json.dump(summary, handle, indent=2)
+          if errors:
+              sys.exit(1)
+          PY
 
       - name: Upload AT-SPI diagnostic report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mahgold-atspi-isolated-report-session-${{ matrix.session }}
+          name: mahgold-atspi-s09h-independent-sessions
           path: |
-            ${{ runner.temp }}/mahgold-atspi/atspi-report.json
-            ${{ runner.temp }}/mahgold-atspi/cdp-targets.json
-            ${{ runner.temp }}/mahgold-atspi/*.log
+            ${{ runner.temp }}/mahgold-atspi/session-*/*
+          if-no-files-found: warn
+            ${{ runner.temp }}/mahgold-atspi/s09-h-cross-session-summary.json
           if-no-files-found: warn
           retention-days: 7
