@@ -323,24 +323,36 @@ try {
         }
       });
       if (panel) observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
-      for (const type of ['pointerdown', 'click']) {
-        document.addEventListener(type, event => {
-          trace.push({
-            type,
-            target: event.target?.outerHTML?.slice(0, 240) || String(event.target),
-            pathIncludesToggle: event.composedPath().includes(button),
-            pathIncludesPanel: event.composedPath().includes(panel),
-            panelClass: panel?.className,
-            ariaExpanded: button?.getAttribute('aria-expanded')
-          });
-        }, true);
+      for (const target of [window, document, button]) {
+        if (!target) continue;
+        for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click']) {
+          target.addEventListener(type, event => {
+            trace.push({
+              type,
+              listenerTarget: target === window ? 'window' : target === document ? 'document' : 'button',
+              phase: event.eventPhase,
+              isTrusted: event.isTrusted,
+              target: event.target?.outerHTML?.slice(0, 240) || String(event.target),
+              pathIncludesToggle: event.composedPath().includes(button),
+              pathIncludesPanel: event.composedPath().includes(panel),
+              clientX: event.clientX,
+              clientY: event.clientY,
+              panelClass: panel?.className,
+              ariaExpanded: button?.getAttribute('aria-expanded')
+            });
+          }, true);
+        }
       }
       window.__mahgoldPaletteDiagnostic = { trace, observer };
     });
     const themeNames = ['burgundy', 'amethyst', 'rose', 'sapphire', 'emerald', 'noir-gold'];
     const observedBaseColors = new Set();
     for (const skin of themeNames) {
-      await page.locator('.skin-toggle').click();
+      const paletteToggle = page.locator('.skin-toggle');
+      await paletteToggle.scrollIntoViewIfNeeded();
+      const toggleRect = await paletteToggle.boundingBox();
+      assert.ok(toggleRect && toggleRect.width > 0 && toggleRect.height > 0, `${viewport.name}: palette toggle has no clickable bounds`);
+      await page.mouse.click(toggleRect.x + toggleRect.width / 2, toggleRect.y + toggleRect.height / 2);
       try {
         await page.waitForFunction(() => {
           const panel = document.querySelector('.skin-switcher');
