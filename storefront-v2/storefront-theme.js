@@ -11,11 +11,19 @@
   };
   var names = Object.keys(themes);
   var classes = names.map(function (name) { return 'skin-' + name; });
-  function normalize(value) { return Object.prototype.hasOwnProperty.call(themes, value) ? value : 'default'; }
+
+  function normalize(value) {
+    return Object.prototype.hasOwnProperty.call(themes, value) ? value : 'default';
+  }
+
   function apply(value) {
-    var selected = normalize(value), theme = themes[selected], root = document.body;
+    var selected = normalize(value);
+    var theme = themes[selected];
+    var root = document.body;
+
     root.classList.remove.apply(root.classList, classes);
-    if (selected !== 'default') root.classList.add('skin-' + selected);
+    root.classList.add('skin-' + selected);
+
     root.style.setProperty('--gold', theme.gold);
     root.style.setProperty('--gold-light', theme.goldLight);
     root.style.setProperty('--band-main', theme.bandMain);
@@ -26,16 +34,43 @@
     root.style.setProperty('--metal-low', theme.low);
     root.style.setProperty('--metal-shadow', theme.shadow);
     root.style.setProperty('--metal-gradient', 'linear-gradient(112deg,' + theme.low + ' 0%,' + theme.base + ' 22%,' + theme.hi + ' 43%,' + theme.mid + ' 58%,' + theme.hi + ' 72%,' + theme.low + ' 100%)');
+
     var switcher = document.querySelector('.skin-switcher');
-    if (switcher) switcher.querySelectorAll('[data-skin]').forEach(function (button) {
-      button.classList.toggle('active', button.dataset.skin === selected);
-    });
+    if (switcher) {
+      switcher.querySelectorAll('[data-skin]').forEach(function (button) {
+        var active = button.dataset.skin === selected;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    }
     return selected;
   }
+
+  function savedFromStorage() {
+    try { return normalize(window.localStorage.getItem(key)); }
+    catch (_) { return 'default'; }
+  }
+
+  function set(value) {
+    var selected = apply(value);
+    try { window.localStorage.setItem(key, selected); } catch (_) {}
+    return selected;
+  }
+
+  apply(savedFromStorage());
+
+  window.addEventListener('storage', function (event) {
+    if (event.key === key) apply(event.newValue);
+  });
+  window.addEventListener('pageshow', function () {
+    apply(savedFromStorage());
+  });
+
   function installHeaderState() {
     var header = document.querySelector('#header');
     if (!header) return;
     var ticking = false;
+
     function update() {
       header.classList.remove('hide');
       var scrolled = Math.max(0, window.scrollY) > 8;
@@ -57,28 +92,24 @@
       }
       ticking = false;
     }
+
     function requestUpdate() {
       if (ticking) return;
       ticking = true;
       window.requestAnimationFrame(update);
     }
-    window.addEventListener('scroll', requestUpdate, { passive: true });
+
+    window.addEventListener('scroll', requestUpdate, { passive:true });
     window.addEventListener('pageshow', update);
-    window.addEventListener('resize', update, { passive: true });
+    window.addEventListener('resize', update, { passive:true });
     update();
   }
-  var saved = 'default';
-  try { saved = normalize(window.localStorage.getItem(key)); } catch (_) {}
-  apply(saved);
+
   installHeaderState();
+
   window.MahgoldTheme = Object.freeze({
-    set: function (value) {
-      var selected = apply(value);
-      try { window.localStorage.setItem(key, selected); } catch (_) {}
-      return selected;
-    },
-    get: function () {
-      try { return normalize(window.localStorage.getItem(key)); } catch (_) { return 'default'; }
-    }
+    set: set,
+    get: savedFromStorage,
+    list: function () { return names.slice(); }
   });
 })();
