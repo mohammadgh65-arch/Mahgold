@@ -7,6 +7,12 @@ BEGIN
     WHERE certificate_key='talasanj-gold18-stage-20261204-provisional'
       AND status='provisional_owner_approved'
       AND source_snapshot_date=DATE '2026-12-04'
+      AND backup_restore_workflow_run_id=47326331032
+      AND selected_backup_run_id=47269095546
+      AND source_functions_blob_sha1='2cefc472923659365c4902839dc2b20f55099527'
+      AND parity_test_blob_sha1='ad43c54bfdcd4f63163ec568905fa31e7f854474'
+      AND parity_workflow_run_id=51540641600
+      AND pg13_workflow_run_id=51540641642
       AND quote_trigger_vectors=512
       AND product_trigger_vectors=512
       AND mismatch_count=0
