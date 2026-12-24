@@ -926,3 +926,39 @@ body.reference-storefront .skin-switcher .skin-dot.active .skin-swatch{
     padding-right:max(14px,env(safe-area-inset-right));
   }
 }
+
+
+/* Header controls: anchor the basket counter to the icon and keep it perfectly circular. */
+.reference-storefront .header .cart-link{
+  position:relative;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  overflow:visible;
+}
+.reference-storefront .header .cart-link .cart-icon{
+  display:block;
+  flex:0 0 auto;
+}
+.reference-storefront .header .cart-link .cart-count{
+  position:absolute;
+  top:-5px;
+  inset-inline-end:-5px;
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  width:19px;
+  min-width:19px;
+  height:19px;
+  padding:0;
+  margin:0;
+  aspect-ratio:1;
+  border-radius:50%;
+  font-size:10px;
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+  transform:none;
+  z-index:2;
+}
+/* The menu closes through its toggle, backdrop, or Escape; no floating CLOSE caption. */
+.reference-storefront .menu-curtain .menu-close-label{display:none!important;}
