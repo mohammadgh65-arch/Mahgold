@@ -112,17 +112,11 @@
       toggle.setAttribute('aria-expanded', 'true');
     };
 
-    toggle.addEventListener('pointerdown', event => {
-      event.stopPropagation();
-      if (!switcher.classList.contains('is-open')) open();
-    });
     toggle.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
-      if (event.detail === 0) {
-        if (switcher.classList.contains('is-open')) close();
-        else open();
-      }
+      if (switcher.classList.contains('is-open')) close();
+      else open();
     });
     switcher.addEventListener('click', event => {
       const dot = event.target.closest('[data-skin]');
