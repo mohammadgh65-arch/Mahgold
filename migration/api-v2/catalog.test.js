@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const { createCatalogRouter, parseLimit } = require('./catalog');
+const { createCatalogRouter, parseLimit, parseSearchQuery } = require('./catalog');
 
 const NOW = Date.parse('2026-12-03T12:00:00.000Z');
 
@@ -24,6 +24,15 @@ test('catalog limit parser accepts bounded integers only', () => {
   for (const value of ['0', '101', '-1', '1.5', '1e2', 'abc', ['10']]) {
     assert.equal(parseLimit(value), null);
   }
+});
+
+test('catalog search parser accepts bounded plain text and normalizes whitespace', () => {
+  assert.deepEqual(parseSearchQuery(undefined), { ok: true, search: null });
+  assert.deepEqual(parseSearchQuery('  انگشتر  '), { ok: true, search: 'انگشتر' });
+  assert.deepEqual(parseSearchQuery('   '), { ok: true, search: null });
+  assert.equal(parseSearchQuery('x'.repeat(101)).ok, false);
+  assert.equal(parseSearchQuery(['انگشتر']).ok, false);
+  assert.equal(parseSearchQuery('انگشتر\\n').ok, false);
 });
 
 
@@ -109,7 +118,7 @@ test('GET products uses parameterized filters and returns only active catalog ro
     pricing_mode: 'manual', stock: 4, pricing_status: 'manual', pricing_verified: true
   }]);
   assert.deepEqual(categoryLookupValues, ['انگشتر']);
-  assert.deepEqual(values, ['انگشتر', null, null, 13]);
+  assert.deepEqual(values, ['انگشتر', null, null, null, 13]);
   assert.match(query, /is_active = true/);
   assert.match(query, /EXISTS \(SELECT 1 FROM public\.categories c/);
   assert.match(query, /c\.is_active = true/);
@@ -260,7 +269,8 @@ test('GET products returns a stable next cursor and resumes without gaps', async
   assert.equal(secondBody.next_cursor, null);
   assert.equal(secondValues[1], '2026-12-03 10:00:00+00');
   assert.equal(secondValues[2], secondId);
-  assert.equal(secondValues[3], 3);
+  assert.equal(secondValues[3], null);
+  assert.equal(secondValues[4], 3);
 });
 
 test('GET products rejects malformed cursors before querying the database', async t => {
@@ -272,12 +282,30 @@ test('GET products rejects malformed cursors before querying the database', asyn
   assert.equal(queried, false);
 });
 
+test('GET products searches product names and categories using a parameterized query', async t => {
+  let query, values;
+  const base = await serve({ async query(sql, params) {
+    query = sql; values = params;
+    return { rows: [{ id: 'p-search', name: 'گردنبند ظریف', category: 'گردنبند', pricing_mode: 'manual', price_toman: '1200000' }], rowCount: 1 };
+  } }, t);
+  const response = await fetch(base + '/api/products?q=' + encodeURIComponent('گردنبند'));
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.products[0].name, 'گردنبند ظریف');
+  assert.deepEqual(values, [null, null, null, 'گردنبند', 51]);
+  assert.match(query, /name ILIKE '\\%' \\|\\| \\$4 \\|\\| '\\%'/);
+  assert.match(query, /category ILIKE/);
+});
+
 test('GET products rejects malformed filters before querying the database', async t => {
   let queried = false;
   const base = await serve({ async query() { queried = true; return { rows: [], rowCount: 0 }; } }, t);
   const response = await fetch(base + '/api/products?limit=1000');
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { ok: false, error: 'invalid_catalog_query' });
+  assert.equal(queried, false);
+  const invalidSearch = await fetch(base + '/api/products?q=' + 'x'.repeat(101));
+  assert.equal(invalidSearch.status, 400);
   assert.equal(queried, false);
 });
 
