@@ -12,14 +12,27 @@
   };
   const state = { category:'', query:'', cursor:null, hasMore:false, products:[], loading:false, request:0 };
   const status = message => { $('shop-status').hidden = false; $('shop-status').textContent = message; $('shop-products').hidden = true; };
-  const cartStore = window.MahgoldCartStore;
-  const syncCartCount = () => {
-    const count = cartStore.read().reduce((sum,item) => sum + item.quantity,0);
-    document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(count));
-  };
-  window.addEventListener('storage', event => { if(event.key === cartStore.key) syncCartCount(); });
-  window.addEventListener('mahgold:cart-change', syncCartCount);
-  syncCartCount();
+  function loadCartStore() {
+    if (window.MahgoldCartStore) return Promise.resolve(window.MahgoldCartStore);
+    return new Promise((resolve,reject) => {
+      const script = document.createElement('script');
+      script.src = '/new-store/cart-store.js';
+      script.onload = () => window.MahgoldCartStore ? resolve(window.MahgoldCartStore) : reject(new Error('cart_store_unavailable'));
+      script.onerror = () => reject(new Error('cart_store_load_failed'));
+      document.head.append(script);
+    });
+  }
+  loadCartStore().then(cartStore => {
+    const syncCartCount = () => {
+      const count = cartStore.read().reduce((sum,item) => sum + item.quantity,0);
+      document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(count));
+    };
+    window.addEventListener('storage', event => { if(event.key === cartStore.key) syncCartCount(); });
+    window.addEventListener('mahgold:cart-change', syncCartCount);
+    syncCartCount();
+  }).catch(() => {
+    document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = '۰');
+  });
 
   async function get(path) {
     const response = await fetch(path, { credentials:'same-origin', headers:{Accept:'application/json'}, cache:'no-store' });
