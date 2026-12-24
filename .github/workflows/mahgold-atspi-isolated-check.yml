@@ -77,28 +77,54 @@ jobs:
 
             const fs = require('fs');
             const outDir = process.env.RUNNER_TEMP + '/mahgold-atspi';
-            const cdp = await context.newCDPSession(pages[1]);
+            const pageSessions = await Promise.all(pages.map(page => context.newCDPSession(page)));
+            const browserCdp = await browser.newBrowserCDPSession();
             const snapshots = [];
 
             async function capture(label) {
-              const targets = await cdp.send('Target.getTargets');
-              const pageState = await Promise.all(pages.map(async (page, index) => ({
-                index: index + 1,
-                title: await page.title(),
-                hidden: await page.evaluate(() => document.hidden)
-              })));
+              const targets = await browserCdp.send('Target.getTargets');
+              const pageState = await Promise.all(pages.map(async (page, index) => {
+                let targetId = null;
+                let windowId = null;
+                let windowError = null;
+                try {
+                  const targetInfo = await pageSessions[index].send('Target.getTargetInfo');
+                  targetId = targetInfo.targetInfo.targetId;
+                  const windowInfo = await browserCdp.send('Browser.getWindowForTarget', { targetId });
+                  windowId = windowInfo.windowId;
+                } catch (error) {
+                  windowError = String(error);
+                }
+                const visibility = await page.evaluate(() => ({
+                  hidden: document.hidden,
+                  visibilityState: document.visibilityState
+                }));
+                return {
+                  index: index + 1,
+                  title: await page.title(),
+                  targetId,
+                  windowId,
+                  windowError,
+                  hidden: visibility.hidden,
+                  visibilityState: visibility.visibilityState
+                };
+              }));
               const sample = {
                 timestamp: new Date().toISOString(),
                 label,
                 targets: targets.targetInfos,
                 pages: pageState,
-                visiblePageIndices: pageState.filter(item => !item.hidden).map(item => item.index)
+                visiblePageIndices: pageState.filter(item => !item.hidden).map(item => item.index),
+                distinctWindowIds: [...new Set(pageState.map(item => item.windowId).filter(value => value !== null))],
+                allPagesShareWindow: new Set(pageState.map(item => item.windowId).filter(value => value !== null)).size === 1
               };
               snapshots.push(sample);
               fs.appendFileSync(outDir + '/cdp-snapshots.jsonl', JSON.stringify(sample) + '\n');
             }
 
             for (const index of [1, 0, 2, 1, 0]) {
+              const targetInfo = await pageSessions[index].send('Target.getTargetInfo');
+              await browserCdp.send('Target.activateTarget', { targetId: targetInfo.targetInfo.targetId });
               await pages[index].bringToFront();
               for (let sample = 0; sample < 8; sample++) {
                 await capture('bringToFront-tab-' + (index + 1));
@@ -273,10 +299,17 @@ jobs:
                   })
 
           listener = Atspi.EventListener.new(on_selected)
-          Atspi.Registry.register_event_listener(
-              listener, "object:state-changed:selected"
-          )
+          register_method = getattr(listener, "register", None)
+          if not callable(register_method):
+              raise RuntimeError(
+                  "Installed PyGObject AT-SPI EventListener has no callable register() method; "
+                  "available methods: " + ", ".join(
+                      name for name in dir(listener) if not name.startswith("_")
+                  )
+              )
+          register_method("object:state-changed:selected")
           report["event_listener_registered"] = True
+          report["event_listener_registration_api"] = "Atspi.EventListener.register"
 
           loop = GLib.MainLoop()
           GLib.timeout_add_seconds(18, lambda: (loop.quit(), False)[1])
@@ -339,7 +372,9 @@ jobs:
               {
                   "timestamp": sample.get("timestamp"),
                   "label": sample.get("label"),
-                  "visible_page_indices": sample.get("visiblePageIndices", [])
+                  "visible_page_indices": sample.get("visiblePageIndices", []),
+                  "distinct_window_ids": sample.get("distinctWindowIds", []),
+                  "all_pages_share_window": sample.get("allPagesShareWindow", False)
               }
               for sample in snapshots
           ]
@@ -363,6 +398,14 @@ jobs:
                   index
                   for sample in snapshots
                   for index in sample.get("visiblePageIndices", [])
+              }),
+              "samples_with_single_shared_window": sum(
+                  1 for sample in snapshots if sample.get("allPagesShareWindow")
+              ),
+              "window_ids_observed": sorted({
+                  window_id
+                  for sample in snapshots
+                  for window_id in sample.get("distinctWindowIds", [])
               }),
               "selected_event_names": [
                   event.get("name", "") for event in report["selected_events"]
