@@ -388,12 +388,18 @@
     items.forEach((item) => observer.observe(item));
   }
 
+  let productsRequest = 0;
+
   async function loadProducts(categoryName = null) {
+    const request = ++productsRequest;
     const root = $('#product-grid');
+    const selectedCategory = typeof categoryName === 'string' && categoryName.trim()
+      ? categoryName.trim() : null;
     try {
       const query = new URLSearchParams({ limit:'8' });
-      if (categoryName) query.set('category', categoryName);
+      if (selectedCategory) query.set('category', selectedCategory);
       const payload = await get('/api/products?' + query.toString());
+      if (request !== productsRequest) return;
       const products = Array.isArray(payload.products) ? payload.products : [];
       $('#products-empty').hidden = products.length > 0;
       if (!products.length) {
@@ -402,8 +408,9 @@
         return;
       }
       root.innerHTML = products.slice(0, 8).map((product, index) => {
-        const image = product.image_url
-          ? '<img loading="lazy" src="' + safe(product.image_url) + '" alt="' + safe(product.name) + '" class="product-image">'
+        const imagePath = safeContentImage(product.image_url);
+        const image = imagePath
+          ? '<img loading="lazy" src="' + safe(imagePath) + '" alt="' + safe(product.name) + '" class="product-image">'
           : '<div class="product-image product-placeholder" aria-hidden="true">✦</div>';
         const price = product.pricing_mode === 'manual' && product.pricing_verified === true ? money(product.price_toman) : 'استعلام قیمت';
         return '<a class="product-card fade-up" href="/new-store/product.html?id=' + encodeURIComponent(product.id) + '" aria-label="مشاهده جزئیات ' + safe(product.name) + '">' + image +
@@ -413,6 +420,7 @@
       }).join('');
       installDynamicReveals(root);
     } catch {
+      if (request !== productsRequest) return;
       root.innerHTML = '<div class="loading-card">دریافت محصولات موقتاً ممکن نیست.</div>';
     }
   }
