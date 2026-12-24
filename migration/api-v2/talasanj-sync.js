@@ -76,8 +76,9 @@ function createTalasanjSyncRouter({ pool, client = null, syncSecret = null, pric
 
     let trackingEnabled = false;
     let failureRecorded = false;
+    let attemptId;
     try {
-      const attemptId = health.newAttemptId();
+      attemptId = health.newAttemptId();
       // Health persistence is best-effort and isolated from the atomic quote-ingestion transaction.
       trackingEnabled = await health.beginAttempt(attemptId);
       const quote = await client.fetchGold18kQuote();
