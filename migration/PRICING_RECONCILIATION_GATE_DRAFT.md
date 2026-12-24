@@ -220,3 +220,22 @@ The recovered historical SQL and the isolated-backup metadata provide the source
 - Did not rerun the backup job: that job performs a fresh `pg_dump` against the live Supabase database, and project constraints prohibit initiating live-database reads. Did not weaken the 26-hour freshness guard or use an older backup.
 - Direct recovered-trigger vs JavaScript parity therefore remains pending. The new isolated harness is ready in the migration branch and will run only when the scheduled backup pipeline independently produces a fresh encrypted artifact.
 - Pricing mutation, quote ingestion, and bulk repricing remain fail-closed. No Stage, production, DNS, Supabase, or database changes were made.
+
+## Direct recovered-trigger parity — 2026-12-24
+
+This section supersedes the earlier statement that direct recovered-trigger parity was still pending. No new backup was requested and no live Supabase connection was made.
+
+- The exact `mahgold_set_calculated_product_price()` and `mahgold_refresh_auto_product_prices()` definitions were recovered from the already-existing GitHub Actions log for isolated-backup restore run `47326331032` (backup selected by that historical run: `47269095546`, snapshot date 2026-12-04).
+- The schema-only definitions are now preserved in `.github/pricing-source-parity/recovered-backup-pricing-functions.sql`. No application rows, credentials, or backup payload were added to the repository.
+- The parity workflow now installs those definitions into a disposable PostgreSQL 13.23 database, runs the source-trigger behavior fixture, and compares the independent JavaScript calculator against the actual recovered trigger output over 512 deterministic vectors.
+- Workflow run `51535231923` completed successfully:
+  - historical PostgreSQL NUMERIC comparison: 4,122 passed, 0 failed;
+  - recovered trigger behavior fixture: passed;
+  - direct recovered-trigger vs JavaScript comparison: 512 vectors, 0 mismatches.
+- The complete isolated PostgreSQL 13 migration/regression workflow run `51535231696` also completed successfully, including PostgreSQL 13 and 16 pricing subset rehearsals, non-superuser migration checks, and the full database/Node regression job.
+
+### Remaining source-freshness limitation
+
+The recovered functions are from the 2026-12-04 backup snapshot, not a newly verified current source database. The snapshot's quote trigger fires on `INSERT OR UPDATE OF price_toman, observed_at, is_live`; a `source`-only update does not invoke repricing. That behavior is covered by the fixture and remains a potential stale-price edge case if source classification changes independently.
+
+Therefore the arithmetic implementation is now directly parity-tested against the recovered trigger snapshot, but the current live source trigger wiring and post-snapshot changes are not established. Do not open the production/runtime pricing gate solely from this result. Keep quote sync and bulk repricing fail-closed until current source semantics are confirmed through an already-approved non-live artifact or an explicit owner decision. No Stage, production, Supabase, DNS, or database changes were made by this work.
