@@ -11,6 +11,7 @@
     catch { return ''; }
   };
   const state = { category:'', query:'', cursor:null, hasMore:false, products:[], loading:false, request:0 };
+  let searchTimer = null;
   const status = message => { $('shop-status').hidden = false; $('shop-status').textContent = message; $('shop-products').hidden = true; };
   const syncCartCount = () => {
     try {
@@ -58,13 +59,6 @@
     $('shop-results-title').textContent = state.category || 'همه محصولات';
   }
 
-  function visibleProducts() {
-    const query = state.query.trim().toLocaleLowerCase('fa');
-    return state.products.filter(product => !query ||
-      String(product.name || '').toLocaleLowerCase('fa').includes(query) ||
-      String(product.category || '').toLocaleLowerCase('fa').includes(query));
-  }
-
   function productCard(product, index) {
     const card = document.createElement('a');
     card.className = 'shop-product-card';
@@ -82,15 +76,19 @@
   }
 
   function renderProducts() {
-    const products = visibleProducts();
+    const products = state.products;
     const root = $('shop-products');
     root.replaceChildren(...products.map(productCard));
     $('shop-results-count').textContent = number.format(products.length) + ' محصول در این صفحه';
     $('shop-status').hidden = products.length > 0;
     root.hidden = products.length === 0;
-    $('shop-load-more').hidden = !state.hasMore || Boolean(state.query.trim());
+    $('shop-load-more').hidden = !state.hasMore;
     if (!products.length) {
-      status(state.products.length ? 'با این عبارت محصولی پیدا نشد.' : 'در این دسته‌بندی هنوز محصول فعالی ثبت نشده است.');
+      status(state.query.trim()
+        ? 'با این عبارت محصولی پیدا نشد.'
+        : state.category
+          ? 'در این دسته‌بندی هنوز محصول فعالی ثبت نشده است.'
+          : 'در حال حاضر محصول فعالی برای نمایش وجود ندارد.');
     }
   }
 
@@ -105,6 +103,7 @@
     }
     const params = new URLSearchParams({limit:'24'});
     if (state.category) params.set('category', state.category);
+    if (state.query.trim()) params.set('q', state.query.trim());
     if (state.cursor) params.set('cursor', state.cursor);
     try {
       const payload = await get('/api/products?' + params.toString());
@@ -132,7 +131,8 @@
 
   $('shop-search').addEventListener('input', event => {
     state.query = event.target.value || '';
-    renderProducts();
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => loadProducts(true), 280);
   });
   $('shop-load-more').addEventListener('click', () => { if (!state.loading && state.hasMore) loadProducts(false); });
 
