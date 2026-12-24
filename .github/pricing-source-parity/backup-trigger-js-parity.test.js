@@ -124,9 +124,9 @@ async function main() {
           '; JavaScript=' + js.price_toman
       );
       await pool.query('DELETE FROM public.products WHERE id=2');
-      passed += 1;
+      productTriggerPassed += 1;
     }
-    process.stdout.write('Recovered backup trigger vs JavaScript parity passed: ' + passed + ' vectors; 0 mismatches.\\n');
+    process.stdout.write('Recovered source trigger parity passed: quote AFTER trigger ' + quoteTriggerPassed + ' vectors; product BEFORE trigger ' + productTriggerPassed + ' vectors; 0 mismatches.\\n');
   } finally {
     await pool.query('DELETE FROM public.products WHERE id=2').catch(() => {});
     await pool.end();
