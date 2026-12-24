@@ -12,6 +12,7 @@
   };
   const state = { category:'', query:'', cursor:null, hasMore:false, products:[], loading:false, request:0 };
   let searchTimer = null;
+  let searchTimer = null;
   const status = message => { $('shop-status').hidden = false; $('shop-status').textContent = message; $('shop-products').hidden = true; };
   const syncCartCount = () => {
     try {
@@ -59,6 +60,12 @@
     $('shop-results-title').textContent = state.category || 'همه محصولات';
   }
 
+  function matchesSearch(product, query) {
+    const needle = query.toLocaleLowerCase('fa');
+    return [product.name, product.category, product.description].some(value =>
+      String(value || '').toLocaleLowerCase('fa').includes(needle));
+  }
+
   function productCard(product, index) {
     const card = document.createElement('a');
     card.className = 'shop-product-card';
@@ -101,17 +108,41 @@
       $('shop-results-count').textContent = 'در حال دریافت…';
       status('در حال دریافت محصولات…');
     }
-    const params = new URLSearchParams({limit:'24'});
+    const searchQuery = state.query.trim();
+    const params = new URLSearchParams({limit:searchQuery ? '100' : '24'});
     if (state.category) params.set('category', state.category);
-    if (state.query.trim()) params.set('q', state.query.trim());
+    if (searchQuery) params.set('q', searchQuery);
     if (state.cursor) params.set('cursor', state.cursor);
     try {
       const payload = await get('/api/products?' + params.toString());
       if (request !== state.request) return;
       const products = Array.isArray(payload.products) ? payload.products : [];
-      state.products = reset ? products : state.products.concat(products);
-      state.cursor = typeof payload.next_cursor === 'string' ? payload.next_cursor : null;
-      state.hasMore = payload.has_more === true && Boolean(state.cursor);
+      const serverSearchApplied = !searchQuery || payload.search_query === searchQuery;
+      if (searchQuery && !serverSearchApplied) {
+        let allProducts = reset ? products : state.products.concat(products);
+        let nextCursor = typeof payload.next_cursor === 'string' ? payload.next_cursor : null;
+        let hasMore = payload.has_more === true && Boolean(nextCursor);
+        let pageCount = 0;
+        while (hasMore && pageCount < 100) {
+          const pageParams = new URLSearchParams({limit:'100', cursor:nextCursor});
+          if (state.category) pageParams.set('category', state.category);
+          const nextPayload = await get('/api/products?' + pageParams.toString());
+          if (request !== state.request) return;
+          const nextProducts = Array.isArray(nextPayload.products) ? nextPayload.products : [];
+          allProducts = allProducts.concat(nextProducts);
+          nextCursor = typeof nextPayload.next_cursor === 'string' ? nextPayload.next_cursor : null;
+          hasMore = nextPayload.has_more === true && Boolean(nextCursor);
+          pageCount += 1;
+        }
+        const needle = searchQuery.toLocaleLowerCase('fa');
+        state.products = allProducts.filter(product => matchesSearch(product, needle));
+        state.cursor = null;
+        state.hasMore = false;
+      } else {
+        state.products = reset ? products : state.products.concat(products);
+        state.cursor = typeof payload.next_cursor === 'string' ? payload.next_cursor : null;
+        state.hasMore = payload.has_more === true && Boolean(state.cursor);
+      }
       renderProducts();
     } catch (error) {
       if (request !== state.request) return;
