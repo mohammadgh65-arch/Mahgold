@@ -624,6 +624,46 @@ jobs:
           $verify$;
           SQL
 
+  pg16-provider-health-migration:
+    name: PostgreSQL 16 provider health migration and privilege regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16.16
+        env:
+          POSTGRES_USER: mahgold_ci
+          POSTGRES_PASSWORD: mahgold_ci_ephemeral_only
+          POSTGRES_DB: mahgold_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mahgold_ci -d mahgold_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: mahgold_ci
+      PGPASSWORD: mahgold_ci_ephemeral_only
+      PGDATABASE: mahgold_ci
+    steps:
+      - name: Check out migration branch
+        uses: actions/checkout@v4
+      - name: Confirm PostgreSQL 16
+        run: psql -v ON_ERROR_STOP=1 -Atc "SHOW server_version_num" | awk '$1 >= 160000 && $1 < 170000 { ok=1 } END { exit !ok }'
+      - name: Create base schema and least-privilege roles
+        run: |
+          psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/002_security_triggers_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-role-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f migration/003_runtime_privileges_pg13_DRAFT.sql
+      - name: Apply provider health migration and runtime privilege regression
+        run: |
+          psql -v ON_ERROR_STOP=1 -f migration/048_talasanj_provider_health_state_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-provider-health.sql
+
   deploy-stage-over-ftps:
     name: Transfer verified Stage package over Explicit FTPS
     needs:
