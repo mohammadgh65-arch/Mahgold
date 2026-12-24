@@ -14,7 +14,7 @@ The certificate records:
 - PostgreSQL 13 test workflow: `51540641642`.
 - The source snapshot is historical. This does not certify that Production source functions remained unchanged after 2026-12-04.
 
-The database certificate is provisional, Stage-only, revocable, and cannot open the gate in any database other than `mahgoldi_mahgold_stage`.
+The database certificate is provisional, Stage-only, revocable, and cannot open the gate in any database other than `mahgoldi_mahgold_stage`. It does not auto-expire; no expiry duration was specified, so it remains active only until the owner revokes it or replaces it with a later certification.
 
 ## Required migration order
 
