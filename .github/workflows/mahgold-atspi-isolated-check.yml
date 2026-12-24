@@ -277,8 +277,26 @@ jobs:
                   if len(report["traversal_errors"]) < 50:
                       report["traversal_errors"].append(str(exc)[:240])
 
-          for desktop_index in range(desktop_count):
-              walk(Atspi.get_desktop(desktop_index))
+          tab_tree_snapshots = []
+
+          def scan_tree():
+              visited.clear()
+              report["tab_candidates"] = []
+              report["selected_or_focused"] = []
+              report["traversal_errors"] = []
+              for desktop_index in range(desktop_count):
+                  walk(Atspi.get_desktop(desktop_index))
+              if report["tab_candidates"]:
+                  tab_tree_snapshots.append({
+                      "timestamp": time.time(),
+                      "tab_candidates": list(report["tab_candidates"]),
+                      "selected_or_focused": list(report["selected_or_focused"])
+                  })
+                  if len(tab_tree_snapshots) > 40:
+                      del tab_tree_snapshots[:-40]
+              return True
+
+          scan_tree()
 
           def on_selected(event, user_data=None):
               try:
@@ -312,8 +330,16 @@ jobs:
           report["event_listener_registration_api"] = "Atspi.EventListener.register"
 
           loop = GLib.MainLoop()
+          GLib.timeout_add(500, scan_tree)
           GLib.timeout_add_seconds(18, lambda: (loop.quit(), False)[1])
           loop.run()
+
+          report["tab_tree_snapshot_count"] = len(tab_tree_snapshots)
+          if tab_tree_snapshots:
+              report["tab_candidates"] = tab_tree_snapshots[-1]["tab_candidates"]
+              report["selected_or_focused"] = tab_tree_snapshots[-1]["selected_or_focused"]
+              report["tab_tree_last_nonempty_timestamp"] = tab_tree_snapshots[-1]["timestamp"]
+          report["tab_tree_snapshots"] = tab_tree_snapshots
 
           cdp_dir = os.path.join(os.environ["RUNNER_TEMP"], "mahgold-atspi")
           snapshots = []
@@ -353,8 +379,22 @@ jobs:
                   event["nearest_cdp_sample"] = {
                       "timestamp": nearest.get("timestamp"),
                       "label": nearest.get("label"),
-                      "visible_page_indices": nearest.get("visiblePageIndices", [])
+                      "visible_page_indices": nearest.get("visiblePageIndices", []),
+                      "distinct_window_ids": nearest.get("distinctWindowIds", []),
+                      "all_pages_share_window": nearest.get("allPagesShareWindow", False)
                   }
+                  import re
+                  active_match = re.search(r"bringToFront-tab-(\\d+)", nearest.get("label", ""))
+                  requested_active_index = int(active_match.group(1)) if active_match else None
+                  event["cdp_requested_active_tab_index"] = requested_active_index
+                  event_page_index = next(
+                      (page["index"] for page in event["matched_pages"]
+                       if page["title"] == event_name), None
+                  )
+                  event["cdp_activation_agrees_with_atspi"] = (
+                      (requested_active_index == event_page_index) == bool(event.get("selected"))
+                      if requested_active_index is not None and event_page_index is not None else None
+                  )
                   visible = set(nearest.get("visiblePageIndices", []))
                   comparisons = []
                   for page in event["matched_pages"]:
@@ -383,6 +423,23 @@ jobs:
               for event in report["selected_events"]
               for comparison in event.get("page_visibility_comparisons", [])
           ]
+          multi_visible_samples = [
+              sample for sample in snapshots
+              if sample.get("allPagesShareWindow")
+              and len(sample.get("visiblePageIndices", [])) > 1
+          ]
+          activation_comparisons = [
+              event["cdp_activation_agrees_with_atspi"]
+              for event in report["selected_events"]
+              if event.get("cdp_activation_agrees_with_atspi") is not None
+          ]
+          report["document_visibility_api_reliable_for_active_tab"] = len(multi_visible_samples) == 0
+          report["document_visibility_api_note"] = (
+              "document.hidden reported multiple pages visible in the same Chromium window; "
+              "do not use it as an active-tab signal in this runner."
+              if multi_visible_samples else
+              "No multi-visible-page samples were observed in a shared window."
+          )
           report["correlation"] = {
               "event_count": len(report["selected_events"]),
               "events_with_page_title_match": sum(
@@ -394,6 +451,8 @@ jobs:
                   1 for comparison in comparisons
                   if comparison["visibility_agrees"]
               ),
+              "cdp_activation_comparisons": len(activation_comparisons),
+              "cdp_activation_agreements": sum(1 for value in activation_comparisons if value),
               "unique_visible_page_indices": sorted({
                   index
                   for sample in snapshots
