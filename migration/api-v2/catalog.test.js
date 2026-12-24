@@ -31,8 +31,7 @@ test('catalog search parser accepts bounded plain text and normalizes whitespace
   assert.deepEqual(parseSearchQuery('  انگشتر  '), { ok: true, query: 'انگشتر' });
   assert.deepEqual(parseSearchQuery('   '), { ok: true, query: null });
   assert.equal(parseSearchQuery('x'.repeat(101)).ok, false);
-  assert.equal(parseSearchQuery('bad
-query').ok, false);
+  assert.equal(parseSearchQuery('bad\nquery').ok, false);
   assert.equal(parseSearchQuery(['انگشتر']).ok, false);
 });
 
