@@ -279,6 +279,7 @@ try {
         base: getComputedStyle(document.body).getPropertyValue('--band-main').trim(),
         brand: getComputedStyle(document.body).getPropertyValue('--mg-brand-primary').trim(),
         background: getComputedStyle(document.body).getPropertyValue('--mg-bg').trim(),
+        metalMid: getComputedStyle(document.body).getPropertyValue('--metal-mid').trim(),
         eyebrow: getComputedStyle(document.querySelector('.hero-eyebrow')).color
       }));
       assert.ok(palette.base, skin + ' base color token is empty');
@@ -317,7 +318,7 @@ try {
     const curtain = page.locator('#editorial-menu');
     assert.ok(await curtain.evaluate(el => el.classList.contains('is-open')), `${viewport.name}: editorial menu curtain did not open`);
     assert.equal(await curtain.getAttribute('aria-hidden'), 'false', `${viewport.name}: open menu remains aria-hidden`);
-    await curtain.locator('a[href="#atelier"]').click();
+    await curtain.locator('a[href="/new-store/atelier.html"]').click();
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false', `${viewport.name}: menu did not close after link selection`);
     assert.ok(!(await curtain.evaluate(el => el.classList.contains('is-open'))), `${viewport.name}: menu curtain remained open`);
     if (viewport.name === 'mobile') {
