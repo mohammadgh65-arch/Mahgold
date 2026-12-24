@@ -10,7 +10,7 @@
     try { const url = new URL(raw); return url.protocol === 'https:' && !url.username && !url.password ? url.href : ''; }
     catch { return ''; }
   };
-  const state = { category:'', query:'', sort:'newest', cursor:null, hasMore:false, products:[], loading:false, request:0 };
+  const state = { category:'', query:'', sort:'newest', availability:'all', cursor:null, hasMore:false, products:[], loading:false, request:0 };
   let searchTimer = null;
   const status = message => { $('shop-status').hidden = false; $('shop-status').textContent = message; $('shop-products').hidden = true; };
   const syncCartCount = () => {
@@ -111,7 +111,7 @@
     const params = new URLSearchParams({limit:searchQuery ? '100' : '24'});
     if (state.category) params.set('category', state.category);
     if (searchQuery) params.set('q', searchQuery);
-    params.set('sort', state.sort);
+    params.set('sort', state.sort);\n    params.set('availability', state.availability);
     if (state.cursor) params.set('cursor', state.cursor);
     try {
       const payload = await get('/api/products?' + params.toString());
@@ -124,7 +124,7 @@
         let hasMore = payload.has_more === true && Boolean(nextCursor);
         let pageCount = 0;
         while (hasMore && pageCount < 100) {
-          const pageParams = new URLSearchParams({limit:'100', cursor:nextCursor, sort:state.sort});
+          const pageParams = new URLSearchParams({limit:'100', cursor:nextCursor, sort:state.sort, availability:state.availability});
           if (state.category) pageParams.set('category', state.category);
           const nextPayload = await get('/api/products?' + pageParams.toString());
           if (request !== state.request) return;
@@ -166,7 +166,7 @@
     searchTimer = window.setTimeout(() => loadProducts(true), 280);
   });
   $('shop-load-more').addEventListener('click', () => { if (!state.loading && state.hasMore) loadProducts(false); });
-  $('shop-sort').addEventListener('change', event => {
+  $('shop-availability').addEventListener('change', event => {\n    state.availability = event.target.checked ? 'available' : 'all';\n    loadProducts(true);\n  });\n  $('shop-sort').addEventListener('change', event => {
     const nextSort = event.target.value;
     if (nextSort !== 'newest' && nextSort !== 'oldest') return;
     if (state.sort === nextSort) return;
