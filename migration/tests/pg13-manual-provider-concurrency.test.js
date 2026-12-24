@@ -116,6 +116,7 @@ async function main() {
     await setup.query("DELETE FROM public.market_quotes WHERE symbol='gold_18k'").catch(() => {});
     await setup.query('DELETE FROM public.products WHERE id=$1', [productId]).catch(() => {});
     await setup.query('DELETE FROM mahgold_private.auth_sessions WHERE token_digest=$1', [sessionDigest]).catch(() => {});
+    await setup.query('DELETE FROM mahgold_private.admin_step_up WHERE user_id=$1', [adminId]).catch(() => {});
     await setup.query('DELETE FROM public.store_admins WHERE user_id=$1', [adminId]).catch(() => {});
     await setup.query('DELETE FROM public.app_users WHERE id=$1', [adminId]).catch(() => {});
     await setup.query('DELETE FROM public.store_settings WHERE id=1').catch(() => {});
