@@ -45,7 +45,7 @@ test('creates a deterministic allowlisted tar and verifies extracted SHA-256 val
   const f = fixture();
   try {
     const first = buildStagePackage(f.root, f.archive);
-    assert.equal(first.fileCount, 6);
+    assert.equal(first.fileCount, 7);
     assert.match(first.archiveSha256, /^[a-f0-9]{64}$/);
     assert.equal(fs.existsSync(f.archive), true);
     assert.equal(fs.existsSync(path.join(f.root, '.env')), true);
@@ -71,7 +71,7 @@ test('includes the integrity manifest as a separate archive member', () => {
   const f = fixture();
   try {
     const result = buildStagePackage(f.root, f.archive);
-    assert.equal(result.fileCount, 6);
+    assert.equal(result.fileCount, 7);
     assert.equal(MANIFEST_NAME, 'mahgold-deployment-manifest.json');
   } finally {
     fs.rmSync(f.parent, { recursive: true, force: true });
