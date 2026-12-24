@@ -433,3 +433,24 @@ test('Stage 43F final Toman rounding agrees below, at, and above one-half', asyn
     assert.equal(String(result.price_toman), item.expected);
   }
 });
+
+
+test('generated matrix is deterministic and covers the recovered labor modes', () => {
+  const first = makeGeneratedVectors(4096);
+  const second = makeGeneratedVectors(4096);
+  assert.deepEqual(first, second, 'the seeded parity matrix must be reproducible');
+  assert.equal(first.length, 4096);
+  const counts = first.reduce((result, item) => {
+    result[item.laborMode] = (result[item.laborMode] || 0) + 1;
+    return result;
+  }, {});
+  assert.deepEqual(counts, { percent: 1366, per_gram: 1365, fixed: 1365 });
+  for (const item of first) {
+    assert.match(item.weight, /^\\d+\\.\\d{3}$/);
+    assert.match(item.rate, /^\\d+\\.\\d{2}$/);
+    assert.match(item.karat, /^\\d+\\.\\d{2}$/);
+    assert.match(item.laborValue, /^\\d+\\.\\d{4}$/);
+    assert.match(item.profit, /^\\d+\\.\\d{4}$/);
+    assert.match(item.commission, /^\\d+\\.\\d{4}$/);
+  }
+});
