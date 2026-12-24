@@ -107,8 +107,8 @@ try {
       }
       if (url.pathname === '/api/products') {
         const products = [
-          { id: '123e4567-e89b-42d3-a456-426614174000', name: 'انگشتر آزمایشی مه‌گلد', category: 'انگشتر', price_toman: 12500000, pricing_mode: 'manual', pricing_verified: true },
-          { id: '123e4567-e89b-42d3-a456-426614174001', name: 'دستبند چرمی آزمایشی', category: 'دستبند چرمی', price_toman: 18500000, pricing_mode: 'auto', pricing_verified: false }
+          { id: '123e4567-e89b-42d3-a456-426614174000', name: 'انگشتر آزمایشی مه‌گلد', category: 'انگشتر', weight_grams: '2.100', karat: 18, stock: 3, price_toman: 12500000, pricing_mode: 'manual', pricing_verified: true },
+          { id: '123e4567-e89b-42d3-a456-426614174001', name: 'دستبند چرمی آزمایشی', category: 'دستبند چرمی', weight_grams: '3.250', karat: 18, stock: 0, price_toman: 18500000, pricing_mode: 'auto', pricing_verified: false }
         ];
         const category = url.searchParams.get('category');
         if (category === 'انگشتر') await new Promise(resolve => setTimeout(resolve, 140));
@@ -197,9 +197,18 @@ try {
     await page.waitForFunction(() => document.querySelector('#gold-price')?.textContent?.includes('۷٬۶۵۴٬۳۲۱'));
 
     assert.equal(await page.locator('#product-grid .product-card').count(), 2, `${viewport.name}: initial products did not render`);
+    const manualCard = page.locator('#product-grid .product-card').filter({ hasText:'انگشتر آزمایشی مه‌گلد' });
+    assert.equal(await manualCard.locator('.home-product-category').innerText(), 'انگشتر', 'product card category is missing');
+    assert.equal(await manualCard.locator('.home-product-specs').innerText(), '۲٫۱ گرم\n۱۸ عیار', 'product card weight and karat are missing or incorrectly formatted');
+    assert.equal(await manualCard.locator('.home-product-stock').innerText(), 'موجود', 'available stock state is missing');
+    assert.equal(await manualCard.locator('.home-product-footer .product-price').innerText(), '۱۲٬۵۰۰٬۰۰۰ تومان', 'verified manual price is not shown on product card');
+    const autoPricedCard = page.locator('#product-grid .product-card').filter({ hasText:'دستبند چرمی آزمایشی' });
+    assert.equal(await autoPricedCard.locator('.home-product-specs').innerText(), '۳٫۲۵ گرم\n۱۸ عیار', 'automatic product card facts are missing');
+    assert.equal(await autoPricedCard.locator('.home-product-stock').innerText(), 'ناموجود', 'out-of-stock state is missing');
+    assert.equal(await autoPricedCard.locator('.home-product-footer .product-price').innerText(), 'استعلام قیمت', 'unverified automatic price must not be displayed as a confirmed amount');
     assert.ok((await page.locator('#product-grid').innerText()).includes('انگشتر آزمایشی مه‌گلد'), 'product fixture missing from collection');
     const autoPricedCard = page.locator('#product-grid .product-card').filter({ hasText:'دستبند چرمی آزمایشی' });
-    assert.equal(await autoPricedCard.locator('.product-price').innerText(), 'استعلام قیمت', `${viewport.name}: unverified automatic price must not be displayed as a confirmed amount`);
+
     const firstProductLink = page.locator('#product-grid .product-card').first();
     const productLinkUrl = new URL(await firstProductLink.getAttribute('href'), origin);
     assert.equal(productLinkUrl.pathname, '/new-store/product.html', 'product card does not link to the detail page route');
