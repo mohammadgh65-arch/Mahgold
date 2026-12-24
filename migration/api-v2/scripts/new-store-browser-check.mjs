@@ -818,7 +818,7 @@ try {
         const status = document.querySelector('#cart-status');
         return document.querySelector('#cart-items .cart-item') || (status && !status.hidden);
       });
-      assert.equal(await page.locator('#cart-items .cart-item').count(), 1, 'unknown stock must not delete the customer's cart row');
+      assert.equal(await page.locator('#cart-items .cart-item').count(), 1, "unknown stock must not delete the customer's cart row");
       assert.equal(await page.locator('#cart-items .cart-qty').innerText(), '۲');
       assert.equal(await page.locator('#cart-items [data-action="plus"]').isDisabled(), true);
       assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]')), [{ id, quantity: 2 }]);
