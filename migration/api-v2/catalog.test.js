@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const { createCatalogRouter, parseLimit, parseSearchQuery, parseSort } = require('./catalog');
+const { createCatalogRouter, parseLimit, parseSearchQuery, parseSort, parseAvailability } = require('./catalog');
 
 const NOW = Date.parse('2026-12-03T12:00:00.000Z');
 
@@ -36,7 +36,7 @@ test('catalog search parser accepts bounded plain text and normalizes whitespace
 });
 
 
-test('catalog sort parser allows only newest and oldest modes', () => {
+test('catalog availability parser allows all or available only', () => {\n  assert.deepEqual(parseAvailability(undefined), { ok: true, availability: 'all' });\n  assert.deepEqual(parseAvailability('all'), { ok: true, availability: 'all' });\n  assert.deepEqual(parseAvailability('available'), { ok: true, availability: 'available' });\n  for (const value of ['out-of-stock', '', ['available']]) assert.equal(parseAvailability(value).ok, false);\n});\n\ntest('catalog sort parser allows only newest and oldest modes', () => {
   assert.deepEqual(parseSort(undefined), { ok: true, sort: 'newest' });
   assert.deepEqual(parseSort('newest'), { ok: true, sort: 'newest' });
   assert.deepEqual(parseSort('oldest'), { ok: true, sort: 'oldest' });
@@ -127,7 +127,7 @@ test('GET products applies parameterized category and full-text substring search
     pricing_mode: 'manual', stock: 4, pricing_status: 'manual', pricing_verified: true
   }]);
   assert.deepEqual(categoryLookupValues, ['انگشتر']);
-  assert.deepEqual(values, ['انگشتر', 'Ring', null, null, 'newest', 13]);
+  assert.deepEqual(values, ['انگشتر', 'Ring', null, null, 'newest', 'all', 13]);
   assert.match(query, /is_active = true/);
   assert.match(query, /EXISTS \(SELECT 1 FROM public\.categories c/);
   assert.match(query, /c\.is_active = true/);
@@ -283,7 +283,7 @@ test('GET products returns a stable next cursor and resumes without gaps', async
   assert.equal(secondValues[2], '2026-12-03 10:00:00+00');
   assert.equal(secondValues[3], secondId);
   assert.equal(secondValues[4], 'newest');
-  assert.equal(secondValues[5], 3);
+  assert.equal(secondValues[5], 'all');\n  assert.equal(secondValues[6], 3);
 });
 
 test('GET products supports oldest-first ordering with stable cursor parameters', async t => {
@@ -295,8 +295,21 @@ test('GET products supports oldest-first ordering with stable cursor parameters'
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.sort, 'oldest');
-  assert.ok(query.includes('ORDER BY created_at ASC, id ASC LIMIT $6'));
-  assert.deepEqual(values, [null, null, null, null, 'oldest', 2]);
+  assert.ok(query.includes('ORDER BY created_at ASC, id ASC LIMIT $7'));
+  assert.deepEqual(values, [null, null, null, null, 'oldest', 'all', 2]);
+});
+
+test('GET products filters to positive stock when availability is available', async t => {
+  let query, values;
+  const rows = [{ id: 'in-stock', name: 'Available ring', category: 'انگشتر', stock: 2 }];
+  const base = await serve({ async query(sql, params) { query = sql; values = params; return { rows, rowCount: rows.length }; } }, t);
+  const response = await fetch(base + '/api/products?availability=available&sort=oldest&limit=5');
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.availability, 'available');
+  assert.equal(body.products.length, 1);
+  assert.match(query, /COALESCE\(stock, 0\) > 0/);
+  assert.deepEqual(values, [null, null, null, null, 'oldest', 'available', 6]);
 });
 
 test('GET products rejects malformed search queries before querying the database', async t => {
@@ -322,7 +335,7 @@ test('GET products rejects malformed cursors before querying the database', asyn
 test('GET products rejects malformed filters before querying the database', async t => {
   let queried = false;
   const base = await serve({ async query() { queried = true; return { rows: [], rowCount: 0 }; } }, t);
-  const response = await fetch(base + '/api/products?limit=1000');
+  const response = await fetch(base + '/api/products?availability=unknown');
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { ok: false, error: 'invalid_catalog_query' });
   assert.equal(queried, false);
