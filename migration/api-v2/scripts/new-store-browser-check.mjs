@@ -1089,6 +1089,8 @@ try {
           clearInterval(window.__s09VisibilityPoll);
           return window.__s09VisibilityEvents;
         });
+        assert.ok(visibilityEvents.some(item => item.event === 'visibilitychange' && item.hidden),
+          'S09-B: no real hidden visibilitychange event was recorded after opening the second tab');
         assert.ok(visibilityEvents.some(item => item.event === 'visibilitychange' && !item.hidden),
           'S09-B: no real visible visibilitychange event was recorded on tab return');
         console.log(JSON.stringify({
