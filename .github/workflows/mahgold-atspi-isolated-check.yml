@@ -388,6 +388,45 @@ jobs:
                       except json.JSONDecodeError:
                           pass
 
+          focus_cdp_correlations = []
+          for event in report["focused_events"]:
+              event_time = event.get("timestamp", 0)
+              nearest = min(
+                  snapshots,
+                  key=lambda sample: abs(
+                      datetime.fromisoformat(sample["timestamp"]).timestamp() - event_time
+                  )
+              ) if snapshots else None
+              page_index = next((
+                  page.get("index")
+                  for sample in snapshots
+                  for page in sample.get("pages", [])
+                  if page.get("title") == event.get("name")
+              ), None)
+              active_label = nearest.get("label", "") if nearest else ""
+              active_suffix = active_label.rsplit("bringToFront-tab-", 1)[-1]
+              requested_active_index = int(active_suffix) if active_suffix.isdigit() else None
+              is_focus_gain = event.get("detail1") == 1
+              focus_role_is_document = event.get("role") == "document-web"
+              agrees = (
+                  (page_index == requested_active_index) == is_focus_gain
+                  if page_index is not None and requested_active_index is not None and focus_role_is_document
+                  else None
+              )
+              correlation = {
+                  "timestamp": event.get("timestamp"),
+                  "source_name": event.get("name", ""),
+                  "source_role": event.get("role", ""),
+                  "detail1": event.get("detail1"),
+                  "page_index": page_index,
+                  "cdp_requested_active_tab_index": requested_active_index,
+                  "focus_gain": is_focus_gain,
+                  "cdp_focus_agrees": agrees,
+                  "cdp_sample_label": active_label
+              }
+              event["cdp_focus_correlation"] = correlation
+              focus_cdp_correlations.append(correlation)
+
           for event in report["selected_events"]:
               event_name = event.get("name", "")
               matches = []
@@ -489,12 +528,23 @@ jobs:
               ) for ancestor in event.get("source_ancestry", [])
                 for sample in snapshots for page in sample.get("pages", []))
           ]
+          valid_focus_correlations = [
+              item for item in focus_cdp_correlations
+              if item.get("cdp_focus_agrees") is not None
+          ]
+          focus_gains = [item for item in valid_focus_correlations if item.get("focus_gain")]
+          report["focus_cdp_correlations"] = focus_cdp_correlations
           report["focus_analysis"] = {
               "focused_event_count": len(report["focused_events"]),
               "events_with_tab_role_in_ancestry": len(focus_events_with_tab_ancestor),
               "events_with_page_title_in_ancestry": len(focus_events_with_page_title),
+              "document_web_focus_gains": len(focus_gains),
+              "valid_cdp_focus_correlations": len(valid_focus_correlations),
+              "cdp_focus_agreements": sum(1 for item in valid_focus_correlations if item["cdp_focus_agrees"]),
+              "cdp_focus_gain_agreements": sum(1 for item in focus_gains if item["cdp_focus_agrees"]),
+              "focused_page_indices": sorted({item["page_index"] for item in focus_gains if item.get("page_index") is not None}),
               "focused_event_names": [event.get("name", "") for event in report["focused_events"]],
-              "focus_is_independent_signal": len(report["focused_events"]) > 0
+              "focus_is_independent_signal": len(focus_gains) > 0
           }
           report["correlation"] = {
               "event_count": len(report["selected_events"]),
