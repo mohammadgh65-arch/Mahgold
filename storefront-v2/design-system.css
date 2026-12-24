@@ -1016,3 +1016,38 @@ body.reference-storefront .skin-switcher .skin-dot{flex:0 0 28px!important}
     padding-top:152px;
   }
 }
+
+
+/* Mobile cart page: preserve header clearance and keep the continue-shopping label legible inside its circular control. */
+@media(max-width:700px){
+  .reference-storefront.cart-page .header{
+    column-gap:14px;
+  }
+  .reference-storefront.cart-page .header .logo{
+    flex:0 0 82px;
+    width:82px;
+  }
+  .reference-storefront.cart-page .header .header-actions{
+    gap:8px;
+  }
+  .reference-storefront.cart-page .header .cart-continue-shopping{
+    display:grid;
+    place-items:center;
+    box-sizing:border-box;
+    flex:0 0 48px;
+    width:48px!important;
+    min-width:48px!important;
+    height:48px!important;
+    padding:4px!important;
+    border:1px solid color-mix(in srgb,var(--metal-mid) 72%,transparent);
+    border-radius:50%;
+    font-size:9px;
+    line-height:1.35;
+    text-align:center;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  .reference-storefront.cart-page .cart-page-wrap{
+    padding:112px 5% 64px;
+  }
+}
