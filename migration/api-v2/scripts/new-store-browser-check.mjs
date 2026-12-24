@@ -312,6 +312,12 @@ try {
     const observedBaseColors = new Set();
     for (const skin of themeNames) {
       await page.locator('.skin-toggle').click();
+      await page.waitForFunction(() => {
+        const panel = document.querySelector('.skin-switcher');
+        const button = document.querySelector('.skin-toggle');
+        return panel?.classList.contains('is-open') &&
+          button?.getAttribute('aria-expanded') === 'true';
+      }, null, { timeout: 1500 });
       assert.equal(await page.locator('.skin-toggle').getAttribute('aria-expanded'), 'true', 'palette panel did not open on demand');
       await page.locator('.skin-dot[data-skin="' + skin + '"]').click();
       assert.equal(await page.locator('.skin-toggle').getAttribute('aria-expanded'), 'false', skin + ' selection did not close the palette panel');
