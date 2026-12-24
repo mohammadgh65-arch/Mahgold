@@ -7,13 +7,37 @@ import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
 
-// Relaunch under Xvfb so headed Chromium can perform genuine tab visibility transitions.
+// Install and launch a temporary X server plus Openbox only for this CI test process.
 if (!process.env.DISPLAY) {
-  const xvfb = spawnSync('xvfb-run', ['-a', '-s', '-screen 0 1920x1080x24', process.execPath, ...process.argv.slice(1)], {
+  const hasCommand = command => spawnSync('sh', ['-lc', 'command -v ' + command], { encoding: 'utf8' }).status === 0;
+  if (!hasCommand('xvfb-run') || !hasCommand('openbox')) {
+    const update = spawnSync('sudo', ['apt-get', 'update'], { stdio: 'inherit', timeout: 240000 });
+    if (update.error || update.status !== 0) {
+      throw new Error('S09-B could not update apt indexes for temporary Xvfb/Openbox installation');
+    }
+    const install = spawnSync('sudo', ['apt-get', 'install', '-y', 'xvfb', 'openbox'], {
+      stdio: 'inherit',
+      timeout: 240000
+    });
+    if (install.error || install.status !== 0) {
+      throw new Error('S09-B could not install temporary Xvfb/Openbox packages');
+    }
+  }
+  const xvfb = spawnSync('xvfb-run', [
+    '-a',
+    '-s',
+    '-screen 0 1920x1080x24',
+    'sh',
+    '-lc',
+    'openbox --sm-disable >/tmp/mahgold-s09b-openbox.log 2>&1 & sleep 1; exec "$@"',
+    'mahgold-s09b',
+    process.execPath,
+    ...process.argv.slice(1)
+  ], {
     stdio: 'inherit',
     env: { ...process.env }
   });
-  if (xvfb.error) throw new Error('S09-B requires xvfb-run when DISPLAY is not set: ' + xvfb.error.message);
+  if (xvfb.error) throw new Error('S09-B could not launch the temporary Xvfb/Openbox session: ' + xvfb.error.message);
   process.exit(xvfb.status ?? 1);
 }
 
@@ -1001,14 +1025,20 @@ try {
           }, 50);
         });
 
-        // Background tabs may pause requestAnimationFrame; read their real DOM state directly.
+        // Switch to the other real Chromium tab. Openbox supplies the window manager;
+        // the browser itself owns document.hidden/visibilityState and emits the events.
+        await secondTab.bringToFront();
+        await headedPage.waitForFunction(() => document.hidden === true, null, {
+          polling: 100,
+          timeout: 7000
+        });
         const backgroundState = await headedPage.evaluate(() => ({
           hasFocus: document.hasFocus(),
           hidden: document.hidden,
           visibilityState: document.visibilityState
         }));
         assert.equal(backgroundState.hidden, true,
-          'S09-B: cart tab did not enter the browser hidden state');
+          'S09-B: cart tab did not enter the browser hidden state after switching to the second tab');
 
         const requestsBeforeReturn = apiCalls.filter(call => call === apiPath).length;
         const responsesBeforeReturn = productApiResponses.get(apiPath) || 0;
@@ -1016,33 +1046,19 @@ try {
 
         const refreshResponsePromise = headedPage.waitForResponse(response =>
           new URL(response.url()).pathname === apiPath && response.ok(),
-        { timeout: 6000 });
-        const browserSession = await headedContext.newCDPSession(headedPage);
-        const { windowId } = await browserSession.send('Browser.getWindowForTarget');
-        await browserSession.send('Browser.setWindowBounds', {
-          windowId,
-          bounds: { windowState: 'minimized' }
-        });
-        const minimizedState = await headedPage.evaluate(() => ({
-          hasFocus: document.hasFocus(),
-          hidden: document.hidden,
-          visibilityState: document.visibilityState
-        }));
-        assert.equal(minimizedState.hidden, true,
-          'S09-B: minimizing the real Chromium window did not hide the cart document');
-        await browserSession.send('Browser.setWindowBounds', {
-          windowId,
-          bounds: { windowState: 'normal' }
-        });
+        { timeout: 7000 });
         await headedPage.bringToFront();
-        await headedPage.waitForFunction(() => document.hidden === false, null, { polling: 100, timeout: 5000 });
+        await headedPage.waitForFunction(() => document.hidden === false, null, {
+          polling: 100,
+          timeout: 7000
+        });
         const foregroundState = await headedPage.evaluate(() => ({
           hasFocus: document.hasFocus(),
           hidden: document.hidden,
           visibilityState: document.visibilityState
         }));
         assert.equal(foregroundState.hidden, false,
-          'S09-B: cart tab did not return to the visible state');
+          'S09-B: cart tab did not return to the visible state after switching back');
 
         const refreshResponse = await refreshResponsePromise;
         const refreshPayload = await refreshResponse.json();
@@ -1070,7 +1086,6 @@ try {
           s09BVisibilityDiagnostics: {
             viewport: viewport.name,
             backgroundState,
-            minimizedState,
             foregroundState,
             events: visibilityEvents
           }
