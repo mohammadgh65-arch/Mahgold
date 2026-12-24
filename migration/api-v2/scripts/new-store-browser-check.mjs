@@ -865,7 +865,7 @@ try {
     // response contains stock 1, the visible cart shows quantity 1, and page errors remain zero.
     // Event order is browser-dependent; the API refresh and final cart state are authoritative.
     await runStockScenario('S09-A real 15-second refresh clamps stock and removes zero-stock product', async () => {
-      const id = '123e4567-e89b-42d3-a456-426614174024';
+      const id = '123e4567-e89b-42d3-a456-426614174028';
       const apiPath = '/api/products/' + id;
       stockFixtures.set(id, 3);
       await openStockCart(id, 3);
