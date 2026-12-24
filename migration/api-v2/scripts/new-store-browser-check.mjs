@@ -322,9 +322,19 @@ try {
     await page.waitForURL('**/new-store/atelier.html');
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false', `${viewport.name}: menu did not close after link navigation`);
     assert.equal(new URL(page.url()).pathname, '/new-store/atelier.html', `${viewport.name}: editorial menu did not navigate to the atelier page`);
-    for (const standalonePage of ['categories.html', 'atelier.html', 'contact.html']) {
+    for (const standalonePage of ['shop.html', 'product.html', 'cart.html', 'categories.html', 'atelier.html', 'contact.html']) {
       await page.goto(origin + '/new-store/' + standalonePage, { waitUntil: 'networkidle' });
-      assert.ok(await page.locator('.header .mahgold-logo').evaluate(img => img.complete && img.naturalWidth > 0), standalonePage + ': logo did not load');
+      const standaloneLogo = page.locator('.header .mahgold-logo');
+      assert.ok(await standaloneLogo.evaluate(img => img.complete && img.naturalWidth > 0), standalonePage + ': logo did not load');
+      assert.ok(await standaloneLogo.evaluate(img => getComputedStyle(img).filter.includes('mahgold-logo-cutout')), standalonePage + ': transparent logo cutout filter is missing');
+      assert.equal(await page.locator('.header .cart-link .cart-icon').count(), 1, standalonePage + ': basket icon is missing');
+      const headerBounds = await page.locator('.header').evaluate(el => {
+        const h = el.getBoundingClientRect();
+        const logo = el.querySelector('.mahgold-logo').getBoundingClientRect();
+        const basket = el.querySelector('.cart-link').getBoundingClientRect();
+        return { width: document.documentElement.clientWidth, left: h.left, right: h.right, logoLeft: logo.left, logoRight: logo.right, basketLeft: basket.left, basketRight: basket.right };
+      });
+      assert.ok(headerBounds.logoLeft >= -1 && headerBounds.basketLeft >= -1 && headerBounds.logoRight <= headerBounds.width + 1 && headerBounds.basketRight <= headerBounds.width + 1, standalonePage + ': header logo or basket escapes viewport safe area');
       assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-default') || el.classList.contains('skin-burgundy') || el.classList.contains('skin-amethyst') || el.classList.contains('skin-rose') || el.classList.contains('skin-sapphire') || el.classList.contains('skin-emerald') || el.classList.contains('skin-noir-gold')), standalonePage + ': no global palette applied');
       const standaloneToggle = page.locator('#menu-toggle');
       await standaloneToggle.click();
