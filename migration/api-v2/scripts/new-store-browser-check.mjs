@@ -319,8 +319,21 @@ try {
     assert.ok(await curtain.evaluate(el => el.classList.contains('is-open')), `${viewport.name}: editorial menu curtain did not open`);
     assert.equal(await curtain.getAttribute('aria-hidden'), 'false', `${viewport.name}: open menu remains aria-hidden`);
     await curtain.locator('a[href="/new-store/atelier.html"]').click();
-    assert.equal(await toggle.getAttribute('aria-expanded'), 'false', `${viewport.name}: menu did not close after link selection`);
-    assert.ok(!(await curtain.evaluate(el => el.classList.contains('is-open'))), `${viewport.name}: menu curtain remained open`);
+    await page.waitForURL('**/new-store/atelier.html');
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false', `${viewport.name}: menu did not close after link navigation`);
+    assert.equal(new URL(page.url()).pathname, '/new-store/atelier.html', `${viewport.name}: editorial menu did not navigate to the atelier page`);
+    for (const standalonePage of ['categories.html', 'atelier.html', 'contact.html']) {
+      await page.goto(origin + '/new-store/' + standalonePage, { waitUntil: 'networkidle' });
+      assert.ok(await page.locator('.header .mahgold-logo').evaluate(img => img.complete && img.naturalWidth > 0), standalonePage + ': logo did not load');
+      assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-default') || el.classList.contains('skin-rose') || el.classList.contains('skin-burgundy') || el.classList.contains('skin-emerald') || el.classList.contains('skin-purple') || el.classList.contains('skin-navy')), standalonePage + ': no global palette applied');
+      const standaloneToggle = page.locator('#menu-toggle');
+      await standaloneToggle.click();
+      assert.equal(await standaloneToggle.getAttribute('aria-expanded'), 'true', standalonePage + ': standalone menu did not open');
+      assert.ok(await page.locator('#main-nav').evaluate(el => el.classList.contains('open')), standalonePage + ': standalone navigation did not expand');
+      await standaloneToggle.click();
+      assert.equal(await standaloneToggle.getAttribute('aria-expanded'), 'false', standalonePage + ': standalone menu did not close');
+    }
+    await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
     if (viewport.name === 'mobile') {
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       assert.ok(width <= viewport.width + 2, `mobile horizontal overflow: ${width}px > ${viewport.width}px`);
