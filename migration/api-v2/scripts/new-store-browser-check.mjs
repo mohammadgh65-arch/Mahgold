@@ -57,6 +57,7 @@ const server = http.createServer((req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ headless: true });
+const stockScenarioResults = [];
 try {
   for (const viewport of [
     { name: 'desktop', width: 1440, height: 1000 },
@@ -64,6 +65,16 @@ try {
   ]) {
     const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
     const pageErrors = [];
+    const stockFixtures = new Map([
+      ['123e4567-e89b-42d3-a456-426614174020', 5],
+      ['123e4567-e89b-42d3-a456-426614174021', 0],
+      ['123e4567-e89b-42d3-a456-426614174022', null],
+      ['123e4567-e89b-42d3-a456-426614174023', 1],
+      ['123e4567-e89b-42d3-a456-426614174024', 3],
+      ['123e4567-e89b-42d3-a456-426614174025', 2],
+      ['123e4567-e89b-42d3-a456-426614174026', 1],
+      ['123e4567-e89b-42d3-a456-426614174027', 3]
+    ]);
     const apiCalls = [];
     const heroImageResponses = [];
     const logoImageResponses = [];
@@ -166,7 +177,7 @@ try {
             pricing_mode: id.endsWith('001') ? 'auto' : 'manual',
             pricing_status: id.endsWith('001') ? 'unverified' : 'manual',
             pricing_verified: !id.endsWith('001'),
-            stock: id.endsWith('001') ? null : 3, attributes: {}
+            stock: stockFixtures.has(id) ? stockFixtures.get(id) : id.endsWith('001') ? null : 3, attributes: {}
           } })
         });
       }
@@ -691,10 +702,171 @@ try {
       assert.ok(width <= viewport.width + 2, `mobile horizontal overflow: ${width}px > ${viewport.width}px`);
     }
 
+
+    // Stock coverage: each scenario uses isolated product IDs and mutable API fixtures.
+    const runStockScenario = async (name, action) => {
+      try {
+        await action();
+        stockScenarioResults.push({ viewport: viewport.name, scenario: name, result: 'passed' });
+      } catch (error) {
+        const result = { viewport: viewport.name, scenario: name, result: 'failed', error: error.stack || error.message };
+        stockScenarioResults.push(result);
+        console.error(JSON.stringify({ stockScenarioFailure: result }));
+      }
+    };
+    const setStockCart = async (id, quantity) => page.evaluate(({ id, quantity }) => {
+      localStorage.setItem('mahgold_v2_cart', JSON.stringify([{ id, quantity }]));
+    }, { id, quantity });
+    const openStockProduct = async id => {
+      await page.goto(origin + '/new-store/product.html?id=' + id, { waitUntil: 'networkidle' });
+      await page.waitForSelector('#product-detail:not([hidden])');
+    };
+    const openStockCart = async (id, quantity) => {
+      await setStockCart(id, quantity);
+      await page.goto(origin + '/new-store/cart.html', { waitUntil: 'networkidle' });
+    };
+
+    await runStockScenario('S01 detail positive stock and add-to-cart', async () => {
+      const id = '123e4567-e89b-42d3-a456-426614174020';
+      stockFixtures.set(id, 5);
+      await page.evaluate(() => localStorage.setItem('mahgold_v2_cart', '[]'));
+      await openStockProduct(id);
+      assert.equal(await page.locator('#product-stock').innerText(), 'موجود');
+      const add = page.locator('#add-product-to-cart');
+      assert.equal(await add.isDisabled(), false);
+      await add.click();
+      await page.waitForFunction(() => JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]').some(item => item.quantity === 1));
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]')), [{ id, quantity: 1 }]);
+    });
+
+    await runStockScenario('S02 detail zero stock blocks add-to-cart', async () => {
+      const id = '123e4567-e89b-42d3-a456-426614174021';
+      stockFixtures.set(id, 0);
+      await page.evaluate(() => localStorage.setItem('mahgold_v2_cart', '[]'));
+      await openStockProduct(id);
+      assert.equal(await page.locator('#product-stock').innerText(), 'ناموجود');
+      assert.equal(await page.locator('#add-product-to-cart').isDisabled(), true);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]')), []);
+    });
+
+    await runStockScenario('S03 detail add respects existing quantity at stock ceiling', async () => {
+      const id = '123e4567-e89b-42d3-a456-426614174023';
+      stockFixtures.set(id, 1);
+      await setStockCart(id, 1);
+      await openStockProduct(id);
+      assert.equal(await page.locator('#add-product-to-cart').isDisabled(), false);
+      await page.locator('#add-product-to-cart').click();
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]')), [{ id, quantity: 1 }]);
+    });
+
+    await runStockScenario('S04 periodic refresh clamps stock decrease from three to one', async () => {
+      const id = '123e4567-e89b-42d3-a456-426614174024';
+      stockFixtures.set(id, 3);
+      await openStockCart(id, 3);
+      await page.locator('#cart-items .cart-item').waitFor();
+      stockFixtures.set(id, 1);
+      await page.waitForFunction(() => document.querySelector('#cart-items .cart-qty')?.textContent?.trim() === '۱', null, { timeout: 6500 });
+      assert.equal(await page.locator('#cart-items .cart-qty').innerText(), '۱');
+      assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]')[0]?.quantity), 1);
+      assert.equal(await page.locator('#cart-items [data-action="plus"]').isDisabled(), true);
+    });
+
+    await runStockScenario('S05 periodic refresh removes product after stock reaches zero', async () => {
+      const id = '123e4567-e89b-42d3-a456-426614174025';
+      stockFixtures.set(id, 2);
+      await openStockCart(id, 2);
+      await page.locator('#cart-items .cart-item').waitFor();
+      stockFixtures.set(id, 0);
+      await page.waitForFunction(() => {
+        const status = document.querySelector('#cart-status');
+        return status && !status.hidden && status.textContent.includes('خالی');
+      }, null, { timeout: 6500 });
+      assert.equal(await page.locator('#cart-items .cart-item').count(), 0);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]')), []);
+    });
+
+    await runStockScenario('S06 periodic refresh unlocks increment after stock rises', async () => {
+      const id = '123e4567-e89b-42d3-a456-426614174026';
+      stockFixtures.set(id, 1);
+      await openStockCart(id, 1);
+      await page.locator('#cart-items .cart-item').waitFor();
+      assert.equal(await page.locator('#cart-items [data-action="plus"]').isDisabled(), true);
+      stockFixtures.set(id, 4);
+      await page.waitForFunction(() => {
+        const button = document.querySelector('#cart-items [data-action="plus"]');
+        return button && !button.disabled;
+      }, null, { timeout: 6500 });
+      assert.equal(await page.locator('#cart-items .cart-qty').innerText(), '۱', 'server stock increase must not increase the customer's selected quantity');
+      assert.equal(await page.locator('#cart-items [data-action="plus"]').isDisabled(), false);
+    });
+
+    await runStockScenario('S07 detail unknown stock is explicit and cannot be added', async () => {
+      const id = '123e4567-e89b-42d3-a456-426614174022';
+      stockFixtures.set(id, null);
+      await page.evaluate(() => localStorage.setItem('mahgold_v2_cart', '[]'));
+      await openStockProduct(id);
+      assert.equal(await page.locator('#product-stock').innerText(), 'موجودی نامشخص');
+      assert.equal(await page.locator('#add-product-to-cart').isDisabled(), true);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]')), []);
+    });
+
+    await runStockScenario('S08-A unknown stock preserves cart selection and disables increment', async () => {
+      const id = '123e4567-e89b-42d3-a456-426614174022';
+      stockFixtures.set(id, null);
+      await openStockCart(id, 2);
+      await page.waitForFunction(() => {
+        const status = document.querySelector('#cart-status');
+        return document.querySelector('#cart-items .cart-item') || (status && !status.hidden);
+      });
+      assert.equal(await page.locator('#cart-items .cart-item').count(), 1, 'unknown stock must not delete the customer's cart row');
+      assert.equal(await page.locator('#cart-items .cart-qty').innerText(), '۲');
+      assert.equal(await page.locator('#cart-items [data-action="plus"]').isDisabled(), true);
+      assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]')), [{ id, quantity: 2 }]);
+    });
+
+    await runStockScenario('S08-B storage event synchronizes stock clamp across tabs', async () => {
+      const id = '123e4567-e89b-42d3-a456-426614174027';
+      stockFixtures.set(id, 3);
+      await openStockCart(id, 3);
+      await page.locator('#cart-items .cart-item').waitFor();
+      const secondTab = await page.context().newPage();
+      try {
+        await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
+        stockFixtures.set(id, 1);
+        await secondTab.evaluate(({ id }) => {
+          const items = JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]');
+          items[0].quantity = 2;
+          localStorage.setItem('mahgold_v2_cart', JSON.stringify(items));
+        }, { id });
+        await page.waitForFunction(() => document.querySelector('#cart-items .cart-qty')?.textContent?.trim() === '۱', null, { timeout: 5000 });
+        assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]')[0]?.quantity), 1);
+      } finally {
+        await secondTab.close();
+      }
+    });
+
+    await runStockScenario('S09 returning to cart tab refreshes stock', async () => {
+      const id = '123e4567-e89b-42d3-a456-426614174024';
+      stockFixtures.set(id, 3);
+      await openStockCart(id, 3);
+      await page.locator('#cart-items .cart-item').waitFor();
+      const secondTab = await page.context().newPage();
+      try {
+        await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
+        stockFixtures.set(id, 1);
+        await page.bringToFront();
+        await page.waitForFunction(() => document.querySelector('#cart-items .cart-qty')?.textContent?.trim() === '۱', null, { timeout: 5000 });
+        assert.equal(await page.locator('#cart-items [data-action="plus"]').isDisabled(), true);
+      } finally {
+        await secondTab.close();
+      }
+    });
+
     assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
     console.log(JSON.stringify({
       viewport: viewport.name,
-      result: 'passed',
+      result: stockScenarioResults.some(item => item.viewport === viewport.name && item.result === 'failed') ? 'failed' : 'passed',
+      stockScenarios: stockScenarioResults.filter(item => item.viewport === viewport.name).map(({ scenario, result }) => ({ scenario, result })),
       products: 2,
       categories: 2,
       categoryFilter: 'passed',
@@ -709,4 +881,9 @@ try {
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
+}
+const failedStockScenarios = stockScenarioResults.filter(item => item.result === 'failed');
+if (failedStockScenarios.length) {
+  console.error(JSON.stringify({ failedStockScenarios }, null, 2));
+  assert.equal(failedStockScenarios.length, 0, 'stock coverage scenarios failed; see the per-viewport diagnostics above');
 }
