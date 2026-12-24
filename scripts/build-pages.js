@@ -102,16 +102,30 @@ for (const file of newStoreFiles) {
   fs.copyFileSync(source, path.join(newStoreOutput, file));
 }
 
+const newStoreImages = [
+  { source: path.join(root, 'storefront-v2', 'grok_1797711581684.jpg'), name: 'grok_1797711581684.jpg' },
+  { source: path.join(root, 'storefront-v2', '1797776617566.jpg'), name: '1797776617566.jpg' },
+  { source: path.join(root, 'grok_1797455465675.jpg'), name: 'grok_1797455465675.jpg' }
+];
+for (const image of newStoreImages) {
+  if (!fs.existsSync(image.source) || !fs.statSync(image.source).isFile()) {
+    throw new Error('Required new-store image is missing: ' + image.source);
+  }
+  fs.copyFileSync(image.source, path.join(newStoreOutput, image.name));
+}
+
+const shopOutput = path.join(newStoreOutput, 'shop');
+fs.mkdirSync(shopOutput, { recursive: true });
+fs.copyFileSync(path.join(newStoreOutput, 'shop.html'), path.join(shopOutput, 'index.html'));
+
 const newStoreHtml = fs.readFileSync(path.join(newStoreOutput, 'index.html'), 'utf8');
-for (const asset of ['/new-store/design-system.css', '/new-store/storefront-theme.js', '/new-store/mahgold-logo-transparent.png']) {
+for (const asset of ['/new-store/design-system.css', '/new-store/storefront-theme.js', '/new-store/grok_1797711581684.jpg']) {
   if (!newStoreHtml.includes(asset)) throw new Error('New-store HTML is missing required reference: ' + asset);
 }
 if (!newStoreHtml.includes('/new-store/shop/')) throw new Error('New-store shop navigation is missing.');
-const newStoreHeroImage = '1797776617566.jpg';
-const newStoreHeroSource = path.join(root, 'storefront-v2', newStoreHeroImage);
-if (!fs.existsSync(newStoreHeroSource) || !fs.statSync(newStoreHeroSource).isFile()) {
-  throw new Error('Required new-store hero image is missing: ' + newStoreHeroImage);
+const generatedShopHtml = fs.readFileSync(path.join(shopOutput, 'index.html'), 'utf8');
+if (!generatedShopHtml.includes('/new-store/shop.js') || !generatedShopHtml.includes('/new-store/shop.css')) {
+  throw new Error('Generated shop route is missing its stylesheet or script references.');
 }
-fs.copyFileSync(newStoreHeroSource, path.join(newStoreOutput, newStoreHeroImage));
 
 console.log('Mahgold storefront, direct category/product/cart routes, and isolated new-store home copied to dist/.');
