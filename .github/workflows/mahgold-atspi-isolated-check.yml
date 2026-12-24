@@ -613,6 +613,14 @@ jobs:
                   )
               )
 
+          def event_within_cdp_capture_window(snapshots, event_timestamp):
+              if not snapshots or event_timestamp is None:
+                  return False
+              event_time = float(event_timestamp)
+              first_time = datetime.fromisoformat(snapshots[0]["timestamp"]).timestamp()
+              last_time = datetime.fromisoformat(snapshots[-1]["timestamp"]).timestamp()
+              return first_time <= event_time <= last_time
+
           def evaluate_s09_active_tab(atspi_report, cdp_snapshots):
               """
               Reusable, side-effect-free acceptance evaluator.
@@ -688,6 +696,12 @@ jobs:
                       ignored_selected.append({
                           "tab_name": event.get("name", ""),
                           "reason": "detail1=1 without SELECTED in the event source state set"
+                      })
+                      continue
+                  if not event_within_cdp_capture_window(cdp_snapshots, event.get("timestamp")):
+                      ignored_selected.append({
+                          "tab_name": event.get("name", ""),
+                          "reason": "event occurred outside the CDP sampling window and has no contemporaneous CDP evidence"
                       })
                       continue
                   page_index = pages_by_title.get(event.get("name"))
@@ -862,6 +876,7 @@ jobs:
                   if event.get("role") == "page-tab"
                   and event.get("detail1") == 1
                   and "selected" in event.get("states", [])
+                  and event_within_cdp_capture_window(selected_snapshots, event.get("timestamp"))
                   and event.get("name") in {
                       page.get("title")
                       for sample in selected_snapshots
