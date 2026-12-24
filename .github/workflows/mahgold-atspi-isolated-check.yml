@@ -75,23 +75,43 @@ jobs:
               pages.push(page);
             }
 
-            await pages[1].bringToFront();
-            await pages[1].waitForTimeout(1500);
-
+            const fs = require('fs');
+            const outDir = process.env.RUNNER_TEMP + '/mahgold-atspi';
             const cdp = await context.newCDPSession(pages[1]);
-            const targets = await cdp.send('Target.getTargets');
-            const pageState = await Promise.all(pages.map(async (page, index) => ({
-              index: index + 1,
-              title: await page.title(),
-              hidden: await page.evaluate(() => document.hidden)
-            })));
+            const snapshots = [];
 
-            require('fs').writeFileSync(
-              process.env.RUNNER_TEMP + '/mahgold-atspi/cdp-targets.json',
-              JSON.stringify({ targets: targets.targetInfos, pages: pageState }, null, 2)
+            async function capture(label) {
+              const targets = await cdp.send('Target.getTargets');
+              const pageState = await Promise.all(pages.map(async (page, index) => ({
+                index: index + 1,
+                title: await page.title(),
+                hidden: await page.evaluate(() => document.hidden)
+              })));
+              const sample = {
+                timestamp: new Date().toISOString(),
+                label,
+                targets: targets.targetInfos,
+                pages: pageState,
+                visiblePageIndices: pageState.filter(item => !item.hidden).map(item => item.index)
+              };
+              snapshots.push(sample);
+              fs.appendFileSync(outDir + '/cdp-snapshots.jsonl', JSON.stringify(sample) + '\\n');
+            }
+
+            for (const index of [1, 0, 2, 1, 0]) {
+              await pages[index].bringToFront();
+              for (let sample = 0; sample < 8; sample++) {
+                await capture('bringToFront-tab-' + (index + 1));
+                await pages[index].waitForTimeout(200);
+              }
+              await pages[index].waitForTimeout(500);
+            }
+
+            const finalTargets = await cdp.send('Target.getTargets');
+            fs.writeFileSync(
+              outDir + '/cdp-targets.json',
+              JSON.stringify({ targets: finalTargets.targetInfos, pages: snapshots.at(-1).pages }, null, 2)
             );
-
-            await pages[1].waitForTimeout(25000);
             await browser.close();
           })().catch(error => {
             console.error(error);
@@ -172,34 +192,36 @@ jobs:
           fi
 
           cd "$TEST_DIR"
-          node launch-tabs.cjs > "$TEST_DIR/chromium.log" 2>&1 &
-          CHROME_PID=$!
-
-          sleep 8
-
-          python3 - <<'PY'
+          cat > "$TEST_DIR/atspi-listener.py" <<'PY'
           import json
           import os
-          import gi
+          import time
+          from gi.repository import Atspi, GLib
 
-          gi.require_version("Atspi", "2.0")
-          from gi.repository import Atspi
-
-          # Atspi.init() is the supported initialization entry point in the
-          # installed GI API. Atspi.is_enabled() is not exposed by this version.
           init_result = Atspi.init()
           desktop_count = int(Atspi.get_desktop_count())
-
           report = {
               "atspi_init_result": str(init_result),
               "atspi_desktop_available": desktop_count > 0,
               "desktop_count": desktop_count,
               "tab_candidates": [],
               "selected_or_focused": [],
-              "traversal_errors": []
+              "selected_events": [],
+              "traversal_errors": [],
+              "event_listener_registered": False
           }
-
           visited = set()
+
+          def states_for(node):
+              names = []
+              state_set = node.get_state_set()
+              for state in (Atspi.StateType.SELECTED, Atspi.StateType.FOCUSED):
+                  try:
+                      if state_set.contains(state):
+                          names.append(getattr(state, "value_nick", str(state)))
+                  except Exception:
+                      pass
+              return names
 
           def walk(node, depth=0):
               if node is None or depth > 35:
@@ -209,26 +231,15 @@ jobs:
                   if identity in visited:
                       return
                   visited.add(identity)
-
                   role = node.get_role()
                   role_name = getattr(role, "value_nick", str(role))
                   name = node.get_name() or ""
-                  states = node.get_state_set()
-                  state_names = []
-
-                  for state in (Atspi.StateType.SELECTED, Atspi.StateType.FOCUSED):
-                      try:
-                          if states.contains(state):
-                              state_names.append(getattr(state, "value_nick", str(state)))
-                      except Exception:
-                          pass
-
+                  state_names = states_for(node)
                   if role == Atspi.Role.PAGE_TAB or "tab" in role_name.lower():
                       item = {"role": role_name, "name": name, "states": state_names}
                       report["tab_candidates"].append(item)
                       if state_names:
                           report["selected_or_focused"].append(item)
-
                   for index in range(node.get_child_count()):
                       child = node.get_child_at_index(index)
                       if child is not None:
@@ -240,23 +251,105 @@ jobs:
           for desktop_index in range(desktop_count):
               walk(Atspi.get_desktop(desktop_index))
 
-          target_file = os.path.join(
-              os.environ["RUNNER_TEMP"], "mahgold-atspi", "cdp-targets.json"
+          def on_selected(event, user_data=None):
+              try:
+                  source = event.source
+                  role = source.get_role()
+                  report["selected_events"].append({
+                      "timestamp": time.time(),
+                      "event_type": str(event.type),
+                      "name": source.get_name() or "",
+                      "role": getattr(role, "value_nick", str(role)),
+                      "selected": bool(event.detail1),
+                      "states": states_for(source)
+                  })
+              except Exception as exc:
+                  report["selected_events"].append({
+                      "timestamp": time.time(),
+                      "callback_error": str(exc)[:240]
+                  })
+
+          listener = Atspi.EventListener.new(on_selected)
+          Atspi.Registry.register_event_listener(
+              listener, "object:state-changed:selected"
           )
-          if os.path.exists(target_file):
-              with open(target_file, encoding="utf-8") as handle:
-                  report["cdp"] = json.load(handle)
+          report["event_listener_registered"] = True
+
+          loop = GLib.MainLoop()
+          GLib.timeout_add_seconds(18, lambda: (loop.quit(), False)[1])
+          loop.run()
+
+          cdp_dir = os.path.join(os.environ["RUNNER_TEMP"], "mahgold-atspi")
+          snapshots = []
+          snapshot_path = os.path.join(cdp_dir, "cdp-snapshots.jsonl")
+          if os.path.exists(snapshot_path):
+              with open(snapshot_path, encoding="utf-8") as handle:
+                  for line in handle:
+                      try:
+                          snapshots.append(json.loads(line))
+                      except json.JSONDecodeError:
+                          pass
+
+          titles = [
+              page.get("title", "")
+              for sample in snapshots
+              for page in sample.get("pages", [])
+          ]
+          unique_titles = list(dict.fromkeys(titles))
+          for event in report["selected_events"]:
+              event_name = event.get("name", "")
+              matches = [
+                  title for title in unique_titles
+                  if title and (title in event_name or event_name in title)
+              ]
+              event["matched_page_titles"] = matches
+
+          report["cdp_snapshot_count"] = len(snapshots)
+          report["cdp_active_page_samples"] = [
+              {
+                  "timestamp": sample.get("timestamp"),
+                  "label": sample.get("label"),
+                  "visible_page_indices": sample.get("visiblePageIndices", [])
+              }
+              for sample in snapshots
+          ]
+          report["correlation"] = {
+              "event_count": len(report["selected_events"]),
+              "events_with_page_title_match": sum(
+                  1 for event in report["selected_events"]
+                  if event.get("matched_page_titles")
+              ),
+              "unique_visible_page_indices": sorted({
+                  index
+                  for sample in snapshots
+                  for index in sample.get("visiblePageIndices", [])
+              }),
+              "selected_event_names": [
+                  event.get("name", "") for event in report["selected_events"]
+              ]
+          }
 
           output = json.dumps(report, indent=2)
           print(output)
-          report_file = os.path.join(
-              os.environ["RUNNER_TEMP"], "mahgold-atspi", "atspi-report.json"
-          )
-          with open(report_file, "w", encoding="utf-8") as handle:
+          with open(os.path.join(cdp_dir, "atspi-report.json"), "w", encoding="utf-8") as handle:
               handle.write(output)
           PY
 
+          python3 "$TEST_DIR/atspi-listener.py" > "$TEST_DIR/atspi-listener.log" 2>&1 &
+          AT_SPI_PID=$!
+          cleanup_listener() {
+            kill "$AT_SPI_PID" 2>/dev/null || true
+          }
+          trap cleanup_listener EXIT
+
+          sleep 2
+          node launch-tabs.cjs > "$TEST_DIR/chromium.log" 2>&1 &
+          CHROME_PID=$!
           wait "$CHROME_PID"
+          wait "$AT_SPI_PID" || {
+            echo "AT-SPI event listener exited with an error." | tee -a "$TEST_DIR/atspi-listener.log"
+            exit 1
+          }
           SESSION
 
       - name: Upload AT-SPI diagnostic report
