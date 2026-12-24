@@ -34,7 +34,12 @@ jobs:
           test -s dist/new-store/index.html
           test -s dist/new-store/storefront.css
           test -s dist/new-store/storefront.js
-          grep -q 'src="/new-store/mahgold-logo-transparent.png"' dist/new-store/index.html
+          grep -q 'src="/new-store/grok_1797711581684.jpg"' dist/new-store/index.html
+          grep -q 'src="/new-store/grok_1797455465675.jpg"' dist/new-store/index.html
+          test -s dist/new-store/grok_1797711581684.jpg
+          test -s dist/new-store/grok_1797455465675.jpg
+          test -s dist/new-store/1797776617566.jpg
+          test -s dist/new-store/shop/index.html
           test -s dist/new-store/design-system.css
           test -s dist/new-store/storefront-theme.js
           test -s dist/new-store/shop.html
