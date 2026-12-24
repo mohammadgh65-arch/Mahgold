@@ -32,7 +32,7 @@ test('catalog search parser accepts bounded plain text and normalizes whitespace
   assert.deepEqual(parseSearchQuery('   '), { ok: true, search: null });
   assert.equal(parseSearchQuery('x'.repeat(101)).ok, false);
   assert.equal(parseSearchQuery(['انگشتر']).ok, false);
-  assert.equal(parseSearchQuery('انگشتر\\n').ok, false);
+  assert.equal(parseSearchQuery('انگشتر\n').ok, false);
 });
 
 
@@ -293,7 +293,7 @@ test('GET products searches product names and categories using a parameterized q
   assert.equal(response.status, 200);
   assert.equal(body.products[0].name, 'گردنبند ظریف');
   assert.deepEqual(values, [null, null, null, 'گردنبند', 51]);
-  assert.match(query, /name ILIKE '\\%' \\|\\| \\$4 \\|\\| '\\%'/);
+  assert.match(query, /name ILIKE '%' \|\| \$4 \|\| '%'/);
   assert.match(query, /category ILIKE/);
 });
 
