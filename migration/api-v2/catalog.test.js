@@ -323,8 +323,7 @@ test('GET products filters to positive stock when availability is available', as
 test('GET products rejects malformed search queries before querying the database', async t => {
   let queried = false;
   const base = await serve({ async query() { queried = true; return { rows: [], rowCount: 0 }; } }, t);
-  for (const query of ['x'.repeat(101), 'bad
-query']) {
+  for (const query of ['x'.repeat(101), 'bad\nquery']) {
     const response = await fetch(base + '/api/products?q=' + encodeURIComponent(query));
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), { ok: false, error: 'invalid_catalog_query' });
