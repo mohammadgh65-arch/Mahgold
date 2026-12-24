@@ -18,7 +18,7 @@ const mime = {
   '.woff2': 'font/woff2'
 };
 
-for (const name of ['index.html', 'storefront.css', 'storefront.js', 'product.html', 'product-detail.js', 'shop/index.html', 'shop.css', 'shop.js']) {
+for (const name of ['index.html', 'storefront.css', 'design-system.css', 'storefront-theme.js', 'storefront.js', 'product.html', 'product-detail.js', 'cart.html', 'cart.js', 'shop/index.html', 'shop.css', 'shop.js']) {
   assert.ok(fs.existsSync(path.join(dist, name)), `dist/new-store is missing ${name}`);
 }
 const logoImageName = 'grok_1797711581684.jpg';
@@ -268,19 +268,40 @@ try {
       assert.ok(defaultPaletteVisuals.mark.width <= viewport.width - 40, 'mobile centered M mark exceeds viewport width');
       assert.ok(defaultPaletteVisuals.wordmark.width <= viewport.width - 40, 'mobile Mahgold wordmark exceeds viewport width');
     }
-    await page.locator('.skin-dot[data-skin="rose"]').click();
-    assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-rose')), 'rose skin did not apply');
-    assert.ok(await page.locator('.skin-dot[data-skin="rose"]').evaluate(el => el.classList.contains('active')), 'selected skin indicator did not update');
-    const rosePaletteVisuals = await page.evaluate(() => ({
-      bandBackground: getComputedStyle(document.querySelector('.hero-band')).backgroundImage,
-      headerThemeColor: getComputedStyle(document.body).getPropertyValue('--band-dark').trim(),
-      eyebrowColor: getComputedStyle(document.querySelector('.hero-eyebrow')).color
-    }));
-    assert.notEqual(rosePaletteVisuals.bandBackground, defaultPaletteVisuals.bandBackground, 'hero band background did not respond to selected palette');
-    assert.notEqual(rosePaletteVisuals.headerThemeColor, defaultPaletteVisuals.headerThemeColor, 'header theme color token did not respond to selected palette');
-    assert.equal(rosePaletteVisuals.eyebrowColor, defaultPaletteVisuals.eyebrowColor, 'hero eyebrow gold must remain independent of palette selection');
+    const themeNames = ['default', 'rose', 'burgundy', 'emerald', 'purple', 'navy'];
+    const observedBaseColors = new Set();
+    for (const skin of themeNames) {
+      await page.locator('.skin-dot[data-skin="' + skin + '"]').click();
+      assert.ok(await page.locator('body').evaluate((el, name) => el.classList.contains('skin-' + name), skin), skin + ' skin did not apply');
+      assert.equal(await page.locator('.skin-dot[data-skin="' + skin + '"]').getAttribute('aria-pressed'), 'true', skin + ' palette selection aria state did not update');
+      const palette = await page.evaluate(() => ({
+        base: getComputedStyle(document.body).getPropertyValue('--band-main').trim(),
+        brand: getComputedStyle(document.body).getPropertyValue('--mg-brand-primary').trim(),
+        background: getComputedStyle(document.body).getPropertyValue('--mg-bg').trim(),
+        eyebrow: getComputedStyle(document.querySelector('.hero-eyebrow')).color
+      }));
+      assert.ok(palette.base, skin + ' base color token is empty');
+      assert.equal(palette.brand, palette.base, skin + ' brand token is not connected to the selected base color');
+      assert.ok(palette.background, skin + ' background token is empty');
+      observedBaseColors.add(palette.base);
+      assert.equal(await page.evaluate(() => localStorage.getItem('mahgold_v2_skin')), skin, skin + ' selection was not persisted');
+      if (skin === 'rose') {
+        assert.notEqual(palette.eyebrow, defaultPaletteVisuals.eyebrowColor, 'palette-dependent metallic accent did not change');
+        const selectedBase = palette.base;
+        await page.goto(origin + '/new-store/shop/', { waitUntil: 'networkidle' });
+        assert.equal(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--band-main').trim()), selectedBase, 'selected palette was not restored on shop page');
+        await page.goto(origin + '/new-store/product.html?id=123e4567-e89b-42d3-a456-426614174000', { waitUntil: 'networkidle' });
+        await page.waitForSelector('#product-detail:not([hidden])');
+        assert.equal(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--band-main').trim()), selectedBase, 'selected palette was not restored on product page');
+        await page.goto(origin + '/new-store/cart.html', { waitUntil: 'networkidle' });
+        assert.equal(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--band-main').trim()), selectedBase, 'selected palette was not restored on cart page');
+        await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
+        await page.locator('.skin-dot[data-skin="rose"]').waitFor();
+      }
+    }
+    assert.equal(observedBaseColors.size, 6, 'the six palette options do not produce six distinct base colors');
     await page.locator('.skin-dot[data-skin="default"]').click();
-    assert.ok(!(await page.locator('body').evaluate(el => el.classList.contains('skin-rose'))), 'default skin did not restore');
+    assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-default')), 'default skin did not restore');
 
     await page.locator('.builder .option-btn[data-type="metal"]').nth(1).click();
     assert.ok((await page.locator('#builder-selection').innerText()).includes('طلای سفید'), 'design configurator selection did not update');
