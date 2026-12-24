@@ -63,7 +63,8 @@ try {
     { name: 'desktop', width: 1440, height: 1000 },
     { name: 'mobile', width: 390, height: 844 }
   ]) {
-    const page = await browser.newPage({ viewport: { width: viewport.width, height: viewport.height } });
+    const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
+    const page = await context.newPage();
     const pageErrors = [];
     const stockFixtures = new Map([
       ['123e4567-e89b-42d3-a456-426614174020', 5],
@@ -84,7 +85,7 @@ try {
       if (responsePath.endsWith(logoImageName)) logoImageResponses.push(response.status());
     });
     page.on('pageerror', error => pageErrors.push(error.stack || error.message));
-    await page.route('**/api/**', async route => {
+    await context.route('**/api/**', async route => {
       const url = new URL(route.request().url());
       apiCalls.push(url.pathname + url.search);
       if (url.pathname === '/api/site-content') {
@@ -190,7 +191,7 @@ try {
       return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ ok: false }) });
     });
     const galleryImageRequestCounts = new Map();
-    await page.route('**/test-gallery/**', async route => {
+    await context.route('**/test-gallery/**', async route => {
       const pathname = new URL(route.request().url()).pathname;
       const requestCount = (galleryImageRequestCounts.get(pathname) || 0) + 1;
       galleryImageRequestCounts.set(pathname, requestCount);
@@ -205,12 +206,12 @@ try {
         body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#b08d57"/></svg>'
       });
     });
-    await page.route('**/media/**', route => route.fulfill({
+    await context.route('**/media/**', route => route.fulfill({
       status: 200, contentType: 'image/jpeg', path: path.join(dist, heroImageName)
     }));
-    await page.route('https://fonts.googleapis.com/**', route => route.abort());
-    await page.route('https://fonts.gstatic.com/**', route => route.abort());
-    await page.route('https://images.unsplash.com/**', route => route.abort());
+    await context.route('https://fonts.googleapis.com/**', route => route.abort());
+    await context.route('https://fonts.gstatic.com/**', route => route.abort());
+    await context.route('https://images.unsplash.com/**', route => route.abort());
 
     const response = await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
     assert.equal(response.status(), 200, `${viewport.name}: /new-store/ did not return HTTP 200`);
@@ -877,6 +878,7 @@ try {
       pageErrors: pageErrors.length
     }));
     await page.close();
+    await context.close();
   }
 } finally {
   await browser.close();
