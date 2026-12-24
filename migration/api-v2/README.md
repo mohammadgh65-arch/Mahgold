@@ -102,6 +102,16 @@ The cPanel Stage database uses the actual roles `mahgoldi_mahgold_stage` (NOLOGI
 - This step deliberately does **not** reprice products. Quote-triggered price updates and cron scheduling remain gated by Stage 42 exact source NUMERIC/rounding parity and separate concurrency/rollback tests.
 - CI tests cover authentication, fail-closed configuration, provider validation, atomic persistence, history, monotonic timestamp and privilege boundaries. No real Talasanj request is made by CI.
 
+## Stage 43B — Talasanj provider health observability (draft; not deployed)
+
+- The internal quote-sync handler records attempt start, validated provider response, completed database ingestion, and sanitized failures in `mahgold_private.provider_health_state`.
+- Health writes use separate, best-effort SQL statements and never share the atomic quote-ingestion transaction. A health persistence failure cannot turn a committed quote ingestion into a failed sync response.
+- Attempt-ID conditional updates prevent an older overlapping sync from overwriting the state of a newer attempt.
+- `GET /api/admin/market-quotes/provider-health` is an administrator-session and CSRF-protected read-only endpoint. It does not call Talasanj or trigger a sync.
+- The API derives `unknown`, `healthy`, `degraded`, or `unhealthy` from the last complete sync, the most recent error, and a 300-second freshness limit. Exactly 300 seconds remains fresh.
+- Legacy `store_settings.price_provider_status` remains unchanged and is not treated as live health.
+- Migration `048_talasanj_provider_health_state_pg13_DRAFT.sql` and its PostgreSQL privilege tests are draft-only. No Stage/Production migration, provider request, scheduler, pricing-gate change, or admin UI work is authorized by this code.
+
 ## Stage 42A — administrator jewelry categories
 
 - `POST /api/admin/categories` and `PATCH /api/admin/categories/:categoryId` create/update the allow-listed decorative-jewelry categories.
