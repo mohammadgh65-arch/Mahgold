@@ -18,7 +18,15 @@ The database certificate is provisional, Stage-only, revocable, and cannot open 
 
 ## Required migration order
 
-Assumption: baseline migrations 001–021 are already installed on Stage. Run the read-only compatibility preflight first:
+Assumption: baseline migrations 001–021 are already installed on Stage.
+
+The consolidated installer is:
+
+`migration/901_stage_install_022_049_REVIEW_ONLY.sql`
+
+It contains the initial read-only preflight, the migrations below in order, the post-migration read-only preflight, and the final provisional certificate migration. It has a top-level guard for the exact Stage database and restricted non-superuser migration login. Prefer reviewing this consolidated file and executing it as one SQL submission rather than manually copying migration contents.
+
+For manual review, the same migration order is:
 
 `migration/041_stage_pricing_compatibility_preflight_read_only.sql`
 
