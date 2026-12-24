@@ -11,6 +11,7 @@
     catch { return ''; }
   };
   const state = { category:'', query:'', cursor:null, hasMore:false, products:[], loading:false, request:0 };
+  let searchTimer = null;
   const status = message => { $('shop-status').hidden = false; $('shop-status').textContent = message; $('shop-products').hidden = true; };
   const syncCartCount = () => {
     try {
@@ -41,6 +42,7 @@
       button.addEventListener('click', () => {
         if (state.category === name) return;
         state.category = name; state.cursor = null; state.hasMore = false; state.products = [];
+        window.clearTimeout(searchTimer);
         renderCategoryState(); loadProducts(true);
       });
       root.append(button);
@@ -88,7 +90,7 @@
     $('shop-results-count').textContent = number.format(products.length) + ' محصول در این صفحه';
     $('shop-status').hidden = products.length > 0;
     root.hidden = products.length === 0;
-    $('shop-load-more').hidden = !state.hasMore || Boolean(state.query.trim());
+    $('shop-load-more').hidden = !state.hasMore;
     if (!products.length) {
       status(state.products.length ? 'با این عبارت محصولی پیدا نشد.' : 'در این دسته‌بندی هنوز محصول فعالی ثبت نشده است.');
     }
@@ -105,6 +107,7 @@
     }
     const params = new URLSearchParams({limit:'24'});
     if (state.category) params.set('category', state.category);
+    if (state.query.trim()) params.set('q', state.query.trim());
     if (state.cursor) params.set('cursor', state.cursor);
     try {
       const payload = await get('/api/products?' + params.toString());
@@ -132,7 +135,8 @@
 
   $('shop-search').addEventListener('input', event => {
     state.query = event.target.value || '';
-    renderProducts();
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(() => loadProducts(true), 280);
   });
   $('shop-load-more').addEventListener('click', () => { if (!state.loading && state.hasMore) loadProducts(false); });
 
