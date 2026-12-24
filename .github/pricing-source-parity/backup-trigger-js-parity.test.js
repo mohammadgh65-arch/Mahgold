@@ -40,8 +40,22 @@ function makeVectors(count = 512) {
   }));
 }
 
+const sourceTriggeredProduct = {
+  category: 'انگشتر',
+  pricing_mode: 'auto',
+  markup_percent: '0',
+  vat_percent: '10',
+  weight_grams: '2.000',
+  karat: '18.00',
+  labor_mode: 'percent',
+  labor_value: '5.0000',
+  seller_profit_percent: '5.0000',
+  commission_percent: '1.0000'
+};
+
 async function main() {
-  let passed = 0;
+  let quoteTriggerPassed = 0;
+  let productTriggerPassed = 0;
   try {
     for (const vector of makeVectors()) {
       const quote = {
@@ -73,6 +87,22 @@ async function main() {
         [quote.price_toman, quote.source, quote.is_live, quote.observed_at]
       );
       assert.equal(quoteUpdate.rowCount, 1, 'Expected the seeded market quote row id=1');
+
+      // Verify the quote AFTER trigger recalculates the already-seeded product.
+      const sourceTriggerJs = calculateAutoPrice(sourceTriggeredProduct, quote, { now: NOW });
+      assert.equal(sourceTriggerJs.ok, true, vector.name + ': source-trigger JS ' + JSON.stringify(sourceTriggerJs));
+      const sourceTriggeredActual = await pool.query(
+        'SELECT price_toman::text AS price_toman FROM public.products WHERE id=1'
+      );
+      assert.equal(sourceTriggeredActual.rowCount, 1, 'Expected the seeded auto product row id=1');
+      assert.equal(
+        BigInt(sourceTriggeredActual.rows[0].price_toman),
+        BigInt(sourceTriggerJs.price_toman),
+        vector.name + ': quote AFTER trigger=' + sourceTriggeredActual.rows[0].price_toman +
+          '; JavaScript=' + sourceTriggerJs.price_toman
+      );
+      quoteTriggerPassed += 1;
+
       await pool.query(
         `INSERT INTO public.products(
           id,category,pricing_mode,weight_grams,karat,labor_mode,labor_value,
