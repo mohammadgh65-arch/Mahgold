@@ -20,6 +20,7 @@ DECLARE
   ];
   v_name text;
   v_step_up_not_null boolean;
+  v_function_def text;
 BEGIN
   IF current_database() <> 'mahgoldi_mahgold_stage' THEN
     RAISE EXCEPTION 'STOP: provisional pricing certification is Stage-only';
@@ -53,6 +54,30 @@ BEGIN
     AND a.attname='step_up_id' AND a.attnum>0 AND NOT a.attisdropped;
   IF v_step_up_not_null IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'STOP: provider handoff must retain mandatory MFA step_up_id';
+  END IF;
+
+  SELECT a.attnotnull INTO v_step_up_not_null
+  FROM pg_attribute a
+  WHERE a.attrelid='mahgold_private.manual_quote_audit'::regclass
+    AND a.attname='step_up_id' AND a.attnum>0 AND NOT a.attisdropped;
+  IF v_step_up_not_null IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'STOP: manual quote audit must retain mandatory MFA step_up_id';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'mahgold_private.admin_set_manual_gold18_quote(text,text,numeric,text)'::regprocedure
+  ) INTO v_function_def;
+  IF position('admin_step_up' IN v_function_def)=0
+     OR position('market_quotes.write' IN v_function_def)=0 THEN
+    RAISE EXCEPTION 'STOP: manual quote function does not enforce Step-up MFA';
+  END IF;
+
+  SELECT pg_get_functiondef(
+    'mahgold_private.admin_authorize_talasanj_gold18_handoff(text,text,text)'::regprocedure
+  ) INTO v_function_def;
+  IF position('admin_step_up' IN v_function_def)=0
+     OR position('market_quotes.write' IN v_function_def)=0 THEN
+    RAISE EXCEPTION 'STOP: provider handoff function does not enforce Step-up MFA';
   END IF;
 
   IF has_table_privilege('mahgoldi_mahgold_api','public.products','UPDATE')
