@@ -646,6 +646,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         LEFT JOIN state ON true
       `);
       const row = result.rows[0];
+      res.set('Cache-Control', 'no-store');
       return res.json({
         ok: true,
         data: {
