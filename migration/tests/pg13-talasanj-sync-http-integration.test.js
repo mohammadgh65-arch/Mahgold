@@ -132,6 +132,7 @@ async function main() {
       throw new Error('exact HTTP replay was not idempotent: ' + JSON.stringify(secondBody));
     }
 
+    await c.query('RESET ROLE');
     const historyCount = await scalar(
       c, "SELECT count(*)::int AS value FROM mahgold_private.market_quote_history WHERE symbol='gold_18k'"
     );
