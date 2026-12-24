@@ -309,11 +309,13 @@ try {
 
     await openGalleryFixture('123e4567-e89b-42d3-a456-426614174011');
     const shapeThumbs = page.locator('.product-thumb-button img');
-    const shapeSources = await shapeThumbs.evaluateAll(images => images.map(image => image.getAttribute('src')));
+    const shapeSources = await shapeThumbs.evaluateAll(images =>
+      images.map(image => new URL(image.getAttribute('src'), ''${origin}'').href)
+    );
     assert.deepEqual(shapeSources, [
-      '/test-gallery/string.svg',
-      '/test-gallery/object-url.svg',
-      '/test-gallery/object-image-url.svg'
+      new URL('/test-gallery/string.svg', origin).href,
+      new URL('/test-gallery/object-url.svg', origin).href,
+      new URL('/test-gallery/object-image-url.svg', origin).href
     ], 'G08/G09: string, object.url, and object.image_url gallery entries must be resolved');
 
     await openGalleryFixture('123e4567-e89b-42d3-a456-426614174016');
