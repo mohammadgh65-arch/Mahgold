@@ -609,6 +609,68 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
   });
 
 
+  // Read-only operational health for the Talasanj 18k provider. This never calls the provider.
+  router.get('/admin/market-quotes/provider-health', requireAdmin, csrf, async (_req, res) => {
+    try {
+      const result = await pool.query(`
+        WITH clock AS (
+          SELECT clock_timestamp() AS as_of
+        ), state AS (
+          SELECT provider, symbol, active_attempt_id, last_attempt_at,
+                 last_provider_success_at, last_sync_success_at,
+                 last_sync_success_observed_at, last_error_at,
+                 last_error_stage, last_error_code, updated_at
+          FROM mahgold_private.provider_health_state
+          WHERE provider = 'talasanj' AND symbol = 'gold_18k'
+        )
+        SELECT
+          'talasanj'::text AS provider,
+          'gold_18k'::text AS symbol,
+          clock.as_of,
+          300::integer AS freshness_limit_seconds,
+          state.last_attempt_at,
+          state.last_provider_success_at,
+          state.last_sync_success_at,
+          state.last_sync_success_observed_at,
+          state.last_error_at,
+          state.last_error_stage,
+          state.last_error_code,
+          CASE
+            WHEN state.last_sync_success_at IS NULL THEN 'unknown'
+            WHEN state.last_sync_success_at > clock.as_of THEN 'unhealthy'
+            WHEN clock.as_of - state.last_sync_success_at > interval '300 seconds' THEN 'unhealthy'
+            WHEN state.last_error_at > state.last_sync_success_at THEN 'degraded'
+            ELSE 'healthy'
+          END AS health
+        FROM clock
+        LEFT JOIN state ON true
+      `);
+      const row = result.rows[0];
+      return res.json({
+        ok: true,
+        data: {
+          provider: row.provider,
+          symbol: row.symbol,
+          health: row.health,
+          freshness_limit_seconds: row.freshness_limit_seconds,
+          as_of: row.as_of,
+          last_attempt_at: row.last_attempt_at,
+          last_provider_success_at: row.last_provider_success_at,
+          last_sync_success_at: row.last_sync_success_at,
+          last_sync_success_observed_at: row.last_sync_success_observed_at,
+          last_error: row.last_error_at === null ? null : {
+            at: row.last_error_at,
+            stage: row.last_error_stage,
+            code: row.last_error_code
+          }
+        }
+      });
+    } catch (_error) {
+      console.error('Talasanj provider health read failed:', 'provider_health_unavailable');
+      return res.status(503).json({ ok: false, error: 'provider_health_unavailable' });
+    }
+  });
+
   // Read-only dashboard summary. Return aggregates only; never expose customer/order PII.
   router.get('/admin/dashboard/summary', requireAdmin, csrf, async (_req, res, next) => {
     try {
