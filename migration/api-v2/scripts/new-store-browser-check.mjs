@@ -328,6 +328,14 @@ try {
       assert.ok(await standaloneLogo.evaluate(img => img.complete && img.naturalWidth > 0), standalonePage + ': logo did not load');
       assert.ok(await standaloneLogo.evaluate(img => getComputedStyle(img).filter.includes('mahgold-logo-cutout')), standalonePage + ': transparent logo cutout filter is missing');
       assert.equal(await page.locator('.header .cart-link .cart-icon').count(), 1, standalonePage + ': basket icon is missing');
+      const badgeGeometry = await page.locator('.header .cart-link .cart-count').evaluate(el => {
+        const r = el.getBoundingClientRect();
+        const style = getComputedStyle(el);
+        return { width:r.width, height:r.height, position:style.position };
+      });
+      assert.equal(badgeGeometry.position, 'absolute', standalonePage + ': basket count is not anchored to the basket icon');
+      assert.ok(Math.abs(badgeGeometry.width - badgeGeometry.height) < 0.6, standalonePage + ': basket count badge is not circular');
+      assert.ok(badgeGeometry.width >= 18 && badgeGeometry.width <= 20, standalonePage + ': basket count badge has unexpected dimensions');
       const headerBounds = await page.locator('.header').evaluate(el => {
         const h = el.getBoundingClientRect();
         const logo = el.querySelector('.mahgold-logo').getBoundingClientRect();
@@ -344,6 +352,13 @@ try {
       assert.equal(await standaloneToggle.getAttribute('aria-expanded'), 'false', standalonePage + ': standalone menu did not close');
     }
     await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
+    const homeToggle = page.locator('#menu-toggle');
+    await homeToggle.click();
+    assert.equal(await homeToggle.getAttribute('aria-expanded'), 'true', viewport.name + ': home menu did not open');
+    assert.equal(await page.locator('#editorial-menu .menu-close-label').count(), 0, viewport.name + ': stray CLOSE label appears in the menu');
+    assert.ok(await page.locator('#editorial-menu .menu-curtain-links a').count() > 0, viewport.name + ': menu links are missing');
+    await page.keyboard.press('Escape');
+    assert.equal(await homeToggle.getAttribute('aria-expanded'), 'false', viewport.name + ': home menu did not close with Escape');
     if (viewport.name === 'mobile') {
       const width = await page.evaluate(() => document.documentElement.scrollWidth);
       assert.ok(width <= viewport.width + 2, `mobile horizontal overflow: ${width}px > ${viewport.width}px`);
