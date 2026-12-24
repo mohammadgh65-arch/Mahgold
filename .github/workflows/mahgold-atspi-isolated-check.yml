@@ -122,6 +122,10 @@ jobs:
               fs.appendFileSync(outDir + '/cdp-snapshots.jsonl', JSON.stringify(sample) + '\n');
             }
 
+            await pages[1].bringToFront();
+            await pages[1].waitForTimeout(1000);
+            await capture('baseline-tab-2');
+
             for (const index of [1, 0, 2, 1, 0]) {
               const targetInfo = await pageSessions[index].send('Target.getTargetInfo');
               await browserCdp.send('Target.activateTarget', { targetId: targetInfo.targetInfo.targetId });
@@ -401,8 +405,20 @@ jobs:
                           pass
 
           focus_cdp_correlations = []
+          ignored_focus_events = []
           for event in report["focused_events"]:
-              event_time = event.get("timestamp", 0)
+              event_time = float(event.get("timestamp", 0) or 0)
+              if snapshots:
+                  first_cdp_time = datetime.fromisoformat(snapshots[0]["timestamp"]).timestamp()
+                  last_cdp_time = datetime.fromisoformat(snapshots[-1]["timestamp"]).timestamp()
+                  if event_time < first_cdp_time or event_time > last_cdp_time:
+                      ignored_focus_events.append({
+                          "source_name": event.get("name", ""),
+                          "source_role": event.get("role", ""),
+                          "timestamp": event.get("timestamp"),
+                          "reason": "focus event occurred outside the CDP sampling window"
+                      })
+                      continue
               nearest = min(
                   snapshots,
                   key=lambda sample: abs(
@@ -546,6 +562,7 @@ jobs:
           ]
           focus_gains = [item for item in valid_focus_correlations if item.get("focus_gain")]
           report["focus_cdp_correlations"] = focus_cdp_correlations
+          report["ignored_focus_events"] = ignored_focus_events
           report["focus_analysis"] = {
               "focused_event_count": len(report["focused_events"]),
               "events_with_tab_role_in_ancestry": len(focus_events_with_tab_ancestor),
