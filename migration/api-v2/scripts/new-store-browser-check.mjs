@@ -128,7 +128,7 @@ try {
             description: 'طراحی ظریف و ماندگار', image_url: '/new-store/grok_1797711581684.jpg',
             gallery_images: [
               { url: '/new-store/grok_1797711581684.jpg' },
-              { url: '/new-store/grok_1797711581684.jpg' }
+              { url: '/new-store/1797776617566.jpg' }
             ],
             weight_grams: '2.100', karat: 18, price_toman: '12500000',
             pricing_mode: id.endsWith('001') ? 'auto' : 'manual',
