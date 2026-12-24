@@ -10,12 +10,12 @@ import { chromium } from 'playwright';
 // Install and launch a temporary X server plus Openbox only for this CI test process.
 if (!process.env.DISPLAY) {
   const hasCommand = command => spawnSync('sh', ['-lc', 'command -v ' + command], { encoding: 'utf8' }).status === 0;
-  if (!hasCommand('xvfb-run') || !hasCommand('openbox')) {
+  if (!hasCommand('xvfb-run') || !hasCommand('openbox') || !hasCommand('xdotool')) {
     const update = spawnSync('sudo', ['apt-get', 'update'], { stdio: 'inherit', timeout: 240000 });
     if (update.error || update.status !== 0) {
       throw new Error('S09-B could not update apt indexes for temporary Xvfb/Openbox installation');
     }
-    const install = spawnSync('sudo', ['apt-get', 'install', '-y', 'xvfb', 'openbox'], {
+    const install = spawnSync('sudo', ['apt-get', 'install', '-y', 'xvfb', 'openbox', 'xdotool'], {
       stdio: 'inherit',
       timeout: 240000
     });
@@ -971,10 +971,7 @@ try {
         args: ['--disable-dev-shm-usage']
       });
       await headedContext.route('**/api/**', apiRouteHandler);
-      const secondTab = headedContext.pages()[0] || await headedContext.newPage();
-      secondTab.on('pageerror', error => pageErrors.push(error.stack || error.message));
-      await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
-      const headedPage = await headedContext.newPage();
+      const headedPage = headedContext.pages()[0] || await headedContext.newPage();
       headedPage.on('pageerror', error => pageErrors.push(error.stack || error.message));
       headedPage.on('response', response => {
         const responsePath = decodeURIComponent(new URL(response.url()).pathname);
@@ -1025,30 +1022,18 @@ try {
           }, 50);
         });
 
-        // First activate the second real Chromium tab and record both documents.
-        // Some CI window managers keep separate page targets visible; the explicit
-        // minimize/restore below then exercises the browser's real Page Visibility lifecycle.
-        await secondTab.bringToFront();
-        await headedPage.waitForTimeout(500);
-        const tabSwitchState = await Promise.all([
-          headedPage.evaluate(() => ({
-            hasFocus: document.hasFocus(),
-            hidden: document.hidden,
-            visibilityState: document.visibilityState
-          })),
-          secondTab.evaluate(() => ({
-            hasFocus: document.hasFocus(),
-            hidden: document.hidden,
-            visibilityState: document.visibilityState
-          }))
-        ]);
+        // Use the real browser keyboard shortcut to create and switch to a second tab.
+        // xdotool sends X11 keyboard input; Chromium itself owns visibility and its events.
+        await headedPage.bringToFront();
+        const secondTabPromise = headedContext.waitForEvent('page', { timeout: 7000 });
+        const openTab = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+t'], { encoding: 'utf8' });
+        if (openTab.error || openTab.status !== 0) {
+          throw new Error('S09-B could not open a real Chromium tab with Ctrl+T: ' + (openTab.stderr || openTab.error?.message || openTab.status));
+        }
+        const secondTab = await secondTabPromise;
+        secondTab.on('pageerror', error => pageErrors.push(error.stack || error.message));
+        await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
 
-        const browserSession = await headedContext.newCDPSession(headedPage);
-        const { windowId } = await browserSession.send('Browser.getWindowForTarget');
-        await browserSession.send('Browser.setWindowBounds', {
-          windowId,
-          bounds: { windowState: 'minimized' }
-        });
         await headedPage.waitForFunction(() => document.hidden === true, null, {
           polling: 100,
           timeout: 7000
@@ -1059,7 +1044,7 @@ try {
           visibilityState: document.visibilityState
         }));
         assert.equal(backgroundState.hidden, true,
-          'S09-B: minimizing the real Chromium window did not hide the cart document');
+          'S09-B: the cart tab did not enter the real hidden state after opening the second tab');
 
         const requestsBeforeReturn = apiCalls.filter(call => call === apiPath).length;
         const responsesBeforeReturn = productApiResponses.get(apiPath) || 0;
@@ -1068,11 +1053,10 @@ try {
         const refreshResponsePromise = headedPage.waitForResponse(response =>
           new URL(response.url()).pathname === apiPath && response.ok(),
         { timeout: 7000 });
-        await browserSession.send('Browser.setWindowBounds', {
-          windowId,
-          bounds: { windowState: 'normal' }
-        });
-        await headedPage.bringToFront();
+        const returnToCart = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+shift+Tab'], { encoding: 'utf8' });
+        if (returnToCart.error || returnToCart.status !== 0) {
+          throw new Error('S09-B could not return to the cart tab with Ctrl+Shift+Tab: ' + (returnToCart.stderr || returnToCart.error?.message || returnToCart.status));
+        }
         await headedPage.waitForFunction(() => document.hidden === false, null, {
           polling: 100,
           timeout: 7000
@@ -1083,7 +1067,7 @@ try {
           visibilityState: document.visibilityState
         }));
         assert.equal(foregroundState.hidden, false,
-          'S09-B: cart document did not return to the visible state after restoring its Chromium window');
+          'S09-B: cart tab did not return to the real visible state after Ctrl+Shift+Tab');
 
         const refreshResponse = await refreshResponsePromise;
         const refreshPayload = await refreshResponse.json();
@@ -1110,7 +1094,6 @@ try {
         console.log(JSON.stringify({
           s09BVisibilityDiagnostics: {
             viewport: viewport.name,
-            tabSwitchState,
             backgroundState,
             foregroundState,
             events: visibilityEvents
