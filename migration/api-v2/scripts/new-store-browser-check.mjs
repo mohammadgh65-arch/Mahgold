@@ -1049,17 +1049,25 @@ try {
         if (activateSecondWindow.error || activateSecondWindow.status !== 0) {
           throw new Error('S09-B could not activate the second Chromium window: ' + (activateSecondWindow.stderr || activateSecondWindow.error?.message || activateSecondWindow.status));
         }
-        await headedPage.waitForFunction(() => document.hasFocus() === false, null, {
-          polling: 100,
-          timeout: 7000
-        });
+        await headedPage.waitForTimeout(1200);
         const backgroundState = await headedPage.evaluate(() => ({
           hasFocus: document.hasFocus(),
           hidden: document.hidden,
-          visibilityState: document.visibilityState
+          visibilityState: document.visibilityState,
+          events: window.__s09VisibilityEvents
+        }));
+        const activeAfterSwitch = spawnSync('xdotool', ['getactivewindow'], { encoding: 'utf8' });
+        console.log(JSON.stringify({
+          s09BWindowSwitchDiagnostics: {
+            viewport: viewport.name,
+            originalWindowId: browserWindowId,
+            secondWindowId,
+            activeWindowId: (activeAfterSwitch.stdout || '').trim(),
+            backgroundState
+          }
         }));
         assert.equal(backgroundState.hasFocus, false,
-          'S09-B: minimizing the real Chromium window did not remove document focus');
+          'S09-B: activating the second Chromium window did not blur the original document');
 
         const requestsBeforeReturn = apiCalls.filter(call => call === apiPath).length;
         const responsesBeforeReturn = productApiResponses.get(apiPath) || 0;
