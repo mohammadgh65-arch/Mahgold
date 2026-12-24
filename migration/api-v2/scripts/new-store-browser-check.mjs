@@ -1031,48 +1031,38 @@ try {
         }
         const browserWindowId = activeWindow.stdout.trim();
         const secondTabPromise = headedContext.waitForEvent('page', { timeout: 7000 });
-        const openWindow = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+n'], { encoding: 'utf8' });
-        if (openWindow.error || openWindow.status !== 0) {
-          throw new Error('S09-B could not open a second real Chromium window with Ctrl+N: ' + (openWindow.stderr || openWindow.error?.message || openWindow.status));
+        const openTab = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+t'], { encoding: 'utf8' });
+        if (openTab.error || openTab.status !== 0) {
+          throw new Error('S09-B could not open a real Chromium tab with Ctrl+T: ' + (openTab.stderr || openTab.error?.message || openTab.status));
         }
         const secondTab = await secondTabPromise;
         secondTab.on('pageerror', error => pageErrors.push(error.stack || error.message));
         await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
-        const secondWindow = spawnSync('xdotool', ['getactivewindow'], { encoding: 'utf8' });
-        if (secondWindow.error || secondWindow.status !== 0 || !/^\d+\s*$/.test(secondWindow.stdout || '')) {
-          throw new Error('S09-B could not identify the second Chromium X11 window: ' + (secondWindow.stderr || secondWindow.error?.message || secondWindow.stdout));
+        const switchToSecondTab = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+Tab'], { encoding: 'utf8' });
+        if (switchToSecondTab.error || switchToSecondTab.status !== 0) {
+          throw new Error('S09-B could not switch to the second real Chromium tab: ' + (switchToSecondTab.stderr || switchToSecondTab.error?.message || switchToSecondTab.status));
         }
-        const secondWindowId = secondWindow.stdout.trim();
-        assert.notEqual(secondWindowId, browserWindowId,
-          'S09-B: Ctrl+N did not create a distinct Chromium window');
-        const activateSecondWindow = spawnSync('xdotool', ['windowactivate', '--sync', secondWindowId], { encoding: 'utf8' });
-        if (activateSecondWindow.error || activateSecondWindow.status !== 0) {
-          throw new Error('S09-B could not activate the second Chromium window: ' + (activateSecondWindow.stderr || activateSecondWindow.error?.message || activateSecondWindow.status));
-        }
-        const focusSecondWindow = spawnSync('xdotool', ['windowfocus', '--sync', secondWindowId], { encoding: 'utf8' });
-        if (focusSecondWindow.error || focusSecondWindow.status !== 0) {
-          throw new Error('S09-B could not transfer native X11 input focus to the second Chromium window: ' + (focusSecondWindow.stderr || focusSecondWindow.error?.message || focusSecondWindow.status));
-        }
-        await headedPage.waitForTimeout(1200);
+        await headedPage.waitForFunction(() => document.hidden === true, null, {
+          polling: 100,
+          timeout: 7000
+        });
         const backgroundState = await headedPage.evaluate(() => ({
           hasFocus: document.hasFocus(),
           hidden: document.hidden,
           visibilityState: document.visibilityState,
           events: window.__s09VisibilityEvents
         }));
-        const activeAfterSwitch = spawnSync('xdotool', ['getactivewindow'], { encoding: 'utf8' });
         console.log(JSON.stringify({
           s09BWindowSwitchDiagnostics: {
             viewport: viewport.name,
-            originalWindowId: browserWindowId,
-            secondWindowId,
-            activeWindowId: (activeAfterSwitch.stdout || '').trim(),
+            browserWindowId,
+            activeWindowId: spawnSync('xdotool', ['getactivewindow'], { encoding: 'utf8' }).stdout.trim(),
             x11InputFocusId: spawnSync('xdotool', ['getwindowfocus'], { encoding: 'utf8' }).stdout.trim(),
             backgroundState
           }
         }));
-        assert.equal(backgroundState.hasFocus, false,
-          'S09-B: activating the second Chromium window did not blur the original document');
+        assert.equal(backgroundState.hidden, true,
+          'S09-B: switching to the second real Chromium tab did not hide the cart document');
 
         const requestsBeforeReturn = apiCalls.filter(call => call === apiPath).length;
         const responsesBeforeReturn = productApiResponses.get(apiPath) || 0;
@@ -1081,15 +1071,11 @@ try {
         const refreshResponsePromise = headedPage.waitForResponse(response =>
           new URL(response.url()).pathname === apiPath && response.ok(),
         { timeout: 7000 });
-        const restoreWindow = spawnSync('xdotool', ['windowactivate', '--sync', browserWindowId], { encoding: 'utf8' });
-        if (restoreWindow.error || restoreWindow.status !== 0) {
-          throw new Error('S09-B could not reactivate the original Chromium window through Openbox: ' + (restoreWindow.stderr || restoreWindow.error?.message || restoreWindow.status));
+        const returnToCart = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+shift+Tab'], { encoding: 'utf8' });
+        if (returnToCart.error || returnToCart.status !== 0) {
+          throw new Error('S09-B could not return to the cart tab with Ctrl+Shift+Tab: ' + (returnToCart.stderr || returnToCart.error?.message || returnToCart.status));
         }
-        const restoreInputFocus = spawnSync('xdotool', ['windowfocus', '--sync', browserWindowId], { encoding: 'utf8' });
-        if (restoreInputFocus.error || restoreInputFocus.status !== 0) {
-          throw new Error('S09-B could not restore native X11 input focus to the original Chromium window: ' + (restoreInputFocus.stderr || restoreInputFocus.error?.message || restoreInputFocus.status));
-        }
-        await headedPage.waitForFunction(() => document.hasFocus() === true, null, {
+        await headedPage.waitForFunction(() => document.hidden === false, null, {
           polling: 100,
           timeout: 7000
         });
@@ -1098,8 +1084,8 @@ try {
           hidden: document.hidden,
           visibilityState: document.visibilityState
         }));
-        assert.equal(foregroundState.hasFocus, true,
-          'S09-B: cart tab did not regain real document focus after Ctrl+Shift+Tab');
+        assert.equal(foregroundState.hidden, false,
+          'S09-B: returning to the cart tab did not restore the real visible state');
 
         const refreshResponse = await refreshResponsePromise;
         const refreshPayload = await refreshResponse.json();
