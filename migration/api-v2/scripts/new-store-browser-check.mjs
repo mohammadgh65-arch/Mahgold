@@ -67,7 +67,8 @@ const server = http.createServer((req, res) => {
 
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({ headless: false, args: ['--disable-dev-shm-usage'] });
+const browser = await chromium.launch({ headless: true });
+const headedBrowser = await chromium.launch({ headless: false, args: ['--disable-dev-shm-usage'] });
 const stockScenarioResults = [];
 try {
   for (const viewport of [
@@ -100,7 +101,7 @@ try {
       if (responsePath.endsWith(logoImageName)) logoImageResponses.push(response.status());
     });
     page.on('pageerror', error => pageErrors.push(error.stack || error.message));
-    await context.route('**/api/**', async route => {
+    const apiRouteHandler = async route => {
       const url = new URL(route.request().url());
       apiCalls.push(url.pathname + url.search);
       if (url.pathname === '/api/site-content') {
@@ -204,7 +205,8 @@ try {
         });
       }
       return route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ ok: false }) });
-    });
+    };
+    await context.route('**/api/**', apiRouteHandler);
     const galleryImageRequestCounts = new Map();
     await context.route('**/test-gallery/**', async route => {
       const pathname = new URL(route.request().url()).pathname;
@@ -938,7 +940,7 @@ try {
       const apiPath = '/api/products/' + id;
       stockFixtures.set(id, 3);
       await openStockCart(id, 3);
-      await page.locator('#cart-items .cart-item').waitFor();
+      await headedPage.locator('#cart-items .cart-item').waitFor();
 
       const waitForInitialResponses = async (minimum, timeoutMs = 6000) => {
         const deadline = Date.now() + timeoutMs;
@@ -949,10 +951,10 @@ try {
         throw new Error('S09-B: initial product API responses did not settle');
       };
       await waitForInitialResponses(2);
-      assert.equal(await page.locator('#cart-items .cart-qty').innerText(), '۳',
+      assert.equal(await headedPage.locator('#cart-items .cart-qty').innerText(), '۳',
         'S09-B: initial cart quantity must be three');
 
-      await page.evaluate(() => {
+      await headedPage.evaluate(() => {
         window.__s09VisibilityEvents = [];
         const snapshot = event => ({
           event,
@@ -974,14 +976,29 @@ try {
         }, 50);
       });
 
-      const secondTab = await context.newPage();
-      secondTab.on('pageerror', error => pageErrors.push(error.stack || error.message));
+      const headedContext = await headedBrowser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
+      await headedContext.route('**/api/**', apiRouteHandler);
+      const headedPage = await headedContext.newPage();
+      headedPage.on('pageerror', error => pageErrors.push(error.stack || error.message));
+      headedPage.on('response', response => {
+        const responsePath = decodeURIComponent(new URL(response.url()).pathname);
+        if (responsePath.startsWith('/api/products/')) {
+          productApiResponses.set(responsePath, (productApiResponses.get(responsePath) || 0) + 1);
+        }
+      });
       try {
+        await headedPage.goto(origin + '/new-store/cart.html', { waitUntil: 'networkidle' });
+        await headedPage.evaluate(({ id }) => localStorage.setItem('mahgold_v2_cart', JSON.stringify([{ id, quantity: 3 }])), { id });
+        await headedPage.reload({ waitUntil: 'networkidle' });
+        await headedPage.locator('#cart-items .cart-item').waitFor();
+
+        const secondTab = await headedContext.newPage();
+        secondTab.on('pageerror', error => pageErrors.push(error.stack || error.message));
         await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
         await secondTab.bringToFront();
 
-        await page.waitForFunction(() => document.hidden === true, null, { timeout: 5000 });
-        const backgroundState = await page.evaluate(() => ({
+        await headedPage.waitForFunction(() => document.hidden === true, null, { timeout: 5000 });
+        const backgroundState = await headedPage.evaluate(() => ({
           hasFocus: document.hasFocus(),
           hidden: document.hidden,
           visibilityState: document.visibilityState
@@ -996,9 +1013,9 @@ try {
         const refreshResponsePromise = page.waitForResponse(response =>
           new URL(response.url()).pathname === apiPath && response.ok(),
         { timeout: 6000 });
-        await page.bringToFront();
-        await page.waitForFunction(() => document.hidden === false, null, { timeout: 5000 });
-        const foregroundState = await page.evaluate(() => ({
+        await headedPage.bringToFront();
+        await headedPage.waitForFunction(() => document.hidden === false, null, { timeout: 5000 });
+        const foregroundState = await headedPage.evaluate(() => ({
           hasFocus: document.hasFocus(),
           hidden: document.hidden,
           visibilityState: document.visibilityState
@@ -1015,14 +1032,14 @@ try {
         assert.ok((productApiResponses.get(apiPath) || 0) > responsesBeforeReturn,
           'S09-B: fresh product API response was not observed');
 
-        await page.waitForFunction(() =>
+        await headedPage.waitForFunction(() =>
           document.querySelector('#cart-items .cart-qty')?.textContent?.trim() === '۱',
         null, { timeout: 4000 });
-        assert.equal(await page.evaluate(() =>
+        assert.equal(await headedPage.evaluate(() =>
           JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]')[0]?.quantity), 1,
         'S09-B: cart quantity was not clamped after returning to the tab');
 
-        const visibilityEvents = await page.evaluate(() => {
+        const visibilityEvents = await headedPage.evaluate(() => {
           clearInterval(window.__s09VisibilityPoll);
           return window.__s09VisibilityEvents;
         });
@@ -1039,8 +1056,8 @@ try {
           }
         }));
       } finally {
-        await secondTab.close();
-        await page.evaluate(() => {
+        await headedContext.close();
+        await headedPage.evaluate(() => {
           if (window.__s09VisibilityPoll) clearInterval(window.__s09VisibilityPoll);
         }).catch(() => {});
       }
@@ -1065,6 +1082,7 @@ try {
   }
 } finally {
   await browser.close();
+  await headedBrowser.close();
   await new Promise(resolve => server.close(resolve));
 }
 const failedStockScenarios = stockScenarioResults.filter(item => item.result === 'failed');
