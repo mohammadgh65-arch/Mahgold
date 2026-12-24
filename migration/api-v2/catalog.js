@@ -38,6 +38,12 @@ function parseSort(value) {
   return { ok: false, sort: null };
 }
 
+function parseAvailability(value) {
+  if (value === undefined || value === 'all') return { ok: true, availability: 'all' };
+  if (value === 'available') return { ok: true, availability: 'available' };
+  return { ok: false, availability: null };
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function parseCursor(value) {
@@ -168,14 +174,16 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
     const category = req.query.category === undefined ? null : req.query.category;
     const parsedSearch = parseSearchQuery(req.query.q);
     const parsedSort = parseSort(req.query.sort);
+    const parsedAvailability = parseAvailability(req.query.availability);
     const parsedCursor = parseCursor(req.query.cursor);
-    if (limit === null || !parsedSearch.ok || !parsedSort.ok || !parsedCursor.ok ||
+    if (limit === null || !parsedSearch.ok || !parsedSort.ok || !parsedAvailability.ok || !parsedCursor.ok ||
         (category !== null && !isValidCategoryName(category))) {
       return res.status(400).json({ ok: false, error: 'invalid_catalog_query' });
     }
     const cursor = parsedCursor.cursor;
     const search = parsedSearch.query;
     const sort = parsedSort.sort;
+    const availability = parsedAvailability.availability;
     try {
       if (category !== null) {
         const categoryResult = await pool.query(
@@ -200,8 +208,9 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
         'AND ($3::timestamptz IS NULL OR ' +
         '($5::text = \'newest\' AND (created_at < $3::timestamptz OR (created_at = $3::timestamptz AND id > $4::uuid))) ' +
         'OR ($5::text = \'oldest\' AND (created_at > $3::timestamptz OR (created_at = $3::timestamptz AND id > $4::uuid)))) ' +
-        'ORDER BY created_at ' + (sort === 'oldest' ? 'ASC' : 'DESC') + ', id ASC LIMIT $6',
-        [category, search, cursor ? cursor.created_at : null, cursor ? cursor.id : null, sort, limit + 1]
+        'AND ($6::text = \'all\' OR COALESCE(stock, 0) > 0) ' +
+        'ORDER BY created_at ' + (sort === 'oldest' ? 'ASC' : 'DESC') + ', id ASC LIMIT $7',
+        [category, search, cursor ? cursor.created_at : null, cursor ? cursor.id : null, sort, availability, limit + 1]
       );
       const hasMore = result.rows.length > limit;
       const pageRows = hasMore ? result.rows.slice(0, limit) : result.rows;
@@ -213,6 +222,7 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
         limit,
         search_query: search,
         sort,
+        availability,
         has_more: hasMore,
         next_cursor: nextCursor
       });
@@ -239,6 +249,6 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
 }
 
 module.exports = {
-  createCatalogRouter, parseLimit, parseSearchQuery, parseSort, parseCursor, encodeCursor,
+  createCatalogRouter, parseLimit, parseSearchQuery, parseSort, parseAvailability, parseCursor, encodeCursor,
   projectPublicProduct, isPositiveWholeToman, ALLOWED_CATEGORIES
 };
