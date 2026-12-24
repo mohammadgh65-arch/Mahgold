@@ -611,6 +611,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
 
   // Read-only operational health for the Talasanj 18k provider. This never calls the provider.
   router.get('/admin/market-quotes/provider-health', requireAdmin, csrf, async (_req, res) => {
+    res.set('Cache-Control', 'no-store');
     try {
       const result = await pool.query(`
         WITH clock AS (
@@ -646,7 +647,6 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
         LEFT JOIN state ON true
       `);
       const row = result.rows[0];
-      res.set('Cache-Control', 'no-store');
       return res.json({
         ok: true,
         data: {
