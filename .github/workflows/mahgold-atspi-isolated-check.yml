@@ -133,7 +133,7 @@ jobs:
               await pages[index].waitForTimeout(500);
             }
 
-            const finalTargets = await cdp.send('Target.getTargets');
+            const finalTargets = await browserCdp.send('Target.getTargets');
             fs.writeFileSync(
               outDir + '/cdp-targets.json',
               JSON.stringify({ targets: finalTargets.targetInfos, pages: snapshots.at(-1).pages }, null, 2)
