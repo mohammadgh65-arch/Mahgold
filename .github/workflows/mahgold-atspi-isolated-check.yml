@@ -383,9 +383,9 @@ jobs:
                       "distinct_window_ids": nearest.get("distinctWindowIds", []),
                       "all_pages_share_window": nearest.get("allPagesShareWindow", False)
                   }
-                  import re
-                  active_match = re.search(r"bringToFront-tab-(\\d+)", nearest.get("label", ""))
-                  requested_active_index = int(active_match.group(1)) if active_match else None
+                  active_label = nearest.get("label", "")
+                  active_suffix = active_label.rsplit("bringToFront-tab-", 1)[-1]
+                  requested_active_index = int(active_suffix) if active_suffix.isdigit() else None
                   event["cdp_requested_active_tab_index"] = requested_active_index
                   event_page_index = next(
                       (page["index"] for page in event["matched_pages"]
