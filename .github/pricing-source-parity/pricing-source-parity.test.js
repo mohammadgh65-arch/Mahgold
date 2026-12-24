@@ -446,11 +446,11 @@ test('generated matrix is deterministic and covers the recovered labor modes', (
   }, {});
   assert.deepEqual(counts, { percent: 1366, per_gram: 1365, fixed: 1365 });
   for (const item of first) {
-    assert.match(item.weight, /^\\d+\\.\\d{3}$/);
-    assert.match(item.rate, /^\\d+\\.\\d{2}$/);
-    assert.match(item.karat, /^\\d+\\.\\d{2}$/);
-    assert.match(item.laborValue, /^\\d+\\.\\d{4}$/);
-    assert.match(item.profit, /^\\d+\\.\\d{4}$/);
-    assert.match(item.commission, /^\\d+\\.\\d{4}$/);
+    assert.match(item.weight, /^\d+\.\d{3}$/);
+    assert.match(item.rate, /^\d+\.\d{2}$/);
+    assert.match(item.karat, /^\d+\.\d{2}$/);
+    assert.match(item.laborValue, /^\d+\.\d{4}$/);
+    assert.match(item.profit, /^\d+\.\d{4}$/);
+    assert.match(item.commission, /^\d+\.\d{4}$/);
   }
 });
