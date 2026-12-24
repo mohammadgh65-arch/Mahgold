@@ -112,11 +112,15 @@
       toggle.setAttribute('aria-expanded', 'true');
     };
 
-    toggle.addEventListener('click', () => {
-      if (switcher.classList.contains('is-open')) close();
-      else open();
-    });
     switcher.addEventListener('click', event => {
+      const toggleButton = event.target.closest('.skin-toggle');
+      if (toggleButton) {
+        event.preventDefault();
+        if (switcher.classList.contains('is-open')) close();
+        else open();
+        return;
+      }
+
       const dot = event.target.closest('[data-skin]');
       if (!dot) return;
       if (window.MahgoldTheme && typeof window.MahgoldTheme.set === 'function') {
