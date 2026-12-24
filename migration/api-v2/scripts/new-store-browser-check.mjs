@@ -352,7 +352,24 @@ try {
       await paletteToggle.scrollIntoViewIfNeeded();
       const toggleRect = await paletteToggle.boundingBox();
       assert.ok(toggleRect && toggleRect.width > 0 && toggleRect.height > 0, `${viewport.name}: palette toggle has no clickable bounds`);
-      await page.mouse.click(toggleRect.x + toggleRect.width / 2, toggleRect.y + toggleRect.height / 2);
+      const clickPoint = { x: toggleRect.x + toggleRect.width / 2, y: toggleRect.y + toggleRect.height / 2 };
+      await page.evaluate((point) => {
+        const describe = element => element ? {
+          tag: element.tagName,
+          id: element.id || null,
+          className: typeof element.className === 'string' ? element.className : null,
+          html: element.outerHTML?.slice(0, 360) || null
+        } : null;
+        window.__mahgoldPaletteClickProbe = {
+          viewport: { width: innerWidth, height: innerHeight, devicePixelRatio },
+          scroll: { x: scrollX, y: scrollY },
+          point,
+          hit: describe(document.elementFromPoint(point.x, point.y)),
+          stack: document.elementsFromPoint(point.x, point.y).slice(0, 8).map(describe),
+          buttonRect: (() => { const r = document.querySelector('.skin-toggle').getBoundingClientRect(); return { x:r.x, y:r.y, width:r.width, height:r.height }; })()
+        };
+      }, clickPoint);
+      await page.mouse.click(clickPoint.x, clickPoint.y);
       try {
         await page.waitForFunction(() => {
           const panel = document.querySelector('.skin-switcher');
@@ -367,6 +384,7 @@ try {
           const options = document.querySelector('.skin-options');
           return {
             events: window.__mahgoldPaletteDiagnostic?.trace || [],
+            clickProbe: window.__mahgoldPaletteClickProbe || null,
             panelClass: panel?.className,
             ariaExpanded: button?.getAttribute('aria-expanded'),
             buttonHtml: button?.outerHTML,
