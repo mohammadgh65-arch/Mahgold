@@ -143,6 +143,9 @@ async function main() {
     if (server) await new Promise(resolve => server.close(resolve));
     await c.query('RESET ROLE').catch(() => {});
     await c.query(
+      "DELETE FROM mahgold_private.provider_health_state WHERE provider='talasanj' AND symbol='gold_18k'"
+    ).catch(() => {});
+    await c.query(
       'DELETE FROM mahgold_private.product_price_provenance WHERE product_id=$1', [PRODUCT_ID]
     ).catch(() => {});
     await c.query(
