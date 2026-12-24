@@ -18,6 +18,13 @@ jobs:
   atspi-validation:
     name: Validate Chromium tab accessibility on Ubuntu
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - session: "1"
+          - session: "2"
+          - session: "3"
     timeout-minutes: 15
     steps:
       - name: Install AT-SPI, D-Bus, and virtual display dependencies
@@ -167,7 +174,7 @@ jobs:
           export NO_AT_BRIDGE=0
           export GTK_MODULES=gail:atk-bridge
           export QT_ACCESSIBILITY=1
-          export MAHGOLD_ATSPI_SESSION_ID="diagnostic-single"
+          export MAHGOLD_ATSPI_SESSION_ID="${{ matrix.session }}"
 
           {
             echo "D-Bus session address is available."
@@ -1097,7 +1104,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mahgold-atspi-isolated-report-diagnostic-single
+          name: mahgold-atspi-isolated-report-session-${{ matrix.session }}
           path: |
             ${{ runner.temp }}/mahgold-atspi/atspi-report.json
             ${{ runner.temp }}/mahgold-atspi/cdp-targets.json
