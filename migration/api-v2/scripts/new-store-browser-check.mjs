@@ -3,7 +3,18 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { chromium } from 'playwright';
+
+// Relaunch under Xvfb so headed Chromium can perform genuine tab visibility transitions.
+if (!process.env.DISPLAY) {
+  const xvfb = spawnSync('xvfb-run', ['-a', '-s', '-screen 0 1920x1080x24', process.execPath, ...process.argv.slice(1)], {
+    stdio: 'inherit',
+    env: { ...process.env }
+  });
+  if (xvfb.error) throw new Error('S09-B requires xvfb-run when DISPLAY is not set: ' + xvfb.error.message);
+  process.exit(xvfb.status ?? 1);
+}
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '../../..');
@@ -56,7 +67,7 @@ const server = http.createServer((req, res) => {
 
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: false, args: ['--disable-dev-shm-usage'] });
 const stockScenarioResults = [];
 try {
   for (const viewport of [
@@ -850,20 +861,8 @@ try {
       }
     });
 
-    // S09-A proves the production 15-second refresh interval end-to-end.
-    // S09-B is intentionally a real-browser manual check; do not emulate visibility in CI.
-    //
-    // S09-B manual procedure:
-    // 1. Open this cart in a real Chrome/Chromium browser with a product at stock 3 and quantity 3.
-    // 2. Open a second tab in the same browser and make it active.
-    // 3. Change the API-backed product stock to 1 while the cart tab is in the background.
-    // 4. Return to the original cart tab without reloading it.
-    // 5. Record the browser's actual blur/focus and visibilitychange events, document.hasFocus(),
-    //    document.hidden, and visibilityState; do not dispatch synthetic events or override properties.
-    // 6. Confirm a fresh GET /api/products/:id follows the return and the cart quantity becomes 1.
-    // Pass criteria: the browser performs a real background/foreground transition, a fresh API
-    // response contains stock 1, the visible cart shows quantity 1, and page errors remain zero.
-    // Event order is browser-dependent; the API refresh and final cart state are authoritative.
+    // S09-A verifies the production 15-second periodic refresh.
+    // S09-B below verifies a real headed-Chromium tab visibility transition under Xvfb.
     await runStockScenario('S09-A real 15-second refresh clamps stock and removes zero-stock product', async () => {
       const id = '123e4567-e89b-42d3-a456-426614174028';
       const apiPath = '/api/products/' + id;
@@ -931,6 +930,120 @@ try {
       assert.deepEqual(await page.evaluate(() =>
         JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]')), [],
       'S09-A: zero-stock product remained in local cart storage');
+    });
+
+
+    await runStockScenario('S09-B headed Chromium tab return triggers a real visibility refresh', async () => {
+      const id = '123e4567-e89b-42d3-a456-426614174029';
+      const apiPath = '/api/products/' + id;
+      stockFixtures.set(id, 3);
+      await openStockCart(id, 3);
+      await page.locator('#cart-items .cart-item').waitFor();
+
+      const waitForInitialResponses = async (minimum, timeoutMs = 6000) => {
+        const deadline = Date.now() + timeoutMs;
+        while (Date.now() < deadline) {
+          if ((productApiResponses.get(apiPath) || 0) >= minimum) return;
+          await page.waitForTimeout(100);
+        }
+        throw new Error('S09-B: initial product API responses did not settle');
+      };
+      await waitForInitialResponses(2);
+      assert.equal(await page.locator('#cart-items .cart-qty').innerText(), '۳',
+        'S09-B: initial cart quantity must be three');
+
+      await page.evaluate(() => {
+        window.__s09VisibilityEvents = [];
+        const snapshot = event => ({
+          event,
+          at: performance.now(),
+          hasFocus: document.hasFocus(),
+          hidden: document.hidden,
+          visibilityState: document.visibilityState
+        });
+        for (const eventName of ['blur', 'focus', 'pageshow', 'pagehide', 'visibilitychange']) {
+          window.addEventListener(eventName, () => window.__s09VisibilityEvents.push(snapshot(eventName)));
+        }
+        let previous = { hasFocus: document.hasFocus(), hidden: document.hidden };
+        window.__s09VisibilityPoll = window.setInterval(() => {
+          const current = { hasFocus: document.hasFocus(), hidden: document.hidden };
+          if (current.hasFocus !== previous.hasFocus || current.hidden !== previous.hidden) {
+            window.__s09VisibilityEvents.push(snapshot('state-change'));
+          }
+          previous = current;
+        }, 50);
+      });
+
+      const secondTab = await context.newPage();
+      secondTab.on('pageerror', error => pageErrors.push(error.stack || error.message));
+      try {
+        await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
+        await secondTab.bringToFront();
+
+        await page.waitForFunction(() => document.hidden === true, null, { timeout: 5000 });
+        const backgroundState = await page.evaluate(() => ({
+          hasFocus: document.hasFocus(),
+          hidden: document.hidden,
+          visibilityState: document.visibilityState
+        }));
+        assert.equal(backgroundState.hidden, true,
+          'S09-B: cart tab did not enter the browser hidden state');
+
+        const requestsBeforeReturn = apiCalls.filter(call => call === apiPath).length;
+        const responsesBeforeReturn = productApiResponses.get(apiPath) || 0;
+        stockFixtures.set(id, 1);
+
+        const refreshResponsePromise = page.waitForResponse(response =>
+          new URL(response.url()).pathname === apiPath && response.ok(),
+        { timeout: 6000 });
+        await page.bringToFront();
+        await page.waitForFunction(() => document.hidden === false, null, { timeout: 5000 });
+        const foregroundState = await page.evaluate(() => ({
+          hasFocus: document.hasFocus(),
+          hidden: document.hidden,
+          visibilityState: document.visibilityState
+        }));
+        assert.equal(foregroundState.hidden, false,
+          'S09-B: cart tab did not return to the visible state');
+
+        const refreshResponse = await refreshResponsePromise;
+        const refreshPayload = await refreshResponse.json();
+        assert.equal(refreshPayload.product?.stock, 1,
+          'S09-B: API response after tab return did not contain stock one');
+        assert.ok(apiCalls.filter(call => call === apiPath).length > requestsBeforeReturn,
+          'S09-B: returning to the cart tab did not issue a fresh product API request');
+        assert.ok((productApiResponses.get(apiPath) || 0) > responsesBeforeReturn,
+          'S09-B: fresh product API response was not observed');
+
+        await page.waitForFunction(() =>
+          document.querySelector('#cart-items .cart-qty')?.textContent?.trim() === '۱',
+        null, { timeout: 4000 });
+        assert.equal(await page.evaluate(() =>
+          JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]')[0]?.quantity), 1,
+        'S09-B: cart quantity was not clamped after returning to the tab');
+
+        const visibilityEvents = await page.evaluate(() => {
+          clearInterval(window.__s09VisibilityPoll);
+          return window.__s09VisibilityEvents;
+        });
+        assert.ok(visibilityEvents.some(item => item.event === 'visibilitychange' && item.hidden),
+          'S09-B: no real hidden visibilitychange event was recorded');
+        assert.ok(visibilityEvents.some(item => item.event === 'visibilitychange' && !item.hidden),
+          'S09-B: no real visible visibilitychange event was recorded');
+        console.log(JSON.stringify({
+          s09BVisibilityDiagnostics: {
+            viewport: viewport.name,
+            backgroundState,
+            foregroundState,
+            events: visibilityEvents
+          }
+        }));
+      } finally {
+        await secondTab.close();
+        await page.evaluate(() => {
+          if (window.__s09VisibilityPoll) clearInterval(window.__s09VisibilityPoll);
+        }).catch(() => {});
+      }
     });
 
     assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
