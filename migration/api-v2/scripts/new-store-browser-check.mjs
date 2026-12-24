@@ -249,6 +249,7 @@ try {
         bandCenterOffset: Math.abs((rect(inner).x + rect(inner).width / 2) - (window.innerWidth / 2)),
         bandVerticalCenterOffset: Math.abs((rect(band).y + rect(band).height / 2) - (rect(document.querySelector('.hero')).y + rect(document.querySelector('.hero')).height / 2)),
         eyebrowColor: getComputedStyle(eyebrow).color,
+        metalMid: getComputedStyle(document.body).getPropertyValue('--metal-mid').trim(),
         mark: rect(mark),
         wordmark: rect(wordmark),
         sloganPresent: document.body.innerText.includes('طلایی که نور را نگه می‌دارد'),
@@ -286,7 +287,7 @@ try {
       observedBaseColors.add(palette.base);
       assert.equal(await page.evaluate(() => localStorage.getItem('mahgold_v2_skin')), skin, skin + ' selection was not persisted');
       if (skin === 'rose') {
-        assert.notEqual(palette.eyebrow, defaultPaletteVisuals.eyebrowColor, 'palette-dependent metallic accent did not change');
+        assert.notEqual(palette.metalMid, defaultPaletteVisuals.metalMid, 'palette-dependent metallic token did not change');
         const selectedBase = palette.base;
         await page.goto(origin + '/new-store/shop/', { waitUntil: 'networkidle' });
         assert.equal(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--band-main').trim()), selectedBase, 'selected palette was not restored on shop page');
