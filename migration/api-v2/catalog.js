@@ -22,6 +22,16 @@ function parseLimit(value) {
   return parsed >= 1 && parsed <= 100 ? parsed : null;
 }
 
+function parseSearchQuery(value) {
+  if (value === undefined) return { ok: true, query: null };
+  if (typeof value !== 'string' || value.length > 120 || /[\u0000-\u001f\u007f]/u.test(value)) {
+    return { ok: false, query: null };
+  }
+  const query = value.trim();
+  if (query.length > 100) return { ok: false, query: null };
+  return { ok: true, query: query || null };
+}
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function parseCursor(value) {
@@ -150,12 +160,14 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
   router.get('/products', async (req, res, next) => {
     const limit = parseLimit(req.query.limit);
     const category = req.query.category === undefined ? null : req.query.category;
+    const parsedSearch = parseSearchQuery(req.query.q);
     const parsedCursor = parseCursor(req.query.cursor);
-    if (limit === null || !parsedCursor.ok ||
+    if (limit === null || !parsedSearch.ok || !parsedCursor.ok ||
         (category !== null && !isValidCategoryName(category))) {
       return res.status(400).json({ ok: false, error: 'invalid_catalog_query' });
     }
     const cursor = parsedCursor.cursor;
+    const search = parsedSearch.query;
     try {
       if (category !== null) {
         const categoryResult = await pool.query(
@@ -174,10 +186,13 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
         'AND EXISTS (SELECT 1 FROM public.categories c ' +
         'WHERE c.name = public.products.category AND c.is_active = true) ' +
         'AND ($1::text IS NULL OR category = $1) ' +
-        'AND ($2::timestamptz IS NULL OR created_at < $2::timestamptz ' +
-        'OR (created_at = $2::timestamptz AND id > $3::uuid)) ' +
-        'ORDER BY created_at DESC, id ASC LIMIT $4',
-        [category, cursor ? cursor.created_at : null, cursor ? cursor.id : null, limit + 1]
+        'AND ($2::text IS NULL OR position(lower($2) in lower(name)) > 0 ' +
+        'OR position(lower($2) in lower(category)) > 0 ' +
+        'OR position(lower($2) in lower(COALESCE(description, \'\'))) > 0) ' +
+        'AND ($3::timestamptz IS NULL OR created_at < $3::timestamptz ' +
+        'OR (created_at = $3::timestamptz AND id > $4::uuid)) ' +
+        'ORDER BY created_at DESC, id ASC LIMIT $5',
+        [category, search, cursor ? cursor.created_at : null, cursor ? cursor.id : null, limit + 1]
       );
       const hasMore = result.rows.length > limit;
       const pageRows = hasMore ? result.rows.slice(0, limit) : result.rows;
@@ -213,6 +228,6 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
 }
 
 module.exports = {
-  createCatalogRouter, parseLimit, parseCursor, encodeCursor,
+  createCatalogRouter, parseLimit, parseSearchQuery, parseCursor, encodeCursor,
   projectPublicProduct, isPositiveWholeToman, ALLOWED_CATEGORIES
 };
