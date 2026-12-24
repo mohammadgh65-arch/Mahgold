@@ -388,6 +388,32 @@ try {
       { id: '123e4567-e89b-42d3-a456-426614174001', quantity: -1 }
     ])));
     await page.goto(origin + '/new-store/cart.html', { waitUntil: 'networkidle' });
+    if (viewport.name === 'mobile') {
+      const cartHeaderGeometry = await page.evaluate(() => {
+        const header = document.querySelector('.header').getBoundingClientRect();
+        const logo = document.querySelector('.header .mahgold-logo').getBoundingClientRect();
+        const heading = document.querySelector('.cart-heading').getBoundingClientRect();
+        const continueButton = document.querySelector('.cart-continue-shopping');
+        const button = continueButton.getBoundingClientRect();
+        const style = getComputedStyle(continueButton);
+        return {
+          headerBottom: header.bottom,
+          logoRight: logo.right,
+          headingTop: heading.top,
+          buttonWidth: button.width,
+          buttonHeight: button.height,
+          buttonRadius: style.borderRadius,
+          buttonText: continueButton.innerText.trim(),
+          buttonTextOverflow: continueButton.scrollWidth > continueButton.clientWidth + 1,
+          buttonCenterOffset: Math.abs((button.left + button.width / 2) - (continueButton.parentElement.getBoundingClientRect().left + continueButton.parentElement.getBoundingClientRect().width / 2))
+        };
+      });
+      assert.ok(cartHeaderGeometry.headingTop >= cartHeaderGeometry.headerBottom + 12, 'mobile cart heading is too close to or overlapped by the logo/header');
+      assert.ok(cartHeaderGeometry.buttonWidth >= 46 && cartHeaderGeometry.buttonWidth <= 50 && Math.abs(cartHeaderGeometry.buttonWidth - cartHeaderGeometry.buttonHeight) <= 1, 'mobile continue-shopping control is not a balanced circle');
+      assert.ok(cartHeaderGeometry.buttonRadius.includes('50%'), 'mobile continue-shopping control is not circular');
+      assert.equal(cartHeaderGeometry.buttonTextOverflow, false, 'mobile continue-shopping label overflows its circular control');
+      assert.ok(cartHeaderGeometry.buttonCenterOffset <= 2, 'mobile continue-shopping circle is not centered in the header actions');
+    }
     const cartItem = page.locator('#cart-items .cart-item').first();
     await cartItem.waitFor();
     assert.equal(await page.locator('#cart-items .cart-item').count(), 1, 'cart did not discard invalid entries and merge duplicate product rows');
