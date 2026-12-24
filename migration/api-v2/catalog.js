@@ -202,6 +202,7 @@ function createCatalogRouter({ pool, now = () => Date.now() }) {
         ok: true,
         products: pageRows.map(projectPublicProduct),
         limit,
+        search_query: search,
         has_more: hasMore,
         next_cursor: nextCursor
       });
