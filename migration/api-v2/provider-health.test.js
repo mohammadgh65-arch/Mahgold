@@ -109,11 +109,12 @@ test('health persistence failure is best-effort and does not throw into sync cal
 });
 
 test('admin health endpoint requires session and CSRF and returns sanitized read-only state', async t => {
-  let healthReads = 0;
+  let healthReads = 0, healthSql = '';
   const base = await serve({ async query(sql) {
     if (sql.includes('FROM mahgold_private.auth_sessions')) return adminSession();
     if (sql.includes('FROM mahgold_private.provider_health_state')) {
       healthReads++;
+      healthSql = sql;
       return { rows: [{
         provider: 'talasanj', symbol: 'gold_18k', health: 'degraded',
         freshness_limit_seconds: 300, as_of: '2026-12-24T12:00:00.000Z',
@@ -155,6 +156,33 @@ test('admin health endpoint requires session and CSRF and returns sanitized read
     }
   });
   assert.equal(healthReads, 1);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.match(healthSql, /interval '300 seconds'/);
+  assert.match(healthSql, /last_error_at > state\.last_sync_success_at/);
+});
+
+test('admin health endpoint returns unknown when no durable sync row exists', async t => {
+  const base = await serve({ async query(sql) {
+    if (sql.includes('FROM mahgold_private.auth_sessions')) return adminSession();
+    return { rows: [{
+      provider: 'talasanj', symbol: 'gold_18k', health: 'unknown',
+      freshness_limit_seconds: 300, as_of: '2026-12-24T12:00:00.000Z',
+      last_attempt_at: null, last_provider_success_at: null,
+      last_sync_success_at: null, last_sync_success_observed_at: null,
+      last_error_at: null, last_error_stage: null, last_error_code: null
+    }] };
+  } }, t);
+  const response = await fetch(base + '/api/admin/market-quotes/provider-health', {
+    headers: {
+      Cookie: 'mahgold_session=' + RAW_SESSION,
+      'X-CSRF-Token': CSRF
+    }
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.data.health, 'unknown');
+  assert.equal(body.data.last_error, null);
+  assert.equal(body.data.last_sync_success_at, null);
 });
 
 test('admin health endpoint returns generic 503 on database failure', async t => {
