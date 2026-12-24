@@ -979,6 +979,87 @@ jobs:
                   "reason": "The evaluator did not reject at least one deliberately corrupted evidence fixture."
               })
 
+          # S09-G: repeat the evaluator independently against identical evidence copies.
+          # Compare stable acceptance signatures, deliberately excluding wall-clock timestamps.
+          stability_runs = []
+          stability_run_count = 5
+
+          def stable_acceptance_signature(result):
+              final_criterion = result.get("criteria", {}).get(
+                  "final_selected_tab_matches_final_cdp_active_tab", {}
+              )
+              observed = final_criterion.get("observed", {})
+              return {
+                  "status": result.get("status"),
+                  "passed": result.get("passed"),
+                  "total": result.get("total"),
+                  "criterion_statuses": {
+                      key: value.get("status")
+                      for key, value in sorted(result.get("criteria", {}).items())
+                  },
+                  "diagnostic_codes": sorted(
+                      item.get("code", "") for item in result.get("diagnostics", [])
+                  ),
+                  "final_atspi_selected_index": observed.get("AT_SPI_selected_page_index"),
+                  "final_cdp_active_index": observed.get("CDP_active_page_index")
+              }
+
+          for run_index in range(1, stability_run_count + 1):
+              run_report = copy.deepcopy(report)
+              run_snapshots = copy.deepcopy(snapshots)
+              run_result = evaluate_s09_active_tab(run_report, run_snapshots)
+              stability_runs.append({
+                  "run": run_index,
+                  "signature": stable_acceptance_signature(run_result)
+              })
+
+          reference_signature = (
+              stability_runs[0]["signature"] if stability_runs else None
+          )
+          stability_mismatches = [
+              {
+                  "run": item["run"],
+                  "expected_signature": reference_signature,
+                  "observed_signature": item["signature"]
+              }
+              for item in stability_runs
+              if item["signature"] != reference_signature
+          ]
+          baseline_signature = stable_acceptance_signature(baseline)
+          live_signature = stable_acceptance_signature(acceptance)
+          stability_consistent_with_live = (
+              reference_signature == live_signature == baseline_signature
+          )
+          acceptance["stability_tests"] = {
+              "status": "PASS" if (
+                  len(stability_runs) == stability_run_count
+                  and not stability_mismatches
+                  and stability_consistent_with_live
+                  and reference_signature is not None
+                  and reference_signature.get("status") == "PASS"
+              ) else "FAIL",
+              "independent_runs": len(stability_runs),
+              "requested_runs": stability_run_count,
+              "identical_input_copies": True,
+              "comparison_fields": [
+                  "overall status", "passed/total criteria", "per-criterion statuses",
+                  "diagnostic codes", "final AT-SPI selected index", "final CDP active index"
+              ],
+              "reference_signature": reference_signature,
+              "live_acceptance_signature": live_signature,
+              "baseline_signature": baseline_signature,
+              "mismatches": stability_mismatches,
+              "consistent_with_live_acceptance": stability_consistent_with_live
+          }
+          if acceptance["stability_tests"]["status"] != "PASS":
+              acceptance["status"] = "FAIL"
+              acceptance["diagnostics"].append({
+                  "code": "EVALUATOR_STABILITY_TEST_FAILED",
+                  "expected": "five independent evaluations of identical evidence produce the same passing signature as live acceptance",
+                  "observed": acceptance["stability_tests"],
+                  "reason": "Repeated evaluation was inconsistent, did not PASS, or diverged from the live acceptance result."
+              })
+
           report["s09_e_acceptance"] = acceptance
           report["s09_d_acceptance"] = acceptance
           output = json.dumps(report, indent=2)
