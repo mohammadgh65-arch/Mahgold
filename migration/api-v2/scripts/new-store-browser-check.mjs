@@ -279,7 +279,7 @@ try {
         base: getComputedStyle(document.body).getPropertyValue('--band-main').trim(),
         brand: getComputedStyle(document.body).getPropertyValue('--mg-brand-primary').trim(),
         background: getComputedStyle(document.body).getPropertyValue('--mg-bg').trim(),
-        metalMid: getComputedStyle(document.body).getPropertyValue('--metal-mid').trim(),
+        accent: getComputedStyle(document.body).getPropertyValue('--mg-accent').trim(),
         eyebrow: getComputedStyle(document.querySelector('.hero-eyebrow')).color
       }));
       assert.ok(palette.base, skin + ' base color token is empty');
