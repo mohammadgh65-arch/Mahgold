@@ -31,7 +31,8 @@ jobs:
             python3-gi \
             dbus \
             dbus-x11 \
-            xvfb
+            xvfb \
+            x11-utils
 
       - name: Install isolated Chromium test browser
         shell: bash
