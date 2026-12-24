@@ -610,8 +610,15 @@ jobs:
 
           selected_gain_correlations = []
           ignored_unmapped_selected_gains = []
+          ignored_unconfirmed_selected_gains = []
           for event in report.get("selected_events", []):
               if event.get("role") != "page-tab" or event.get("detail1") != 1:
+                  continue
+              if "selected" not in event.get("states", []):
+                  ignored_unconfirmed_selected_gains.append({
+                      "tab_name": event.get("name", ""),
+                      "reason": "event detail indicated gain but AT-SPI state set did not confirm SELECTED"
+                  })
                   continue
               page_index = page_index_by_title.get(event.get("name"))
               if page_index is None:
@@ -700,6 +707,7 @@ jobs:
               "status": "PASS" if all(item["pass"] for item in criteria.values()) else "FAIL",
               "criteria": criteria,
               "ignored_unmapped_selected_gains": ignored_unmapped_selected_gains,
+              "ignored_unconfirmed_selected_gains": ignored_unconfirmed_selected_gains,
               "passed": sum(1 for item in criteria.values() if item["pass"]),
               "total": len(criteria),
               "active_tab_rule": "AT-SPI PAGE_TAB with SELECTED is the primary tab signal; "
