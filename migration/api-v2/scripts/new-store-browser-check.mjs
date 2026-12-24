@@ -272,7 +272,10 @@ try {
     const themeNames = ['burgundy', 'amethyst', 'rose', 'sapphire', 'emerald', 'noir-gold'];
     const observedBaseColors = new Set();
     for (const skin of themeNames) {
+      await page.locator('.skin-toggle').click();
+      assert.equal(await page.locator('.skin-toggle').getAttribute('aria-expanded'), 'true', 'palette panel did not open on demand');
       await page.locator('.skin-dot[data-skin="' + skin + '"]').click();
+      assert.equal(await page.locator('.skin-toggle').getAttribute('aria-expanded'), 'false', skin + ' selection did not close the palette panel');
       assert.ok(await page.locator('body').evaluate((el, name) => el.classList.contains('skin-' + name), skin), skin + ' skin did not apply');
       assert.equal(await page.locator('.skin-dot[data-skin="' + skin + '"]').getAttribute('aria-pressed'), 'true', skin + ' palette selection aria state did not update');
       const palette = await page.evaluate(() => ({
@@ -302,6 +305,7 @@ try {
       }
     }
     assert.equal(observedBaseColors.size, 6, 'the six palette options do not produce six distinct base colors');
+    await page.locator('.skin-toggle').click();
     await page.locator('.skin-dot[data-skin="burgundy"]').click();
     assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-burgundy') && el.classList.contains('skin-default')), 'PR83 burgundy base skin did not restore');
 
@@ -326,6 +330,14 @@ try {
       await page.goto(origin + '/new-store/' + standalonePage, { waitUntil: 'networkidle' });
       const standaloneLogo = page.locator('.header .mahgold-logo');
       assert.ok(await standaloneLogo.evaluate(img => img.complete && img.naturalWidth > 0), standalonePage + ': logo did not load');
+      const paletteToggle = page.locator('.skin-toggle');
+      assert.ok(await paletteToggle.isVisible(), standalonePage + ': palette access icon is missing');
+      assert.equal(await paletteToggle.getAttribute('aria-expanded'), 'false', standalonePage + ': palette should start closed');
+      await paletteToggle.click();
+      assert.equal(await paletteToggle.getAttribute('aria-expanded'), 'true', standalonePage + ': palette did not open on standalone page');
+      await page.locator('.skin-dot[data-skin="sapphire"]').click();
+      assert.equal(await paletteToggle.getAttribute('aria-expanded'), 'false', standalonePage + ': palette did not close after selection');
+      assert.equal(await page.evaluate(() => localStorage.getItem('mahgold_v2_skin')), 'sapphire', standalonePage + ': palette choice was not persisted');
       assert.ok(await standaloneLogo.evaluate(img => getComputedStyle(img).filter.includes('mahgold-logo-cutout')), standalonePage + ': transparent logo cutout filter is missing');
       assert.equal(await page.locator('.header .cart-link .cart-icon').count(), 1, standalonePage + ': basket icon is missing');
       const badgeGeometry = await page.locator('.header .cart-link .cart-count').evaluate(el => {
