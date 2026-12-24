@@ -48,6 +48,14 @@ BEGIN
     RAISE EXCEPTION 'STOP: required atomic pricing or MFA-gated mutation function is missing';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_attribute a
+    WHERE a.attrelid='mahgold_private.provider_handoff_authorizations'::regclass
+      AND a.attname='session_id' AND a.attnum>0 AND NOT a.attisdropped
+  ) THEN
+    RAISE EXCEPTION 'STOP: provider handoff session binding column is missing';
+  END IF;
+
   SELECT a.attnotnull INTO v_step_up_not_null
   FROM pg_attribute a
   WHERE a.attrelid='mahgold_private.provider_handoff_authorizations'::regclass
