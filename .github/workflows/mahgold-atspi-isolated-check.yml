@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        session: [1, 2, 3]
+        session: ["1", "2", "3"]
     timeout-minutes: 15
     steps:
       - name: Install AT-SPI, D-Bus, and virtual display dependencies
@@ -1109,16 +1109,16 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
-  compare-independent-sessions:
+  compare_sessions:
     name: Compare independent Chromium sessions
-    needs: atspi-validation
+    needs: [atspi-validation]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Download all isolated session reports
         uses: actions/download-artifact@v4
         with:
-          pattern: mahgold-atspi-isolated-report-session-*
+          pattern: "mahgold-atspi-isolated-report-session-*"
           path: ${{ runner.temp }}/mahgold-atspi-session-reports
 
       - name: Compare AT-SPI and CDP results across sessions
