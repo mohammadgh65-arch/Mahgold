@@ -1038,10 +1038,7 @@ try {
         const secondTab = await secondTabPromise;
         secondTab.on('pageerror', error => pageErrors.push(error.stack || error.message));
         await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
-        const switchToSecondTab = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+Tab'], { encoding: 'utf8' });
-        if (switchToSecondTab.error || switchToSecondTab.status !== 0) {
-          throw new Error('S09-B could not switch to the second real Chromium tab: ' + (switchToSecondTab.stderr || switchToSecondTab.error?.message || switchToSecondTab.status));
-        }
+        await secondTab.bringToFront();
         await headedPage.waitForTimeout(1000);
         const [backgroundState, secondTabState] = await Promise.all([
           headedPage.evaluate(() => ({
@@ -1076,10 +1073,7 @@ try {
         const refreshResponsePromise = headedPage.waitForResponse(response =>
           new URL(response.url()).pathname === apiPath && response.ok(),
         { timeout: 7000 });
-        const returnToCart = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+shift+Tab'], { encoding: 'utf8' });
-        if (returnToCart.error || returnToCart.status !== 0) {
-          throw new Error('S09-B could not return to the cart tab with Ctrl+Shift+Tab: ' + (returnToCart.stderr || returnToCart.error?.message || returnToCart.status));
-        }
+        await headedPage.bringToFront();
         await headedPage.waitForFunction(() => document.hidden === false, null, {
           polling: 100,
           timeout: 7000
