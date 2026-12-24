@@ -1022,9 +1022,14 @@ try {
           }, 50);
         });
 
-        // Use the real browser keyboard shortcut to create and switch to a second tab.
-        // xdotool sends X11 keyboard input; Chromium itself owns visibility and its events.
+        // Open a second real browser tab using X11 keyboard input, then exercise
+        // actual window deactivation/reactivation through Openbox (no DOM overrides).
         await headedPage.bringToFront();
+        const activeWindow = spawnSync('xdotool', ['getactivewindow'], { encoding: 'utf8' });
+        if (activeWindow.error || activeWindow.status !== 0 || !/^\d+\s*$/.test(activeWindow.stdout || '')) {
+          throw new Error('S09-B could not identify the active Chromium X11 window: ' + (activeWindow.stderr || activeWindow.error?.message || activeWindow.stdout));
+        }
+        const browserWindowId = activeWindow.stdout.trim();
         const secondTabPromise = headedContext.waitForEvent('page', { timeout: 7000 });
         const openTab = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+t'], { encoding: 'utf8' });
         if (openTab.error || openTab.status !== 0) {
@@ -1034,7 +1039,10 @@ try {
         secondTab.on('pageerror', error => pageErrors.push(error.stack || error.message));
         await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
 
-        await secondTab.bringToFront();
+        const minimizeWindow = spawnSync('xdotool', ['windowminimize', browserWindowId], { encoding: 'utf8' });
+        if (minimizeWindow.error || minimizeWindow.status !== 0) {
+          throw new Error('S09-B could not minimize the real Chromium window through Openbox: ' + (minimizeWindow.stderr || minimizeWindow.error?.message || minimizeWindow.status));
+        }
         await headedPage.waitForFunction(() => document.hasFocus() === false, null, {
           polling: 100,
           timeout: 7000
@@ -1045,7 +1053,7 @@ try {
           visibilityState: document.visibilityState
         }));
         assert.equal(backgroundState.hasFocus, false,
-          'S09-B: the cart tab did not lose real document focus after activating the second tab');
+          'S09-B: minimizing the real Chromium window did not remove document focus');
 
         const requestsBeforeReturn = apiCalls.filter(call => call === apiPath).length;
         const responsesBeforeReturn = productApiResponses.get(apiPath) || 0;
@@ -1054,6 +1062,10 @@ try {
         const refreshResponsePromise = headedPage.waitForResponse(response =>
           new URL(response.url()).pathname === apiPath && response.ok(),
         { timeout: 7000 });
+        const restoreWindow = spawnSync('xdotool', ['windowactivate', '--sync', browserWindowId], { encoding: 'utf8' });
+        if (restoreWindow.error || restoreWindow.status !== 0) {
+          throw new Error('S09-B could not reactivate the real Chromium window through Openbox: ' + (restoreWindow.stderr || restoreWindow.error?.message || restoreWindow.status));
+        }
         const returnToCart = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+shift+Tab'], { encoding: 'utf8' });
         if (returnToCart.error || returnToCart.status !== 0) {
           throw new Error('S09-B could not return to the cart tab with Ctrl+Shift+Tab: ' + (returnToCart.stderr || returnToCart.error?.message || returnToCart.status));
