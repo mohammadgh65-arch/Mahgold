@@ -135,10 +135,23 @@
   });
   window.addEventListener('focus', () => load());
   window.addEventListener('pageshow', () => load());
+
+  // Some browser automation and embedded webviews do not emit a reliable focus event.
+  // Detect the transition back to a focused document as a fallback.
+  let wasFocused = document.hasFocus();
+  const focusPoll = window.setInterval(() => {
+    const focused = document.hasFocus();
+    if (focused && !wasFocused && !document.hidden) load();
+    wasFocused = focused;
+  }, 300);
+
   const refreshTimer = window.setInterval(() => {
     if (!document.hidden) load();
   }, 15000);
-  window.addEventListener('pagehide', () => window.clearInterval(refreshTimer), { once: true });
+  window.addEventListener('pagehide', () => {
+    window.clearInterval(refreshTimer);
+    window.clearInterval(focusPoll);
+  }, { once: true });
   load();
   // Revalidate once shortly after the initial render; the regular refresh cadence remains 15 seconds.
   window.setTimeout(() => { if (!document.hidden) load(); }, 1000);
