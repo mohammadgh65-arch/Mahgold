@@ -309,9 +309,9 @@ try {
 
     await openGalleryFixture('123e4567-e89b-42d3-a456-426614174011');
     const shapeThumbs = page.locator('.product-thumb-button img');
-    const shapeSources = await shapeThumbs.evaluateAll(images =>
-      images.map(image => new URL(image.getAttribute('src'), ''${origin}'').href)
-    );
+    const shapeSources = (await shapeThumbs.evaluateAll(images =>
+      images.map(image => image.getAttribute('src'))
+    )).map(src => new URL(src, origin).href);
     assert.deepEqual(shapeSources, [
       new URL('/test-gallery/string.svg', origin).href,
       new URL('/test-gallery/object-url.svg', origin).href,
