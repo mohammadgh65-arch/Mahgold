@@ -7,7 +7,9 @@ const DEFAULT_SECRET_FILE = '/home/mahgoldi/.mahgold-stage-sync-secret';
 
 function readSecret() {
   if (typeof process.env.TALASANJ_SYNC_SECRET === 'string' &&
-      process.env.TALASANJ_SYNC_SECRET.length >= 32) {
+      process.env.TALASANJ_SYNC_SECRET.length >= 32 &&
+      process.env.TALASANJ_SYNC_SECRET.length <= 512 &&
+      /^[A-Za-z0-9._~-]+$/.test(process.env.TALASANJ_SYNC_SECRET)) {
     return process.env.TALASANJ_SYNC_SECRET.trim();
   }
   const secretFile = process.env.TALASANJ_SYNC_SECRET_FILE || DEFAULT_SECRET_FILE;
@@ -22,7 +24,8 @@ async function main() {
   const endpoint = process.env.MAHGOLD_SYNC_URL || DEFAULT_SYNC_URL;
   const secret = readSecret();
   const url = new URL(endpoint);
-  if (url.protocol !== 'https:' || url.pathname !== '/internal/market-quotes/gold-18k/sync') {
+  if (url.protocol !== 'https:' || url.hostname !== 'stage.mah-gold.ir' ||
+      url.pathname !== '/internal/market-quotes/gold-18k/sync') {
     throw new Error('sync_endpoint_must_be_https_stage_route');
   }
 
