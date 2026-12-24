@@ -44,35 +44,55 @@
       setText('product-price-note', verified ? 'قیمت ثبت‌شده و تأییدشده در سامانه مه‌گلد' : 'قیمت این محصول نیازمند استعلام و تأیید نهایی است.');
       setText('product-weight', formatWeight(product.weight_grams));
       setText('product-karat', product.karat ? number.format(Number(product.karat)) + ' عیار' : '—');
-      setText('product-stock', Number(product.stock) > 0 ? 'موجود' : 'ناموجود');
+      const stockKnown = product.stock !== null && product.stock !== undefined && Number.isFinite(Number(product.stock));
+      const stockAvailable = stockKnown && Number(product.stock) > 0;
+      setText('product-stock', !stockKnown ? 'موجودی نامشخص' : stockAvailable ? 'موجود' : 'ناموجود');
       setText('product-id-short', String(product.id).slice(0, 8).toUpperCase());
       setText('product-description', product.description || 'توضیحات تکمیلی این محصول ثبت نشده است.');
       const gallery = Array.isArray(product.gallery_images) ? product.gallery_images : [];
       const candidates = [product.image_url, ...gallery.map(item => typeof item === 'string' ? item : item?.url || item?.image_url)].filter(Boolean);
       const urls = [...new Set(candidates.map(safeUrl).filter(Boolean))];
       const main = $('product-main-image');
+      const thumbs = $('product-thumbs');
+      thumbs.replaceChildren();
+      const galleryMessage = message => {
+        main.hidden = true;
+        thumbs.textContent = message;
+      };
       if (urls.length) {
         main.src = urls[0]; main.alt = product.name; main.hidden = false;
-        $('product-thumbs').replaceChildren();
+        main.onerror = () => galleryMessage('بارگذاری تصویر محصول ممکن نشد.');
         urls.slice(1).forEach((url, index) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'product-thumb-button';
+          button.setAttribute('aria-label', 'نمایش تصویر ' + number.format(index + 2) + ' از ' + product.name);
           const thumb = document.createElement('img');
-          thumb.className = 'product-thumb'; thumb.src = url; thumb.alt = product.name + ' - تصویر ' + number.format(index + 2);
-          thumb.tabIndex = 0; thumb.setAttribute('role', 'button');
-          const select = () => { main.src = url; };
-          thumb.addEventListener('click', select);
-          thumb.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(); } });
-          $('product-thumbs').append(thumb);
+          thumb.className = 'product-thumb';
+          thumb.src = url;
+          thumb.alt = '';
+          thumb.loading = 'lazy';
+          button.append(thumb);
+          const select = () => {
+            main.onerror = () => galleryMessage('بارگذاری تصویر محصول ممکن نشد.');
+            main.src = url;
+            thumbs.querySelectorAll('.product-thumb-button').forEach(item => item.removeAttribute('aria-pressed'));
+            button.setAttribute('aria-pressed', 'true');
+          };
+          button.addEventListener('click', select);
+          thumb.addEventListener('error', () => { button.disabled = true; button.setAttribute('aria-label', 'تصویر در دسترس نیست'); });
+          thumbs.append(button);
         });
+        if (urls.length === 1) thumbs.textContent = '';
       } else {
-        main.hidden = true;
-        $('product-thumbs').textContent = 'تصویری برای این محصول ثبت نشده است.';
+        galleryMessage('تصویری برای این محصول ثبت نشده است.');
       }
       const addButton = document.createElement('button');
       addButton.type = 'button';
       addButton.className = 'btn btn-primary product-add-cart';
       addButton.id = 'add-product-to-cart';
-      addButton.textContent = Number(product.stock) > 0 ? 'افزودن به سبد خرید' : 'ناموجود';
-      addButton.disabled = !(Number(product.stock) > 0);
+      addButton.textContent = !stockKnown ? 'موجودی نامشخص' : stockAvailable ? 'افزودن به سبد خرید' : 'ناموجود';
+      addButton.disabled = !stockAvailable;
       addButton.addEventListener('click', () => {
         const key = 'mahgold_v2_cart';
         let items = [];
