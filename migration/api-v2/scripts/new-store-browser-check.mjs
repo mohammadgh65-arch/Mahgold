@@ -1049,6 +1049,10 @@ try {
         if (activateSecondWindow.error || activateSecondWindow.status !== 0) {
           throw new Error('S09-B could not activate the second Chromium window: ' + (activateSecondWindow.stderr || activateSecondWindow.error?.message || activateSecondWindow.status));
         }
+        const focusSecondWindow = spawnSync('xdotool', ['windowfocus', '--sync', secondWindowId], { encoding: 'utf8' });
+        if (focusSecondWindow.error || focusSecondWindow.status !== 0) {
+          throw new Error('S09-B could not transfer native X11 input focus to the second Chromium window: ' + (focusSecondWindow.stderr || focusSecondWindow.error?.message || focusSecondWindow.status));
+        }
         await headedPage.waitForTimeout(1200);
         const backgroundState = await headedPage.evaluate(() => ({
           hasFocus: document.hasFocus(),
@@ -1063,6 +1067,7 @@ try {
             originalWindowId: browserWindowId,
             secondWindowId,
             activeWindowId: (activeAfterSwitch.stdout || '').trim(),
+            x11InputFocusId: spawnSync('xdotool', ['getwindowfocus'], { encoding: 'utf8' }).stdout.trim(),
             backgroundState
           }
         }));
@@ -1079,6 +1084,10 @@ try {
         const restoreWindow = spawnSync('xdotool', ['windowactivate', '--sync', browserWindowId], { encoding: 'utf8' });
         if (restoreWindow.error || restoreWindow.status !== 0) {
           throw new Error('S09-B could not reactivate the original Chromium window through Openbox: ' + (restoreWindow.stderr || restoreWindow.error?.message || restoreWindow.status));
+        }
+        const restoreInputFocus = spawnSync('xdotool', ['windowfocus', '--sync', browserWindowId], { encoding: 'utf8' });
+        if (restoreInputFocus.error || restoreInputFocus.status !== 0) {
+          throw new Error('S09-B could not restore native X11 input focus to the original Chromium window: ' + (restoreInputFocus.stderr || restoreInputFocus.error?.message || restoreInputFocus.status));
         }
         await headedPage.waitForFunction(() => document.hasFocus() === true, null, {
           polling: 100,
