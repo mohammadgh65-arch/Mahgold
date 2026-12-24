@@ -308,16 +308,65 @@ try {
       assert.ok(defaultPaletteVisuals.mark.width <= viewport.width - 40, 'mobile centered M mark exceeds viewport width');
       assert.ok(defaultPaletteVisuals.wordmark.width <= viewport.width - 40, 'mobile Mahgold wordmark exceeds viewport width');
     }
+    await page.evaluate(() => {
+      const trace = [];
+      const panel = document.querySelector('.skin-switcher');
+      const button = document.querySelector('.skin-toggle');
+      const observer = new MutationObserver(records => {
+        for (const record of records) {
+          trace.push({
+            type: 'mutation',
+            attribute: record.attributeName,
+            panelClass: panel?.className,
+            ariaExpanded: button?.getAttribute('aria-expanded')
+          });
+        }
+      });
+      if (panel) observer.observe(panel, { attributes: true, attributeFilter: ['class'] });
+      for (const type of ['pointerdown', 'click']) {
+        document.addEventListener(type, event => {
+          trace.push({
+            type,
+            target: event.target?.outerHTML?.slice(0, 240) || String(event.target),
+            pathIncludesToggle: event.composedPath().includes(button),
+            pathIncludesPanel: event.composedPath().includes(panel),
+            panelClass: panel?.className,
+            ariaExpanded: button?.getAttribute('aria-expanded')
+          });
+        }, true);
+      }
+      window.__mahgoldPaletteDiagnostic = { trace, observer };
+    });
     const themeNames = ['burgundy', 'amethyst', 'rose', 'sapphire', 'emerald', 'noir-gold'];
     const observedBaseColors = new Set();
     for (const skin of themeNames) {
       await page.locator('.skin-toggle').click();
-      await page.waitForFunction(() => {
-        const panel = document.querySelector('.skin-switcher');
-        const button = document.querySelector('.skin-toggle');
-        return panel?.classList.contains('is-open') &&
-          button?.getAttribute('aria-expanded') === 'true';
-      }, null, { timeout: 1500 });
+      try {
+        await page.waitForFunction(() => {
+          const panel = document.querySelector('.skin-switcher');
+          const button = document.querySelector('.skin-toggle');
+          return panel?.classList.contains('is-open') &&
+            button?.getAttribute('aria-expanded') === 'true';
+        }, null, { timeout: 1500 });
+      } catch (error) {
+        const diagnostic = await page.evaluate(() => {
+          const panel = document.querySelector('.skin-switcher');
+          const button = document.querySelector('.skin-toggle');
+          const options = document.querySelector('.skin-options');
+          return {
+            events: window.__mahgoldPaletteDiagnostic?.trace || [],
+            panelClass: panel?.className,
+            ariaExpanded: button?.getAttribute('aria-expanded'),
+            buttonHtml: button?.outerHTML,
+            panelHtml: panel?.outerHTML?.slice(0, 1800),
+            buttonRect: button ? (() => { const r = button.getBoundingClientRect(); return { x:r.x, y:r.y, width:r.width, height:r.height }; })() : null,
+            buttonPointerEvents: button ? getComputedStyle(button).pointerEvents : null,
+            optionsDisplay: options ? getComputedStyle(options).display : null,
+            activeElement: document.activeElement?.outerHTML?.slice(0, 300) || null
+          };
+        });
+        throw new Error(`${viewport.name}: palette did not open after click. Original: ${error.message}. Diagnostic: ${JSON.stringify(diagnostic)}`);
+      }
       assert.equal(await page.locator('.skin-toggle').getAttribute('aria-expanded'), 'true', 'palette panel did not open on demand');
       await page.locator('.skin-dot[data-skin="' + skin + '"]').click();
       assert.equal(await page.locator('.skin-toggle').getAttribute('aria-expanded'), 'false', skin + ' selection did not close the palette panel');
