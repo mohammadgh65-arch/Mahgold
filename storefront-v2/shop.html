@@ -11,19 +11,20 @@
   <link rel="stylesheet" href="/new-store/design-system.css">
   <script src="/new-store/storefront-theme.js" defer></script>
   <script src="/new-store/shop.js" defer></script>
+  <script src="/new-store/standalone-menu.js" defer></script>
 </head>
 <body class="reference-storefront skin-default shop-page">
   <header class="header" id="header">
     <a href="/new-store/" class="logo" aria-label="مه‌گلد، صفحه اصلی"><img class="mahgold-logo" src="/new-store/grok_1797711581684.jpg" alt="لوگوی مه‌گلد"></a>
-    <nav class="nav" aria-label="ناوبری اصلی">
+    <nav class="nav" id="main-nav" aria-label="ناوبری اصلی">
       <a href="/new-store/" class="nav-link">خانه</a>
       <a href="/new-store/shop/" class="nav-link" aria-current="page">فروشگاه</a>
-      <a href="/new-store/#categories" class="nav-link">دسته‌بندی‌ها</a>
-      <a href="/new-store/#atelier" class="nav-link">آتلیه</a>
+      <a href="/new-store/categories.html" class="nav-link">دسته‌بندی‌ها</a>
+      <a href="/new-store/atelier.html" class="nav-link">آتلیه</a><a href="/new-store/contact.html" class="nav-link">تماس</a>
     </nav>
     <div class="header-actions">
       <a class="icon-btn cart-link" href="/new-store/cart.html" aria-label="سبد خرید">سبد خرید <span class="cart-count" data-cart-count>۰</span></a>
-    </div>
+    <button class="icon-btn mobile-menu" id="menu-toggle" type="button" aria-label="باز کردن منو" aria-controls="main-nav" aria-expanded="false">☰</button></div>
   </header>
 
   <main class="shop-page-wrap">
@@ -60,7 +61,7 @@
 
   <footer class="reference-footer">
     <a href="/new-store/" class="footer-logo">مه‌گلد <span>MAHGOLD JEWELRY</span></a>
-    <div class="footer-links"><a href="/new-store/">خانه</a><a href="/new-store/cart.html">سبد خرید</a><a href="/new-store/#private">تماس</a></div>
+    <div class="footer-links"><a href="/new-store/">خانه</a><a href="/new-store/categories.html">دسته‌بندی‌ها</a><a href="/new-store/atelier.html">آتلیه</a><a href="/new-store/cart.html">سبد خرید</a><a href="/new-store/contact.html">تماس</a></div>
     <small>© مه‌گلد — تمامی حقوق محفوظ است.</small>
   </footer>
 </body>
