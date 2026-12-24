@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integration/storefront-six-color-safe-port-20261224
+      - feature/storefront-functionalization-20261224
     paths:
       - 'storefront-v2/**'
       - 'scripts/build-pages.js'
@@ -24,10 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout integration branch
+      - name: Checkout tested branch
         uses: actions/checkout@v4
-        with:
-          ref: integration/storefront-six-color-safe-port-20261224
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
