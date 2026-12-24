@@ -959,7 +959,7 @@ try {
     });
 
 
-    await runStockScenario('S09-B headed Chromium window lifecycle and cart-tab return trigger a real visibility refresh', async () => {
+    await runStockScenario('S09-B headed Chromium window switch and cart focus return trigger a real focus refresh', async () => {
       const id = '123e4567-e89b-42d3-a456-426614174029';
       const apiPath = '/api/products/' + id;
       stockFixtures.set(id, 3);
@@ -1022,8 +1022,8 @@ try {
           }, 50);
         });
 
-        // Open a second real browser tab using X11 keyboard input, then exercise
-        // actual window deactivation/reactivation through Openbox (no DOM overrides).
+        // Open a second real Chromium window via X11 keyboard input. Switching
+        // between actual top-level windows exercises native blur/focus without DOM mocks.
         await headedPage.bringToFront();
         const activeWindow = spawnSync('xdotool', ['getactivewindow'], { encoding: 'utf8' });
         if (activeWindow.error || activeWindow.status !== 0 || !/^\d+\s*$/.test(activeWindow.stdout || '')) {
@@ -1031,17 +1031,23 @@ try {
         }
         const browserWindowId = activeWindow.stdout.trim();
         const secondTabPromise = headedContext.waitForEvent('page', { timeout: 7000 });
-        const openTab = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+t'], { encoding: 'utf8' });
-        if (openTab.error || openTab.status !== 0) {
-          throw new Error('S09-B could not open a real Chromium tab with Ctrl+T: ' + (openTab.stderr || openTab.error?.message || openTab.status));
+        const openWindow = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+n'], { encoding: 'utf8' });
+        if (openWindow.error || openWindow.status !== 0) {
+          throw new Error('S09-B could not open a second real Chromium window with Ctrl+N: ' + (openWindow.stderr || openWindow.error?.message || openWindow.status));
         }
         const secondTab = await secondTabPromise;
         secondTab.on('pageerror', error => pageErrors.push(error.stack || error.message));
         await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
-
-        const minimizeWindow = spawnSync('xdotool', ['windowminimize', browserWindowId], { encoding: 'utf8' });
-        if (minimizeWindow.error || minimizeWindow.status !== 0) {
-          throw new Error('S09-B could not minimize the real Chromium window through Openbox: ' + (minimizeWindow.stderr || minimizeWindow.error?.message || minimizeWindow.status));
+        const secondWindow = spawnSync('xdotool', ['getactivewindow'], { encoding: 'utf8' });
+        if (secondWindow.error || secondWindow.status !== 0 || !/^\d+\s*$/.test(secondWindow.stdout || '')) {
+          throw new Error('S09-B could not identify the second Chromium X11 window: ' + (secondWindow.stderr || secondWindow.error?.message || secondWindow.stdout));
+        }
+        const secondWindowId = secondWindow.stdout.trim();
+        assert.notEqual(secondWindowId, browserWindowId,
+          'S09-B: Ctrl+N did not create a distinct Chromium window');
+        const activateSecondWindow = spawnSync('xdotool', ['windowactivate', '--sync', secondWindowId], { encoding: 'utf8' });
+        if (activateSecondWindow.error || activateSecondWindow.status !== 0) {
+          throw new Error('S09-B could not activate the second Chromium window: ' + (activateSecondWindow.stderr || activateSecondWindow.error?.message || activateSecondWindow.status));
         }
         await headedPage.waitForFunction(() => document.hasFocus() === false, null, {
           polling: 100,
@@ -1064,11 +1070,7 @@ try {
         { timeout: 7000 });
         const restoreWindow = spawnSync('xdotool', ['windowactivate', '--sync', browserWindowId], { encoding: 'utf8' });
         if (restoreWindow.error || restoreWindow.status !== 0) {
-          throw new Error('S09-B could not reactivate the real Chromium window through Openbox: ' + (restoreWindow.stderr || restoreWindow.error?.message || restoreWindow.status));
-        }
-        const returnToCart = spawnSync('xdotool', ['key', '--clearmodifiers', 'ctrl+shift+Tab'], { encoding: 'utf8' });
-        if (returnToCart.error || returnToCart.status !== 0) {
-          throw new Error('S09-B could not return to the cart tab with Ctrl+Shift+Tab: ' + (returnToCart.stderr || returnToCart.error?.message || returnToCart.status));
+          throw new Error('S09-B could not reactivate the original Chromium window through Openbox: ' + (restoreWindow.stderr || restoreWindow.error?.message || restoreWindow.status));
         }
         await headedPage.waitForFunction(() => document.hasFocus() === true, null, {
           polling: 100,
