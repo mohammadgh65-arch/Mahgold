@@ -1,4 +1,4 @@
--- Stage 43JR: one-observation Talasanj handoff authorized by the authenticated admin session.
+-- Stage 43JR: one-observation Talasanj handoff requires a live admin session and one-time Step-up MFA.
 -- Draft only; apply exclusively to disposable PostgreSQL 13 in CI until separately approved.
 BEGIN;
 
