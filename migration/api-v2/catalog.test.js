@@ -31,7 +31,7 @@ test('catalog search parser accepts bounded plain text and normalizes whitespace
   assert.deepEqual(parseSearchQuery('  انگشتر  '), { ok: true, query: 'انگشتر' });
   assert.deepEqual(parseSearchQuery('   '), { ok: true, query: null });
   assert.equal(parseSearchQuery('x'.repeat(101)).ok, false);
-  assert.equal(parseSearchQuery('bad\\nquery').ok, false);
+  assert.equal(parseSearchQuery('bad\nquery').ok, false);
   assert.equal(parseSearchQuery(['انگشتر']).ok, false);
 });
 
@@ -281,7 +281,7 @@ test('GET products returns a stable next cursor and resumes without gaps', async
 test('GET products rejects malformed search queries before querying the database', async t => {
   let queried = false;
   const base = await serve({ async query() { queried = true; return { rows: [], rowCount: 0 }; } }, t);
-  for (const query of ['x'.repeat(101), 'bad%0Aquery']) {
+  for (const query of ['x'.repeat(101), 'bad\nquery']) {
     const response = await fetch(base + '/api/products?q=' + encodeURIComponent(query));
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), { ok: false, error: 'invalid_catalog_query' });
