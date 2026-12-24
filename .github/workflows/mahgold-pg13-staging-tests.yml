@@ -631,6 +631,20 @@ jobs:
           $verify$;
           SQL
 
+      - name: Apply consolidated Stage pricing installer in isolated exact-name PostgreSQL 13 database
+        env:
+          PGUSER: mahgoldi
+          PGPASSWORD: mahgoldi_ci_only
+          PGDATABASE: mahgoldi_mahgold_stage
+        run: psql -v ON_ERROR_STOP=1 -f migration/901_stage_install_022_049_REVIEW_ONLY.sql
+
+      - name: Verify Stage-only pricing certificate, least privilege and revocation on exact-name database
+        env:
+          PGUSER: mahgoldi
+          PGPASSWORD: mahgoldi_ci_only
+          PGDATABASE: mahgoldi_mahgold_stage
+        run: psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-pricing-certification.sql
+
   pg16-provider-health-migration:
     name: PostgreSQL 16 provider health migration and privilege regression
     runs-on: ubuntu-latest
