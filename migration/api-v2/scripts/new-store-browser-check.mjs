@@ -157,7 +157,7 @@ try {
           body: JSON.stringify({ ok: true, product: {
             id, name: gallery ? 'محصول آزمایشی گالری' : 'انگشتر آزمایشی مه‌گلد', category: 'انگشتر',
             description: 'طراحی ظریف و ماندگار',
-            image_url: gallery?.image_url ?? (id.endsWith('012') ? null : '/new-store/grok_1797711581684.jpg'),
+            image_url: gallery ? gallery.image_url : '/new-store/grok_1797711581684.jpg',
             gallery_images: gallery?.gallery_images ?? [
               { url: '/new-store/grok_1797711581684.jpg' },
               { url: '/new-store/1797776617566.jpg' }
