@@ -152,6 +152,16 @@ $$;
 ALTER TABLE mahgold_private.manual_quote_audit OWNER TO mahgoldi_mahgold_stage;
 ALTER TABLE mahgold_private.manual_quote_audit
   ADD COLUMN IF NOT EXISTS session_id uuid REFERENCES mahgold_private.auth_sessions(id) ON DELETE RESTRICT;
+DO $manual_quote_step_up_guard$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM mahgold_private.manual_quote_audit WHERE step_up_id IS NULL
+  ) THEN
+    RAISE EXCEPTION 'STOP: manual quote audit contains rows without Step-up MFA evidence';
+  END IF;
+END
+$manual_quote_step_up_guard$;
+ALTER TABLE mahgold_private.manual_quote_audit ALTER COLUMN step_up_id SET NOT NULL;
 ALTER FUNCTION mahgold_private.admin_set_manual_gold18_quote(text,text,numeric,text)
   OWNER TO mahgoldi_mahgold_stage;
 
