@@ -249,7 +249,7 @@ try {
         bandCenterOffset: Math.abs((rect(inner).x + rect(inner).width / 2) - (window.innerWidth / 2)),
         bandVerticalCenterOffset: Math.abs((rect(band).y + rect(band).height / 2) - (rect(document.querySelector('.hero')).y + rect(document.querySelector('.hero')).height / 2)),
         eyebrowColor: getComputedStyle(eyebrow).color,
-        metalMid: getComputedStyle(document.body).getPropertyValue('--metal-mid').trim(),
+        accent: getComputedStyle(document.body).getPropertyValue('--mg-accent').trim(),
         mark: rect(mark),
         wordmark: rect(wordmark),
         sloganPresent: document.body.innerText.includes('طلایی که نور را نگه می‌دارد'),
@@ -269,7 +269,7 @@ try {
       assert.ok(defaultPaletteVisuals.mark.width <= viewport.width - 40, 'mobile centered M mark exceeds viewport width');
       assert.ok(defaultPaletteVisuals.wordmark.width <= viewport.width - 40, 'mobile Mahgold wordmark exceeds viewport width');
     }
-    const themeNames = ['default', 'rose', 'burgundy', 'emerald', 'purple', 'navy'];
+    const themeNames = ['burgundy', 'amethyst', 'rose', 'sapphire', 'emerald', 'noir-gold'];
     const observedBaseColors = new Set();
     for (const skin of themeNames) {
       await page.locator('.skin-dot[data-skin="' + skin + '"]').click();
@@ -283,12 +283,12 @@ try {
         eyebrow: getComputedStyle(document.querySelector('.hero-eyebrow')).color
       }));
       assert.ok(palette.base, skin + ' base color token is empty');
-      assert.equal(palette.brand, palette.base, skin + ' brand token is not connected to the selected base color');
+      assert.equal(palette.accent, palette.base, skin + ' accent token is not connected to the selected base color');
       assert.ok(palette.background, skin + ' background token is empty');
       observedBaseColors.add(palette.base);
       assert.equal(await page.evaluate(() => localStorage.getItem('mahgold_v2_skin')), skin, skin + ' selection was not persisted');
       if (skin === 'rose') {
-        assert.notEqual(palette.metalMid, defaultPaletteVisuals.metalMid, 'palette-dependent metallic token did not change');
+        assert.notEqual(palette.accent, defaultPaletteVisuals.accent, 'palette-dependent accent token did not change');
         const selectedBase = palette.base;
         await page.goto(origin + '/new-store/shop/', { waitUntil: 'networkidle' });
         assert.equal(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--band-main').trim()), selectedBase, 'selected palette was not restored on shop page');
@@ -302,8 +302,8 @@ try {
       }
     }
     assert.equal(observedBaseColors.size, 6, 'the six palette options do not produce six distinct base colors');
-    await page.locator('.skin-dot[data-skin="default"]').click();
-    assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-default')), 'default skin did not restore');
+    await page.locator('.skin-dot[data-skin="burgundy"]').click();
+    assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-burgundy') && el.classList.contains('skin-default')), 'PR83 burgundy base skin did not restore');
 
     await page.locator('.builder .option-btn[data-type="metal"]').nth(1).click();
     assert.ok((await page.locator('#builder-selection').innerText()).includes('طلای سفید'), 'design configurator selection did not update');
@@ -325,7 +325,7 @@ try {
     for (const standalonePage of ['categories.html', 'atelier.html', 'contact.html']) {
       await page.goto(origin + '/new-store/' + standalonePage, { waitUntil: 'networkidle' });
       assert.ok(await page.locator('.header .mahgold-logo').evaluate(img => img.complete && img.naturalWidth > 0), standalonePage + ': logo did not load');
-      assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-default') || el.classList.contains('skin-rose') || el.classList.contains('skin-burgundy') || el.classList.contains('skin-emerald') || el.classList.contains('skin-purple') || el.classList.contains('skin-navy')), standalonePage + ': no global palette applied');
+      assert.ok(await page.locator('body').evaluate(el => el.classList.contains('skin-default') || el.classList.contains('skin-burgundy') || el.classList.contains('skin-amethyst') || el.classList.contains('skin-rose') || el.classList.contains('skin-sapphire') || el.classList.contains('skin-emerald') || el.classList.contains('skin-noir-gold')), standalonePage + ': no global palette applied');
       const standaloneToggle = page.locator('#menu-toggle');
       await standaloneToggle.click();
       assert.equal(await standaloneToggle.getAttribute('aria-expanded'), 'true', standalonePage + ': standalone menu did not open');
