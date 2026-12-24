@@ -126,7 +126,7 @@
     curtain.id = 'editorial-menu';
     curtain.setAttribute('aria-label', 'منوی اصلی مه‌گلد');
     curtain.setAttribute('aria-hidden', 'true');
-    curtain.innerHTML = '<span class="menu-close-label">CLOSE ✕</span><nav class="menu-curtain-links" aria-label="ناوبری فروشگاه"></nav>';
+    curtain.innerHTML = '<nav class="menu-curtain-links" aria-label="ناوبری فروشگاه"></nav>';
     const links = curtain.querySelector('.menu-curtain-links');
     Array.from(nav.querySelectorAll('a')).forEach((anchor, index) => {
       const item = document.createElement('a');
@@ -136,7 +136,6 @@
       links.append(item);
     });
     document.body.append(curtain);
-    const closeLabel = curtain.querySelector('.menu-close-label');
     let previousFocus = null;
     const close = () => {
       curtain.classList.remove('is-open');
@@ -153,12 +152,10 @@
       toggle.setAttribute('aria-expanded', 'true');
       toggle.setAttribute('aria-label', 'بستن منو');
       document.body.classList.add('menu-open');
-      closeLabel.textContent = 'CLOSE ✕';
       const firstLink = links.querySelector('a');
       if (firstLink) window.setTimeout(() => firstLink.focus({ preventScroll:true }), reducedMotion ? 0 : 360);
     };
     toggle.addEventListener('click', () => toggle.getAttribute('aria-expanded') === 'true' ? close() : open());
-    closeLabel.addEventListener('click', close);
     curtain.addEventListener('click', (event) => {
       if (event.target === curtain) close();
       const link = event.target.closest('a');
