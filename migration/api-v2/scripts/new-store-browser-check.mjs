@@ -207,7 +207,6 @@ try {
     assert.equal(await autoPricedCard.locator('.home-product-stock').innerText(), 'ناموجود', 'out-of-stock state is missing');
     assert.equal(await autoPricedCard.locator('.home-product-footer .product-price').innerText(), 'استعلام قیمت', 'unverified automatic price must not be displayed as a confirmed amount');
     assert.ok((await page.locator('#product-grid').innerText()).includes('انگشتر آزمایشی مه‌گلد'), 'product fixture missing from collection');
-    const autoPricedCard = page.locator('#product-grid .product-card').filter({ hasText:'دستبند چرمی آزمایشی' });
 
     const firstProductLink = page.locator('#product-grid .product-card').first();
     const productLinkUrl = new URL(await firstProductLink.getAttribute('href'), origin);
