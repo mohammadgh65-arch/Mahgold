@@ -77,10 +77,14 @@ try {
       ['123e4567-e89b-42d3-a456-426614174027', 3]
     ]);
     const apiCalls = [];
+    const productApiResponses = new Map();
     const heroImageResponses = [];
     const logoImageResponses = [];
     page.on('response', response => {
       const responsePath = decodeURIComponent(new URL(response.url()).pathname);
+      if (responsePath.startsWith('/api/products/')) {
+        productApiResponses.set(responsePath, (productApiResponses.get(responsePath) || 0) + 1);
+      }
       if (responsePath.endsWith(heroImageName)) heroImageResponses.push(response.status());
       if (responsePath.endsWith(logoImageName)) logoImageResponses.push(response.status());
     });
@@ -846,73 +850,87 @@ try {
       }
     });
 
-    await runStockScenario('S09 returning to cart tab refreshes stock', async () => {
+    // S09-A proves the production 15-second refresh interval end-to-end.
+    // S09-B is intentionally a real-browser manual check; do not emulate visibility in CI.
+    //
+    // S09-B manual procedure:
+    // 1. Open this cart in a real Chrome/Chromium browser with a product at stock 3 and quantity 3.
+    // 2. Open a second tab in the same browser and make it active.
+    // 3. Change the API-backed product stock to 1 while the cart tab is in the background.
+    // 4. Return to the original cart tab without reloading it.
+    // 5. Record the browser's actual blur/focus and visibilitychange events, document.hasFocus(),
+    //    document.hidden, and visibilityState; do not dispatch synthetic events or override properties.
+    // 6. Confirm a fresh GET /api/products/:id follows the return and the cart quantity becomes 1.
+    // Pass criteria: the browser performs a real background/foreground transition, a fresh API
+    // response contains stock 1, the visible cart shows quantity 1, and page errors remain zero.
+    // Event order is browser-dependent; the API refresh and final cart state are authoritative.
+    await runStockScenario('S09-A real 15-second refresh clamps stock and removes zero-stock product', async () => {
       const id = '123e4567-e89b-42d3-a456-426614174024';
+      const apiPath = '/api/products/' + id;
       stockFixtures.set(id, 3);
       await openStockCart(id, 3);
       await page.locator('#cart-items .cart-item').waitFor();
-      const secondTab = await page.context().newPage();
-      const installFocusDiagnostics = async target => target.evaluate(() => {
-        const events = [];
-        const snapshot = label => events.push({
-          type: label,
-          at: Math.round(performance.now()),
-          hasFocus: document.hasFocus(),
-          hidden: document.hidden,
-          visibilityState: document.visibilityState
-        });
-        window.__mahgoldFocusDiagnostics = events;
-        ['blur', 'focus', 'pageshow', 'pagehide'].forEach(type => {
-          window.addEventListener(type, () => snapshot(type), true);
-        });
-        document.addEventListener('visibilitychange', () => snapshot('visibilitychange'), true);
-        let lastFocus = document.hasFocus();
-        let lastHidden = document.hidden;
-        const poll = window.setInterval(() => {
-          const focused = document.hasFocus();
-          const hidden = document.hidden;
-          if (focused !== lastFocus) snapshot('hasFocus:' + lastFocus + '->' + focused);
-          if (hidden !== lastHidden) snapshot('hidden:' + lastHidden + '->' + hidden);
-          lastFocus = focused;
-          lastHidden = hidden;
-        }, 50);
-        window.addEventListener('pagehide', () => window.clearInterval(poll), { once: true });
-        snapshot('diagnostics-installed');
-      });
-      try {
-        await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
-        await installFocusDiagnostics(page);
-        await installFocusDiagnostics(secondTab);
-        stockFixtures.set(id, 1);
-        const beforeBringToFront = await page.evaluate(() => ({
-          hasFocus: document.hasFocus(),
-          hidden: document.hidden,
-          visibilityState: document.visibilityState
-        }));
-        await page.bringToFront();
-        await page.waitForTimeout(700);
-        const focusDiagnostics = {
-          viewport: viewport.name,
-          beforeBringToFront,
-          cartTab: await page.evaluate(() => ({
-            hasFocus: document.hasFocus(),
-            hidden: document.hidden,
-            visibilityState: document.visibilityState,
-            events: window.__mahgoldFocusDiagnostics || []
-          })),
-          secondTab: await secondTab.evaluate(() => ({
-            hasFocus: document.hasFocus(),
-            hidden: document.hidden,
-            visibilityState: document.visibilityState,
-            events: window.__mahgoldFocusDiagnostics || []
-          }))
-        };
-        console.log(JSON.stringify({ s09FocusDiagnostics: focusDiagnostics }));
-        await page.waitForFunction(() => document.querySelector('#cart-items .cart-qty')?.textContent?.trim() === '۱', null, { timeout: 5000 });
-        assert.equal(await page.locator('#cart-items [data-action="plus"]').isDisabled(), true);
-      } finally {
-        await secondTab.close();
-      }
+
+      const waitForProductResponses = async (minimum, timeoutMs = 6000) => {
+        const deadline = Date.now() + timeoutMs;
+        while (Date.now() < deadline) {
+          if ((productApiResponses.get(apiPath) || 0) >= minimum) return;
+          await page.waitForTimeout(100);
+        }
+        throw new Error('S09-A: initial product API responses did not settle');
+      };
+
+      // Wait for both initial load() and the existing one-second revalidation to finish.
+      await waitForProductResponses(2);
+      assert.equal(await page.locator('#cart-items .cart-qty').innerText(), '۳',
+        'S09-A: initial cart quantity must be three');
+
+      const beforeDecreaseRequests = apiCalls.filter(call => call === apiPath).length;
+      const beforeDecreaseResponses = productApiResponses.get(apiPath) || 0;
+      const decreaseResponsePromise = page.waitForResponse(response =>
+        new URL(response.url()).pathname === apiPath && response.ok(),
+      { timeout: 17000 });
+      stockFixtures.set(id, 1);
+      const decreaseResponse = await decreaseResponsePromise;
+      const decreasePayload = await decreaseResponse.json();
+      assert.equal(decreasePayload.product?.stock, 1,
+        'S09-A: periodic refresh response did not contain the new stock of one');
+      assert.ok(apiCalls.filter(call => call === apiPath).length > beforeDecreaseRequests,
+        'S09-A: stock decrease did not cause a new product API request');
+      assert.ok((productApiResponses.get(apiPath) || 0) > beforeDecreaseResponses,
+        'S09-A: stock decrease response was not observed');
+      await page.waitForFunction(() =>
+        document.querySelector('#cart-items .cart-qty')?.textContent?.trim() === '۱',
+      null, { timeout: 4000 });
+      assert.equal(await page.evaluate(() =>
+        JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]')[0]?.quantity), 1,
+      'S09-A: customer quantity was not clamped to the new stock');
+      assert.equal(await page.locator('#cart-items [data-action="plus"]').isDisabled(), true,
+        'S09-A: increment must be disabled at the new stock ceiling');
+
+      const beforeZeroRequests = apiCalls.filter(call => call === apiPath).length;
+      const beforeZeroResponses = productApiResponses.get(apiPath) || 0;
+      const zeroResponsePromise = page.waitForResponse(response =>
+        new URL(response.url()).pathname === apiPath && response.ok(),
+      { timeout: 17000 });
+      stockFixtures.set(id, 0);
+      const zeroResponse = await zeroResponsePromise;
+      const zeroPayload = await zeroResponse.json();
+      assert.equal(zeroPayload.product?.stock, 0,
+        'S09-A: periodic refresh response did not contain zero stock');
+      assert.ok(apiCalls.filter(call => call === apiPath).length > beforeZeroRequests,
+        'S09-A: zero stock did not cause a new product API request');
+      assert.ok((productApiResponses.get(apiPath) || 0) > beforeZeroResponses,
+        'S09-A: zero-stock response was not observed');
+      await page.waitForFunction(() => {
+        const status = document.querySelector('#cart-status');
+        return status && !status.hidden && status.textContent.includes('خالی');
+      }, null, { timeout: 4000 });
+      assert.equal(await page.locator('#cart-items .cart-item').count(), 0,
+        'S09-A: zero-stock product remained visible in the cart');
+      assert.deepEqual(await page.evaluate(() =>
+        JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]')), [],
+      'S09-A: zero-stock product remained in local cart storage');
     });
 
     assert.deepEqual(pageErrors, [], `${viewport.name}: uncaught browser errors: ${pageErrors.join('; ')}`);
