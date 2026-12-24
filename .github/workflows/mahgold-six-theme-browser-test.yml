@@ -32,6 +32,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22.23.0
+      - name: Install isolated API test dependencies
+        working-directory: migration/api-v2
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run catalog API contract tests
+        working-directory: migration/api-v2
+        run: node --test catalog.test.js
 
       - name: Build isolated storefront package
         run: |
