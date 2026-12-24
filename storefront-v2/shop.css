@@ -18,7 +18,9 @@
 .shop-control-status{font-size:10px;color:var(--cream-muted)}
 .shop-sort{display:grid;gap:8px;max-width:230px;margin-top:12px;font-size:10px;color:var(--cream-muted)}
 .shop-sort-select{width:100%;min-height:40px;padding:0 12px;border:1px solid color-mix(in srgb,var(--metal-mid) 35%,transparent);border-radius:2px;background:var(--band-dark);color:var(--cream);font:inherit;outline:none}
-.shop-sort-select:focus{border-color:var(--metal-hi)}\n.shop-availability{display:flex;align-items:center;gap:9px;width:max-content;max-width:100%;margin-top:5px;font-size:10px;color:var(--cream-muted);cursor:pointer}\n.shop-availability input{width:16px;height:16px;margin:0;accent-color:var(--metal-hi);cursor:pointer}
+.shop-sort-select:focus{border-color:var(--metal-hi)}
+.shop-availability{display:flex;align-items:center;gap:9px;width:max-content;max-width:100%;margin-top:5px;font-size:10px;color:var(--cream-muted);cursor:pointer}
+.shop-availability input{width:16px;height:16px;margin:0;accent-color:var(--metal-hi);cursor:pointer}
 .shop-results{padding-top:30px}
 .shop-results-heading{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:20px}
 .shop-results-heading h2{font-size:clamp(18px,2.4vw,25px);font-weight:400;margin:0}
