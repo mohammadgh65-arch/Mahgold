@@ -1,4 +1,4 @@
--- Talasanj provider health state (design-approved schema candidate).
+-- Talasanj provider health state (implementation draft; approval required).
 -- DRAFT ONLY: do not execute on Stage or Production without separate owner approval.
 -- This relation records operational health only; it does not change pricing or quote data.
 
