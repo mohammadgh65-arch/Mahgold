@@ -935,7 +935,7 @@ try {
     });
 
 
-    await runStockScenario('S09-B headed Chromium tab return triggers a real visibility refresh', async () => {
+    await runStockScenario('S09-B headed Chromium window lifecycle and cart-tab return trigger a real visibility refresh', async () => {
       const id = '123e4567-e89b-42d3-a456-426614174029';
       const apiPath = '/api/products/' + id;
       stockFixtures.set(id, 3);
@@ -950,7 +950,7 @@ try {
       const secondTab = headedContext.pages()[0] || await headedContext.newPage();
       secondTab.on('pageerror', error => pageErrors.push(error.stack || error.message));
       await secondTab.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
-      const headedPage = await headedContext.newPage({ background: true });
+      const headedPage = await headedContext.newPage();
       headedPage.on('pageerror', error => pageErrors.push(error.stack || error.message));
       headedPage.on('response', response => {
         const responsePath = decodeURIComponent(new URL(response.url()).pathname);
@@ -1017,6 +1017,23 @@ try {
         const refreshResponsePromise = headedPage.waitForResponse(response =>
           new URL(response.url()).pathname === apiPath && response.ok(),
         { timeout: 6000 });
+        const browserSession = await headedContext.newCDPSession(headedPage);
+        const { windowId } = await browserSession.send('Browser.getWindowForTarget');
+        await browserSession.send('Browser.setWindowBounds', {
+          windowId,
+          bounds: { windowState: 'minimized' }
+        });
+        const minimizedState = await headedPage.evaluate(() => ({
+          hasFocus: document.hasFocus(),
+          hidden: document.hidden,
+          visibilityState: document.visibilityState
+        }));
+        assert.equal(minimizedState.hidden, true,
+          'S09-B: minimizing the real Chromium window did not hide the cart document');
+        await browserSession.send('Browser.setWindowBounds', {
+          windowId,
+          bounds: { windowState: 'normal' }
+        });
         await headedPage.bringToFront();
         await headedPage.waitForFunction(() => document.hidden === false, null, { polling: 100, timeout: 5000 });
         const foregroundState = await headedPage.evaluate(() => ({
@@ -1053,6 +1070,7 @@ try {
           s09BVisibilityDiagnostics: {
             viewport: viewport.name,
             backgroundState,
+            minimizedState,
             foregroundState,
             events: visibilityEvents
           }
