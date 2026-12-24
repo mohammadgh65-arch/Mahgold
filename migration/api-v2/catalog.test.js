@@ -31,12 +31,20 @@ test('catalog search parser accepts bounded plain text and normalizes whitespace
   assert.deepEqual(parseSearchQuery('  انگشتر  '), { ok: true, query: 'انگشتر' });
   assert.deepEqual(parseSearchQuery('   '), { ok: true, query: null });
   assert.equal(parseSearchQuery('x'.repeat(101)).ok, false);
-  assert.equal(parseSearchQuery('bad\nquery').ok, false);
+  assert.equal(parseSearchQuery('bad
+query').ok, false);
   assert.equal(parseSearchQuery(['انگشتر']).ok, false);
 });
 
 
-test('catalog availability parser allows all or available only', () => {\n  assert.deepEqual(parseAvailability(undefined), { ok: true, availability: 'all' });\n  assert.deepEqual(parseAvailability('all'), { ok: true, availability: 'all' });\n  assert.deepEqual(parseAvailability('available'), { ok: true, availability: 'available' });\n  for (const value of ['out-of-stock', '', ['available']]) assert.equal(parseAvailability(value).ok, false);\n});\n\ntest('catalog sort parser allows only newest and oldest modes', () => {
+test('catalog availability parser allows all or available only', () => {
+  assert.deepEqual(parseAvailability(undefined), { ok: true, availability: 'all' });
+  assert.deepEqual(parseAvailability('all'), { ok: true, availability: 'all' });
+  assert.deepEqual(parseAvailability('available'), { ok: true, availability: 'available' });
+  for (const value of ['out-of-stock', '', ['available']]) assert.equal(parseAvailability(value).ok, false);
+});
+
+test('catalog sort parser allows only newest and oldest modes', () => {
   assert.deepEqual(parseSort(undefined), { ok: true, sort: 'newest' });
   assert.deepEqual(parseSort('newest'), { ok: true, sort: 'newest' });
   assert.deepEqual(parseSort('oldest'), { ok: true, sort: 'oldest' });
@@ -283,7 +291,8 @@ test('GET products returns a stable next cursor and resumes without gaps', async
   assert.equal(secondValues[2], '2026-12-03 10:00:00+00');
   assert.equal(secondValues[3], secondId);
   assert.equal(secondValues[4], 'newest');
-  assert.equal(secondValues[5], 'all');\n  assert.equal(secondValues[6], 3);
+  assert.equal(secondValues[5], 'all');
+  assert.equal(secondValues[6], 3);
 });
 
 test('GET products supports oldest-first ordering with stable cursor parameters', async t => {
@@ -315,7 +324,8 @@ test('GET products filters to positive stock when availability is available', as
 test('GET products rejects malformed search queries before querying the database', async t => {
   let queried = false;
   const base = await serve({ async query() { queried = true; return { rows: [], rowCount: 0 }; } }, t);
-  for (const query of ['x'.repeat(101), 'bad\nquery']) {
+  for (const query of ['x'.repeat(101), 'bad
+query']) {
     const response = await fetch(base + '/api/products?q=' + encodeURIComponent(query));
     assert.equal(response.status, 400);
     assert.deepEqual(await response.json(), { ok: false, error: 'invalid_catalog_query' });
