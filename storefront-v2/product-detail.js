@@ -10,14 +10,13 @@
   const formatWeight = value => Number.isFinite(Number(value)) ? number.format(Number(value)) + ' گرم' : '—';
   const formatMoney = value => Number.isFinite(Number(value)) ? number.format(Math.round(Number(value))) + ' تومان' : 'استعلام قیمت';
   const id = new URLSearchParams(location.search).get('id') || '';
+  const cartStore = window.MahgoldCartStore;
   const syncCartCount = () => {
-    try {
-      const items = JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]');
-      const count = Array.isArray(items) ? items.reduce((sum,item) => sum + Math.max(0,Number(item?.quantity)||0),0) : 0;
-      document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(count));
-    } catch { document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = '۰'); }
+    const count = cartStore.read().reduce((sum,item) => sum + item.quantity,0);
+    document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(count));
   };
-  window.addEventListener('storage', event => { if(event.key === 'mahgold_v2_cart') syncCartCount(); });
+  window.addEventListener('storage', event => { if(event.key === cartStore.key) syncCartCount(); });
+  window.addEventListener('mahgold:cart-change', syncCartCount);
   syncCartCount();
   const status = $('product-detail-status');
   const showError = message => { status.hidden = false; status.textContent = message; $('product-detail').hidden = true; };
@@ -73,18 +72,24 @@
       addButton.id = 'add-product-to-cart';
       addButton.textContent = Number(product.stock) > 0 ? 'افزودن به سبد خرید' : 'ناموجود';
       addButton.disabled = !(Number(product.stock) > 0);
-      addButton.addEventListener('click', () => {
-        const key = 'mahgold_v2_cart';
-        let items = [];
-        try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(saved)) items = saved; } catch {}
-        const existing = items.find(item => item && item.id === product.id);
-        if (existing) existing.quantity = Math.min(Number(product.stock), Math.max(1, Number(existing.quantity) || 1) + 1);
-        else items.push({ id: product.id, quantity: 1 });
-        localStorage.setItem(key, JSON.stringify(items));
-        document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(items.reduce((sum,item) => sum + Math.max(0,Number(item.quantity)||0),0)));
-        const original = addButton.textContent;
-        addButton.textContent = 'به سبد خرید اضافه شد';
-        window.setTimeout(() => { addButton.textContent = original; }, 1600);
+      addButton.addEventListener('click', async () => {
+        addButton.disabled = true;
+        try {
+          await cartStore.update(items => {
+            const existing = items.find(item => item.id === product.id);
+            if (existing) existing.quantity = Math.min(Number(product.stock), existing.quantity + 1);
+            else items.push({id:product.id,quantity:1});
+            return items;
+          });
+          syncCartCount();
+          addButton.textContent = 'به سبد خرید اضافه شد';
+          window.setTimeout(() => { addButton.textContent = 'افزودن به سبد خرید'; }, 1600);
+        } catch {
+          addButton.textContent = 'ذخیره سبد ممکن نشد';
+          window.setTimeout(() => { addButton.textContent = 'افزودن به سبد خرید'; }, 1600);
+        } finally {
+          addButton.disabled = !(Number(product.stock) > 0);
+        }
       });
       $('product-description').insertAdjacentElement('afterend', addButton);
       status.hidden = true;

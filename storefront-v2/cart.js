@@ -6,8 +6,9 @@
   const money = value => number.format(Math.round(Number(value))) + ' تومان';
   const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const validId = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ''));
-  const read = () => { try { const value = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(value) ? value.filter(item => item && validId(item.id) && Number.isInteger(Number(item.quantity)) && Number(item.quantity) > 0).map(item => ({id:item.id,quantity:Math.min(99,Number(item.quantity))})) : []; } catch { return []; } };
-  const write = items => { localStorage.setItem(KEY, JSON.stringify(items)); syncCartCount(items); };
+  const store = window.MahgoldCartStore;
+  const read = () => store.read();
+  const write = items => syncCartCount(items);
   const syncCartCount = items => document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(items.reduce((sum,item) => sum + item.quantity,0)));
   const status = message => { $('cart-status').hidden = false; $('cart-status').textContent = message; $('cart-layout').hidden = true; };
   async function fetchProduct(id) {
@@ -38,26 +39,36 @@
     if (!root.children.length) status('سبد خرید شما خالی است یا محصولات انتخاب‌شده دیگر موجود نیستند.');
     else if (hasInquiry) { const note=document.createElement('p');note.className='cart-disclaimer';note.textContent='حداقل یک محصول برای نمایش قیمت نهایی نیازمند استعلام است.';root.append(note); }
   }
-  function change(id, action, stock) {
-    const items = read(), item = items.find(row => row.id === id);
-    if (!item) return;
-    if (action === 'remove') items.splice(items.indexOf(item),1);
-    if (action === 'minus') item.quantity = Math.max(1,item.quantity - 1);
-    if (action === 'plus') item.quantity = Math.min(Number(stock) || 1,item.quantity + 1);
-    write(items); load();
+  async function change(id, action, stock) {
+    try {
+      await store.update(items => {
+        const item = items.find(row => row.id === id);
+        if (!item) return items;
+        if (action === 'remove') return items.filter(row => row.id !== id);
+        if (action === 'minus') item.quantity = Math.max(1,item.quantity - 1);
+        if (action === 'plus') item.quantity = Math.min(Number(stock) || 1,item.quantity + 1);
+        return items;
+      });
+    } catch { status('ذخیره تغییرات سبد خرید ممکن نشد. دوباره تلاش کنید.'); }
   }
   async function load() {
-    const items = read(); write(items);
+    const items = read(); syncCartCount(items);
     if (!items.length) { status('سبد خرید شما خالی است.'); return; }
     status('در حال دریافت دوباره اطلاعات و قیمت محصولات…');
     try {
       const results = await Promise.all(items.map(item => fetchProduct(item.id)));
       const products = new Map(items.map((item,index) => [item.id,results[index]]));
       const available = items.filter(item => { const p=products.get(item.id); return p && Number(p.stock)>0; });
-      if (available.length !== items.length) write(available);
+      if (available.length !== items.length) {
+        const availableIds = new Set(available.map(item => item.id));
+        const unavailableIds = new Set(items.filter(item => !availableIds.has(item.id)).map(item => item.id));
+        await store.update(current => current.filter(item => !unavailableIds.has(item.id)));
+        return;
+      }
       render(available,products);
     } catch { status('دریافت اطلاعات سبد خرید ممکن نشد. اتصال را بررسی و دوباره صفحه را بارگذاری کنید.'); }
   }
   window.addEventListener('storage',event => { if(event.key===KEY) load(); });
+  window.addEventListener('mahgold:cart-change',event => { syncCartCount(event.detail.items); load(); });
   load();
 })();

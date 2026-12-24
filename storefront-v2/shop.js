@@ -12,14 +12,13 @@
   };
   const state = { category:'', query:'', cursor:null, hasMore:false, products:[], loading:false, request:0 };
   const status = message => { $('shop-status').hidden = false; $('shop-status').textContent = message; $('shop-products').hidden = true; };
+  const cartStore = window.MahgoldCartStore;
   const syncCartCount = () => {
-    try {
-      const items = JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]');
-      const count = Array.isArray(items) ? items.reduce((sum,item) => sum + Math.max(0,Number(item?.quantity)||0),0) : 0;
-      document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(count));
-    } catch { document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = '۰'); }
+    const count = cartStore.read().reduce((sum,item) => sum + item.quantity,0);
+    document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(count));
   };
-  window.addEventListener('storage', event => { if (event.key === 'mahgold_v2_cart') syncCartCount(); });
+  window.addEventListener('storage', event => { if(event.key === cartStore.key) syncCartCount(); });
+  window.addEventListener('mahgold:cart-change', syncCartCount);
   syncCartCount();
 
   async function get(path) {
