@@ -167,11 +167,13 @@
     searchTimer = window.setTimeout(() => loadProducts(true), 280);
   });
   $('shop-load-more').addEventListener('click', () => { if (!state.loading && state.hasMore) loadProducts(false); });
-  $('shop-availability').addEventListener('change', event => {
+  const availabilityControl = $('shop-availability');
+  if (availabilityControl) availabilityControl.addEventListener('change', event => {
     state.availability = event.target.checked ? 'available' : 'all';
     loadProducts(true);
   });
-  $('shop-sort').addEventListener('change', event => {
+  const sortControl = $('shop-sort');
+  if (sortControl) sortControl.addEventListener('change', event => {
     const nextSort = event.target.value;
     if (nextSort !== 'newest' && nextSort !== 'oldest') return;
     if (state.sort === nextSort) return;
