@@ -1,0 +1,47 @@
+name: Mahgold functional storefront homepage browser test
+
+on:
+  push:
+    branches:
+      - feature/storefront-functional-20261224
+    paths:
+      - 'storefront-v2/**'
+      - 'scripts/build-pages.js'
+      - 'migration/api-v2/scripts/new-store-browser-check.mjs'
+      - '.github/workflows/mahgold-storefront-home-browser-test.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mahgold-storefront-home-browser-test
+  cancel-in-progress: false
+
+jobs:
+  homepage-browser-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out functional storefront branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/storefront-functional-20261224
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.0
+      - name: Build storefront package
+        run: |
+          node scripts/build-pages.js
+          test -s dist/new-store/index.html
+          test -s dist/new-store/design-system.css
+          test -s dist/new-store/storefront-theme.js
+          test -s dist/new-store/shop/index.html
+          test -s dist/new-store/product.html
+          test -s dist/new-store/cart.html
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+      - name: Run homepage and storefront browser checks
+        run: node migration/api-v2/scripts/new-store-browser-check.mjs
