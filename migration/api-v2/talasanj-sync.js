@@ -46,6 +46,7 @@ function createTalasanjSyncRouter({ pool, client = null, syncSecret = null, pric
     const attemptId = health.newAttemptId();
     // Health persistence is best-effort and isolated from the atomic quote-ingestion transaction.
     const trackingEnabled = await health.beginAttempt(attemptId);
+    let failureRecorded = false;
     try {
       const quote = await client.fetchGold18kQuote();
       if (trackingEnabled) await health.markProviderSuccess(attemptId);
@@ -60,6 +61,7 @@ function createTalasanjSyncRouter({ pool, client = null, syncSecret = null, pric
         if (trackingEnabled) {
           const failure = classifyProviderFailure(error, 'database_ingest');
           await health.markFailure(attemptId, failure);
+          failureRecorded = true;
         }
         throw error;
       }
@@ -67,7 +69,7 @@ function createTalasanjSyncRouter({ pool, client = null, syncSecret = null, pric
       if (trackingEnabled) await health.markSyncSuccess(attemptId, quote.observed_at);
       return res.json({ ok: true, quote: result.rows[0].data });
     } catch (error) {
-      if (trackingEnabled && !(error && error._mahgoldHealthFailureRecorded)) {
+      if (trackingEnabled && !failureRecorded) {
         const failure = classifyProviderFailure(error);
         await health.markFailure(attemptId, failure);
       }
