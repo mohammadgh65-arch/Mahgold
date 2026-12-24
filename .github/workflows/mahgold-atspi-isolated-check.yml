@@ -219,6 +219,7 @@ jobs:
 
           cd "$TEST_DIR"
           cat > "$TEST_DIR/atspi-listener.py" <<'PY'
+          import copy
           import json
           import os
           import sys
@@ -816,6 +817,168 @@ jobs:
                   "observed": acceptance["self_tests"],
                   "reason": "The reusable CDP label parser failed a deterministic input test."
               })
+
+          # S09-F negative tests use isolated deep copies of the live, known-good evidence.
+          # The production acceptance inputs remain untouched.
+          negative_self_tests = []
+          baseline = evaluate_s09_active_tab(report, snapshots)
+          if baseline["status"] != "PASS":
+              negative_self_tests.append({
+                  "case": "known-good-baseline",
+                  "expected_status": "PASS",
+                  "observed_status": baseline["status"],
+                  "expected_diagnostic": None,
+                  "observed_diagnostic_codes": [item["code"] for item in baseline["diagnostics"]],
+                  "status": "FAIL",
+                  "reason": "Negative fault-injection tests require a passing baseline."
+              })
+          else:
+              def run_negative_test(case_name, mutated_report, mutated_snapshots, expected_code):
+                  observed = evaluate_s09_active_tab(mutated_report, mutated_snapshots)
+                  observed_codes = [item["code"] for item in observed["diagnostics"]]
+                  passed_test = observed["status"] == "FAIL" and expected_code in observed_codes
+                  negative_self_tests.append({
+                      "case": case_name,
+                      "expected_status": "FAIL",
+                      "observed_status": observed["status"],
+                      "expected_diagnostic": expected_code,
+                      "observed_diagnostic_codes": observed_codes,
+                      "status": "PASS" if passed_test else "FAIL"
+                  })
+
+              selected_report = copy.deepcopy(report)
+              selected_snapshots = copy.deepcopy(snapshots)
+              selected_event = next((
+                  event for event in selected_report.get("selected_events", [])
+                  if event.get("role") == "page-tab"
+                  and event.get("detail1") == 1
+                  and "selected" in event.get("states", [])
+                  and event.get("name") in {
+                      page.get("title")
+                      for sample in selected_snapshots
+                      for page in sample.get("pages", [])
+                  }
+              ), None)
+              if selected_event is None:
+                  negative_self_tests.append({
+                      "case": "selected-cdp-mismatch",
+                      "expected_status": "FAIL",
+                      "observed_status": "NOT_RUN",
+                      "expected_diagnostic": "SELECTED_STATE_MATCHES_CDP_FOR_ALL_THREE_TABS",
+                      "observed_diagnostic_codes": [],
+                      "status": "FAIL",
+                      "reason": "No confirmed SELECTED gain could be mapped to a CDP page."
+                  })
+              else:
+                  selected_page_index = next(
+                      page.get("index")
+                      for sample in selected_snapshots
+                      for page in sample.get("pages", [])
+                      if page.get("title") == selected_event.get("name")
+                  )
+                  selected_nearest = nearest_cdp_sample(
+                      selected_snapshots, selected_event.get("timestamp")
+                  )
+                  if selected_nearest is None:
+                      negative_self_tests.append({
+                          "case": "selected-cdp-mismatch",
+                          "expected_status": "FAIL",
+                          "observed_status": "NOT_RUN",
+                          "expected_diagnostic": "SELECTED_STATE_MATCHES_CDP_FOR_ALL_THREE_TABS",
+                          "observed_diagnostic_codes": [],
+                          "status": "FAIL",
+                          "reason": "No nearest CDP sample was available for the selected event."
+                      })
+                  else:
+                      selected_nearest["label"] = (
+                          "bringToFront-tab-2"
+                          if selected_page_index == 1 else "bringToFront-tab-1"
+                      )
+                      run_negative_test(
+                          "selected-cdp-mismatch", selected_report, selected_snapshots,
+                          "SELECTED_STATE_MATCHES_CDP_FOR_ALL_THREE_TABS"
+                      )
+
+              focused_report = copy.deepcopy(report)
+              focused_snapshots = copy.deepcopy(snapshots)
+              focus_target = next((
+                  item for item in focused_report.get("focus_cdp_correlations", [])
+                  if item.get("source_role") == "document-web"
+                  and item.get("focus_gain")
+                  and item.get("cdp_focus_agrees") is True
+              ), None)
+              if focus_target is None:
+                  negative_self_tests.append({
+                      "case": "focused-cdp-mismatch",
+                      "expected_status": "FAIL",
+                      "observed_status": "NOT_RUN",
+                      "expected_diagnostic": "DOCUMENT_FOCUSED_STATE_MATCHES_CDP_FOR_ALL_THREE_TABS",
+                      "observed_diagnostic_codes": [],
+                      "status": "FAIL",
+                      "reason": "No confirmed DOCUMENT_WEB FOCUSED gain was available to mutate."
+                  })
+              else:
+                  focus_target["cdp_focus_agrees"] = False
+                  run_negative_test(
+                      "focused-cdp-mismatch", focused_report, focused_snapshots,
+                      "DOCUMENT_FOCUSED_STATE_MATCHES_CDP_FOR_ALL_THREE_TABS"
+                  )
+
+              final_cdp_report = copy.deepcopy(report)
+              final_cdp_snapshots = copy.deepcopy(snapshots)
+              if not final_cdp_snapshots:
+                  negative_self_tests.append({
+                      "case": "final-cdp-active-tab-mismatch",
+                      "expected_status": "FAIL",
+                      "observed_status": "NOT_RUN",
+                      "expected_diagnostic": "FINAL_SELECTED_TAB_MATCHES_FINAL_CDP_ACTIVE_TAB",
+                      "observed_diagnostic_codes": [],
+                      "status": "FAIL",
+                      "reason": "No final CDP snapshot was available to mutate."
+                  })
+              else:
+                  final_selected_tree = (
+                      final_cdp_report.get("tab_tree_snapshots", [])[-1]
+                      if final_cdp_report.get("tab_tree_snapshots") else {}
+                  )
+                  final_selected_items = [
+                      item for item in final_selected_tree.get("tab_candidates", [])
+                      if item.get("role") == "page-tab" and "selected" in item.get("states", [])
+                  ]
+                  final_selected_title = (
+                      final_selected_items[0].get("name") if len(final_selected_items) == 1 else None
+                  )
+                  final_selected_index = next((
+                      page.get("index")
+                      for sample in final_cdp_snapshots
+                      for page in sample.get("pages", [])
+                      if page.get("title") == final_selected_title
+                  ), None)
+                  mismatch_index = 2 if final_selected_index == 1 else 1
+                  final_cdp_snapshots[-1]["label"] = "bringToFront-tab-" + str(mismatch_index)
+                  run_negative_test(
+                      "final-cdp-active-tab-mismatch", final_cdp_report, final_cdp_snapshots,
+                      "FINAL_SELECTED_TAB_MATCHES_FINAL_CDP_ACTIVE_TAB"
+                  )
+
+          acceptance["negative_self_tests"] = {
+              "status": "PASS" if negative_self_tests and all(
+                  item["status"] == "PASS" for item in negative_self_tests
+              ) and len(negative_self_tests) == 3 else "FAIL",
+              "passed": sum(1 for item in negative_self_tests if item["status"] == "PASS"),
+              "total": len(negative_self_tests),
+              "cases": negative_self_tests,
+              "mutation_isolation": "Each fault injection operates on deep copies; live acceptance inputs are unchanged."
+          }
+          if acceptance["negative_self_tests"]["status"] != "PASS":
+              acceptance["status"] = "FAIL"
+              acceptance["diagnostics"].append({
+                  "code": "NEGATIVE_SELF_TEST_FAILED",
+                  "expected": "all three controlled fault injections must be rejected with their specific diagnostic",
+                  "observed": acceptance["negative_self_tests"],
+                  "reason": "The evaluator did not reject at least one deliberately corrupted evidence fixture."
+              })
+
           report["s09_e_acceptance"] = acceptance
           report["s09_d_acceptance"] = acceptance
           output = json.dumps(report, indent=2)
@@ -823,7 +986,7 @@ jobs:
           with open(os.path.join(cdp_dir, "atspi-report.json"), "w", encoding="utf-8") as handle:
               handle.write(output)
           if report["s09_e_acceptance"]["status"] != "PASS":
-              print("S09-E active-tab validation failed; see diagnostics in atspi-report.json.", file=sys.stderr)
+              print("S09-F acceptance failed; see diagnostics in atspi-report.json.", file=sys.stderr)
               for diagnostic in report["s09_e_acceptance"]["diagnostics"]:
                   print(json.dumps(diagnostic, ensure_ascii=False), file=sys.stderr)
               sys.exit(1)
