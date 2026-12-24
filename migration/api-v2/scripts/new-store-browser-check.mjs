@@ -349,6 +349,12 @@ try {
       await page.locator('.skin-dot[data-skin="sapphire"]').click();
       assert.equal(await paletteToggle.getAttribute('aria-expanded'), 'false', standalonePage + ': palette did not close after selection');
       assert.equal(await page.evaluate(() => localStorage.getItem('mahgold_v2_skin')), 'sapphire', standalonePage + ': palette choice was not persisted');
+      if (standalonePage === 'contact.html') {
+        const phoneLink = page.locator('#contact-details a[href="tel:02100000000"]');
+        await phoneLink.waitFor({ state: 'visible' });
+        assert.ok((await phoneLink.innerText()).includes('02100000000'), 'contact page phone number was not made actionable');
+        assert.ok((await page.locator('#contact-details').innerText()).includes('نشانی آزمایشی فروشگاه'), 'contact page did not render the configured address');
+      }
       assert.ok(await standaloneLogo.evaluate(img => getComputedStyle(img).filter.includes('mahgold-logo-cutout')), standalonePage + ': transparent logo cutout filter is missing');
       assert.equal(await page.locator('.header .cart-link .cart-icon').count(), 1, standalonePage + ': basket icon is missing');
       const badgeGeometry = await page.locator('.header .cart-link .cart-count').evaluate(el => {
