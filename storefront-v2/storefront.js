@@ -128,6 +128,9 @@
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') close();
     });
+    if (window.MahgoldTheme && typeof window.MahgoldTheme.set === 'function') {
+      window.MahgoldTheme.set(window.MahgoldTheme.get());
+    }
   }
 
   function installEditorialMenu() {
