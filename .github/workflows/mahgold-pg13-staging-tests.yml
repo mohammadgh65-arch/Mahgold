@@ -83,6 +83,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-role-fixture.sql
       - name: Apply draft runtime privileges
         run: psql -v ON_ERROR_STOP=1 -f migration/003_runtime_privileges_pg13_DRAFT.sql
+      - name: Apply Talasanj provider health state draft to disposable PostgreSQL 13
+        run: psql -v ON_ERROR_STOP=1 -f migration/048_talasanj_provider_health_state_pg13_DRAFT.sql
       - name: Validate read-only Stage preflight query
         run: psql -v ON_ERROR_STOP=1 -f migration/000_stage_preflight_read_only.sql
       - name: Apply scoped customer business functions
@@ -99,6 +101,7 @@ jobs:
         run: |
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-regression.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-privileges-regression.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-provider-health.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-business-functions.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-checkout-privileges.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-customer-checkout-sms-otp.sql
@@ -114,6 +117,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/001_initial_schema_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/002_security_triggers_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/003_runtime_privileges_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/048_talasanj_provider_health_state_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/004_customer_business_functions_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/005_customer_checkout_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/046_customer_checkout_sms_otp_pg13_DRAFT.sql
@@ -553,6 +557,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/037_product_gallery_media_in_use_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/038_admin_product_gallery_read_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/039_public_media_storefront_references_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/048_talasanj_provider_health_state_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-product-gallery-contract.sql
       - name: Assert least privilege and owner transfer after non-superuser migrations
         env:
