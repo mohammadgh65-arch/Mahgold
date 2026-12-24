@@ -1042,23 +1042,28 @@ try {
         if (switchToSecondTab.error || switchToSecondTab.status !== 0) {
           throw new Error('S09-B could not switch to the second real Chromium tab: ' + (switchToSecondTab.stderr || switchToSecondTab.error?.message || switchToSecondTab.status));
         }
-        await headedPage.waitForFunction(() => document.hidden === true, null, {
-          polling: 100,
-          timeout: 7000
-        });
-        const backgroundState = await headedPage.evaluate(() => ({
-          hasFocus: document.hasFocus(),
-          hidden: document.hidden,
-          visibilityState: document.visibilityState,
-          events: window.__s09VisibilityEvents
-        }));
+        await headedPage.waitForTimeout(1000);
+        const [backgroundState, secondTabState] = await Promise.all([
+          headedPage.evaluate(() => ({
+            hasFocus: document.hasFocus(),
+            hidden: document.hidden,
+            visibilityState: document.visibilityState,
+            events: window.__s09VisibilityEvents
+          })),
+          secondTab.evaluate(() => ({
+            hasFocus: document.hasFocus(),
+            hidden: document.hidden,
+            visibilityState: document.visibilityState
+          }))
+        ]);
         console.log(JSON.stringify({
           s09BWindowSwitchDiagnostics: {
             viewport: viewport.name,
             browserWindowId,
             activeWindowId: spawnSync('xdotool', ['getactivewindow'], { encoding: 'utf8' }).stdout.trim(),
             x11InputFocusId: spawnSync('xdotool', ['getwindowfocus'], { encoding: 'utf8' }).stdout.trim(),
-            backgroundState
+            backgroundState,
+            secondTabState
           }
         }));
         assert.equal(backgroundState.hidden, true,
