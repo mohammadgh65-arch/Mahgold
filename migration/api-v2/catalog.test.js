@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
-const { createCatalogRouter, parseLimit } = require('./catalog');
+const { createCatalogRouter, parseLimit, parseSearchQuery } = require('./catalog');
 
 const NOW = Date.parse('2026-12-03T12:00:00.000Z');
 
@@ -24,6 +24,15 @@ test('catalog limit parser accepts bounded integers only', () => {
   for (const value of ['0', '101', '-1', '1.5', '1e2', 'abc', ['10']]) {
     assert.equal(parseLimit(value), null);
   }
+});
+
+test('catalog search parser accepts bounded plain text and normalizes whitespace', () => {
+  assert.deepEqual(parseSearchQuery(undefined), { ok: true, query: null });
+  assert.deepEqual(parseSearchQuery('  انگشتر  '), { ok: true, query: 'انگشتر' });
+  assert.deepEqual(parseSearchQuery('   '), { ok: true, query: null });
+  assert.equal(parseSearchQuery('x'.repeat(101)).ok, false);
+  assert.equal(parseSearchQuery('bad\\nquery').ok, false);
+  assert.equal(parseSearchQuery(['انگشتر']).ok, false);
 });
 
 
@@ -87,7 +96,7 @@ test('GET product detail rejects malformed IDs and hides missing or inactive pro
   assert.equal(queries, 1);
 });
 
-test('GET products uses parameterized filters and returns only active catalog rows', async t => {
+test('GET products applies parameterized category and full-text substring search filters', async t => {
   let query, values, categoryLookupValues;
   const rows = [{
     id: 'p1', name: 'Ring', category: 'انگشتر', price_toman: '1250000',
@@ -100,7 +109,7 @@ test('GET products uses parameterized filters and returns only active catalog ro
     }
     query = sql; values = params; return { rows, rowCount: rows.length };
   } }, t);
-  const response = await fetch(base + '/api/products?category=' + encodeURIComponent('انگشتر') + '&limit=12');
+  const response = await fetch(base + '/api/products?category=' + encodeURIComponent('انگشتر') + '&q=Ring&limit=12');
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.ok, true);
@@ -109,13 +118,19 @@ test('GET products uses parameterized filters and returns only active catalog ro
     pricing_mode: 'manual', stock: 4, pricing_status: 'manual', pricing_verified: true
   }]);
   assert.deepEqual(categoryLookupValues, ['انگشتر']);
-  assert.deepEqual(values, ['انگشتر', null, null, 13]);
+  assert.deepEqual(values, ['انگشتر', 'Ring', null, null, 13]);
   assert.match(query, /is_active = true/);
   assert.match(query, /EXISTS \(SELECT 1 FROM public\.categories c/);
   assert.match(query, /c\.is_active = true/);
   assert.doesNotMatch(query, /category IN/);
   assert.match(query, /pricing_mode/);
   assert.match(query, /category = \$1/);
+  assert.match(query, /position\(lower\(\$2\) in lower\(name\)\) > 0/);
+  assert.match(query, /position\(lower\(\$2\) in lower\(category\)\) > 0/);
+  assert.match(query, /position\(lower\(\$2\) in lower\(COALESCE\(description/);
+  assert.match(query, /created_at < \$3::timestamptz/);
+  assert.match(query, /created_at = \$3::timestamptz AND id > \$4::uuid/);
+  assert.match(query, /LIMIT \$5/);
   assert.match(query, /mahgold_private\.get_public_product_gallery\(id\) AS gallery_images/);
   assert.match(query, /created_at::text AS cursor_created_at/);
   assert.match(query, /created_at < \$2::timestamptz/);
@@ -258,9 +273,20 @@ test('GET products returns a stable next cursor and resumes without gaps', async
   assert.deepEqual(secondBody.products.map(p => p.id), [thirdId]);
   assert.equal(secondBody.has_more, false);
   assert.equal(secondBody.next_cursor, null);
-  assert.equal(secondValues[1], '2026-12-03 10:00:00+00');
-  assert.equal(secondValues[2], secondId);
-  assert.equal(secondValues[3], 3);
+  assert.equal(secondValues[2], '2026-12-03 10:00:00+00');
+  assert.equal(secondValues[3], secondId);
+  assert.equal(secondValues[4], 3);
+});
+
+test('GET products rejects malformed search queries before querying the database', async t => {
+  let queried = false;
+  const base = await serve({ async query() { queried = true; return { rows: [], rowCount: 0 }; } }, t);
+  for (const query of ['x'.repeat(101), 'bad%0Aquery']) {
+    const response = await fetch(base + '/api/products?q=' + encodeURIComponent(query));
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { ok: false, error: 'invalid_catalog_query' });
+  }
+  assert.equal(queried, false);
 });
 
 test('GET products rejects malformed cursors before querying the database', async t => {
