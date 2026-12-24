@@ -609,10 +609,17 @@ jobs:
           final_selected_index = page_index_by_title.get(final_selected[0].get("name")) if len(final_selected) == 1 else None
 
           selected_gain_correlations = []
+          ignored_unmapped_selected_gains = []
           for event in report.get("selected_events", []):
               if event.get("role") != "page-tab" or event.get("detail1") != 1:
                   continue
               page_index = page_index_by_title.get(event.get("name"))
+              if page_index is None:
+                  ignored_unmapped_selected_gains.append({
+                      "tab_name": event.get("name", ""),
+                      "reason": "transient AT-SPI page-tab name has no matching CDP page title"
+                  })
+                  continue
               event_time = event.get("timestamp", 0)
               nearest = min(
                   snapshots,
@@ -692,6 +699,7 @@ jobs:
           report["s09_d_acceptance"] = {
               "status": "PASS" if all(item["pass"] for item in criteria.values()) else "FAIL",
               "criteria": criteria,
+              "ignored_unmapped_selected_gains": ignored_unmapped_selected_gains,
               "passed": sum(1 for item in criteria.values() if item["pass"]),
               "total": len(criteria),
               "active_tab_rule": "AT-SPI PAGE_TAB with SELECTED is the primary tab signal; "
