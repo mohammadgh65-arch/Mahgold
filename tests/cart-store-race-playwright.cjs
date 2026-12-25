@@ -9,6 +9,7 @@ const SOURCE = fs.readFileSync(CART_STORE, 'utf8');
 const PRODUCT_ID = '123e4567-e89b-42d3-a456-426614174000';
 const ROUNDS = Number(process.env.ROUNDS || 80);
 
+let browser;
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
   res.end('<!doctype html><html><head><meta charset="utf-8"></head><body>cart race fixture</body></html>');
@@ -17,19 +18,19 @@ const server = http.createServer((req, res) => {
 (async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
-  const browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true });
   const context = await browser.newContext();
   await context.addInitScript(() => {
     try { Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined }); } catch {}
-    try { Object.defineProperty(window, 'indexedDB', { configurable: true, value: undefined }); } catch {}
+    try { if (window.indexedDB) window.indexedDB.open = () => { throw new Error('coordination_unavailable'); }; } catch {}
   });
   const a = await context.newPage();
   const b = await context.newPage();
   const url = `http://127.0.0.1:${address.port}/fixture`;
   await Promise.all([a.goto(url), b.goto(url)]);
   await Promise.all([a.addScriptTag({ content: SOURCE }), b.addScriptTag({ content: SOURCE })]);
-  const capabilityState = await a.evaluate(() => ({ webLocks: !!(navigator.locks && navigator.locks.request), indexedDB: ('indexedDB' in window) && !!window.indexedDB }));
-  assert.deepEqual(capabilityState, { webLocks: false, indexedDB: false }, 'Fixture must force the exact localQueue fallback path');
+  const capabilityState = await a.evaluate(() => ({ webLocks: !!(navigator.locks && navigator.locks.request), indexedDBOpen: (() => { try { window.indexedDB.open('probe'); return 'available'; } catch (error) { return error.message; } })() }));
+  assert.deepEqual(capabilityState, { webLocks: false, indexedDBOpen: 'coordination_unavailable' }, 'Fixture must force the exact localQueue fallback path');
 
   const reset = async items => {
     await a.evaluate(({ key, items }) => localStorage.setItem(key, JSON.stringify(items)), { key: 'mahgold_v2_cart', items });
@@ -95,5 +96,6 @@ const server = http.createServer((req, res) => {
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
+  try { await browser?.close(); } catch {}
   try { server.close(); } catch {}
 });
