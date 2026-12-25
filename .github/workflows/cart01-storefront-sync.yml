@@ -1,0 +1,112 @@
+name: CART-01 storefront sync verification
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - work/cart01-storefront-sync-20261226
+    paths:
+      - '.github/workflows/cart01-storefront-sync.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cart01-storefront-sync
+  cancel-in-progress: false
+
+jobs:
+  verify-cart01-storefront:
+    name: Verify pinned storefront commit with CART-01
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout exact Mahgold product commit
+        uses: actions/checkout@v4
+        with:
+          repository: mohammadgh65-arch/Mahgold
+          ref: c02570133698bdbc3d222fe90872a912e01ae76c
+          path: target
+
+      - name: Checkout immutable CART-01 test suite
+        uses: actions/checkout@v4
+        with:
+          repository: mohammadgh65-arch/mahgold-cart01-lab
+          ref: a43dea778e80731571ec72a4f174b25881791e10
+          path: cart01-lab
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.0
+
+      - name: Verify exact source commit and fail-closed implementation
+        working-directory: target
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "c02570133698bdbc3d222fe90872a912e01ae76c"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const source = fs.readFileSync('storefront-v2/cart-store.js', 'utf8');
+          if (source.includes('localQueue')) {
+            throw new Error('Unsafe localQueue fallback detected');
+          }
+          if (!source.includes('if (databasePromise === pending) databasePromise = undefined;')) {
+            throw new Error('IndexedDB retry recovery is missing');
+          }
+          if (!source.includes('return updateWithIndexedDb(mutator);')) {
+            throw new Error('Fail-closed IndexedDB coordination path is missing');
+          }
+          console.log('Pinned cart-store source checks passed.');
+          NODE
+
+      - name: Build isolated storefront
+        working-directory: target
+        run: |
+          set -euo pipefail
+          npm run build
+          test -s dist/new-store/cart-store.js
+          test -s dist/new-store/cart.html
+          test -s dist/new-store/product.html
+          cmp storefront-v2/cart-store.js dist/new-store/cart-store.js
+
+      - name: Install storefront browser runner
+        working-directory: target/migration/api-v2
+        run: |
+          npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+
+      - name: Run real storefront desktop and mobile browser checks
+        working-directory: target
+        run: node migration/api-v2/scripts/new-store-browser-check.mjs
+
+      - name: Install isolated CART-01 test runner
+        working-directory: cart01-lab
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund @playwright/test@1.57.0
+          npx playwright install --with-deps chromium
+
+      - name: Inject exact tested storefront cart-store into isolated fixture
+        run: |
+          set -euo pipefail
+          cp target/storefront-v2/cart-store.js cart01-lab/storefront-v2/cart-store.js
+          cmp target/storefront-v2/cart-store.js cart01-lab/storefront-v2/cart-store.js
+
+      - name: Run CART-01 core and fallback suites
+        working-directory: cart01-lab
+        env:
+          CI: "true"
+        run: npx playwright test tests/CART-01
+
+      - name: Upload browser and CART-01 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cart01-storefront-sync-${{ github.run_id }}
+          path: |
+            target/dist/new-store/
+            cart01-lab/artifacts/cart01-results/
+            cart01-lab/artifacts/cart01-html-report/
+          if-no-files-found: warn
+          retention-days: 14
