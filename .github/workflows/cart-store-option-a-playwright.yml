@@ -1,0 +1,67 @@
+name: CART-STORE option-A two-page Chromium verification
+
+on:
+  push:
+    branches:
+      - fix/cart-store-coordination-option-a-20261226
+    paths:
+      - '.github/workflows/cart-store-option-a-playwright.yml'
+      - 'tests/cart-store-option-a-playwright.cjs'
+      - 'storefront-v2/cart-store.js'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cart-store-option-a-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  chromium-two-page-race:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout isolated candidate branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/cart-store-coordination-option-a-20261226
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify isolated candidate scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin integration/storefront-six-color-safe-port-20261224
+          test "$(git hash-object storefront-v2/cart-store.js)" != 'ab0b3ee9f96bfbb09be9dfc2d88538017b693a97'
+          git diff --name-only origin/integration/storefront-six-color-safe-port-20261224...HEAD
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Run two-page race and no-IndexedDB tests
+        env:
+          CART_STORE_PATH: storefront-v2/cart-store.js
+          ROUNDS: '100'
+        shell: bash
+        run: |
+          set -o pipefail
+          node tests/cart-store-option-a-playwright.cjs | tee /tmp/cart-store-option-a-results.json
+
+      - name: Upload candidate and raw test output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cart-store-option-a-${{ github.run_id }}
+          path: |
+            storefront-v2/cart-store.js
+            /tmp/cart-store-option-a-results.json
+          if-no-files-found: ignore
+          retention-days: 14
