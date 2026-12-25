@@ -50,7 +50,10 @@ jobs:
         env:
           CART_STORE_PATH: /tmp/cart-store.js
           ROUNDS: '100'
-        run: node tests/cart-store-race-playwright.cjs | tee /tmp/cart-store-race-results.json
+        shell: bash
+        run: |
+          set -o pipefail
+          node tests/cart-store-race-playwright.cjs | tee /tmp/cart-store-race-results.json
 
       - name: Upload raw test output
         if: always()
