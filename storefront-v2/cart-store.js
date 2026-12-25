@@ -22,15 +22,21 @@
   let databasePromise;
   function openDatabase() {
     if (!('indexedDB' in window)) return Promise.reject(new Error('coordination_unavailable'));
-    if (!databasePromise) databasePromise = new Promise((resolve,reject) => {
-      const request = indexedDB.open(DB_NAME, 1);
-      request.onupgradeneeded = () => {
-        if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME);
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || new Error('coordination_unavailable'));
-      request.onblocked = () => reject(new Error('coordination_blocked'));
-    });
+    if (!databasePromise) {
+      const pending = new Promise((resolve,reject) => {
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME);
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error('coordination_unavailable'));
+        request.onblocked = () => reject(new Error('coordination_blocked'));
+      });
+      databasePromise = pending;
+      pending.catch(() => {
+        if (databasePromise === pending) databasePromise = undefined;
+      });
+    }
     return databasePromise;
   }
   async function updateWithIndexedDb(mutator) {
@@ -57,7 +63,6 @@
       tx.onabort = () => reject(tx.error || new Error('coordination_aborted'));
     });
   }
-  let localQueue = Promise.resolve();
   function update(mutator) {
     if (typeof mutator !== 'function') return Promise.reject(new TypeError('cart_mutator_required'));
     if (navigator.locks && typeof navigator.locks.request === 'function') {
@@ -67,16 +72,9 @@
         return publish(next);
       });
     }
-    return updateWithIndexedDb(mutator).catch(error => {
-      if (error && error.message !== 'coordination_unavailable' && error.message !== 'coordination_blocked') throw error;
-      const run = localQueue.then(() => {
-        const next = mutator(read().map(item => ({...item})));
-        if (!Array.isArray(next)) throw new TypeError('cart_mutator_must_return_array');
-        return publish(next);
-      });
-      localQueue = run.catch(() => {});
-      return run;
-    });
+    // Fail closed when cross-tab coordination is unavailable; a per-tab queue
+    // cannot protect the shared cart from concurrent writes in other tabs.
+    return updateWithIndexedDb(mutator);
   }
   window.MahgoldCartStore = Object.freeze({key:KEY,read,update});
 })();
