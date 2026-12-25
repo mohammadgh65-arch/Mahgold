@@ -22,42 +22,71 @@
   let databasePromise;
   function openDatabase() {
     if (!('indexedDB' in window)) return Promise.reject(new Error('coordination_unavailable'));
-    if (!databasePromise) databasePromise = new Promise((resolve,reject) => {
-      const request = indexedDB.open(DB_NAME, 1);
-      request.onupgradeneeded = () => {
-        if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME);
-      };
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || new Error('coordination_unavailable'));
-      request.onblocked = () => reject(new Error('coordination_blocked'));
-    });
+    if (!databasePromise) {
+      const opening = new Promise((resolve,reject) => {
+        let settled = false;
+        const fail = error => {
+          if (settled) return;
+          settled = true;
+          reject(error || new Error('coordination_unavailable'));
+        };
+        let request;
+        try { request = indexedDB.open(DB_NAME, 1); }
+        catch (error) { fail(error); return; }
+        request.onupgradeneeded = () => {
+          if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME);
+        };
+        request.onsuccess = () => {
+          if (settled) { request.result.close(); return; }
+          settled = true;
+          const db = request.result;
+          db.onversionchange = () => {
+            db.close();
+            databasePromise = null;
+          };
+          resolve(db);
+        };
+        request.onerror = () => fail(request.error || new Error('coordination_unavailable'));
+        request.onblocked = () => fail(new Error('coordination_blocked'));
+      });
+      databasePromise = opening.catch(error => {
+        databasePromise = null;
+        throw error;
+      });
+    }
     return databasePromise;
   }
   async function updateWithIndexedDb(mutator) {
     const db = await openDatabase();
     return new Promise((resolve,reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
+      let tx;
+      try { tx = db.transaction(STORE_NAME, 'readwrite'); }
+      catch (error) { reject(error); return; }
       const store = tx.objectStore(STORE_NAME);
       const request = store.get(KEY);
       let result;
+      let operationError;
       request.onsuccess = () => {
         try {
-          const next = mutator(read().map(item => ({...item})));
+          const current = read().map(item => ({...item}));
+          const next = mutator(current);
           if (!Array.isArray(next)) throw new TypeError('cart_mutator_must_return_array');
+          store.put((Number(request.result) || 0) + 1, KEY);
           result = publish(next);
-          store.put(Date.now(), KEY);
         } catch (error) {
+          operationError = error;
           try { tx.abort(); } catch {}
-          reject(error);
         }
       };
-      request.onerror = () => { try { tx.abort(); } catch {} reject(request.error || new Error('coordination_read_failed')); };
+      request.onerror = () => {
+        operationError = request.error || new Error('coordination_read_failed');
+        try { tx.abort(); } catch {}
+      };
       tx.oncomplete = () => resolve(result);
-      tx.onerror = () => reject(tx.error || new Error('coordination_write_failed'));
-      tx.onabort = () => reject(tx.error || new Error('coordination_aborted'));
+      tx.onerror = () => reject(operationError || tx.error || new Error('coordination_write_failed'));
+      tx.onabort = () => reject(operationError || tx.error || new Error('coordination_aborted'));
     });
   }
-  let localQueue = Promise.resolve();
   function update(mutator) {
     if (typeof mutator !== 'function') return Promise.reject(new TypeError('cart_mutator_required'));
     if (navigator.locks && typeof navigator.locks.request === 'function') {
@@ -67,16 +96,8 @@
         return publish(next);
       });
     }
-    return updateWithIndexedDb(mutator).catch(error => {
-      if (error && error.message !== 'coordination_unavailable' && error.message !== 'coordination_blocked') throw error;
-      const run = localQueue.then(() => {
-        const next = mutator(read().map(item => ({...item})));
-        if (!Array.isArray(next)) throw new TypeError('cart_mutator_must_return_array');
-        return publish(next);
-      });
-      localQueue = run.catch(() => {});
-      return run;
-    });
+    // Fail closed: never fall back to a tab-local queue, which cannot coordinate other tabs.
+    return updateWithIndexedDb(mutator);
   }
   window.MahgoldCartStore = Object.freeze({key:KEY,read,update});
 })();
