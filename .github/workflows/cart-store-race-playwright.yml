@@ -39,7 +39,7 @@ jobs:
           set -euo pipefail
           git fetch origin integration/storefront-six-color-safe-port-20261224
           git show origin/integration/storefront-six-color-safe-port-20261224:storefront-v2/cart-store.js > /tmp/cart-store.js
-          printf '%s  %s\n' 'ab0b3ee9f96bfbb09be9dfc2d88538017b693a97' /tmp/cart-store.js | sha1sum --check
+          test "$(git hash-object /tmp/cart-store.js)" = 'ab0b3ee9f96bfbb09be9dfc2d88538017b693a97'
 
       - name: Install Playwright and Chromium
         run: |
