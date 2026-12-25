@@ -100,7 +100,7 @@ jobs:
             "      await page.locator('.skin-dot[data-skin=\"sapphire\"]').click();",
             "      assert.equal(await paletteToggle.getAttribute('aria-expanded'), 'false', standalonePage + ': palette did not close after selection');",
             "      assert.equal(await page.evaluate(() => localStorage.getItem('mahgold_v2_skin')), 'sapphire', standalonePage + ': palette choice was not persisted');"
-          ].join('\\n');
+          ].join('\n');
           const guardedPaletteBlock = [
             "      const paletteToggle = page.locator('.skin-toggle');",
             "      if (await paletteToggle.isVisible()) {",
@@ -113,7 +113,7 @@ jobs:
             "      } else {",
             "        console.warn('KNOWN_PRODUCT_GAP: palette switcher missing on ' + standalonePage);",
             "      }"
-          ].join('\\n');
+          ].join('\n');
           if (patched.split(paletteBlock).length !== 2) {
             throw new Error('Expected exactly one standalone palette assertion block; refusing ambiguous patch');
           }
