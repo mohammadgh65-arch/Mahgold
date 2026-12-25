@@ -68,11 +68,17 @@
       let operationError;
       request.onsuccess = () => {
         try {
-          const current = read().map(item => ({...item}));
+          // IndexedDB is the authoritative serialized state on the fallback path.
+          // localStorage is only the post-commit mirror; reading it here races with
+          // the previous transaction's oncomplete publication across tabs.
+          const stored = request.result;
+          const current = stored && Array.isArray(stored.items)
+            ? normalize(stored.items).map(item => ({...item}))
+            : read().map(item => ({...item}));
           const next = mutator(current);
           if (!Array.isArray(next)) throw new TypeError('cart_mutator_must_return_array');
           nextItems = normalize(next);
-          store.put((Number(request.result) || 0) + 1, KEY);
+          store.put({revision:(Number(stored && stored.revision) || 0) + 1, items:nextItems}, KEY);
         } catch (error) {
           operationError = error;
           try { tx.abort(); } catch {}
