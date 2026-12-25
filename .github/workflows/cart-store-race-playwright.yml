@@ -32,7 +32,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       - name: Resolve exact storefront source
         shell: bash
@@ -51,7 +50,7 @@ jobs:
         env:
           CART_STORE_PATH: /tmp/cart-store.js
           ROUNDS: '100'
-        run: node tests/cart-store-race-playwright.cjs
+        run: node tests/cart-store-race-playwright.cjs | tee /tmp/cart-store-race-results.json
 
       - name: Upload raw test output
         if: always()
@@ -60,5 +59,6 @@ jobs:
           name: cart-store-two-page-chromium-${{ github.run_id }}
           path: |
             /tmp/cart-store.js
+            /tmp/cart-store-race-results.json
           if-no-files-found: ignore
           retention-days: 14
