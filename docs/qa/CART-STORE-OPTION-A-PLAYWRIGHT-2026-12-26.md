@@ -1,69 +1,80 @@
-# CART-STORE option A — isolated Chromium verification (2026-12-26)
+# CART-STORE Option A — isolated Chromium verification (2026-12-26)
 
 ## Scope and safeguards
-- Candidate implementation is isolated on `fix/cart-store-coordination-option-a-20261226`.
+- Candidate branch: `fix/cart-store-coordination-option-a-20261226`.
 - Base/source branch: `integration/storefront-six-color-safe-port-20261224`.
-- The source branch remains unchanged.
-- The candidate branch contains the implementation, its dedicated Playwright test and workflow, and this QA report.
-- This report update changes this documentation file only.
+- This report documents the candidate implementation and its current successful CI evidence.
+- The documentation update is limited to this QA report; application code, tests, and workflow definitions are not changed by this report.
 - No merge, deployment, Stage, Production, API, database, customer, payment, or OTP system was touched.
 
-## Candidate behavior
-- Web Locks API is the primary cross-tab write coordinator when available.
-- When Web Locks is unavailable, an IndexedDB `readwrite` transaction serializes the read-modify-write operation across tabs.
-- IndexedDB is authoritative for the fallback path; the cart items and revision are written in the same transaction.
-- `localStorage` and the `mahgold:cart-change` event are published only after the IndexedDB transaction completes successfully.
-- The unsafe tab-local `localQueue` fallback is removed.
-- When neither coordination mechanism is available, the update rejects and leaves the previous cart state unchanged.
+## Canonical storage and coordination architecture
+- IndexedDB is the single canonical source of cart state in both coordination paths.
+- When Web Locks is available, it provides an additional cross-tab coordination lock. After acquiring that lock, the operation executes the IndexedDB `readwrite` transaction.
+- When Web Locks is unavailable, the same IndexedDB `readwrite` transaction executes directly; IndexedDB transaction serialization provides the required read-modify-write coordination across tabs.
+- Web Locks is not a separate storage path and does not replace IndexedDB.
+- `localStorage` is a best-effort compatibility mirror only. It is updated after the IndexedDB transaction commits; a mirror-write failure after a successful commit must not turn the committed cart update into a rejected operation.
+- The `mahgold:cart-change` event and cross-tab notifications are published only after a successful IndexedDB commit.
+- If IndexedDB is unavailable, the operation fails closed even when Web Locks remains available. The update rejects and the previous cart remains unchanged.
+- If both IndexedDB and Web Locks are unavailable, the operation also fails closed and preserves the previous cart.
 - A rejected IndexedDB open promise is cleared so a later operation can retry opening the database.
+
+## Schema, hydration, and legacy migration
+- IndexedDB schema version: `2`.
+- Legacy cart data is migrated into the canonical IndexedDB store.
+- A legacy backup is retained at `mahgold_v2_cart:legacy-backup`.
+- Initial IndexedDB hydration is asynchronous. The public `read()` method remains synchronous and reads the in-memory snapshot populated by hydration.
+- Reload verification confirms that the cart snapshot is restored from IndexedDB.
+
+## Public consumer contract
+- The public `MahgoldCartStore` API remains compatible with existing storefront consumers.
+- `read()` remains synchronous.
+- `update()` remains Promise-based.
+- The compatibility key remains `mahgold_v2_cart`.
+- The cart event remains `mahgold:cart-change`.
+- Existing consumers checked include `cart.js`, `storefront.js`, `shop.js`, and `product-detail.js`.
 
 ## Exact candidate
 - Branch: `fix/cart-store-coordination-option-a-20261226`
 - Candidate path: `storefront-v2/cart-store.js`
-- Candidate blob SHA at the verified CI commit: `1ad1a8485aaf73d27d7a5c72c39a17879701334b`
-- Baseline blob SHA on `integration/storefront-six-color-safe-port-20261224`: `ab0b3ee9f96bfbb09be9dfc2d88538017b693a97`
-- CI head commit: `6a82e9b6bffa35d7a235864c0f36fbc8d299ad20`
+- Candidate blob SHA at the verified CI commit: `72fe5d087c21ba8fb6c69e8a86c64d293b0df0a4`
+- CI head commit: `96fb2740697083db67424368d40f495b5da4895e`
 
 ## Authoritative Playwright execution
-- GitHub Actions run: [51853112869](https://github.com/mohammadgh65-arch/Mahgold/actions/runs/51853112869)
+- GitHub Actions run: [51854457774](https://github.com/mohammadgh65-arch/Mahgold/actions/runs/51854457774)
 - Run head branch: `fix/cart-store-coordination-option-a-20261226`
-- Run head commit: `6a82e9b6bffa35d7a235864c0f36fbc8d299ad20`
-- Conclusion: SUCCESS
-- Job: `chromium-two-page-race` (all steps completed successfully)
-- Runner: GitHub-hosted Ubuntu
-- Node.js: `v22.24.0`
-- Browser: headless Chromium
-- Pages: two independent Page instances in one browser context
-- Race iterations: 100 per scenario per coordination mechanism
+- Run head commit: `96fb2740697083db67424368d40f495b5da4895e`
+- Conclusion: **SUCCESS**
+- Job: `chromium-two-page-race`
+- All seven job steps completed successfully.
+- Browser: Chromium with two independent pages used for cross-tab race verification.
 
-## Results
+## Race test results
 
 | Coordination path | Scenario | Iterations | Failures | Result |
 |---|---|---:|---:|---|
-| IndexedDB readwrite transaction (Web Locks disabled) | ADD from two pages | 100 | 0 | PASS |
-| IndexedDB readwrite transaction (Web Locks disabled) | PLUS/MINUS from two pages | 100 | 0 | PASS |
-| IndexedDB readwrite transaction (Web Locks disabled) | REMOVE/ADD from two pages | 100 | 0 | PASS |
-| Web Locks API | ADD from two pages | 100 | 0 | PASS |
-| Web Locks API | PLUS/MINUS from two pages | 100 | 0 | PASS |
-| Web Locks API | REMOVE/ADD from two pages | 100 | 0 | PASS |
+| IndexedDB readwrite transaction (Web Locks unavailable) | ADD from two pages | 100 | 0 | PASS |
+| IndexedDB readwrite transaction (Web Locks unavailable) | PLUS/MINUS from two pages | 100 | 0 | PASS |
+| IndexedDB readwrite transaction (Web Locks unavailable) | REMOVE/ADD from two pages | 100 | 0 | PASS |
+| Web Locks + IndexedDB readwrite transaction | ADD from two pages | 100 | 0 | PASS |
+| Web Locks + IndexedDB readwrite transaction | PLUS/MINUS from two pages | 100 | 0 | PASS |
+| Web Locks + IndexedDB readwrite transaction | REMOVE/ADD from two pages | 100 | 0 | PASS |
 
-- Total: 600 race iterations across the six scenario/coordinator combinations; zero failures.
-- IndexedDB transaction abort after the Put request: PASS. The update rejected, the prior cart (quantity 4) remained unchanged, and zero `mahgold:cart-change` events were dispatched.
-- IndexedDB unavailable while Web Locks remained available: PASS. The update succeeded and quantity changed from 4 to 5.
-- Both coordination mechanisms unavailable: PASS. The update rejected with `coordination_unavailable` and the prior cart (quantity 4) remained unchanged.
+- Total: 600 race iterations across the six scenario/coordination combinations; zero failures.
+- Mixed-capability tabs: 50 rounds; PASS.
 
-## Artifact
-- Artifact ID: `17875400119`
-- Name: `cart-store-option-a-51853112869`
-- ZIP SHA-256: `bd4019328755f7a6e916e66fdde695b9173febe95feeaf3af4c7d317d798eac1`
-- Contains the candidate `cart-store.js` and raw Playwright JSON results.
-- [Download/view artifact from the successful run](https://github.com/mohammadgh65-arch/Mahgold/actions/runs/51853112869/artifacts/17875400119)
+## Additional verification
+- Legacy migration and backup: PASS.
+- Best-effort `localStorage` mirror failure after successful IndexedDB commit: PASS.
+- Reload hydration from IndexedDB: PASS.
+- IndexedDB transaction abort: PASS. The update rejects, the prior cart remains unchanged, and no cart-change event is published.
+- IndexedDB unavailable while Web Locks remains available: PASS. The update rejects and the previous cart is preserved (fail-closed).
+- Both IndexedDB and Web Locks unavailable: PASS. The update rejects and the previous cart is preserved (fail-closed).
 
-## Non-blocking runner warnings
-- The successful run emitted dependency deprecation warnings (including Node.js 20 deprecation notices for GitHub Actions using v4 and Node package deprecations).
-- These warnings did not fail any step and did not change the successful test conclusion. They are recorded for a separate maintenance review; no workflow or dependency changes are part of this documentation-only update.
+## Historical evidence
+- Earlier run [51853112869](https://github.com/mohammadgh65-arch/Mahgold/actions/runs/51853112869) on commit `6a82e9b6bffa35d7a235864c0f36fbc8d299ad20` is historical only.
+- It is not the authoritative CI evidence for the current candidate head.
 
 ## Conclusion
-The exact candidate implementation identified above passed all six two-page race combinations (600 iterations total, zero failures), the abort/no-publication check, the Web-Locks-only check, and the fail-closed check when both coordination mechanisms were unavailable. The authoritative evidence is GitHub Actions run 51853112869 and artifact 17875400119.
+The current candidate head `96fb2740697083db67424368d40f495b5da4895e` passed the authoritative Playwright run `51854457774`: all 600 two-page race iterations completed with zero failures, and the additional migration, mirror-failure, reload, abort, and fail-closed checks passed.
 
 This is isolated candidate verification only. It is not authorization to merge or deploy.
