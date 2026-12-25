@@ -137,6 +137,18 @@ async function runRaceSuite(address, disableLocks, label) {
     await window.MahgoldCartStore.ready;
     const before = [{ id, quantity: 4 }];
     localStorage.setItem('mahgold_v2_cart', JSON.stringify(before));
+    const db = await new Promise((resolve,reject) => {
+      const request = indexedDB.open('mahgold_cart_coordination',1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve,reject) => {
+      const tx = db.transaction('locks','readwrite');
+      tx.objectStore('locks').put({schemaVersion:2,revision:0,items:before},'mahgold_v2_cart');
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
     window.__abortCartWrite = true;
     let changeEvents = 0;
     window.addEventListener('mahgold:cart-change', () => { changeEvents++; });
@@ -234,6 +246,69 @@ async function runRaceSuite(address, disableLocks, label) {
   assert.equal(switchResult.record.items.find(item => item.id === PRODUCT_ID)?.quantity,2);
   assert.ok(switchResult.record.revision >= 2);
   await switchContext.close();
+
+  // Mixed-capability tabs concurrently share the same IndexedDB transaction
+  // even though only one tab has Web Locks available.
+  const mixedContext = await browser.newContext();
+  const mixedA = await mixedContext.newPage();
+  const mixedB = await mixedContext.newPage();
+  await mixedB.addInitScript(() => {
+    Object.defineProperty(navigator,'locks',{configurable:true,value:undefined});
+  });
+  await Promise.all([mixedA.goto(urlFor(address)),mixedB.goto(urlFor(address))]);
+  await Promise.all([
+    mixedA.addScriptTag({content:SOURCE}),
+    mixedB.addScriptTag({content:SOURCE})
+  ]);
+  const mixedCapabilities = await Promise.all([
+    mixedA.evaluate(() => !!(navigator.locks && typeof navigator.locks.request === 'function')),
+    mixedB.evaluate(() => !!(navigator.locks && typeof navigator.locks.request === 'function'))
+  ]);
+  assert.deepEqual(mixedCapabilities,[true,false]);
+  await Promise.all([
+    mixedA.evaluate(() => window.MahgoldCartStore.ready),
+    mixedB.evaluate(() => window.MahgoldCartStore.ready)
+  ]);
+  let mixedRecord;
+  for (let round=0; round<50; round++) {
+    await mixedA.evaluate(async () => {
+      localStorage.setItem('mahgold_v2_cart','[]');
+      const db = await new Promise((resolve,reject) => {
+        const request = indexedDB.open('mahgold_cart_coordination',1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      await new Promise((resolve,reject) => {
+        const tx = db.transaction('locks','readwrite');
+        tx.objectStore('locks').put({schemaVersion:2,revision:0,items:[]},'mahgold_v2_cart');
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+      db.close();
+    });
+    await Promise.all([
+      mixedA.evaluate(async id => window.MahgoldCartStore.update(items => [...items,{id,quantity:1}]),PRODUCT_ID),
+      mixedB.evaluate(async id => window.MahgoldCartStore.update(items => [...items,{id,quantity:1}]),PRODUCT_ID)
+    ]);
+    mixedRecord = await mixedA.evaluate(async () => {
+      const db = await new Promise((resolve,reject) => {
+        const request = indexedDB.open('mahgold_cart_coordination',1);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const value = await new Promise((resolve,reject) => {
+        const tx = db.transaction('locks','readonly');
+        const request = tx.objectStore('locks').get('mahgold_v2_cart');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      db.close();
+      return value;
+    });
+    assert.equal(mixedRecord.items.find(item => item.id === PRODUCT_ID)?.quantity,2);
+  }
+  await mixedA.waitForFunction(id => window.MahgoldCartStore.read().find(item => item.id === id)?.quantity === 2,PRODUCT_ID);
+  await mixedContext.close();
 
   // Legacy migration: valid localStorage (including an empty array) wins over
   // an older unversioned IndexedDB record, which is retained as a backup.
@@ -345,6 +420,7 @@ async function runRaceSuite(address, disableLocks, label) {
     abortAfterPutBeforeCommit: { ...abortResult, result: abortResult.rejected && JSON.stringify(abortResult.after) === JSON.stringify(abortResult.before) && abortResult.changeEvents === 0 ? 'PASS' : 'FAIL' },
     indexedDBUnavailableWithWebLocks: { ...locksOnly, result: !locksOnly.rejected && locksOnly.after.find(item => item.id === PRODUCT_ID)?.quantity === 5 ? 'PASS' : 'FAIL' },
     webLocksToIndexedDbPathSwitch: { ...switchResult, result: switchResult.record.schemaVersion === 2 && switchResult.record.items.find(item => item.id === PRODUCT_ID)?.quantity === 2 ? 'PASS' : 'FAIL' },
+    mixedCapabilityTabs: { rounds:50, capabilities:mixedCapabilities, finalRecord:mixedRecord, result:mixedRecord.schemaVersion === 2 && mixedRecord.items.find(item => item.id === PRODUCT_ID)?.quantity === 2 ? 'PASS' : 'FAIL' },
     legacyDataMigration: { ...migrated, result: migrated.values.primary.schemaVersion === 2 && migrated.items.find(item => item.id === PRODUCT_ID)?.quantity === 7 && migrated.values.backup.items.find(item => item.id === PRODUCT_ID)?.quantity === 2 ? 'PASS' : 'FAIL' },
     reloadFromCanonicalIndexedDb: { items:reloadedItems, result: reloadedItems.find(item => item.id === PRODUCT_ID)?.quantity === 6 ? 'PASS' : 'FAIL' },
     indexedDBUnavailableWithWebLocks: { ...locksOnly, result: locksOnly.rejected && JSON.stringify(locksOnly.after) === JSON.stringify([{ id: PRODUCT_ID, quantity: 4 }]) ? 'PASS' : 'FAIL' },
@@ -353,6 +429,8 @@ async function runRaceSuite(address, disableLocks, label) {
   console.log(JSON.stringify(result, null, 2));
   const raceFailures = [indexedDbRaces, webLocksRaces].reduce((sum, suite) => sum + Object.values(suite.outcomes).reduce((n, item) => n + item.failures, 0), 0);
   const additionalFailures = !(
+    mixedRecord.schemaVersion === 2 &&
+    mixedRecord.items.find(item => item.id === PRODUCT_ID)?.quantity === 2 &&
     switchResult.record.schemaVersion === 2 &&
     switchResult.record.items.find(item => item.id === PRODUCT_ID)?.quantity === 2 &&
     migrated.values.primary.schemaVersion === 2 &&
