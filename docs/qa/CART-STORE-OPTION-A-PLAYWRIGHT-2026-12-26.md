@@ -75,7 +75,12 @@
 - It is not the authoritative CI evidence for the implementation commit documented above.
 
 ## Conclusion
-The candidate implementation commit `96fb2740697083db67424368d40f495b5da4895e` was the exact head tested by authoritative Playwright run `51854457774`. The PR branch subsequently advanced to its current head, `0e7433e2451885242037aa43de6d258501907f80`, through a documentation-only commit. The `storefront-v2/cart-store.js` blob is unchanged between the tested implementation commit and the current PR head (`72fe5d087c21ba8fb6c69e8a86c64d293b0df0a4`). Therefore, the successful CI run validates the implementation code present in the current PR head; the documentation-only head itself was not rerun.
+
+The candidate implementation commit `96fb2740697083db67424368d40f495b5da4895e` was the exact head tested by authoritative Playwright run `51854457774`.
+
+After that successful implementation verification, the PR branch advanced through documentation-only commits. Its current head is `7b1bb2c6f615689d407e1c953521d237d7377b45`.
+
+The `storefront-v2/cart-store.js` blob remains unchanged at `72fe5d087c21ba8fb6c69e8a86c64d293b0df0a4` between the tested implementation commit and the current PR head. Therefore, the successful CI run validates the implementation code present in the current PR head. The current documentation-only head itself has not been rerun through the Playwright workflow.
 
 All 600 two-page race iterations completed with zero failures, and the additional migration, mirror-failure, reload, abort, and fail-closed checks passed.
 
