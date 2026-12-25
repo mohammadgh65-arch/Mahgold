@@ -20,15 +20,15 @@
 - Candidate blob SHA: `09a1d13af14a48fd46654efbe5394b4523a3e155`
 - Baseline blob SHA (source branch): `ab0b3ee9f96bfbb09be9dfc2d88538017b693a97`
 
-## Playwright execution
-- GitHub Actions run: [51851366250](https://github.com/mohammadgh65-arch/Mahgold/actions/runs/51851366250)
-- Run head commit: `bddbfc956ce518dea24f1a6f48f6ac268114073c`
+## Authoritative Playwright execution
+- GitHub Actions run: [51851501332](https://github.com/mohammadgh65-arch/Mahgold/actions/runs/51851501332)
+- Run head commit: `3613128061d4dd0513a84cef69908bbe4c476170`
 - Conclusion: SUCCESS
 - Runner: GitHub-hosted Ubuntu
 - Node.js: `v22.24.0`
 - Browser: headless Chromium
 - Two independent Page instances in one browser context
-- Web Locks deliberately disabled to exercise IndexedDB fallback
+- Web Locks deliberately disabled for the three race scenarios, forcing IndexedDB fallback
 - Iterations: 100 per race scenario
 
 ## Results
@@ -38,19 +38,19 @@
 | ADD from two pages | 100 | 0 | PASS |
 | PLUS/MINUS from two pages | 100 | 0 | PASS |
 | REMOVE/ADD from two pages | 100 | 0 | PASS |
-| Web Locks unavailable + IndexedDB unavailable | 1 | 0 unsafe mutations | PASS — rejected closed |
+| IndexedDB unavailable, Web Locks available | 1 | 0 | PASS — Web Locks write succeeds |
+| Both coordination mechanisms unavailable | 1 | 0 unsafe mutations | PASS — update rejects closed |
 
 ### IndexedDB-unavailable evidence
-- Both Web Locks and IndexedDB were deliberately disabled.
-- `update()` rejected with `coordination_unavailable`.
-- The cart before and after the rejected operation remained identical (quantity 4).
-- No tab-local fallback mutation occurred.
+- With IndexedDB deliberately disabled and native Web Locks available, the update completed successfully and changed quantity from 4 to 5.
+- With both Web Locks and IndexedDB deliberately unavailable, `update()` rejected with `coordination_unavailable`.
+- In the fail-closed case, the cart before and after the rejected operation remained identical (quantity 4).
 
 ## Artifact
-- Artifact ID: `17873753003`
-- Name: `cart-store-option-a-51851366250`
-- SHA-256: `b6cfca0412c5df35060b546340e1fdb232524853fedfd93f71c7a42722e34d35`
+- Artifact ID: `17873158740`
+- Name: `cart-store-option-a-51851501332`
+- SHA-256: `51203df66851102efc385b96a9fbc505f21d8295cd4ed938143d4aead74bba51`
 - Contains the candidate `cart-store.js` and raw Playwright JSON results.
 
 ## Conclusion
-The candidate passed all three two-page race scenarios for 100 iterations each using the IndexedDB coordination path, and passed the fail-closed test when both coordination mechanisms were unavailable. This is isolated candidate evidence only; it is not authorization to merge or deploy. The Web Locks primary path was not the path under test in this run because Web Locks was intentionally disabled to stress the IndexedDB fallback.
+The candidate passed all three two-page race scenarios for 100 iterations each using the IndexedDB coordination path. It also passed the IndexedDB-outage check with Web Locks still available, and the fail-closed check when both coordination mechanisms were unavailable. This is isolated candidate evidence only; it is not authorization to merge or deploy.
