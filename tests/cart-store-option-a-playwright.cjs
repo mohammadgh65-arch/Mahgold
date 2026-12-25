@@ -35,7 +35,25 @@ async function runRaceSuite(address, disableLocks, label) {
   assert.equal(capabilities.indexedDB, true, label + ': IndexedDB must be available');
   assert.equal(capabilities.webLocks, !disableLocks, label + ': unexpected Web Locks capability');
 
-  const reset = async items => a.evaluate(({ key, items }) => localStorage.setItem(key, JSON.stringify(items)), { key: 'mahgold_v2_cart', items });
+  const reset = async items => a.evaluate(async ({ key, items }) => {
+    localStorage.setItem(key, JSON.stringify(items));
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('mahgold_cart_coordination', 1);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains('locks')) request.result.createObjectStore('locks');
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('locks', 'readwrite');
+      tx.objectStore('locks').put({ revision: 0, items }, key);
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('test_cart_reset_aborted'));
+    });
+    db.close();
+  }, { key: 'mahgold_v2_cart', items });
   const read = () => a.evaluate(() => JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]'));
   const invoke = (page, action) => page.evaluate(async ({ id, action }) => {
     await window.MahgoldCartStore.update(items => {
