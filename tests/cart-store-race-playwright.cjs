@@ -90,12 +90,12 @@ const server = http.createServer((req, res) => {
 
   await browser.close();
   await new Promise(resolve => server.close(resolve));
-  console.log(JSON.stringify({ runtime: process.version, browser: 'Chromium', pages: 2, webLocks: 'disabled', indexedDB: 'disabled', rounds: ROUNDS, outcomes }, null, 2));
+  console.log(JSON.stringify({ runtime: process.version, browser: 'Chromium', pages: 2, webLocks: 'disabled', indexedDB: 'open-rejects-coordination', rounds: ROUNDS, outcomes }, null, 2));
   const failures = Object.values(outcomes).reduce((sum, item) => sum + item.failures, 0);
   if (failures) process.exitCode = 1;
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
-  try { await browser?.close(); } catch {}
+  try { browser?.close().catch(() => {}); } catch {}
   try { server.close(); } catch {}
 });
