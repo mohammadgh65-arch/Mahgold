@@ -14,29 +14,28 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
   res.end('<!doctype html><html><head><meta charset="utf-8"></head><body>cart coordination fixture</body></html>');
 });
+const urlFor = address => `http://127.0.0.1:${address.port}/fixture`;
 
-(async () => {
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const address = server.address();
-  browser = await chromium.launch({ headless: true });
+async function runRaceSuite(address, disableLocks, label) {
   const context = await browser.newContext();
-  await context.addInitScript(() => {
-    try { Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined }); } catch {}
-  });
+  if (disableLocks) {
+    await context.addInitScript(() => {
+      Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
+    });
+  }
   const a = await context.newPage();
   const b = await context.newPage();
-  const url = `http://127.0.0.1:${address.port}/fixture`;
+  const url = urlFor(address);
   await Promise.all([a.goto(url), b.goto(url)]);
   await Promise.all([a.addScriptTag({ content: SOURCE }), b.addScriptTag({ content: SOURCE })]);
   const capabilities = await a.evaluate(() => ({
-    webLocksDisabled: !navigator.locks,
-    indexedDBAvailable: !!(window.indexedDB && typeof window.indexedDB.open === 'function')
+    webLocks: !!(navigator.locks && typeof navigator.locks.request === 'function'),
+    indexedDB: !!(window.indexedDB && typeof window.indexedDB.open === 'function')
   }));
-  assert.deepEqual(capabilities, { webLocksDisabled: true, indexedDBAvailable: true });
+  assert.equal(capabilities.indexedDB, true, label + ': IndexedDB must be available');
+  assert.equal(capabilities.webLocks, !disableLocks, label + ': unexpected Web Locks capability');
 
-  const reset = async items => {
-    await a.evaluate(({ key, items }) => localStorage.setItem(key, JSON.stringify(items)), { key: 'mahgold_v2_cart', items });
-  };
+  const reset = async items => a.evaluate(({ key, items }) => localStorage.setItem(key, JSON.stringify(items)), { key: 'mahgold_v2_cart', items });
   const read = () => a.evaluate(() => JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]'));
   const invoke = (page, action) => page.evaluate(async ({ id, action }) => {
     await window.MahgoldCartStore.update(items => {
@@ -58,7 +57,6 @@ const server = http.createServer((req, res) => {
     PLUS_MINUS: { rounds: ROUNDS, failures: 0, samples: [] },
     REMOVE_ADD: { rounds: ROUNDS, failures: 0, samples: [] }
   };
-
   for (let i = 0; i < ROUNDS; i++) {
     await reset([]);
     await Promise.all([invoke(a, 'add'), invoke(b, 'add')]);
@@ -87,14 +85,73 @@ const server = http.createServer((req, res) => {
       if (outcomes.REMOVE_ADD.samples.length < 5) outcomes.REMOVE_ADD.samples.push({ round: i + 1, expected: [0, 1], actual: qty, items });
     }
   }
+  await context.close();
+  return { path: disableLocks ? 'IndexedDB readwrite transaction' : 'Web Locks API', capabilities, outcomes };
+}
 
-  // IndexedDB may be unavailable while native Web Locks still safely coordinates writes.
+(async () => {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  browser = await chromium.launch({ headless: true });
+
+  // Exercise all three race scenarios independently on both coordination mechanisms.
+  const indexedDbRaces = await runRaceSuite(address, true, 'IndexedDB race suite');
+  const webLocksRaces = await runRaceSuite(address, false, 'Web Locks race suite');
+
+  // Force an IndexedDB abort after the lock-counter put request is queued.
+  // The cart must not be published and no change event may escape before commit.
+  const abortContext = await browser.newContext();
+  await abortContext.addInitScript(() => {
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
+    const originalPut = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      const request = originalPut.apply(this, args);
+      if (this.name === 'locks' && args[1] === 'mahgold_v2_cart') {
+        this.transaction.abort();
+      }
+      return request;
+    };
+  });
+  const abortPage = await abortContext.newPage();
+  await abortPage.goto(urlFor(address));
+  await abortPage.addScriptTag({ content: SOURCE });
+  const abortResult = await abortPage.evaluate(async id => {
+    const before = [{ id, quantity: 4 }];
+    localStorage.setItem('mahgold_v2_cart', JSON.stringify(before));
+    let changeEvents = 0;
+    window.addEventListener('mahgold:cart-change', () => { changeEvents++; });
+    let rejected = false;
+    let message = '';
+    try {
+      await window.MahgoldCartStore.update(items => {
+        const item = items.find(row => row.id === id);
+        item.quantity += 1;
+        return items;
+      });
+    } catch (error) {
+      rejected = true;
+      message = error && error.message || String(error);
+    }
+    return {
+      rejected,
+      message,
+      before,
+      after: JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]'),
+      changeEvents
+    };
+  }, PRODUCT_ID);
+  assert.equal(abortResult.rejected, true, 'Aborted IndexedDB transaction must reject');
+  assert.deepEqual(abortResult.after, abortResult.before, 'Aborted transaction must not publish cart data');
+  assert.equal(abortResult.changeEvents, 0, 'Aborted transaction must not dispatch cart-change');
+  await abortContext.close();
+
+  // IndexedDB unavailable while Web Locks remains available.
   const locksOnlyContext = await browser.newContext();
   await locksOnlyContext.addInitScript(() => {
-    try { Object.defineProperty(window, 'indexedDB', { configurable: true, value: { open() { throw new Error('coordination_unavailable'); } } }); } catch {}
+    Object.defineProperty(window, 'indexedDB', { configurable: true, value: { open() { throw new Error('coordination_unavailable'); } } });
   });
   const locksOnlyPage = await locksOnlyContext.newPage();
-  await locksOnlyPage.goto(url);
+  await locksOnlyPage.goto(urlFor(address));
   await locksOnlyPage.addScriptTag({ content: SOURCE });
   const locksOnly = await locksOnlyPage.evaluate(async id => {
     localStorage.setItem('mahgold_v2_cart', JSON.stringify([{ id, quantity: 4 }]));
@@ -104,7 +161,7 @@ const server = http.createServer((req, res) => {
     try {
       await window.MahgoldCartStore.update(items => {
         const item = items.find(row => row.id === id);
-        if (item) item.quantity += 1;
+        item.quantity += 1;
         return items;
       });
     } catch (error) {
@@ -113,21 +170,21 @@ const server = http.createServer((req, res) => {
     }
     return { webLocksAvailable, rejected, message, after: JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]') };
   }, PRODUCT_ID);
-  assert.equal(locksOnly.webLocksAvailable, true, 'Web Locks must be available in the localhost Chromium context');
-  assert.equal(locksOnly.rejected, false, 'Web Locks must continue to work when IndexedDB is unavailable');
+  assert.equal(locksOnly.webLocksAvailable, true);
+  assert.equal(locksOnly.rejected, false);
   assert.equal(locksOnly.after.find(item => item.id === PRODUCT_ID)?.quantity, 5);
   await locksOnlyContext.close();
 
-  // With both coordination mechanisms unavailable, the update must reject and leave storage untouched.
-  const noIdbContext = await browser.newContext();
-  await noIdbContext.addInitScript(() => {
-    try { Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined }); } catch {}
-    try { Object.defineProperty(window, 'indexedDB', { configurable: true, value: { open() { throw new Error('coordination_unavailable'); } } }); } catch {}
+  // With both coordination mechanisms unavailable, the update must fail closed.
+  const noCoordinationContext = await browser.newContext();
+  await noCoordinationContext.addInitScript(() => {
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined });
+    Object.defineProperty(window, 'indexedDB', { configurable: true, value: { open() { throw new Error('coordination_unavailable'); } } });
   });
-  const noIdbPage = await noIdbContext.newPage();
-  await noIdbPage.goto(url);
-  await noIdbPage.addScriptTag({ content: SOURCE });
-  const noIdb = await noIdbPage.evaluate(async id => {
+  const noCoordinationPage = await noCoordinationContext.newPage();
+  await noCoordinationPage.goto(urlFor(address));
+  await noCoordinationPage.addScriptTag({ content: SOURCE });
+  const noCoordination = await noCoordinationPage.evaluate(async id => {
     const before = [{ id, quantity: 4 }];
     localStorage.setItem('mahgold_v2_cart', JSON.stringify(before));
     let rejected = false;
@@ -135,7 +192,7 @@ const server = http.createServer((req, res) => {
     try {
       await window.MahgoldCartStore.update(items => {
         const item = items.find(row => row.id === id);
-        if (item) item.quantity += 1;
+        item.quantity += 1;
         return items;
       });
     } catch (error) {
@@ -144,26 +201,27 @@ const server = http.createServer((req, res) => {
     }
     return { rejected, message, before, after: JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]') };
   }, PRODUCT_ID);
-  assert.equal(noIdb.rejected, true, 'Update must reject when Web Locks and IndexedDB are both unavailable');
-  assert.match(noIdb.message, /coordination_unavailable/);
-  assert.deepEqual(noIdb.after, noIdb.before, 'Fail-closed update must not mutate localStorage');
+  assert.equal(noCoordination.rejected, true);
+  assert.match(noCoordination.message, /coordination_unavailable/);
+  assert.deepEqual(noCoordination.after, noCoordination.before);
+  await noCoordinationContext.close();
 
-  await noIdbContext.close();
   await browser.close();
   await new Promise(resolve => server.close(resolve));
   const result = {
     runtime: process.version,
     browser: 'Chromium headless',
     pages: 2,
-    coordinationPath: 'IndexedDB readwrite transaction; Web Locks deliberately disabled',
-    rounds: ROUNDS,
-    outcomes,
+    roundsPerScenarioPerCoordinator: ROUNDS,
+    indexedDbRaces,
+    webLocksRaces,
+    abortAfterPutBeforeCommit: { ...abortResult, result: abortResult.rejected && JSON.stringify(abortResult.after) === JSON.stringify(abortResult.before) && abortResult.changeEvents === 0 ? 'PASS' : 'FAIL' },
     indexedDBUnavailableWithWebLocks: { ...locksOnly, result: !locksOnly.rejected && locksOnly.after.find(item => item.id === PRODUCT_ID)?.quantity === 5 ? 'PASS' : 'FAIL' },
-    noCoordinationAvailable: { webLocks: false, indexedDBOpen: 'throws coordination_unavailable', ...noIdb, result: noIdb.rejected && JSON.stringify(noIdb.after) === JSON.stringify(noIdb.before) ? 'PASS' : 'FAIL' }
+    bothCoordinationMechanismsUnavailable: { ...noCoordination, result: noCoordination.rejected && JSON.stringify(noCoordination.after) === JSON.stringify(noCoordination.before) ? 'PASS' : 'FAIL' }
   };
   console.log(JSON.stringify(result, null, 2));
-  const failures = Object.values(outcomes).reduce((sum, item) => sum + item.failures, 0);
-  if (failures) process.exitCode = 1;
+  const raceFailures = [indexedDbRaces, webLocksRaces].reduce((sum, suite) => sum + Object.values(suite.outcomes).reduce((n, item) => n + item.failures, 0), 0);
+  if (raceFailures) process.exitCode = 1;
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
