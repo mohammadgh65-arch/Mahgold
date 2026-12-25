@@ -37,7 +37,7 @@
 - Branch: `fix/cart-store-coordination-option-a-20261226`
 - Candidate path: `storefront-v2/cart-store.js`
 - Candidate blob SHA at the verified CI commit: `72fe5d087c21ba8fb6c69e8a86c64d293b0df0a4`
-- CI head commit: `96fb2740697083db67424368d40f495b5da4895e`
+- CI implementation commit: `96fb2740697083db67424368d40f495b5da4895e`
 
 ## Authoritative Playwright execution
 - GitHub Actions run: [51854457774](https://github.com/mohammadgh65-arch/Mahgold/actions/runs/51854457774)
@@ -72,9 +72,11 @@
 
 ## Historical evidence
 - Earlier run [51853112869](https://github.com/mohammadgh65-arch/Mahgold/actions/runs/51853112869) on commit `6a82e9b6bffa35d7a235864c0f36fbc8d299ad20` is historical only.
-- It is not the authoritative CI evidence for the current candidate head.
+- It is not the authoritative CI evidence for the implementation commit documented above.
 
 ## Conclusion
-The current candidate head `96fb2740697083db67424368d40f495b5da4895e` passed the authoritative Playwright run `51854457774`: all 600 two-page race iterations completed with zero failures, and the additional migration, mirror-failure, reload, abort, and fail-closed checks passed.
+The candidate implementation commit `96fb2740697083db67424368d40f495b5da4895e` was the exact head tested by authoritative Playwright run `51854457774`. The PR branch subsequently advanced to its current head, `0e7433e2451885242037aa43de6d258501907f80`, through a documentation-only commit. The `storefront-v2/cart-store.js` blob is unchanged between the tested implementation commit and the current PR head (`72fe5d087c21ba8fb6c69e8a86c64d293b0df0a4`). Therefore, the successful CI run validates the implementation code present in the current PR head; the documentation-only head itself was not rerun.
+
+All 600 two-page race iterations completed with zero failures, and the additional migration, mirror-failure, reload, abort, and fail-closed checks passed.
 
 This is isolated candidate verification only. It is not authorization to merge or deploy.
