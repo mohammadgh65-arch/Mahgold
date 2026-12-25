@@ -54,7 +54,7 @@ async function runRaceSuite(address, disableLocks, label) {
     });
     db.close();
   }, { key: 'mahgold_v2_cart', items });
-  const read = () => a.evaluate(() => JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]'));
+  const read = () => a.evaluate(() => window.MahgoldCartStore.read());
   const invoke = (page, action) => page.evaluate(async ({ id, action }) => {
     await window.MahgoldCartStore.update(items => {
       const current = items.find(item => item.id === id);
@@ -124,7 +124,7 @@ async function runRaceSuite(address, disableLocks, label) {
     const originalPut = IDBObjectStore.prototype.put;
     IDBObjectStore.prototype.put = function (...args) {
       const request = originalPut.apply(this, args);
-      if (this.name === 'locks' && args[1] === 'mahgold_v2_cart') {
+      if (this.name === 'locks' && args[1] === 'mahgold_v2_cart' && window.__abortCartWrite === true) {
         this.transaction.abort();
       }
       return request;
@@ -134,8 +134,10 @@ async function runRaceSuite(address, disableLocks, label) {
   await abortPage.goto(urlFor(address));
   await abortPage.addScriptTag({ content: SOURCE });
   const abortResult = await abortPage.evaluate(async id => {
+    await window.MahgoldCartStore.ready;
     const before = [{ id, quantity: 4 }];
     localStorage.setItem('mahgold_v2_cart', JSON.stringify(before));
+    window.__abortCartWrite = true;
     let changeEvents = 0;
     window.addEventListener('mahgold:cart-change', () => { changeEvents++; });
     let rejected = false;
@@ -163,7 +165,8 @@ async function runRaceSuite(address, disableLocks, label) {
   assert.equal(abortResult.changeEvents, 0, 'Aborted transaction must not dispatch cart-change');
   await abortContext.close();
 
-  // IndexedDB unavailable while Web Locks remains available.
+  // Web Locks cannot replace IndexedDB: both modes require the same
+  // canonical transaction store and therefore fail closed without it.
   const locksOnlyContext = await browser.newContext();
   await locksOnlyContext.addInitScript(() => {
     Object.defineProperty(window, 'indexedDB', { configurable: true, value: { open() { throw new Error('coordination_unavailable'); } } });
@@ -189,9 +192,115 @@ async function runRaceSuite(address, disableLocks, label) {
     return { webLocksAvailable, rejected, message, after: JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]') };
   }, PRODUCT_ID);
   assert.equal(locksOnly.webLocksAvailable, true);
-  assert.equal(locksOnly.rejected, false);
-  assert.equal(locksOnly.after.find(item => item.id === PRODUCT_ID)?.quantity, 5);
+  assert.equal(locksOnly.rejected, true);
+  assert.match(locksOnly.message, /coordination_unavailable/);
+  assert.deepEqual(locksOnly.after, [{ id: PRODUCT_ID, quantity: 4 }]);
   await locksOnlyContext.close();
+
+  // Switch coordination capability in one live page. Both writes must use
+  // the same IndexedDB record and preserve a monotonically increasing revision.
+  const switchContext = await browser.newContext();
+  const switchPage = await switchContext.newPage();
+  await switchPage.goto(urlFor(address));
+  await switchPage.addScriptTag({ content: SOURCE });
+  const switchResult = await switchPage.evaluate(async id => {
+    await window.MahgoldCartStore.ready;
+    await window.MahgoldCartStore.update(items => [...items, { id, quantity: 1 }]);
+    const afterWebLocks = window.MahgoldCartStore.read();
+    Object.defineProperty(navigator, 'locks', { configurable:true, value:undefined });
+    await window.MahgoldCartStore.update(items => {
+      const item = items.find(row => row.id === id);
+      item.quantity += 1;
+      return items;
+    });
+    const afterFallback = window.MahgoldCartStore.read();
+    const db = await new Promise((resolve,reject) => {
+      const request = indexedDB.open('mahgold_cart_coordination',1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const record = await new Promise((resolve,reject) => {
+      const tx = db.transaction('locks','readonly');
+      const request = tx.objectStore('locks').get('mahgold_v2_cart');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return {afterWebLocks,afterFallback,record};
+  }, PRODUCT_ID);
+  assert.equal(switchResult.afterWebLocks.find(item => item.id === PRODUCT_ID)?.quantity,1);
+  assert.equal(switchResult.afterFallback.find(item => item.id === PRODUCT_ID)?.quantity,2);
+  assert.equal(switchResult.record.schemaVersion,2);
+  assert.equal(switchResult.record.items.find(item => item.id === PRODUCT_ID)?.quantity,2);
+  assert.ok(switchResult.record.revision >= 2);
+  await switchContext.close();
+
+  // Legacy migration: valid localStorage (including an empty array) wins over
+  // an older unversioned IndexedDB record, which is retained as a backup.
+  const migrationContext = await browser.newContext();
+  const migrationPage = await migrationContext.newPage();
+  await migrationPage.goto(urlFor(address));
+  await migrationPage.evaluate(async id => {
+    localStorage.setItem('mahgold_v2_cart',JSON.stringify([{id,quantity:7}]));
+    const db = await new Promise((resolve,reject) => {
+      const request = indexedDB.open('mahgold_cart_coordination',1);
+      request.onupgradeneeded = () => request.result.createObjectStore('locks');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    await new Promise((resolve,reject) => {
+      const tx = db.transaction('locks','readwrite');
+      tx.objectStore('locks').put({revision:3,items:[{id,quantity:2}]},'mahgold_v2_cart');
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, PRODUCT_ID);
+  await migrationPage.addScriptTag({ content: SOURCE });
+  const migrated = await migrationPage.evaluate(async () => {
+    await window.MahgoldCartStore.ready;
+    const db = await new Promise((resolve,reject) => {
+      const request = indexedDB.open('mahgold_cart_coordination',1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const values = await new Promise((resolve,reject) => {
+      const tx = db.transaction('locks','readonly');
+      const store = tx.objectStore('locks');
+      const primary = store.get('mahgold_v2_cart');
+      const backup = store.get('mahgold_v2_cart:legacy-backup');
+      const result = {};
+      primary.onsuccess = () => { result.primary = primary.result; };
+      backup.onsuccess = () => { result.backup = backup.result; };
+      tx.oncomplete = () => resolve(result);
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+    return {items:window.MahgoldCartStore.read(),values};
+  });
+  assert.equal(migrated.items.find(item => item.id === PRODUCT_ID)?.quantity,7);
+  assert.equal(migrated.values.primary.schemaVersion,2);
+  assert.equal(migrated.values.backup.items.find(item => item.id === PRODUCT_ID)?.quantity,2);
+  await migrationContext.close();
+
+  // A new page must hydrate read() from canonical IndexedDB after reload.
+  const reloadContext = await browser.newContext();
+  const reloadPageA = await reloadContext.newPage();
+  await reloadPageA.goto(urlFor(address));
+  await reloadPageA.addScriptTag({ content: SOURCE });
+  await reloadPageA.evaluate(async id => {
+    await window.MahgoldCartStore.ready;
+    await window.MahgoldCartStore.update(() => [{id,quantity:6}]);
+  }, PRODUCT_ID);
+  const reloadPageB = await reloadContext.newPage();
+  await reloadPageB.goto(urlFor(address));
+  await reloadPageB.addScriptTag({ content: SOURCE });
+  const reloadedItems = await reloadPageB.evaluate(async () => {
+    await window.MahgoldCartStore.ready;
+    return window.MahgoldCartStore.read();
+  });
+  assert.equal(reloadedItems.find(item => item.id === PRODUCT_ID)?.quantity,6);
+  await reloadContext.close();
 
   // With both coordination mechanisms unavailable, the update must fail closed.
   const noCoordinationContext = await browser.newContext();
@@ -235,11 +344,27 @@ async function runRaceSuite(address, disableLocks, label) {
     webLocksRaces,
     abortAfterPutBeforeCommit: { ...abortResult, result: abortResult.rejected && JSON.stringify(abortResult.after) === JSON.stringify(abortResult.before) && abortResult.changeEvents === 0 ? 'PASS' : 'FAIL' },
     indexedDBUnavailableWithWebLocks: { ...locksOnly, result: !locksOnly.rejected && locksOnly.after.find(item => item.id === PRODUCT_ID)?.quantity === 5 ? 'PASS' : 'FAIL' },
+    webLocksToIndexedDbPathSwitch: { ...switchResult, result: switchResult.record.schemaVersion === 2 && switchResult.record.items.find(item => item.id === PRODUCT_ID)?.quantity === 2 ? 'PASS' : 'FAIL' },
+    legacyDataMigration: { ...migrated, result: migrated.values.primary.schemaVersion === 2 && migrated.items.find(item => item.id === PRODUCT_ID)?.quantity === 7 && migrated.values.backup.items.find(item => item.id === PRODUCT_ID)?.quantity === 2 ? 'PASS' : 'FAIL' },
+    reloadFromCanonicalIndexedDb: { items:reloadedItems, result: reloadedItems.find(item => item.id === PRODUCT_ID)?.quantity === 6 ? 'PASS' : 'FAIL' },
+    indexedDBUnavailableWithWebLocks: { ...locksOnly, result: locksOnly.rejected && JSON.stringify(locksOnly.after) === JSON.stringify([{ id: PRODUCT_ID, quantity: 4 }]) ? 'PASS' : 'FAIL' },
     bothCoordinationMechanismsUnavailable: { ...noCoordination, result: noCoordination.rejected && JSON.stringify(noCoordination.after) === JSON.stringify(noCoordination.before) ? 'PASS' : 'FAIL' }
   };
   console.log(JSON.stringify(result, null, 2));
   const raceFailures = [indexedDbRaces, webLocksRaces].reduce((sum, suite) => sum + Object.values(suite.outcomes).reduce((n, item) => n + item.failures, 0), 0);
-  if (raceFailures) process.exitCode = 1;
+  const additionalFailures = !(
+    switchResult.record.schemaVersion === 2 &&
+    switchResult.record.items.find(item => item.id === PRODUCT_ID)?.quantity === 2 &&
+    migrated.values.primary.schemaVersion === 2 &&
+    migrated.items.find(item => item.id === PRODUCT_ID)?.quantity === 7 &&
+    migrated.values.backup.items.find(item => item.id === PRODUCT_ID)?.quantity === 2 &&
+    reloadedItems.find(item => item.id === PRODUCT_ID)?.quantity === 6 &&
+    locksOnly.rejected &&
+    JSON.stringify(locksOnly.after) === JSON.stringify([{ id: PRODUCT_ID, quantity: 4 }]) &&
+    noCoordination.rejected &&
+    JSON.stringify(noCoordination.after) === JSON.stringify(noCoordination.before)
+  );
+  if (raceFailures || additionalFailures) process.exitCode = 1;
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
