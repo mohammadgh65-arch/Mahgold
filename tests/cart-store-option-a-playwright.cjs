@@ -88,6 +88,36 @@ const server = http.createServer((req, res) => {
     }
   }
 
+  // IndexedDB may be unavailable while native Web Locks still safely coordinates writes.
+  const locksOnlyContext = await browser.newContext();
+  await locksOnlyContext.addInitScript(() => {
+    try { Object.defineProperty(window, 'indexedDB', { configurable: true, value: { open() { throw new Error('coordination_unavailable'); } } }); } catch {}
+  });
+  const locksOnlyPage = await locksOnlyContext.newPage();
+  await locksOnlyPage.goto(url);
+  await locksOnlyPage.addScriptTag({ content: SOURCE });
+  const locksOnly = await locksOnlyPage.evaluate(async id => {
+    localStorage.setItem('mahgold_v2_cart', JSON.stringify([{ id, quantity: 4 }]));
+    const webLocksAvailable = !!(navigator.locks && typeof navigator.locks.request === 'function');
+    let rejected = false;
+    let message = '';
+    try {
+      await window.MahgoldCartStore.update(items => {
+        const item = items.find(row => row.id === id);
+        if (item) item.quantity += 1;
+        return items;
+      });
+    } catch (error) {
+      rejected = true;
+      message = error && error.message || String(error);
+    }
+    return { webLocksAvailable, rejected, message, after: JSON.parse(localStorage.getItem('mahgold_v2_cart') || '[]') };
+  }, PRODUCT_ID);
+  assert.equal(locksOnly.webLocksAvailable, true, 'Web Locks must be available in the localhost Chromium context');
+  assert.equal(locksOnly.rejected, false, 'Web Locks must continue to work when IndexedDB is unavailable');
+  assert.equal(locksOnly.after.find(item => item.id === PRODUCT_ID)?.quantity, 5);
+  await locksOnlyContext.close();
+
   // With both coordination mechanisms unavailable, the update must reject and leave storage untouched.
   const noIdbContext = await browser.newContext();
   await noIdbContext.addInitScript(() => {
@@ -128,7 +158,8 @@ const server = http.createServer((req, res) => {
     coordinationPath: 'IndexedDB readwrite transaction; Web Locks deliberately disabled',
     rounds: ROUNDS,
     outcomes,
-    noIndexedDB: { webLocks: false, indexedDBOpen: 'throws coordination_unavailable', ...noIdb, result: noIdb.rejected && JSON.stringify(noIdb.after) === JSON.stringify(noIdb.before) ? 'PASS' : 'FAIL' }
+    indexedDBUnavailableWithWebLocks: { ...locksOnly, result: !locksOnly.rejected && locksOnly.after.find(item => item.id === PRODUCT_ID)?.quantity === 5 ? 'PASS' : 'FAIL' },
+    noCoordinationAvailable: { webLocks: false, indexedDBOpen: 'throws coordination_unavailable', ...noIdb, result: noIdb.rejected && JSON.stringify(noIdb.after) === JSON.stringify(noIdb.before) ? 'PASS' : 'FAIL' }
   };
   console.log(JSON.stringify(result, null, 2));
   const failures = Object.values(outcomes).reduce((sum, item) => sum + item.failures, 0);
