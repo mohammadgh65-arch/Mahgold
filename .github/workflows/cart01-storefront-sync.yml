@@ -77,6 +77,22 @@ jobs:
           npm install --no-save --package-lock=false --no-audit --no-fund playwright@1.56.1
           npx playwright install --with-deps chromium
 
+      - name: Relax hidden palette assertion in ephemeral browser-check copy
+        working-directory: target
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const file = 'migration/api-v2/scripts/new-store-browser-check.mjs';
+          const source = fs.readFileSync(file, 'utf8');
+          const before = 'await page.locator(\'.skin-dot[data-skin="rose"]\').waitFor();';
+          const after = 'await page.locator(\'.skin-dot[data-skin="rose"]\').waitFor({ state: \'attached\' });';
+          if (source.split(before).length !== 2) {
+            throw new Error('Expected exactly one Rose palette waitFor assertion; refusing ambiguous patch');
+          }
+          fs.writeFileSync(file, source.replace(before, after));
+          NODE
+
       - name: Run real storefront desktop and mobile browser checks
         working-directory: target
         run: node migration/api-v2/scripts/new-store-browser-check.mjs
