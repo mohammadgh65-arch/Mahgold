@@ -64,15 +64,15 @@
       catch (error) { reject(error); return; }
       const store = tx.objectStore(STORE_NAME);
       const request = store.get(KEY);
-      let result;
+      let nextItems;
       let operationError;
       request.onsuccess = () => {
         try {
           const current = read().map(item => ({...item}));
           const next = mutator(current);
           if (!Array.isArray(next)) throw new TypeError('cart_mutator_must_return_array');
+          nextItems = normalize(next);
           store.put((Number(request.result) || 0) + 1, KEY);
-          result = publish(next);
         } catch (error) {
           operationError = error;
           try { tx.abort(); } catch {}
@@ -82,7 +82,11 @@
         operationError = request.error || new Error('coordination_read_failed');
         try { tx.abort(); } catch {}
       };
-      tx.oncomplete = () => resolve(result);
+      tx.oncomplete = () => {
+        // Publish only after IndexedDB confirms the write transaction committed.
+        try { resolve(publish(nextItems)); }
+        catch (error) { reject(error); }
+      };
       tx.onerror = () => reject(operationError || tx.error || new Error('coordination_write_failed'));
       tx.onabort = () => reject(operationError || tx.error || new Error('coordination_aborted'));
     });
