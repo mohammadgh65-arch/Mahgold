@@ -28,6 +28,8 @@ const server = http.createServer((req, res) => {
   const url = `http://127.0.0.1:${address.port}/fixture`;
   await Promise.all([a.goto(url), b.goto(url)]);
   await Promise.all([a.addScriptTag({ content: SOURCE }), b.addScriptTag({ content: SOURCE })]);
+  const capabilityState = await a.evaluate(() => ({ webLocks: !!(navigator.locks && navigator.locks.request), indexedDB: ('indexedDB' in window) && !!window.indexedDB }));
+  assert.deepEqual(capabilityState, { webLocks: false, indexedDB: false }, 'Fixture must force the exact localQueue fallback path');
 
   const reset = async items => {
     await a.evaluate(({ key, items }) => localStorage.setItem(key, JSON.stringify(items)), { key: 'mahgold_v2_cart', items });
