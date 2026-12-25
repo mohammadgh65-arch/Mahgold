@@ -287,8 +287,8 @@ async function runRaceSuite(address, disableLocks, label) {
       db.close();
     });
     await Promise.all([
-      mixedA.evaluate(async id => window.MahgoldCartStore.update(items => [...items,{id,quantity:1}]),PRODUCT_ID),
-      mixedB.evaluate(async id => window.MahgoldCartStore.update(items => [...items,{id,quantity:1}]),PRODUCT_ID)
+      mixedA.evaluate(async id => window.MahgoldCartStore.update(items => { const item=items.find(row=>row.id===id); if(item) item.quantity+=1; else items.push({id,quantity:1}); return items; }),PRODUCT_ID),
+      mixedB.evaluate(async id => window.MahgoldCartStore.update(items => { const item=items.find(row=>row.id===id); if(item) item.quantity+=1; else items.push({id,quantity:1}); return items; }),PRODUCT_ID)
     ]);
     mixedRecord = await mixedA.evaluate(async () => {
       const db = await new Promise((resolve,reject) => {
@@ -358,6 +358,51 @@ async function runRaceSuite(address, disableLocks, label) {
   assert.equal(migrated.values.backup.items.find(item => item.id === PRODUCT_ID)?.quantity,2);
   await migrationContext.close();
 
+  // localStorage is a best-effort mirror: its failure after IndexedDB commit
+  // must not reject the operation or hide the committed in-memory snapshot.
+  const mirrorContext = await browser.newContext();
+  const mirrorPage = await mirrorContext.newPage();
+  await mirrorPage.goto(urlFor(address));
+  await mirrorPage.addScriptTag({content:SOURCE});
+  const mirrorResult = await mirrorPage.evaluate(async id => {
+    await window.MahgoldCartStore.ready;
+    let events = 0;
+    window.addEventListener('mahgold:cart-change',() => { events++; });
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key,value) {
+      if (key === 'mahgold_v2_cart') throw new DOMException('storage blocked','QuotaExceededError');
+      return originalSetItem.call(this,key,value);
+    };
+    let rejected = false;
+    let error = '';
+    try {
+      await window.MahgoldCartStore.update(() => [{id,quantity:3}]);
+    } catch (reason) {
+      rejected = true;
+      error = reason && reason.message || String(reason);
+    } finally {
+      Storage.prototype.setItem = originalSetItem;
+    }
+    const db = await new Promise((resolve,reject) => {
+      const request = indexedDB.open('mahgold_cart_coordination',1);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const record = await new Promise((resolve,reject) => {
+      const tx = db.transaction('locks','readonly');
+      const request = tx.objectStore('locks').get('mahgold_v2_cart');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return {rejected,error,events,read:window.MahgoldCartStore.read(),record};
+  },PRODUCT_ID);
+  assert.equal(mirrorResult.rejected,false);
+  assert.equal(mirrorResult.events,1);
+  assert.equal(mirrorResult.read.find(item => item.id === PRODUCT_ID)?.quantity,3);
+  assert.equal(mirrorResult.record.items.find(item => item.id === PRODUCT_ID)?.quantity,3);
+  await mirrorContext.close();
+
   // A new page must hydrate read() from canonical IndexedDB after reload.
   const reloadContext = await browser.newContext();
   const reloadPageA = await reloadContext.newPage();
@@ -418,10 +463,10 @@ async function runRaceSuite(address, disableLocks, label) {
     indexedDbRaces,
     webLocksRaces,
     abortAfterPutBeforeCommit: { ...abortResult, result: abortResult.rejected && JSON.stringify(abortResult.after) === JSON.stringify(abortResult.before) && abortResult.changeEvents === 0 ? 'PASS' : 'FAIL' },
-    indexedDBUnavailableWithWebLocks: { ...locksOnly, result: !locksOnly.rejected && locksOnly.after.find(item => item.id === PRODUCT_ID)?.quantity === 5 ? 'PASS' : 'FAIL' },
     webLocksToIndexedDbPathSwitch: { ...switchResult, result: switchResult.record.schemaVersion === 2 && switchResult.record.items.find(item => item.id === PRODUCT_ID)?.quantity === 2 ? 'PASS' : 'FAIL' },
     mixedCapabilityTabs: { rounds:50, capabilities:mixedCapabilities, finalRecord:mixedRecord, result:mixedRecord.schemaVersion === 2 && mixedRecord.items.find(item => item.id === PRODUCT_ID)?.quantity === 2 ? 'PASS' : 'FAIL' },
     legacyDataMigration: { ...migrated, result: migrated.values.primary.schemaVersion === 2 && migrated.items.find(item => item.id === PRODUCT_ID)?.quantity === 7 && migrated.values.backup.items.find(item => item.id === PRODUCT_ID)?.quantity === 2 ? 'PASS' : 'FAIL' },
+    localStorageMirrorFailureAfterCommit: { rejected:mirrorResult.rejected, events:mirrorResult.events, items:mirrorResult.read, result: !mirrorResult.rejected && mirrorResult.events === 1 && mirrorResult.record.items.find(item => item.id === PRODUCT_ID)?.quantity === 3 ? 'PASS' : 'FAIL' },
     reloadFromCanonicalIndexedDb: { items:reloadedItems, result: reloadedItems.find(item => item.id === PRODUCT_ID)?.quantity === 6 ? 'PASS' : 'FAIL' },
     indexedDBUnavailableWithWebLocks: { ...locksOnly, result: locksOnly.rejected && JSON.stringify(locksOnly.after) === JSON.stringify([{ id: PRODUCT_ID, quantity: 4 }]) ? 'PASS' : 'FAIL' },
     bothCoordinationMechanismsUnavailable: { ...noCoordination, result: noCoordination.rejected && JSON.stringify(noCoordination.after) === JSON.stringify(noCoordination.before) ? 'PASS' : 'FAIL' }
@@ -436,6 +481,7 @@ async function runRaceSuite(address, disableLocks, label) {
     migrated.values.primary.schemaVersion === 2 &&
     migrated.items.find(item => item.id === PRODUCT_ID)?.quantity === 7 &&
     migrated.values.backup.items.find(item => item.id === PRODUCT_ID)?.quantity === 2 &&
+    !mirrorResult.rejected && mirrorResult.events === 1 && mirrorResult.record.items.find(item => item.id === PRODUCT_ID)?.quantity === 3 &&
     reloadedItems.find(item => item.id === PRODUCT_ID)?.quantity === 6 &&
     locksOnly.rejected &&
     JSON.stringify(locksOnly.after) === JSON.stringify([{ id: PRODUCT_ID, quantity: 4 }]) &&
