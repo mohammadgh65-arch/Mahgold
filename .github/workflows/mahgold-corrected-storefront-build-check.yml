@@ -1,0 +1,63 @@
+name: Mahgold corrected storefront build check
+
+on:
+  push:
+    branches:
+      - stage/corrected-storefront-20261230
+    paths:
+      - ".github/workflows/mahgold-corrected-storefront-build-check.yml"
+      - "scripts/build-pages.js"
+      - "storefront-v2/**"
+      - "grok_1797455465675.jpg"
+
+permissions:
+  contents: read
+
+jobs:
+  build-check:
+    name: Build and validate corrected storefront only
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout corrected storefront
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.0
+      - name: Build complete Stage package without deployment
+        run: |
+          set -euo pipefail
+          node scripts/build-pages.js
+          test -s dist/new-store/index.html
+          test -s dist/new-store/storefront.css
+          test -s dist/new-store/storefront.js
+          test -s dist/new-store/design-system.css
+          test -s dist/new-store/storefront-theme.js
+          test -s dist/new-store/product.html
+          test -s dist/new-store/product-detail.js
+          test -s dist/new-store/cart.html
+          test -s dist/new-store/cart.js
+          test -s dist/new-store/cart-store.js
+          test -s dist/new-store/shop/index.html
+          test -s dist/new-store/categories.html
+          test -s dist/new-store/atelier.html
+          test -s dist/new-store/contact.html
+          test -s dist/new-store/grok_1797711581684.jpg
+          test -s dist/new-store/1797776617566.jpg
+          test -s dist/new-store/grok_1797455465675.jpg
+          node --check dist/new-store/storefront.js
+          node --check dist/new-store/product-detail.js
+          node --check dist/new-store/cart-store.js
+          node --check dist/new-store/cart.js
+          grep -q "product.pricing_mode === 'auto'" dist/new-store/storefront.js
+          grep -q "product.pricing_mode === 'auto'" dist/new-store/product-detail.js
+          grep -q "product.pricing_mode === 'manual' && product.pricing_verified === true" dist/new-store/storefront.js
+          grep -q "product.pricing_mode === 'manual' && product.pricing_verified === true" dist/new-store/product-detail.js
+          grep -q "src=\"/new-store/grok_1797711581684.jpg\"" dist/new-store/index.html
+          echo "BUILD_AND_ASSET_VALIDATION=PASS"
+          echo "AUTO_AND_VERIFIED_MANUAL_PRICE_GATES=PASS"
+          echo "CART_STORE_INCLUDED=PASS"
+          echo "DEPLOYMENT=NOT_RUN"
+          echo "ADMIN_API_DATABASE_PRODUCTION=NOT_TOUCHED"
+          find dist/new-store -maxdepth 2 -type f -print
