@@ -23,7 +23,7 @@ jobs:
       - name: Checkout approved storefront source
         uses: actions/checkout@v4
         with:
-          ref: stage/approved-storefront-deploy-20261230
+          ref: stage/corrected-storefront-20261230
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -43,6 +43,7 @@ jobs:
           test -s dist/new-store/product-detail.js
           test -s dist/new-store/cart.html
           test -s dist/new-store/cart.js
+          test -s dist/new-store/cart-store.js
           test -s dist/new-store/shop/index.html
           test -s dist/new-store/categories.html
           test -s dist/new-store/atelier.html
@@ -52,8 +53,12 @@ jobs:
           test -s dist/new-store/grok_1797455465675.jpg
           node --check dist/new-store/storefront.js
           node --check dist/new-store/product-detail.js
+          node --check dist/new-store/cart-store.js
+          node --check dist/new-store/cart.js
           grep -q "product.pricing_mode === 'auto'" dist/new-store/storefront.js
           grep -q "product.pricing_mode === 'auto'" dist/new-store/product-detail.js
+          grep -q "product.pricing_mode === 'manual' && product.pricing_verified === true" dist/new-store/storefront.js
+          grep -q "product.pricing_mode === 'manual' && product.pricing_verified === true" dist/new-store/product-detail.js
           grep -q 'src="/new-store/grok_1797711581684.jpg"' dist/new-store/index.html
           echo "APPROVED_SOURCE_COMMIT=022ca33b1cfdf746e712f41923119c0b701e4302"
           echo "BUILD_AND_SYNTAX_VALIDATION=PASS"
@@ -114,7 +119,7 @@ jobs:
       - name: Preserve Stage backup as a workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mahgold-stage-pre-approved-storefront-backup
+          name: mahgold-stage-pre-corrected-storefront-backup
           path: stage-backup/
           if-no-files-found: error
           retention-days: 30
@@ -183,7 +188,7 @@ jobs:
           </html>
           """.encode("utf-8")
           run_tag = os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
-          old_index = "/index.html.pre-approved-" + run_tag
+          old_index = "/index.html.pre-corrected-" + run_tag
           temp_index = "/index.html.mahgold-tmp-" + run_tag
           try:
               ftp.size(old_index)
@@ -211,8 +216,8 @@ jobs:
               raise RuntimeError("Stage root redirect content verification failed.")
 
           print("FTP_LOGIN=SUCCESS")
-          print("SOURCE_BRANCH=stage/approved-storefront-deploy-20261230")
-          print("SOURCE_REFERENCE_COMMIT=022ca33b1cfdf746e712f41923119c0b701e4302")
+          print("SOURCE_BRANCH=stage/corrected-storefront-20261230")
+          print("SOURCE_REFERENCE_COMMIT=41f363a70393ea11564187906f6989b3453208d7")
           print("REMOTE_TARGET=/new-store/")
           print("UPLOADED_FILE_COUNT=" + str(len(uploaded)))
           print("REMOTE_SIZE_VERIFICATION=SUCCESS")
