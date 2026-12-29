@@ -169,7 +169,7 @@ jobs:
               if actual_size != expected_size:
                   raise RuntimeError("Stage size verification failed: " + relative)
 
-          redirect = b"""<!doctype html>
+          redirect = """<!doctype html>
           <html lang="fa" dir="rtl">
           <head>
             <meta charset="utf-8">
@@ -181,7 +181,7 @@ jobs:
           </head>
           <body><a href="/new-store/">ورود به فروشگاه مه‌گلد</a></body>
           </html>
-          """
+          """.encode("utf-8")
           run_tag = os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
           old_index = "/index.html.pre-approved-" + run_tag
           temp_index = "/index.html.mahgold-tmp-" + run_tag
