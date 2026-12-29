@@ -38,9 +38,12 @@
       setText('product-breadcrumb-name', product.name);
       setText('product-category', product.category);
       setText('product-name', product.name);
-      const verified = product.pricing_mode === 'manual' && product.pricing_verified === true;
-      setText('product-price', verified ? formatMoney(product.price_toman) : 'استعلام قیمت');
-      setText('product-price-note', verified ? 'قیمت ثبت‌شده و تأییدشده در سامانه مه‌گلد' : 'قیمت این محصول نیازمند استعلام و تأیید نهایی است.');
+      const priceValue = Number(product.price_toman);
+      const hasPrice = Number.isFinite(priceValue) && priceValue > 0;
+      const priceApproved = product.pricing_mode === 'auto' ||
+        (product.pricing_mode === 'manual' && product.pricing_verified === true);
+      setText('product-price', hasPrice && priceApproved ? formatMoney(priceValue) : 'استعلام قیمت');
+      setText('product-price-note', priceApproved && hasPrice ? 'قیمت محاسبه‌شده بر اساس نرخ روز طلا' : 'قیمت این محصول نیازمند استعلام و تأیید نهایی است.');
       setText('product-weight', formatWeight(product.weight_grams));
       setText('product-karat', product.karat ? number.format(Number(product.karat)) + ' عیار' : '—');
       setText('product-stock', Number(product.stock) > 0 ? 'موجود' : 'ناموجود');
