@@ -10,6 +10,7 @@
   const write = items => { localStorage.setItem(KEY, JSON.stringify(items)); syncCartCount(items); };
   const syncCartCount = items => document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(items.reduce((sum,item) => sum + item.quantity,0)));
   const status = message => { $('cart-status').hidden = false; $('cart-status').textContent = message; $('cart-layout').hidden = true; };
+  let loadVersion = 0;
   async function fetchProduct(id) {
     const response = await fetch('/api/products/' + encodeURIComponent(id), {credentials:'same-origin',headers:{Accept:'application/json'},cache:'no-store'});
     if (response.status === 404) return null;
@@ -51,16 +52,21 @@
     write(items); load();
   }
   async function load() {
+    const version = ++loadVersion;
     const items = read(); write(items);
-    if (!items.length) { status('سبد خرید شما خالی است.'); return; }
+    if (!items.length) { $('cart-items').replaceChildren(); $('cart-total').textContent = money(0); status('سبد شما خالیه'); return; }
     status('در حال دریافت دوباره اطلاعات و قیمت محصولات…');
     try {
       const results = await Promise.all(items.map(item => fetchProduct(item.id)));
+      if (version !== loadVersion) return;
+      const latestItems = read();
+      if (!latestItems.length) { $('cart-items').replaceChildren(); $('cart-total').textContent = money(0); status('سبد شما خالیه'); return; }
       const products = new Map(items.map((item,index) => [item.id,results[index]]));
-      const available = items.filter(item => { const p=products.get(item.id); return p && Number(p.stock)>0; });
-      if (available.length !== items.length) write(available);
+      const available = latestItems.filter(item => { const p=products.get(item.id); return p && Number(p.stock)>0; });
+      if (available.length !== latestItems.length) write(available);
+      if (!available.length) { $('cart-items').replaceChildren(); $('cart-total').textContent = money(0); status('سبد شما خالیه'); return; }
       render(available,products);
-    } catch { status('دریافت اطلاعات سبد خرید ممکن نشد. اتصال را بررسی و دوباره صفحه را بارگذاری کنید.'); }
+    } catch { if (version === loadVersion) status('دریافت اطلاعات سبد خرید ممکن نشد. اتصال را بررسی و دوباره صفحه را بارگذاری کنید.'); }
   }
   window.addEventListener('storage',event => { if(event.key===KEY) load(); });
   load();
