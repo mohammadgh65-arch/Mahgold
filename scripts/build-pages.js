@@ -92,7 +92,7 @@ fs.mkdirSync(newStoreOutput, { recursive: true });
 const newStoreFiles = [
   'index.html', 'storefront.css', 'storefront.js', 'design-system.css',
   'storefront-theme.js', 'product.html', 'product-detail.js', 'cart.html',
-  'cart.js', 'shop.css', 'shop.html', 'shop.js', 'categories.html', 'atelier.html', 'contact.html', 'contact.js', 'standalone-menu.js'
+  'cart.js', 'shop.css', 'shop.html', 'shop.js', 'categories.html', 'contact.html', 'contact.js', 'standalone-menu.js'
 ];
 for (const file of newStoreFiles) {
   const source = path.join(root, 'storefront-v2', file);
@@ -123,7 +123,7 @@ for (const asset of ['/new-store/design-system.css', '/new-store/storefront-them
   if (!newStoreHtml.includes(asset)) throw new Error('New-store HTML is missing required reference: ' + asset);
 }
 if (!newStoreHtml.includes('/new-store/shop/')) throw new Error('New-store shop navigation is missing.');
-for (const page of ['categories.html', 'atelier.html', 'contact.html']) {
+for (const page of ['categories.html', 'contact.html']) {
   const html = fs.readFileSync(path.join(newStoreOutput, page), 'utf8');
   if (!html.includes('/new-store/design-system.css') || !html.includes('/new-store/storefront-theme.js')) {
     throw new Error('Standalone page is missing shared theme assets: ' + page);
