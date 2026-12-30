@@ -2104,3 +2104,15 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   letter-spacing:0;
   text-transform:none;
 }
+
+
+/* Keep a fixed safe gap between the shared header logo and action controls on every storefront page. */
+.reference-storefront .header .logo{
+  flex:0 0 auto;
+  min-width:0;
+  margin-inline-end:clamp(12px,2vw,20px);
+}
+.reference-storefront .header .header-actions{
+  flex:0 0 auto;
+  margin-inline-start:auto;
+}
