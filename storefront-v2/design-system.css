@@ -1682,3 +1682,43 @@ body.reference-storefront .skin-switcher .skin-dot{flex:0 0 28px!important}
     padding:2px!important;
   }
 }
+
+
+/* Render the continue-shopping label in its own bounded layer.
+   Keep the anchor's accessible text while preventing inherited text styles
+   from affecting the visible label. */
+.reference-storefront .header-actions .icon-btn.cart-continue-shopping{
+  font-size:0!important;
+  line-height:0!important;
+  text-indent:0!important;
+}
+.reference-storefront .header-actions .icon-btn.cart-continue-shopping::before{
+  content:"ادامه خرید";
+  display:block;
+  flex:0 1 auto;
+  width:100%;
+  max-width:100%;
+  font-family:inherit;
+  font-size:9px;
+  font-weight:500;
+  line-height:1.2;
+  letter-spacing:0;
+  text-align:center;
+  white-space:normal;
+  overflow-wrap:normal;
+  word-break:keep-all;
+  direction:rtl;
+  unicode-bidi:isolate;
+}
+@media(max-width:760px){
+  .reference-storefront .header-actions .icon-btn.cart-continue-shopping::before{
+    font-size:8px;
+    line-height:1.15;
+  }
+}
+@media(max-width:380px){
+  .reference-storefront .header-actions .icon-btn.cart-continue-shopping::before{
+    font-size:7.5px;
+    line-height:1.12;
+  }
+}
