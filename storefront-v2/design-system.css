@@ -1646,3 +1646,39 @@ body.reference-storefront .skin-switcher .skin-dot{flex:0 0 28px!important}
     position:static;
   }
 }
+
+/* Mobile cart header: keep the Persian continue-shopping label inside its circle. */
+@media(max-width:760px){
+  .reference-storefront .header-actions .icon-btn.cart-continue-shopping{
+    box-sizing:border-box!important;
+    width:64px!important;
+    min-width:64px!important;
+    max-width:64px!important;
+    height:64px!important;
+    min-height:64px!important;
+    max-height:64px!important;
+    flex:0 0 64px!important;
+    padding:3px!important;
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    text-align:center!important;
+    white-space:normal!important;
+    overflow:hidden!important;
+    direction:rtl!important;
+    writing-mode:horizontal-tb!important;
+    font-size:8px!important;
+    line-height:1.15!important;
+    letter-spacing:0!important;
+    word-break:keep-all!important;
+    overflow-wrap:normal!important;
+    text-wrap:balance!important;
+  }
+}
+@media(max-width:380px){
+  .reference-storefront .header-actions .icon-btn.cart-continue-shopping{
+    font-size:7.5px!important;
+    line-height:1.12!important;
+    padding:2px!important;
+  }
+}
