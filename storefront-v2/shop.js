@@ -74,8 +74,11 @@
     const image = imageUrl
       ? '<img class="shop-product-image" src="' + safe(imageUrl) + '" alt="' + safe(product.name) + '" loading="lazy">'
       : '<div class="shop-product-image shop-product-placeholder" aria-hidden="true">✦</div>';
-    const verified = product.pricing_mode === 'manual' && product.pricing_verified === true;
-    const price = verified ? money(product.price_toman) : 'استعلام قیمت';
+    const priceValue = Number(product.price_toman);
+    const hasPrice = Number.isFinite(priceValue) && priceValue > 0;
+    const priceApproved = product.pricing_mode === 'auto' ||
+      (product.pricing_mode === 'manual' && product.pricing_verified === true);
+    const price = hasPrice && priceApproved ? money(priceValue) : 'استعلام قیمت';
     card.innerHTML = image + '<div class="shop-product-info"><span class="shop-product-category">' + safe(product.category || 'زیورآلات') + '</span><h3>' + safe(product.name || 'محصول مه‌گلد') + '</h3><span class="shop-product-price">' + price + '</span><span class="shop-product-more">مشاهده جزئیات ←</span></div>';
     card.dataset.index = String(index);
     return card;
