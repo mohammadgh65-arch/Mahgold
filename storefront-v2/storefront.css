@@ -2158,7 +2158,7 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
   }
   .reference-storefront .header .logo{
     flex:0 1 auto;
-    max-width:calc(100% - 164px);
+    max-width:calc(100% - 172px);
   }
   .reference-storefront .header-actions .icon-btn.cart-continue-shopping{
     width:64px;
@@ -2177,6 +2177,6 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
     column-gap:10px;
   }
   .reference-storefront .header .logo{
-    max-width:calc(100% - 152px);
+    max-width:calc(100% - 158px);
   }
 }
