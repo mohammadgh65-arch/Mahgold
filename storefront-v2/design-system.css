@@ -1647,19 +1647,21 @@ body.reference-storefront .skin-switcher .skin-dot{flex:0 0 28px!important}
   }
 }
 
-/* Mobile cart header: keep the Persian continue-shopping label inside its circle. */
+/* Mobile cart header — use the supplied 52px circle treatment on the real DOM class.
+   Scope only the continue-shopping link; leave the cart icon and brand header untouched. */
 @media(max-width:760px){
   .reference-storefront .header-actions .icon-btn.cart-continue-shopping{
     box-sizing:border-box!important;
-    width:64px!important;
-    min-width:64px!important;
-    max-width:64px!important;
-    height:64px!important;
-    min-height:64px!important;
-    max-height:64px!important;
-    flex:0 0 64px!important;
-    padding:3px!important;
-    display:inline-flex!important;
+    width:52px!important;
+    min-width:52px!important;
+    max-width:52px!important;
+    height:52px!important;
+    min-height:52px!important;
+    max-height:52px!important;
+    flex:0 0 52px!important;
+    border-radius:50%!important;
+    padding:0!important;
+    display:flex!important;
     align-items:center!important;
     justify-content:center!important;
     text-align:center!important;
@@ -1667,58 +1669,18 @@ body.reference-storefront .skin-switcher .skin-dot{flex:0 0 28px!important}
     overflow:hidden!important;
     direction:rtl!important;
     writing-mode:horizontal-tb!important;
-    font-size:8px!important;
+    font-size:11px!important;
+    font-weight:500!important;
     line-height:1.15!important;
     letter-spacing:0!important;
-    word-break:keep-all!important;
+    word-break:normal!important;
     overflow-wrap:normal!important;
-    text-wrap:balance!important;
+    text-wrap:balance;
   }
 }
 @media(max-width:380px){
   .reference-storefront .header-actions .icon-btn.cart-continue-shopping{
-    font-size:7.5px!important;
+    font-size:10px!important;
     line-height:1.12!important;
-    padding:2px!important;
-  }
-}
-
-
-/* Render the continue-shopping label in its own bounded layer.
-   Keep the anchor's accessible text while preventing inherited text styles
-   from affecting the visible label. */
-.reference-storefront .header-actions .icon-btn.cart-continue-shopping{
-  font-size:0!important;
-  line-height:0!important;
-  text-indent:0!important;
-}
-.reference-storefront .header-actions .icon-btn.cart-continue-shopping::before{
-  content:"ادامه خرید";
-  display:block;
-  flex:0 1 auto;
-  width:100%;
-  max-width:100%;
-  font-family:inherit;
-  font-size:9px;
-  font-weight:500;
-  line-height:1.2;
-  letter-spacing:0;
-  text-align:center;
-  white-space:normal;
-  overflow-wrap:normal;
-  word-break:keep-all;
-  direction:rtl;
-  unicode-bidi:isolate;
-}
-@media(max-width:760px){
-  .reference-storefront .header-actions .icon-btn.cart-continue-shopping::before{
-    font-size:8px;
-    line-height:1.15;
-  }
-}
-@media(max-width:380px){
-  .reference-storefront .header-actions .icon-btn.cart-continue-shopping::before{
-    font-size:7.5px;
-    line-height:1.12;
   }
 }
