@@ -1342,6 +1342,7 @@ body.reference-storefront .skin-switcher .skin-dot{flex:0 0 28px!important}
   letter-spacing:-.025em;
 }
 .reference-storefront.cart-page .cart-layout{
+  direction:rtl;
   grid-template-columns:minmax(280px,320px) minmax(0,1fr);
   gap:clamp(18px,2.4vw,30px);
 }
