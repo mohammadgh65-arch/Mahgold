@@ -49,7 +49,9 @@
       setText('product-karat', product.karat ? number.format(Number(product.karat)) + ' عیار' : '—');
       setText('product-stock', Number(product.stock) > 0 ? 'موجود' : 'ناموجود');
       setText('product-id-short', String(product.id).slice(0, 8).toUpperCase());
-      setText('product-description', product.description || 'توضیحات تکمیلی این محصول ثبت نشده است.');
+      const description = $('product-description');
+      description.textContent = String(product.description || '').trim();
+      description.hidden = !description.textContent;
       const gallery = Array.isArray(product.gallery_images) ? product.gallery_images : [];
       const candidates = [product.image_url, ...gallery.map(item => typeof item === 'string' ? item : item?.url || item?.image_url)].filter(Boolean);
       const urls = [...new Set(candidates.map(safeUrl).filter(Boolean))];
