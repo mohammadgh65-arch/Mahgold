@@ -9,7 +9,25 @@
   const read = () => { try { const value = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(value) ? value.filter(item => item && validId(item.id) && Number.isInteger(Number(item.quantity)) && Number(item.quantity) > 0).map(item => ({id:item.id,quantity:Math.min(99,Number(item.quantity))})) : []; } catch { return []; } };
   const write = items => { localStorage.setItem(KEY, JSON.stringify(items)); syncCartCount(items); };
   const syncCartCount = items => document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(items.reduce((sum,item) => sum + item.quantity,0)));
-  const status = message => { $('cart-status').hidden = false; $('cart-status').textContent = message; $('cart-layout').hidden = true; };
+  const status = message => {
+    document.body.classList.remove('cart-empty-state');
+    $('cart-status').hidden = false;
+    $('cart-status').textContent = message;
+    $('cart-layout').hidden = true;
+  };
+  function showEmptyState(message = 'سبد خرید شما خالی است') {
+    const root = $('cart-items');
+    root.replaceChildren();
+    const panel = document.createElement('section');
+    panel.className = 'cart-empty-panel';
+    panel.innerHTML = '<div class="cart-empty-icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15h5l4.5 24.5a5 5 0 0 0 4.9 4h19.2a5 5 0 0 0 4.8-3.7L55 25H20"/><path d="M27 29v8M36 29v8M45 29v8"/><circle cx="29" cy="51" r="3"/><circle cx="47" cy="51" r="3"/></svg></div><h2 class="cart-empty-title"></h2><p class="cart-empty-copy">هنوز محصولی به سبد خرید اضافه نکرده‌اید. می‌توانید مجموعه‌های مه‌گلد را ببینید و انتخابتان را ادامه دهید.</p><a class="cart-empty-action" href="/new-store/shop/"><span aria-hidden="true">←</span> ادامه خرید</a>';
+    panel.querySelector('.cart-empty-title').textContent = message;
+    root.append(panel);
+    $('cart-total').textContent = money(0);
+    $('cart-status').hidden = true;
+    $('cart-layout').hidden = false;
+    document.body.classList.add('cart-empty-state');
+  }
   let loadVersion = 0;
   async function fetchProduct(id) {
     const response = await fetch('/api/products/' + encodeURIComponent(id), {credentials:'same-origin',headers:{Accept:'application/json'},cache:'no-store'});
@@ -20,6 +38,7 @@
   }
   function render(items, products) {
     const root = $('cart-items'); root.replaceChildren();
+    document.body.classList.remove('cart-empty-state');
     let total = 0, hasInquiry = false;
     items.forEach(item => {
       const product = products.get(item.id);
@@ -40,7 +59,7 @@
     });
     $('cart-total').textContent = money(total);
     $('cart-status').hidden = true; $('cart-layout').hidden = false;
-    if (!root.children.length) status('سبد خرید شما خالی است یا محصولات انتخاب‌شده دیگر موجود نیستند.');
+    if (!root.children.length) showEmptyState('سبد خرید شما خالی است');
     else if (hasInquiry) { const note=document.createElement('p');note.className='cart-disclaimer';note.textContent='حداقل یک محصول برای نمایش قیمت نهایی نیازمند استعلام است.';root.append(note); }
   }
   function change(id, action, stock) {
@@ -54,17 +73,17 @@
   async function load() {
     const version = ++loadVersion;
     const items = read(); write(items);
-    if (!items.length) { $('cart-items').replaceChildren(); $('cart-total').textContent = money(0); status('سبد شما خالیه'); return; }
+    if (!items.length) { showEmptyState('سبد خرید شما خالی است'); return; }
     status('در حال دریافت دوباره اطلاعات و قیمت محصولات…');
     try {
       const results = await Promise.all(items.map(item => fetchProduct(item.id)));
       if (version !== loadVersion) return;
       const latestItems = read();
-      if (!latestItems.length) { $('cart-items').replaceChildren(); $('cart-total').textContent = money(0); status('سبد شما خالیه'); return; }
+      if (!latestItems.length) { showEmptyState('سبد خرید شما خالی است'); return; }
       const products = new Map(items.map((item,index) => [item.id,results[index]]));
       const available = latestItems.filter(item => { const p=products.get(item.id); return p && Number(p.stock)>0; });
       if (available.length !== latestItems.length) write(available);
-      if (!available.length) { $('cart-items').replaceChildren(); $('cart-total').textContent = money(0); status('سبد شما خالیه'); return; }
+      if (!available.length) { showEmptyState('سبد خرید شما خالی است'); return; }
       render(available,products);
     } catch { if (version === loadVersion) status('دریافت اطلاعات سبد خرید ممکن نشد. اتصال را بررسی و دوباره صفحه را بارگذاری کنید.'); }
   }
