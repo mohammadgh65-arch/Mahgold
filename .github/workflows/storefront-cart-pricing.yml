@@ -1,0 +1,49 @@
+name: Mahgold cart pricing regression
+
+on:
+  push:
+    branches:
+      - fix/stage-cart-auto-price-20261230
+    paths:
+      - "storefront-v2/cart.js"
+      - ".github/storefront-cart-pricing/**"
+      - ".github/workflows/storefront-cart-pricing.yml"
+      - "scripts/build-pages.js"
+  pull_request:
+    branches:
+      - stage/approved-storefront-deploy-20261230
+    paths:
+      - "storefront-v2/cart.js"
+      - ".github/storefront-cart-pricing/**"
+      - ".github/workflows/storefront-cart-pricing.yml"
+      - "scripts/build-pages.js"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mahgold-cart-pricing-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cart-pricing:
+    name: Build storefront and test cart pricing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.0
+
+      - name: Build the complete storefront package
+        run: npm run build
+
+      - name: Check generated cart script syntax
+        run: node --check dist/new-store/cart.js
+
+      - name: Test generated cart pricing
+        run: node --test .github/storefront-cart-pricing/cart-pricing.test.js
