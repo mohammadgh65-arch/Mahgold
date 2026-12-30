@@ -1684,3 +1684,12 @@ body.reference-storefront .skin-switcher .skin-dot{flex:0 0 28px!important}
     line-height:1.12!important;
   }
 }
+
+
+/* CART MOBILE — reserve vertical space below the fixed 72px header.
+   Keeps the YOUR SELECTION eyebrow and cart title clear of the logo; no header/logo layout changes. */
+@media(max-width:760px){
+  .reference-storefront.cart-page .cart-page-wrap{
+    padding-top:104px!important;
+  }
+}
