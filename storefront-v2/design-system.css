@@ -1249,3 +1249,75 @@ body.reference-storefront .skin-switcher .skin-dot{flex:0 0 28px!important}
     transition:none!important;
   }
 }
+
+
+/* MAHGOLD CART — restrained editorial motion for populated cart state. */
+.reference-storefront.cart-page .cart-heading{
+  animation:mahgold-cart-heading-in .65s cubic-bezier(.2,.8,.2,1) both;
+}
+.reference-storefront.cart-page:not(.cart-empty-state) .cart-item{
+  transform-origin:center;
+  animation:mahgold-cart-item-in .58s cubic-bezier(.2,.8,.2,1) both;
+  transition:border-color .35s ease,background .35s ease,box-shadow .35s ease,transform .35s cubic-bezier(.2,.8,.2,1);
+}
+.reference-storefront.cart-page:not(.cart-empty-state) .cart-item:nth-child(2){animation-delay:.07s}
+.reference-storefront.cart-page:not(.cart-empty-state) .cart-item:nth-child(3){animation-delay:.14s}
+.reference-storefront.cart-page:not(.cart-empty-state) .cart-item:nth-child(4){animation-delay:.21s}
+.reference-storefront.cart-page:not(.cart-empty-state) .cart-item:nth-child(n+5){animation-delay:.26s}
+.reference-storefront.cart-page:not(.cart-empty-state) .cart-item:hover{
+  transform:translateY(-3px);
+  border-color:color-mix(in srgb,var(--metal-hi) 54%,transparent);
+  background:linear-gradient(145deg,rgba(255,255,255,.065),rgba(255,255,255,.018));
+  box-shadow:0 16px 38px rgba(0,0,0,.2),0 0 22px color-mix(in srgb,var(--metal-mid) 8%,transparent);
+}
+.reference-storefront.cart-page .cart-item-image{
+  transform:scale(1);
+  transition:transform .65s cubic-bezier(.2,.8,.2,1),filter .45s ease;
+}
+.reference-storefront.cart-page .cart-item:hover .cart-item-image{
+  transform:scale(1.045);
+  filter:saturate(1.06) brightness(1.04);
+}
+.reference-storefront.cart-page .cart-item-actions button{
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),border-color .22s ease,background-color .22s ease,color .22s ease,opacity .22s ease;
+}
+.reference-storefront.cart-page .cart-item-actions button:hover:not(:disabled){
+  transform:translateY(-2px);
+  border-color:var(--metal-hi);
+  background:color-mix(in srgb,var(--metal-mid) 12%,transparent);
+}
+.reference-storefront.cart-page .cart-item-actions button:active:not(:disabled){
+  transform:scale(.94);
+}
+.reference-storefront.cart-page .cart-item-actions button:disabled{
+  opacity:.35;
+  cursor:not-allowed;
+}
+.reference-storefront.cart-page:not(.cart-empty-state) .cart-summary{
+  animation:mahgold-cart-summary-enter .72s cubic-bezier(.22,1,.36,1) .12s both;
+}
+@keyframes mahgold-cart-heading-in{
+  from{opacity:0;transform:translateY(12px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes mahgold-cart-item-in{
+  from{opacity:0;transform:translateY(18px) scale(.99)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@media(max-width:760px){
+  .reference-storefront.cart-page:not(.cart-empty-state) .cart-item:hover{transform:none}
+  .reference-storefront.cart-page .cart-item:hover .cart-item-image{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .reference-storefront.cart-page .cart-heading,
+  .reference-storefront.cart-page:not(.cart-empty-state) .cart-item,
+  .reference-storefront.cart-page:not(.cart-empty-state) .cart-summary{
+    animation:none!important;
+    transform:none!important;
+  }
+  .reference-storefront.cart-page .cart-item,
+  .reference-storefront.cart-page .cart-item-image,
+  .reference-storefront.cart-page .cart-item-actions button{
+    transition:none!important;
+  }
+}
