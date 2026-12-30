@@ -1,0 +1,49 @@
+name: Mahgold storefront product-card pricing
+
+on:
+  push:
+    branches:
+      - fix/stage-auto-price-cards-20261230
+    paths:
+      - "storefront-v2/shop.js"
+      - ".github/storefront-price-cards/**"
+      - ".github/workflows/storefront-price-cards.yml"
+      - "scripts/build-pages.js"
+  pull_request:
+    branches:
+      - stage/approved-storefront-deploy-20261230
+    paths:
+      - "storefront-v2/shop.js"
+      - ".github/storefront-price-cards/**"
+      - ".github/workflows/storefront-price-cards.yml"
+      - "scripts/build-pages.js"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mahgold-storefront-price-cards-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  storefront-price-cards:
+    name: Build storefront and test product-card pricing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.0
+
+      - name: Build the complete storefront package
+        run: npm run build
+
+      - name: Check generated shop script syntax
+        run: node --check dist/new-store/shop.js
+
+      - name: Test generated product cards
+        run: node --test .github/storefront-price-cards/shop-price-cards.test.js
