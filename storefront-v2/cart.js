@@ -23,8 +23,12 @@
     items.forEach(item => {
       const product = products.get(item.id);
       if (!product || Number(product.stock) <= 0) return;
-      const verified = product.pricing_mode === 'manual' && product.pricing_verified === true && Number.isFinite(Number(product.price_toman));
-      const unit = verified ? Number(product.price_toman) : null;
+      const priceValue = Number(product.price_toman);
+      const hasPrice = Number.isFinite(priceValue) && priceValue > 0;
+      const priceApproved = product.pricing_mode === 'auto' ||
+        (product.pricing_mode === 'manual' && product.pricing_verified === true);
+      const verified = hasPrice && priceApproved;
+      const unit = verified ? priceValue : null;
       if (!verified) hasInquiry = true; else total += unit * item.quantity;
       const image = product.image_url ? '<img class="cart-item-image" src="' + safe(product.image_url) + '" alt="' + safe(product.name) + '" loading="lazy">' : '<div class="cart-item-image" aria-hidden="true"></div>';
       const card = document.createElement('article');
