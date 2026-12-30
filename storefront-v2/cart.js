@@ -17,7 +17,6 @@
     const payload = await response.json();
     return payload && payload.ok && payload.product && payload.product.id === id ? payload.product : null;
   }
-  let loadSequence = 0;
   function render(items, products) {
     const root = $('cart-items'); root.replaceChildren();
     let total = 0, hasInquiry = false;
@@ -52,21 +51,16 @@
     write(items); load();
   }
   async function load() {
-    const sequence = ++loadSequence;
     const items = read(); write(items);
     if (!items.length) { status('سبد خرید شما خالی است.'); return; }
     status('در حال دریافت دوباره اطلاعات و قیمت محصولات…');
     try {
       const results = await Promise.all(items.map(item => fetchProduct(item.id)));
-      if (sequence !== loadSequence) return;
       const products = new Map(items.map((item,index) => [item.id,results[index]]));
       const available = items.filter(item => { const p=products.get(item.id); return p && Number(p.stock)>0; });
       if (available.length !== items.length) write(available);
       render(available,products);
-    } catch {
-      if (sequence !== loadSequence) return;
-      status('دریافت اطلاعات سبد خرید ممکن نشد. اتصال را بررسی و دوباره صفحه را بارگذاری کنید.');
-    }
+    } catch { status('دریافت اطلاعات سبد خرید ممکن نشد. اتصال را بررسی و دوباره صفحه را بارگذاری کنید.'); }
   }
   window.addEventListener('storage',event => { if(event.key===KEY) load(); });
   load();
