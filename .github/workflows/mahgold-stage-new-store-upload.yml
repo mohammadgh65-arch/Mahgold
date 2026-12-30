@@ -3,7 +3,7 @@ name: Mahgold Stage new-store scoped upload
 on:
   push:
     branches:
-      - mahgold-independent-backend-migration
+      - stage/approved-storefront-deploy-20261230
 
 permissions:
   contents: read
@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Checkout development branch
+      - name: Checkout the exact Stage commit that triggered this workflow
         uses: actions/checkout@v4
         with:
-          ref: mahgold-independent-backend-migration
+          ref: ${{ github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
