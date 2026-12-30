@@ -2077,3 +2077,12 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 
 /* Ensure the empty-cart state hides the cart grid despite its display rule. */
 .reference-storefront.cart-page .cart-layout[hidden]{display:none!important}
+
+
+/* Keep the Persian continue-shopping label centered inside its circular header control. */
+.reference-storefront .header-actions .cart-continue-shopping{
+  width:64px;height:64px;min-width:64px;min-height:64px;padding:4px;
+  flex:0 0 64px;white-space:normal;word-break:keep-all;
+  text-align:center;line-height:1.55;letter-spacing:0;text-transform:none;
+  font-size:10px;
+}
