@@ -2073,3 +2073,7 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
 @media(max-width:700px){
   .reference-storefront .hero-band{min-height:184px}
 }
+
+
+/* Ensure the empty-cart state hides the cart grid despite its display rule. */
+.reference-storefront.cart-page .cart-layout[hidden]{display:none!important}
