@@ -1439,7 +1439,8 @@ body.reference-storefront{font-family:'Vazirmatn',sans-serif;background:#0f0b09;
     padding-inline:14px;
     gap:10px;
   }
-  .reference-storefront .header .logo{max-width:calc(100% - 112px)}
+  /* Let the logo keep its intrinsic bounded image width; reserve the gap separately. */
+  .reference-storefront .header .logo{max-width:none}
   .reference-storefront .mahgold-logo{
     width:auto;
     height:44px;
