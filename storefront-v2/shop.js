@@ -51,6 +51,49 @@
     });
   }
 
+  function renderCategoryTiles(categories) {
+    const root = $('category-tiles');
+    if (!root) return;
+    const productsByCategory = new Map();
+    state.products.forEach(product => {
+      const key = String(product.category || '').trim();
+      if (key && !productsByCategory.has(key) && safeImage(product.image_url)) {
+        productsByCategory.set(key, safeImage(product.image_url));
+      }
+    });
+    const valid = categories.filter(item => item && typeof item.name === 'string' && item.name.trim());
+    root.replaceChildren();
+    if (!valid.length) {
+      const empty = document.createElement('div');
+      empty.className = 'category-tiles-empty';
+      empty.textContent = 'هنوز دسته‌بندی فعالی برای نمایش ثبت نشده است.';
+      root.append(empty);
+      return;
+    }
+    valid.forEach(item => {
+      const name = item.name.trim();
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'category-tile';
+      card.setAttribute('aria-label', 'مشاهده محصولات دسته ' + name);
+      const imageUrl = productsByCategory.get(name);
+      const media = imageUrl
+        ? '<img class="category-tile-image" src="' + safe(imageUrl) + '" alt="" loading="lazy">'
+        : '<span class="category-tile-image category-tile-placeholder" aria-hidden="true">✦</span>';
+      card.innerHTML = media + '<span class="category-tile-copy"><strong>' + safe(name) + '</strong><span>مشاهده محصولات ←</span></span>';
+      card.addEventListener('click', () => {
+        state.category = name;
+        state.cursor = null;
+        state.hasMore = false;
+        state.products = [];
+        renderCategoryState();
+        loadProducts(true);
+        $('shop-results').scrollIntoView({behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'});
+      });
+      root.append(card);
+    });
+  }
+
   function renderCategoryState() {
     $('shop-categories').querySelectorAll('[data-category]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.category === state.category));
@@ -140,13 +183,16 @@
   $('shop-load-more').addEventListener('click', () => { if (!state.loading && state.hasMore) loadProducts(false); });
 
   async function init() {
+    let categories = [];
     try {
       const payload = await get('/api/categories');
-      renderCategories(Array.isArray(payload.categories) ? payload.categories : []);
+      categories = Array.isArray(payload.categories) ? payload.categories : [];
+      renderCategories(categories);
     } catch {
       $('shop-categories').textContent = 'دریافت دسته‌بندی‌ها موقتاً ممکن نیست.';
     }
     await loadProducts(true);
+    renderCategoryTiles(categories);
   }
   init();
 })();
