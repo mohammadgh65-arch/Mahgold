@@ -1572,65 +1572,77 @@ body.reference-storefront .skin-switcher .skin-dot{flex:0 0 28px!important}
 }
 
 
-/* User-requested cart layout override */
-.reference-storefront.cart-page .cart-layout {
-  display: grid;
-  direction: ltr;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
-  gap: clamp(20px, 2.5vw, 32px);
-  align-items: start;
+/* MAHGOLD CART — RTL desktop layout using the approved Ruby Atelier palette. */
+.reference-storefront.cart-page .cart-layout{
+  display:grid;
+  direction:ltr;
+  grid-template-columns:minmax(0,1fr) minmax(300px,340px);
+  gap:clamp(20px,2.5vw,32px);
+  align-items:start;
 }
 .reference-storefront.cart-page .cart-items,
-.reference-storefront.cart-page .cart-summary {
-  direction: rtl;
+.reference-storefront.cart-page .cart-summary{
+  direction:rtl;
+  color:var(--mg-dark-text);
+  border:1px solid color-mix(in srgb,var(--mg-rose-gold-500) 30%,transparent);
+  border-radius:16px;
+  background:
+    radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--mg-brand-primary) 16%,transparent),transparent 58%),
+    linear-gradient(145deg,color-mix(in srgb,var(--mg-dark-raised) 94%,transparent),color-mix(in srgb,var(--mg-dark) 98%,transparent));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 12px 30px rgba(0,0,0,.18);
 }
-.reference-storefront.cart-page .cart-items {
-  grid-column: 1;
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-  border: 1px solid rgba(0, 0, 0, 0.04);
+.reference-storefront.cart-page .cart-items{
+  grid-column:1;
+  padding:24px;
 }
-.reference-storefront.cart-page .cart-summary {
-  grid-column: 2;
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  position: sticky;
-  top: 24px;
+.reference-storefront.cart-page .cart-summary{
+  grid-column:2;
+  position:sticky;
+  top:24px;
+  padding:24px;
+  border-color:color-mix(in srgb,var(--mg-rose-gold-500) 42%,transparent);
+  background:
+    radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--mg-brand-primary) 23%,transparent),transparent 60%),
+    linear-gradient(145deg,color-mix(in srgb,var(--mg-dark-raised) 98%,transparent),var(--mg-dark));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.075),0 18px 42px rgba(0,0,0,.24);
 }
-.reference-storefront.cart-page .cart-summary:hover {
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.1);
-  transition: box-shadow 0.25s ease;
+.reference-storefront.cart-page .cart-summary:hover{
+  border-color:color-mix(in srgb,var(--mg-rose-gold-400) 58%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 20px 46px rgba(0,0,0,.28);
+  transition:border-color .25s ease,box-shadow .25s ease;
 }
-@media (max-width: 900px) {
-  .reference-storefront.cart-page .cart-layout {
-    grid-template-columns: minmax(0, 1fr) 280px;
-    gap: 18px;
+.reference-storefront.cart-page .cart-summary h2,
+.reference-storefront.cart-page .cart-items h2{
+  color:var(--mg-dark-text);
+}
+.reference-storefront.cart-page .cart-summary .cart-total strong,
+.reference-storefront.cart-page .cart-item-price{
+  color:var(--mg-rose-gold-300);
+}
+@media(max-width:900px){
+  .reference-storefront.cart-page .cart-layout{
+    grid-template-columns:minmax(0,1fr) 280px;
+    gap:18px;
   }
   .reference-storefront.cart-page .cart-items,
-  .reference-storefront.cart-page .cart-summary {
-    padding: 20px;
-    border-radius: 14px;
+  .reference-storefront.cart-page .cart-summary{
+    padding:20px;
+    border-radius:14px;
   }
 }
-@media (max-width: 760px) {
-  .reference-storefront.cart-page .cart-layout {
-    direction: rtl;
-    grid-template-columns: 1fr;
-    gap: 16px;
+@media(max-width:760px){
+  .reference-storefront.cart-page .cart-layout{
+    direction:rtl;
+    grid-template-columns:minmax(0,1fr);
+    gap:16px;
   }
   .reference-storefront.cart-page .cart-items,
-  .reference-storefront.cart-page .cart-summary {
-    grid-column: 1;
-    padding: 18px;
-    border-radius: 12px;
-    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.05);
+  .reference-storefront.cart-page .cart-summary{
+    grid-column:1;
+    padding:18px;
+    border-radius:12px;
   }
-  .reference-storefront.cart-page .cart-summary {
-    position: static;
+  .reference-storefront.cart-page .cart-summary{
+    position:static;
   }
 }
