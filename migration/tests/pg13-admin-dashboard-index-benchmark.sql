@@ -83,6 +83,52 @@ WHERE o.archived_at IS NULL AND o.deleted_at IS NULL
   AND COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
   AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month';
 
+\\echo '=== Query alternative: materialized eligible orders then join items ==='
+EXPLAIN (ANALYZE, BUFFERS, SUMMARY, COSTS)
+WITH eligible_orders AS MATERIALIZED (
+  SELECT o.id, COALESCE(o.paid_at, o.created_at) AS effective_at
+  FROM dashboard_bench_orders o
+  WHERE o.archived_at IS NULL AND o.deleted_at IS NULL
+    AND o.status IN ('paid','processing','shipped','completed')
+    AND COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
+    AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month'
+),
+per_order_weight AS (
+  SELECT eo.id, eo.effective_at,
+         SUM(oi.weight_grams * oi.quantity) AS order_weight_grams
+  FROM eligible_orders eo
+  JOIN dashboard_bench_order_items oi ON oi.order_id = eo.id
+  GROUP BY eo.id, eo.effective_at
+)
+SELECT COALESCE(SUM(order_weight_grams) FILTER (
+         WHERE effective_at >= date_trunc('day', now())
+           AND effective_at < date_trunc('day', now()) + interval '1 day'
+       ), 0)::text AS today_weight_grams,
+       COALESCE(SUM(order_weight_grams), 0)::text AS month_weight_grams
+FROM per_order_weight;
+
+\\echo '=== Query alternative: eligible orders with indexed LATERAL item aggregate ==='
+EXPLAIN (ANALYZE, BUFFERS, SUMMARY, COSTS)
+WITH eligible_orders AS MATERIALIZED (
+  SELECT o.id, COALESCE(o.paid_at, o.created_at) AS effective_at
+  FROM dashboard_bench_orders o
+  WHERE o.archived_at IS NULL AND o.deleted_at IS NULL
+    AND o.status IN ('paid','processing','shipped','completed')
+    AND COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
+    AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month'
+)
+SELECT COALESCE(SUM(item_weight.order_weight_grams) FILTER (
+         WHERE eo.effective_at >= date_trunc('day', now())
+           AND eo.effective_at < date_trunc('day', now()) + interval '1 day'
+       ), 0)::text AS today_weight_grams,
+       COALESCE(SUM(item_weight.order_weight_grams), 0)::text AS month_weight_grams
+FROM eligible_orders eo
+CROSS JOIN LATERAL (
+  SELECT SUM(oi.weight_grams * oi.quantity) AS order_weight_grams
+  FROM dashboard_bench_order_items oi
+  WHERE oi.order_id = eo.id
+) AS item_weight;
+
 \echo '=== Candidate partial expression index on effective paid/created timestamp ==='
 CREATE INDEX dashboard_bench_effective_at_idx
 ON dashboard_bench_orders ((COALESCE(paid_at, created_at)))
