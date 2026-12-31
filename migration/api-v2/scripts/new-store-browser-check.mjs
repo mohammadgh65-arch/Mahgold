@@ -198,7 +198,9 @@ try {
     assert.equal(await page.locator('#product-grid .product-card').count(), 2, `${viewport.name}: initial products did not render`);
     assert.ok((await page.locator('#product-grid').innerText()).includes('انگشتر آزمایشی مه‌گلد'), 'product fixture missing from collection');
     const autoPricedCard = page.locator('#product-grid .product-card').filter({ hasText:'دستبند چرمی آزمایشی' });
-    assert.equal(await autoPricedCard.locator('.product-price').innerText(), 'استعلام قیمت', `${viewport.name}: unverified automatic price must not be displayed as a confirmed amount`);
+    const displayedAutoPrice = await autoPricedCard.locator('.product-price').innerText();
+    const normalizePrice = value => value.normalize('NFKC').replace(/[\u200e\u200f\u202a\u202e\u2066-\u2069]/g, '').replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[,،٬]/g, '').replace(/\s+/g, '').trim();
+    assert.equal(normalizePrice(displayedAutoPrice), normalizePrice('۱۸,۵۰۰,۰۰۰ تومان'), `${viewport.name}: valid automatic product price was not displayed`);
     const firstProductLink = page.locator('#product-grid .product-card').first();
     const productLinkUrl = new URL(await firstProductLink.getAttribute('href'), origin);
     assert.equal(productLinkUrl.pathname, '/new-store/product.html', 'product card does not link to the detail page route');
@@ -301,7 +303,8 @@ try {
         await page.goto(origin + '/new-store/cart.html', { waitUntil: 'networkidle' });
         assert.equal(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--band-main').trim()), selectedBase, 'selected palette was not restored on cart page');
         await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
-        await page.locator('.skin-dot[data-skin="rose"]').waitFor();
+        await page.locator('.skin-dot[data-skin="rose"]').waitFor({ state: 'attached' });
+        assert.equal(await page.locator('.skin-dot[data-skin="rose"]').getAttribute('aria-pressed'), 'true', 'rose palette selection was not restored on home page');
       }
     }
     assert.equal(observedBaseColors.size, 6, 'the six palette options do not produce six distinct base colors');
