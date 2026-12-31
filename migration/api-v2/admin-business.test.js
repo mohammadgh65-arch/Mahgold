@@ -461,20 +461,26 @@ test('admin product API validates and persists manual and automatic pricing payl
     pricing_mode: 'auto', labor_mode: 'percent', labor_value: '5.0000',
     seller_profit_percent: '7.0000', commission_percent: '0.0000', vat_percent: '10.0000'
   };
-  const autoCreate = await fetch(base + '/api/admin/products', {
-    method: 'POST', headers, body: JSON.stringify(autoPayload)
-  });
-  assert.equal(autoCreate.status, 201);
+  const approvedCategories = ['انگشتر','گردنبند','دستبند','النگو','ست','نیم‌ست','پابند','گوشواره'];
+  for (const category of approvedCategories) {
+    const payload = { ...autoPayload, category };
+    const response = await fetch(base + '/api/admin/products', {
+      method: 'POST', headers, body: JSON.stringify(payload)
+    });
+    assert.equal(response.status, 201, category);
+  }
+  assert.equal(calls.length, approvedCategories.length);
   assert.match(calls[0].statement, /admin_save_product/);
-  assert.deepEqual(calls[0].values, [
-    digest(RAW_SESSION), digest(STEP_UP_TOKEN), null, JSON.stringify(autoPayload)
+  assert.deepEqual(calls[approvedCategories.length - 1].values, [
+    digest(RAW_SESSION), digest(STEP_UP_TOKEN), null,
+    JSON.stringify({ ...autoPayload, category: approvedCategories.at(-1) })
   ]);
 
   const autoUpdate = await fetch(base + '/api/admin/products/' + PRODUCT_ID, {
     method: 'PATCH', headers, body: JSON.stringify(autoPayload)
   });
   assert.equal(autoUpdate.status, 200);
-  assert.deepEqual(calls[1].values, [
+  assert.deepEqual(calls[approvedCategories.length].values, [
     digest(RAW_SESSION), digest(STEP_UP_TOKEN), PRODUCT_ID, JSON.stringify(autoPayload)
   ]);
 
