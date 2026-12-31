@@ -60,5 +60,11 @@ jobs:
       - name: Install API dependencies
         working-directory: migration/api-v2
         run: npm ci --no-audit --no-fund
-      - name: Compare JavaScript with exact historical PostgreSQL NUMERIC expressions
+      - name: Compare JavaScript with historical PostgreSQL NUMERIC expressions
         run: NODE_PATH=./migration/api-v2/node_modules node --test .github/pricing-source-parity/pricing-source-parity.test.js
+      - name: Load exact historical pricing trigger functions
+        run: psql -v ON_ERROR_STOP=1 -f .github/pricing-source-parity/backup-trigger-functions.sql
+      - name: Verify recovered trigger behavior
+        run: psql -v ON_ERROR_STOP=1 -f .github/pricing-source-parity/backup-trigger-behavior.test.sql
+      - name: Compare JavaScript with recovered PostgreSQL triggers (512 vectors)
+        run: NODE_PATH=./migration/api-v2/node_modules node .github/pricing-source-parity/backup-trigger-js-parity.test.js
