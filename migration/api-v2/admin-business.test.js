@@ -439,7 +439,7 @@ test('admin product API validates and persists manual and automatic pricing payl
       commission_percent: '0.0000', vat_percent: '9.0000' },
     { ...PRODUCT_PAYLOAD, pricing_mode: 'auto', price_toman: undefined,
       labor_mode: 'percent', labor_value: '5.0000', seller_profit_percent: '7.0000',
-      commission_percent: '0.0000', vat_percent: '10.0000', category: 'سکه' },
+      commission_percent: '0.0000', vat_percent: '10.0000', category: 'x' },
     { ...PRODUCT_PAYLOAD, pricing_mode: 'auto', price_toman: undefined,
       labor_mode: 'percent', labor_value: '-1.0000', seller_profit_percent: '7.0000',
       commission_percent: '0.0000', vat_percent: '10.0000' },
@@ -489,11 +489,12 @@ test('admin product API validates and persists manual and automatic pricing payl
     method: 'POST', headers, body: JSON.stringify(manualPayload)
   });
   assert.equal(manualResponse.status, 201);
-  assert.match(calls[2].statement, /admin_save_product/);
-  assert.deepEqual(calls[2].values, [
+  const manualCallIndex = approvedCategories.length + 1;
+  assert.match(calls[manualCallIndex].statement, /admin_save_product/);
+  assert.deepEqual(calls[manualCallIndex].values, [
     digest(RAW_SESSION), digest(STEP_UP_TOKEN), null, JSON.stringify(manualPayload)
   ]);
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, manualCallIndex + 1);
 });
 
 test('admin category writes accept manager-defined names with safe slugs', async t => {

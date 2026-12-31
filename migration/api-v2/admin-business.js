@@ -4,7 +4,6 @@ const crypto = require('node:crypto');
 const express = require('express');
 const { createRequireAdmin } = require('./admin-auth');
 const { isExactNumericTypmodInput } = require('./numeric-typmod');
-const { JEWELRY_CATEGORIES } = require('./pricing');
 const { validatePrivatePricingConfig } = require('./pricing-contract');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -365,7 +364,7 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
       validationError = 'invalid_auto_pricing_configuration';
     } else if (body.pricing_mode === 'auto' &&
         (Object.prototype.hasOwnProperty.call(body, 'price_toman') ||
-         !JEWELRY_CATEGORIES.has(body.category) ||
+         !isValidCategoryName(body.category) ||
          typeof body.weight_grams !== 'number' || body.weight_grams <= 0 ||
          !validatePrivatePricingConfig(Object.fromEntries(
            privateFields.map(name => [name, body[name]])

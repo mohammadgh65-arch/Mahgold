@@ -42,19 +42,26 @@ test('supports per-gram and fixed labor modes with exact decimal inputs', () => 
   assert.equal(fixed.breakdown.labor_toman, '300000');
 });
 
-test('accepts all eight approved storefront jewelry categories for automatic pricing', () => {
-  for (const category of ['انگشتر','گردنبند','دستبند','النگو','ست','نیم‌ست','پابند','گوشواره']) {
+test('accepts dynamically created jewelry categories for automatic pricing', () => {
+  for (const category of ['انگشتر','گردنبند','دستبند','النگو','ست','نیم‌ست','پابند','گوشواره','مدل اختصاصی مدیر']) {
     const result = calculateAutoPrice({ ...product, category }, quote, { now: NOW });
     assert.equal(result.ok, true, category);
     assert.equal(result.price_toman, 11_947_000, category);
   }
-  const legacySpacedHalfSet = calculateAutoPrice({ ...product, category: 'نیم ست' }, quote, { now: NOW });
-  assert.equal(legacySpacedHalfSet.ok, true);
 });
 
-test('rejects bullion categories from automatic jewelry pricing', () => {
+test('rejects missing or malformed category names', () => {
+  for (const category of [null, '', ' ', 'x'.repeat(81)]) {
+    const result = calculateAutoPrice({ ...product, category }, quote, { now: NOW });
+    assert.equal(result.ok, false);
+    assert.equal(result.reason, 'auto_pricing_jewelry_only');
+  }
+});
+
+test('accepts manager-created storefront categories as jewelry for automatic pricing', () => {
   const result = calculateAutoPrice({ ...product, category: 'سکه' }, quote, { now: NOW });
-  assert.deepEqual(result, { ok: false, reason: 'auto_pricing_jewelry_only' });
+  assert.equal(result.ok, true);
+  assert.equal(result.price_toman, 11_947_000);
 });
 
 test('rejects stale and too-far-future quotes', () => {

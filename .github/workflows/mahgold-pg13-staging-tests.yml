@@ -6,6 +6,7 @@ on:
       - mahgold-independent-backend-migration
       - ci/mahgold-pricing-deadlock-20261219
       - fix/checkout-auto-pricing-parity-047
+      - fix/dynamic-jewelry-category-auto-checkout-20261231
     paths:
       - "migration/**"
       - ".github/workflows/mahgold-pg13-staging-tests.yml"
@@ -13,6 +14,7 @@ on:
     branches:
       - mahgold-independent-backend-migration
       - ci/mahgold-pricing-deadlock-20261219
+      - fix/stage-auto-pricing-categories-checkout-20261231
     paths:
       - "migration/**"
       - ".github/workflows/mahgold-pg13-staging-tests.yml"
@@ -92,6 +94,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/046_customer_checkout_sms_otp_pg13_DRAFT.sql
       - name: Apply guest-scope checkout function
         run: psql -v ON_ERROR_STOP=1 -f migration/006_guest_checkout_pg13_DRAFT.sql
+      - name: Apply verified guest automatic checkout pricing
+        run: psql -v ON_ERROR_STOP=1 -f migration/048_guest_checkout_auto_pricing_pg13_DRAFT.sql
       - name: Apply MFA-gated admin order status function
         run: psql -v ON_ERROR_STOP=1 -f migration/007_admin_order_status_pg13_DRAFT.sql
       - name: Run database regression tests
@@ -117,6 +121,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/005_customer_checkout_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/046_customer_checkout_sms_otp_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/006_guest_checkout_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/048_guest_checkout_auto_pricing_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/007_admin_order_status_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/008_reservation_expiry_worker_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/009_admin_reservation_release_pg13_DRAFT.sql
