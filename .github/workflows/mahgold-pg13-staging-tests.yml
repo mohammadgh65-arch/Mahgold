@@ -15,6 +15,7 @@ on:
       - mahgold-independent-backend-migration
       - ci/mahgold-pricing-deadlock-20261219
       - fix/stage-auto-pricing-categories-checkout-20261231
+      - fix/dynamic-jewelry-category-auto-checkout-20261231
     paths:
       - "migration/**"
       - ".github/workflows/mahgold-pg13-staging-tests.yml"
