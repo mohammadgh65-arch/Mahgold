@@ -152,10 +152,7 @@ BEGIN
   ELSE
     IF p_payload ? 'price_toman'
        OR NOT (p_payload ?& v_financial_fields)
-       OR p_payload->>'category' NOT IN (
-         'طلای زینتی','انگشتر','گردنبند','دستبند','النگو','گوشواره',
-         'ست','نیم‌ست','نیم ست','آویز و پلاک','زنجیر','پابند','سرویس طلا','سایر زیورآلات'
-       )
+       OR NOT EXISTS (SELECT 1 FROM public.categories c WHERE c.name=p_payload->>'category' AND c.is_active=true)
        OR jsonb_typeof(p_payload->'labor_mode') IS DISTINCT FROM 'string'
        OR p_payload->>'labor_mode' NOT IN ('percent','per_gram','fixed')
        OR jsonb_typeof(p_payload->'labor_value') IS DISTINCT FROM 'string'
