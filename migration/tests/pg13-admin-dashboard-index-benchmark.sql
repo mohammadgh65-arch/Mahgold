@@ -3,7 +3,7 @@
 \echo '=== Dashboard sales query: baseline plan (existing created_at/status indexes are not modeled here) ==='
 BEGIN;
 CREATE TEMP TABLE dashboard_bench_orders (
-  id bigint PRIMARY KEY,
+  id uuid PRIMARY KEY,
   paid_at timestamptz,
   created_at timestamptz NOT NULL,
   status text NOT NULL,
@@ -12,13 +12,13 @@ CREATE TEMP TABLE dashboard_bench_orders (
   total_toman bigint NOT NULL
 ) ON COMMIT DROP;
 CREATE TEMP TABLE dashboard_bench_order_items (
-  order_id bigint NOT NULL,
+  order_id uuid NOT NULL,
   weight_grams numeric(12,3) NOT NULL,
   quantity integer NOT NULL
 ) ON COMMIT DROP;
 
 INSERT INTO dashboard_bench_orders
-SELECT g,
+SELECT md5(g::text)::uuid,
        CASE WHEN g % 5 = 0 THEN NULL
             ELSE (now() - ((g % 730)::text || ' days')::interval) + interval '1 hour' END,
        now() - ((g % 730)::text || ' days')::interval,
@@ -41,6 +41,9 @@ CREATE INDEX dashboard_bench_status_idx ON dashboard_bench_orders(status);
 CREATE INDEX dashboard_bench_active_admin_created_idx
   ON dashboard_bench_orders(created_at DESC)
   WHERE archived_at IS NULL AND deleted_at IS NULL;
+-- Match the existing production-schema order_items(order_id) index.
+CREATE INDEX dashboard_bench_order_items_order_id_idx
+  ON dashboard_bench_order_items(order_id);
 
 ANALYZE dashboard_bench_orders;
 ANALYZE dashboard_bench_order_items;
@@ -84,7 +87,12 @@ ON dashboard_bench_orders ((COALESCE(paid_at, created_at)))
 WHERE archived_at IS NULL
   AND deleted_at IS NULL
   AND status IN ('paid','processing','shipped','completed');
+-- Candidate covering index for the weight aggregate; replace the plain FK index.
+DROP INDEX dashboard_bench_order_items_order_id_idx;
+CREATE INDEX dashboard_bench_order_items_weight_cover_idx
+  ON dashboard_bench_order_items(order_id) INCLUDE (weight_grams, quantity);
 ANALYZE dashboard_bench_orders;
+ANALYZE dashboard_bench_order_items;
 
 \echo '=== Candidate index: amount aggregate ==='
 EXPLAIN (ANALYZE, BUFFERS, SUMMARY, COSTS)
