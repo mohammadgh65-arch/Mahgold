@@ -225,8 +225,14 @@
     // The palette always starts closed.
     closePalette();
 
-    toggle.addEventListener('click', function () {
-      togglePalette();
+    toggle.addEventListener('click', function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      var isOpen = !switcher.classList.contains('is-open');
+      switcher.classList.toggle('is-open', isOpen);
+      options.hidden = !isOpen;
+      toggle.setAttribute('aria-expanded', String(isOpen));
     });
 
     switcher.querySelectorAll('.skin-dot[data-skin]')
