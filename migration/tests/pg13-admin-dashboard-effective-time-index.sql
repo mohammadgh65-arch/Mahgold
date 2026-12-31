@@ -30,9 +30,11 @@ SELECT g,
        CASE WHEN g % 5 = 0 THEN NULL
             ELSE now() - ((g % 100)::text || ' days')::interval + interval '1 hour' END,
        now() - ((g % 100)::text || ' days')::interval,
-       CASE WHEN g % 10 < 6 THEN 'paid'
-            WHEN g % 10 < 8 THEN 'processing'
-            WHEN g % 10 = 8 THEN 'pending'
+       CASE WHEN g % 12 < 6 THEN 'paid'
+            WHEN g % 12 < 8 THEN 'processing'
+            WHEN g % 12 = 8 THEN 'shipped'
+            WHEN g % 12 = 9 THEN 'completed'
+            WHEN g % 12 = 10 THEN 'pending'
             ELSE 'cancelled' END,
        CASE WHEN g % 97 = 0 THEN now() ELSE NULL END,
        CASE WHEN g % 131 = 0 THEN now() ELSE NULL END,
