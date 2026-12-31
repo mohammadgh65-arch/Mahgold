@@ -301,7 +301,11 @@ try {
         await page.goto(origin + '/new-store/cart.html', { waitUntil: 'networkidle' });
         assert.equal(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--band-main').trim()), selectedBase, 'selected palette was not restored on cart page');
         await page.goto(origin + '/new-store/', { waitUntil: 'networkidle' });
-        await page.locator('.skin-dot[data-skin="rose"]').waitFor();
+        await page.locator('.skin-toggle').click();
+        assert.equal(await page.locator('.skin-toggle').getAttribute('aria-expanded'), 'true', 'palette panel did not reopen after page navigation');
+        await page.locator('.skin-dot[data-skin="rose"]').waitFor({ state: 'visible' });
+        await page.locator('.skin-toggle').click();
+        assert.equal(await page.locator('.skin-toggle').getAttribute('aria-expanded'), 'false', 'palette panel did not close after persistence check');
       }
     }
     assert.equal(observedBaseColors.size, 6, 'the six palette options do not produce six distinct base colors');
