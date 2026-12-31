@@ -135,11 +135,88 @@
     }
   }
 
-  function installPaletteControls() {
+  function ensurePaletteMarkup() {
     var switcher = getSwitcher();
 
-    if (!switcher) return;
+    if (!switcher) {
+      switcher = document.createElement('aside');
+      switcher.className = 'skin-switcher';
+      switcher.setAttribute('aria-label', 'انتخاب پالت رنگ فروشگاه');
+    }
 
+    var toggle = switcher.querySelector('.skin-toggle');
+
+    if (!toggle) {
+      toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'skin-toggle';
+      toggle.setAttribute('aria-label', 'باز کردن پالت رنگ');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M12 3.5a8.5 8.5 0 1 0 0 17h1.1a2.2 2.2 0 0 0 1.6-3.7 1.4 1.4 0 0 1 1-2.4h1.1A3.7 3.7 0 0 0 21 10.7C21 6.7 17 3.5 12 3.5Z"/>' +
+        '<circle cx="7.5" cy="10" r="1"/><circle cx="10" cy="6.8" r="1"/><circle cx="14.3" cy="6.8" r="1"/><circle cx="17.2" cy="10" r="1"/>' +
+        '</svg>';
+    }
+
+    var options = switcher.querySelector('.skin-options');
+
+    if (!options) {
+      options = document.createElement('div');
+      options.className = 'skin-options';
+    }
+
+    var existingDots = Array.prototype.slice.call(
+      switcher.querySelectorAll('.skin-dot[data-skin]')
+    );
+
+    existingDots.forEach(function (button) {
+      options.appendChild(button);
+    });
+
+    skins.forEach(function (name) {
+      var button = options.querySelector(
+        '.skin-dot[data-skin="' + name + '"]'
+      );
+
+      if (!button) {
+        button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'skin-dot';
+        button.dataset.skin = name;
+        button.setAttribute('aria-label', 'انتخاب رنگ ' + name);
+        button.title = name;
+
+        var swatch = document.createElement('span');
+        swatch.className = 'skin-swatch swatch-' + name;
+        button.appendChild(swatch);
+        options.appendChild(button);
+      }
+    });
+
+    options.id = 'mahgold-palette-options';
+    options.hidden = true;
+    toggle.setAttribute('aria-controls', options.id);
+
+    if (toggle.parentNode !== switcher) {
+      switcher.insertBefore(toggle, switcher.firstChild);
+    } else if (switcher.firstChild !== toggle) {
+      switcher.insertBefore(toggle, switcher.firstChild);
+    }
+
+    if (options.parentNode !== switcher) {
+      switcher.appendChild(options);
+    }
+
+    if (!switcher.parentNode) {
+      document.body.appendChild(switcher);
+    }
+
+    return switcher;
+  }
+
+  function installPaletteControls() {
+    var switcher = ensurePaletteMarkup();
     var toggle = switcher.querySelector('.skin-toggle');
     var options = switcher.querySelector('.skin-options');
 
@@ -176,7 +253,6 @@
       }
     });
   }
-
   // Restore the saved palette before user interaction.
   apply(savedFromStorage());
 
