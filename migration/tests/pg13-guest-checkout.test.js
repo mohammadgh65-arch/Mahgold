@@ -124,11 +124,11 @@ async function main() {
       if (!rejected) throw new Error('invalid/expired/revoked guest scope was accepted for create or replay');
     }
 
-    // Auto-price and insufficient-stock requests fail before order creation or stock writes.
+    // Auto-price requests fail closed without a fresh, audited quote; insufficient-stock requests fail before writes.
     let rejected = false;
     try { await checkout(a, tokenA, autoKey, [{ productId: auto, quantity: 1 }]); }
-    catch (error) { rejected = error.code === '0A000'; if (!rejected) throw error; }
-    if (!rejected) throw new Error('guest auto-priced product must fail closed');
+    catch (error) { rejected = error.code === '22023'; if (!rejected) throw error; }
+    if (!rejected) throw new Error('guest auto-priced product without a fresh audited quote must fail closed');
     rejected = false;
     try { await checkout(a, tokenA, shortKey, [{ productId: short, quantity: 2 }]); }
     catch (error) { rejected = error.code === 'P0003'; if (!rejected) throw error; }
