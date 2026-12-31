@@ -1722,3 +1722,20 @@ body.reference-storefront .skin-switcher .skin-dot{flex:0 0 28px!important}
     line-height:1.12;
   }
 }
+
+ 
+/* CART PAGE — keep the English eyebrow below the fixed header and clear of the logo. */
+.reference-storefront.cart-page .cart-page-wrap{
+  padding-top:152px;
+}
+@media(max-width:760px){
+  .reference-storefront.cart-page .cart-page-wrap{
+    padding:116px 18px 64px;
+  }
+}
+@media(max-width:390px){
+  .reference-storefront.cart-page .cart-page-wrap{
+    padding-top:112px;
+    padding-inline:14px;
+  }
+}
