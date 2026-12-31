@@ -58,9 +58,10 @@ test('rejects missing or malformed category names', () => {
   }
 });
 
-test('rejects bullion categories from automatic jewelry pricing', () => {
+test('accepts manager-created storefront categories as jewelry for automatic pricing', () => {
   const result = calculateAutoPrice({ ...product, category: 'سکه' }, quote, { now: NOW });
-  assert.deepEqual(result, { ok: false, reason: 'auto_pricing_jewelry_only' });
+  assert.equal(result.ok, true);
+  assert.equal(result.price_toman, 11_947_000);
 });
 
 test('rejects stale and too-far-future quotes', () => {
