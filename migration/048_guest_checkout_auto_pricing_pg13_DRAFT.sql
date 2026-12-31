@@ -266,7 +266,8 @@ BEGIN
 
   FOR v_product IN
     SELECT p.id, p.name, p.category, p.weight_grams, p.karat, p.price_toman,
-           p.pricing_mode, p.stock, x.quantity
+           p.pricing_mode, p.stock, x.quantity, p.labor_mode, p.labor_value,
+           p.seller_profit_percent, p.commission_percent, p.vat_percent, p.markup_percent
     FROM public.products p
     JOIN jsonb_to_recordset(v_canonical_items) AS x("productId" uuid, quantity integer)
       ON x."productId" = p.id
