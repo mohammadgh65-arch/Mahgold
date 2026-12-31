@@ -35,6 +35,13 @@ INSERT INTO dashboard_bench_order_items
 SELECT id, (id % 25 + 1)::numeric(12,3), (id % 3 + 1)::integer
 FROM dashboard_bench_orders;
 
+-- Model the relevant existing order indexes from the schema-only migration.
+CREATE INDEX dashboard_bench_created_at_idx ON dashboard_bench_orders(created_at DESC);
+CREATE INDEX dashboard_bench_status_idx ON dashboard_bench_orders(status);
+CREATE INDEX dashboard_bench_active_admin_created_idx
+  ON dashboard_bench_orders(created_at DESC)
+  WHERE archived_at IS NULL AND deleted_at IS NULL;
+
 ANALYZE dashboard_bench_orders;
 ANALYZE dashboard_bench_order_items;
 
