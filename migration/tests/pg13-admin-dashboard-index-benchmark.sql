@@ -1,0 +1,115 @@
+-- Synthetic-only EXPLAIN ANALYZE comparison for the admin dashboard.
+-- Temporary tables live only for this session; no project schema is changed.
+\echo '=== Dashboard sales query: baseline plan (existing created_at/status indexes are not modeled here) ==='
+BEGIN;
+CREATE TEMP TABLE dashboard_bench_orders (
+  id bigint PRIMARY KEY,
+  paid_at timestamptz,
+  created_at timestamptz NOT NULL,
+  status text NOT NULL,
+  archived_at timestamptz,
+  deleted_at timestamptz,
+  total_toman bigint NOT NULL
+) ON COMMIT DROP;
+CREATE TEMP TABLE dashboard_bench_order_items (
+  order_id bigint NOT NULL,
+  weight_grams numeric(12,3) NOT NULL,
+  quantity integer NOT NULL
+) ON COMMIT DROP;
+
+INSERT INTO dashboard_bench_orders
+SELECT g,
+       CASE WHEN g % 5 = 0 THEN NULL
+            ELSE (now() - ((g % 730)::text || ' days')::interval) + interval '1 hour' END,
+       now() - ((g % 730)::text || ' days')::interval,
+       CASE WHEN g % 10 < 6 THEN 'paid'
+            WHEN g % 10 < 8 THEN 'processing'
+            WHEN g % 10 = 8 THEN 'pending'
+            ELSE 'cancelled' END,
+       CASE WHEN g % 97 = 0 THEN now() ELSE NULL END,
+       CASE WHEN g % 131 = 0 THEN now() ELSE NULL END,
+       100000 + (g % 900000)
+FROM generate_series(1, 240000) AS g;
+
+INSERT INTO dashboard_bench_order_items
+SELECT id, (id % 25 + 1)::numeric(12,3), (id % 3 + 1)::integer
+FROM dashboard_bench_orders;
+
+ANALYZE dashboard_bench_orders;
+ANALYZE dashboard_bench_order_items;
+
+\echo '=== Baseline: amount aggregate ==='
+EXPLAIN (ANALYZE, BUFFERS, SUMMARY, COSTS)
+SELECT COALESCE(SUM(o.total_toman) FILTER (
+         WHERE COALESCE(o.paid_at, o.created_at) >= date_trunc('day', now())
+           AND COALESCE(o.paid_at, o.created_at) < date_trunc('day', now()) + interval '1 day'
+       ), 0)::text AS today_sales_toman,
+       COALESCE(SUM(o.total_toman) FILTER (
+         WHERE COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
+           AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month'
+       ), 0)::text AS month_sales_toman
+FROM dashboard_bench_orders o
+WHERE o.archived_at IS NULL AND o.deleted_at IS NULL
+  AND o.status IN ('paid','processing','shipped','completed')
+  AND COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
+  AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month';
+
+\echo '=== Baseline: weight aggregate ==='
+EXPLAIN (ANALYZE, BUFFERS, SUMMARY, COSTS)
+SELECT COALESCE(SUM(oi.weight_grams * oi.quantity) FILTER (
+         WHERE COALESCE(o.paid_at, o.created_at) >= date_trunc('day', now())
+           AND COALESCE(o.paid_at, o.created_at) < date_trunc('day', now()) + interval '1 day'
+       ), 0)::text AS today_weight_grams,
+       COALESCE(SUM(oi.weight_grams * oi.quantity) FILTER (
+         WHERE COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
+           AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month'
+       ), 0)::text AS month_weight_grams
+FROM dashboard_bench_orders o
+JOIN dashboard_bench_order_items oi ON oi.order_id = o.id
+WHERE o.archived_at IS NULL AND o.deleted_at IS NULL
+  AND o.status IN ('paid','processing','shipped','completed')
+  AND COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
+  AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month';
+
+\echo '=== Candidate partial expression index on effective paid/created timestamp ==='
+CREATE INDEX dashboard_bench_effective_at_idx
+ON dashboard_bench_orders ((COALESCE(paid_at, created_at)))
+WHERE archived_at IS NULL
+  AND deleted_at IS NULL
+  AND status IN ('paid','processing','shipped','completed');
+ANALYZE dashboard_bench_orders;
+
+\echo '=== Candidate index: amount aggregate ==='
+EXPLAIN (ANALYZE, BUFFERS, SUMMARY, COSTS)
+SELECT COALESCE(SUM(o.total_toman) FILTER (
+         WHERE COALESCE(o.paid_at, o.created_at) >= date_trunc('day', now())
+           AND COALESCE(o.paid_at, o.created_at) < date_trunc('day', now()) + interval '1 day'
+       ), 0)::text AS today_sales_toman,
+       COALESCE(SUM(o.total_toman) FILTER (
+         WHERE COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
+           AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month'
+       ), 0)::text AS month_sales_toman
+FROM dashboard_bench_orders o
+WHERE o.archived_at IS NULL AND o.deleted_at IS NULL
+  AND o.status IN ('paid','processing','shipped','completed')
+  AND COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
+  AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month';
+
+\echo '=== Candidate index: weight aggregate ==='
+EXPLAIN (ANALYZE, BUFFERS, SUMMARY, COSTS)
+SELECT COALESCE(SUM(oi.weight_grams * oi.quantity) FILTER (
+         WHERE COALESCE(o.paid_at, o.created_at) >= date_trunc('day', now())
+           AND COALESCE(o.paid_at, o.created_at) < date_trunc('day', now()) + interval '1 day'
+       ), 0)::text AS today_weight_grams,
+       COALESCE(SUM(oi.weight_grams * oi.quantity) FILTER (
+         WHERE COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
+           AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month'
+       ), 0)::text AS month_weight_grams
+FROM dashboard_bench_orders o
+JOIN dashboard_bench_order_items oi ON oi.order_id = o.id
+WHERE o.archived_at IS NULL AND o.deleted_at IS NULL
+  AND o.status IN ('paid','processing','shipped','completed')
+  AND COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
+  AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month';
+
+ROLLBACK;
