@@ -5,6 +5,7 @@ on:
     branches:
       - integration/storefront-six-color-safe-port-20261224
       - stage/approved-storefront-deploy-20261230
+      - fix/six-theme-standalone-palette-20261231
     paths:
       - 'storefront-v2/**'
       - 'scripts/build-pages.js'
