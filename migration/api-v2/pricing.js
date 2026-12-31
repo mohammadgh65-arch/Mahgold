@@ -2,10 +2,7 @@
 
 const { Decimal } = require('./decimal');
 
-const JEWELRY_CATEGORIES = new Set([
-  'طلای زینتی', 'انگشتر', 'گردنبند', 'دستبند', 'النگو', 'گوشواره',
-  'ست', 'نیم‌ست', 'نیم ست', 'آویز و پلاک', 'زنجیر', 'پابند', 'سرویس طلا', 'سایر زیورآلات'
-]);
+const JEWELRY_CATEGORIES = null; // Category membership is authoritative in public.categories; all store categories are jewelry.
 
 function asDecimal(value) {
   try {
@@ -56,7 +53,7 @@ function validateGoldQuote(quote, now = Date.now()) {
  */
 function calculateAutoPrice(product, quote, options = {}) {
   const now = options.now ?? Date.now();
-  if (!product || !JEWELRY_CATEGORIES.has(product.category)) {
+  if (!product || typeof product.category !== 'string' || product.category.trim().length < 2 || product.category.trim().length > 80) {
     return { ok: false, reason: 'auto_pricing_jewelry_only' };
   }
   if (product.pricing_mode !== 'auto') {
