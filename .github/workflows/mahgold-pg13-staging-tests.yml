@@ -7,6 +7,7 @@ on:
       - ci/mahgold-pricing-deadlock-20261219
       - fix/checkout-auto-pricing-parity-047
       - fix/dynamic-jewelry-category-auto-checkout-20261231
+      - fix/stage-seed-eight-jewelry-categories-20261231
     paths:
       - "migration/**"
       - ".github/workflows/mahgold-pg13-staging-tests.yml"
