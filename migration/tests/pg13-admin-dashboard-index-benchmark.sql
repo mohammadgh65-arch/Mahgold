@@ -32,7 +32,9 @@ SELECT md5(g::text)::uuid,
 FROM generate_series(1, 240000) AS g;
 
 INSERT INTO dashboard_bench_order_items
-SELECT id, (id % 25 + 1)::numeric(12,3), (id % 3 + 1)::integer
+SELECT id,
+       (row_number() OVER (ORDER BY id) % 25 + 1)::numeric(12,3),
+       (row_number() OVER (ORDER BY id) % 3 + 1)::integer
 FROM dashboard_bench_orders;
 
 -- Model the relevant existing order indexes from the schema-only migration.
