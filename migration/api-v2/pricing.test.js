@@ -42,9 +42,14 @@ test('supports per-gram and fixed labor modes with exact decimal inputs', () => 
   assert.equal(fixed.breakdown.labor_toman, '300000');
 });
 
-test('rejects half-set category because the recovered source trigger does not allow it', () => {
-  const result = calculateAutoPrice({ ...product, category: 'نیم ست' }, quote, { now: NOW });
-  assert.deepEqual(result, { ok: false, reason: 'auto_pricing_jewelry_only' });
+test('accepts all eight approved storefront jewelry categories for automatic pricing', () => {
+  for (const category of ['انگشتر','گردنبند','دستبند','النگو','ست','نیم‌ست','پابند','گوشواره']) {
+    const result = calculateAutoPrice({ ...product, category }, quote, { now: NOW });
+    assert.equal(result.ok, true, category);
+    assert.equal(result.price_toman, 11_947_000, category);
+  }
+  const legacySpacedHalfSet = calculateAutoPrice({ ...product, category: 'نیم ست' }, quote, { now: NOW });
+  assert.equal(legacySpacedHalfSet.ok, true);
 });
 
 test('rejects bullion categories from automatic jewelry pricing', () => {
