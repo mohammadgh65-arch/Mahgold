@@ -439,7 +439,7 @@ test('admin product API validates and persists manual and automatic pricing payl
       commission_percent: '0.0000', vat_percent: '9.0000' },
     { ...PRODUCT_PAYLOAD, pricing_mode: 'auto', price_toman: undefined,
       labor_mode: 'percent', labor_value: '5.0000', seller_profit_percent: '7.0000',
-      commission_percent: '0.0000', vat_percent: '10.0000', category: 'سکه' },
+      commission_percent: '0.0000', vat_percent: '10.0000', category: 'x' },
     { ...PRODUCT_PAYLOAD, pricing_mode: 'auto', price_toman: undefined,
       labor_mode: 'percent', labor_value: '-1.0000', seller_profit_percent: '7.0000',
       commission_percent: '0.0000', vat_percent: '10.0000' },
