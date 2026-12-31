@@ -2,8 +2,6 @@
 
 const { Decimal } = require('./decimal');
 
-const JEWELRY_CATEGORIES = null; // Category membership is authoritative in public.categories; all store categories are jewelry.
-
 function asDecimal(value) {
   try {
     return Decimal.from(value);
@@ -129,4 +127,4 @@ function calculateAutoPrice(product, quote, options = {}) {
   }
 }
 
-module.exports = { JEWELRY_CATEGORIES, validateGoldQuote, calculateAutoPrice };
+module.exports = { validateGoldQuote, calculateAutoPrice };
