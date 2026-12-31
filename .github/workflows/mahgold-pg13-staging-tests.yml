@@ -1,4 +1,5 @@
 name: Mahgold isolated PostgreSQL 13 tests
+# Stage 58 category seed is covered by both migration-owner and PostgreSQL regression jobs.
 
 on:
   push:
@@ -7,6 +8,7 @@ on:
       - ci/mahgold-pricing-deadlock-20261219
       - fix/checkout-auto-pricing-parity-047
       - fix/dynamic-jewelry-category-auto-checkout-20261231
+      - fix/stage-seed-eight-jewelry-categories-20261231
     paths:
       - "migration/**"
       - ".github/workflows/mahgold-pg13-staging-tests.yml"
@@ -15,6 +17,7 @@ on:
       - mahgold-independent-backend-migration
       - ci/mahgold-pricing-deadlock-20261219
       - fix/stage-auto-pricing-categories-checkout-20261231
+      - fix/dynamic-jewelry-category-auto-checkout-20261231
     paths:
       - "migration/**"
       - ".github/workflows/mahgold-pg13-staging-tests.yml"
@@ -131,6 +134,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f migration/035_admin_product_inventory_ledger_guard_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/035_admin_product_inventory_ledger_guard_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/013_admin_category_mutations_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/058_seed_initial_jewelry_categories_pg13_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-category-starter-seed.sql
           psql -v ON_ERROR_STOP=1 -f migration/014_talasanj_quote_persistence_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/015_admin_site_content_pg13_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f migration/016_media_upload_audit_pg13_DRAFT.sql
@@ -283,6 +288,10 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f migration/013_admin_category_mutations_pg13_DRAFT.sql
       - name: Run Stage 42A administrator category mutation regression
         run: node migration/tests/pg13-admin-category-mutations.test.js
+      - name: Apply Stage 58 starter jewelry category seed
+        run: psql -v ON_ERROR_STOP=1 -f migration/058_seed_initial_jewelry_categories_pg13_DRAFT.sql
+      - name: Verify Stage 58 starter jewelry categories
+        run: psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-category-starter-seed.sql
       - name: Apply Stage 43A Talasanj quote persistence
         run: psql -v ON_ERROR_STOP=1 -f migration/014_talasanj_quote_persistence_pg13_DRAFT.sql
       - name: Apply Stage 43B Talasanj observation deduplication draft
