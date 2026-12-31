@@ -89,7 +89,7 @@ test('admin entry serves the unified RTL dashboard with a single login', async (
     text: getComputedStyle(document.body).color
   }));
   assert.equal(dashboardTheme.background, 'rgb(12, 9, 8)');
-  assert.equal(dashboardTheme.text, 'rgb(244, 240, 231)');
+  assert.equal(dashboardTheme.text, 'rgb(245, 230, 200)');
   await page.getByRole('heading', { name: 'ورود به پنل مدیریت' }).waitFor();
   await page.getByLabel('نام کاربری').waitFor();
   await page.getByLabel('رمز عبور').waitFor();
