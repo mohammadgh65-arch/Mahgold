@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integration/storefront-six-color-safe-port-20261224
+      - stage/approved-storefront-deploy-20261230
     paths:
       - 'storefront-v2/**'
       - 'scripts/build-pages.js'
