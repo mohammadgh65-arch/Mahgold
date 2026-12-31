@@ -49,23 +49,6 @@
     else window.addEventListener('load', reveal, { once:true });
   }
 
-  function installBuilder() {
-    const groups = document.querySelectorAll('.builder .options');
-    const render = () => {
-      const selected = Array.from(document.querySelectorAll('.builder .option-btn.active')).map((button) => button.textContent.trim());
-      const output = $('#builder-selection');
-      if (output) output.textContent = selected.join(' · ');
-    };
-    groups.forEach((group) => group.addEventListener('click', (event) => {
-      const button = event.target.closest('.option-btn');
-      if (!button) return;
-      group.querySelectorAll('.option-btn').forEach((item) => item.classList.remove('active'));
-      button.classList.add('active');
-      render();
-    }));
-    render();
-  }
-
   function installSkinSwitcher() {
     let switcher = $('.skin-switcher');
     if (!switcher) {
@@ -500,7 +483,6 @@
 
   installEditorialMenu();
   installHeroEntrance();
-  installBuilder();
   installSkinSwitcher();
   installReveals();
   loadSiteContent().then(() => {
