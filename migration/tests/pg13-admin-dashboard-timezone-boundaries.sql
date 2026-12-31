@@ -47,8 +47,22 @@ BEGIN
     END IF;
 
     -- Day window: inclusive start, exclusive end.
+    IF v_timezone = 'UTC'
+       AND to_char(v_day_start AT TIME ZONE v_timezone, 'YYYY-MM-DD HH24:MI:SS')
+           <> '2026-12-31 00:00:00' THEN
+      RAISE EXCEPTION 'UTC day boundary mismatch: %', v_day_start;
+    END IF;
+    IF v_timezone = 'Asia/Tehran'
+       AND to_char(v_day_start AT TIME ZONE v_timezone, 'YYYY-MM-DD HH24:MI:SS')
+           <> '2027-01-01 00:00:00' THEN
+      RAISE EXCEPTION 'Asia/Tehran day boundary mismatch: %', v_day_start;
+    END IF;
     IF NOT (v_day_start >= v_day_start AND v_day_start < v_day_end) THEN
       RAISE EXCEPTION '% day start must be included', v_timezone;
+    END IF;
+    IF (v_day_start - interval '1 microsecond') >= v_day_start
+       AND (v_day_start - interval '1 microsecond') < v_day_end THEN
+      RAISE EXCEPTION '% instant before day start must be excluded', v_timezone;
     END IF;
     IF v_day_end >= v_day_start AND v_day_end < v_day_end THEN
       RAISE EXCEPTION '% next day start must be excluded', v_timezone;
