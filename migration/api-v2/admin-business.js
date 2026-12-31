@@ -626,6 +626,8 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
           FROM public.orders o
           WHERE o.archived_at IS NULL AND o.deleted_at IS NULL
             AND o.status IN ('paid','processing','shipped','completed')
+            AND COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
+            AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month'
         ),
         sales_weight AS (
           SELECT
@@ -641,6 +643,8 @@ function createAdminBusinessRouter({ pool, rateHmacSecret }) {
           JOIN public.order_items oi ON oi.order_id = o.id
           WHERE o.archived_at IS NULL AND o.deleted_at IS NULL
             AND o.status IN ('paid','processing','shipped','completed')
+            AND COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
+            AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month'
         ),
         pending AS (
           SELECT COUNT(*)::text AS new_orders

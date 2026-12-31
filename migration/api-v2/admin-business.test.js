@@ -603,6 +603,18 @@ test('dashboard summary is authenticated, CSRF-protected and returns aggregates 
   assert.equal(response.status, 200);
   assert.match(summarySql, /sales_amount AS/);
   assert.match(summarySql, /sales_weight AS/);
+  const salesAmountSql = summarySql.split('sales_weight AS')[0];
+  const salesWeightSql = summarySql.split('sales_weight AS')[1].split('pending AS')[0];
+  for (const cteSql of [salesAmountSql, salesWeightSql]) {
+    assert.match(
+      cteSql,
+      /COALESCE\(o\.paid_at, o\.created_at\)\s*>=\s*date_trunc\('month', now\(\)\)/
+    );
+    assert.match(
+      cteSql,
+      /COALESCE\(o\.paid_at, o\.created_at\)\s*<\s*date_trunc\('month', now\(\)\)\s*\+\s*interval '1 month'/
+    );
+  }
    assert.match(summarySql, /COALESCE\(o\.paid_at, o\.created_at\)/);
    assert.match(summarySql, /observed_at >= now\(\) - interval '5 minutes'/);
   assert.match(summarySql, /SUM\(stock\)/);
