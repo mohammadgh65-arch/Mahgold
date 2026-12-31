@@ -1,4 +1,5 @@
 name: Mahgold isolated PostgreSQL 13 tests
+# Stage 58 category seed is covered by both migration-owner and PostgreSQL regression jobs.
 
 on:
   push:
