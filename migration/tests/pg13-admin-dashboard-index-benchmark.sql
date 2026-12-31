@@ -83,7 +83,7 @@ WHERE o.archived_at IS NULL AND o.deleted_at IS NULL
   AND COALESCE(o.paid_at, o.created_at) >= date_trunc('month', now())
   AND COALESCE(o.paid_at, o.created_at) < date_trunc('month', now()) + interval '1 month';
 
-\\echo '=== Query alternative: materialized eligible orders then join items ==='
+\echo '=== Query alternative: materialized eligible orders then join items ==='
 EXPLAIN (ANALYZE, BUFFERS, SUMMARY, COSTS)
 WITH eligible_orders AS MATERIALIZED (
   SELECT o.id, COALESCE(o.paid_at, o.created_at) AS effective_at
@@ -107,7 +107,7 @@ SELECT COALESCE(SUM(order_weight_grams) FILTER (
        COALESCE(SUM(order_weight_grams), 0)::text AS month_weight_grams
 FROM per_order_weight;
 
-\\echo '=== Query alternative: eligible orders with indexed LATERAL item aggregate ==='
+\echo '=== Query alternative: eligible orders with indexed LATERAL item aggregate ==='
 EXPLAIN (ANALYZE, BUFFERS, SUMMARY, COSTS)
 WITH eligible_orders AS MATERIALIZED (
   SELECT o.id, COALESCE(o.paid_at, o.created_at) AS effective_at
