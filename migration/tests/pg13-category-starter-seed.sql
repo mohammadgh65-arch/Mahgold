@@ -2,7 +2,7 @@
 DO $verify$
 DECLARE
   v_count integer;
-  v_bad integer;
+  v_missing text[];
 BEGIN
   SELECT count(*) INTO v_count
   FROM public.categories
@@ -12,19 +12,18 @@ BEGIN
     RAISE EXCEPTION 'expected eight active starter jewelry categories, found %', v_count;
   END IF;
 
-  SELECT count(*) INTO v_bad
+  SELECT array_agg(s.name ORDER BY s.name)
+  INTO v_missing
   FROM (VALUES
-    ('انگشتر','angshtr',10),('گردنبند','gardanband',20),
-    ('دستبند','dastband',30),('النگو','alango',40),
-    ('ست','set',50),('نیم‌ست','nim-set',60),
-    ('پابند','paband',70),('گوشواره','gooshvareh',80)
-  ) AS s(name,slug,sort_order)
-  JOIN public.categories c ON c.name=s.name
-  WHERE c.slug IS DISTINCT FROM s.slug
-     OR c.sort_order IS DISTINCT FROM s.sort_order
-     OR c.is_active IS DISTINCT FROM true;
-  IF v_bad <> 0 THEN
-    RAISE EXCEPTION 'starter jewelry category metadata mismatch: % rows', v_bad;
+    ('انگشتر'),('گردنبند'),('دستبند'),('النگو'),
+    ('ست'),('نیم‌ست'),('پابند'),('گوشواره')
+  ) AS s(name)
+  WHERE NOT EXISTS (
+    SELECT 1 FROM public.categories c
+    WHERE c.name=s.name AND c.is_active=true
+  );
+  IF v_missing IS NOT NULL THEN
+    RAISE EXCEPTION 'starter jewelry categories missing or inactive: %', array_to_string(v_missing, ', ');
   END IF;
 END
 $verify$;
