@@ -134,6 +134,10 @@
         const product = products.get(item.id);
         if (!product) return [];
         const stock = stockOf(product);
+        if (item.ring_size!==undefined && item.ring_size!==null) {
+          const sizes=Array.isArray(product.attributes?.ring_sizes)?product.attributes.ring_sizes.map(Number):[];
+          if(!sizes.includes(Number(item.ring_size)))return [];
+        }
         if (stock === 0) return [];
         if (stock === null) return [{ ...item }];
         const remaining=remainingStock.has(item.id)?remainingStock.get(item.id):stock;
