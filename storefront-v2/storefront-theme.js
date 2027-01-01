@@ -55,7 +55,7 @@
       var scrolled = Math.max(0, window.scrollY) > 8;
       header.classList.toggle('scrolled', scrolled);
       if (scrolled) {
-        header.style.setProperty('background-color', 'var(--band-dark)', 'important');
+        header.style.setProperty('background-color', 'color-mix(in srgb,var(--band-dark) 78%,transparent)', 'important');
         header.style.setProperty('background-image', 'none', 'important');
         header.style.setProperty('backdrop-filter', 'blur(16px) saturate(155%)', 'important');
         header.style.setProperty('-webkit-backdrop-filter', 'blur(16px) saturate(155%)', 'important');
