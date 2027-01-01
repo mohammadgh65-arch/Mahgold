@@ -31,7 +31,11 @@
     } catch { return []; }
   };
   const syncCartCount = items => document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(items.reduce((sum,item) => sum + item.quantity,0)));
-  const write = items => { localStorage.setItem(KEY, JSON.stringify(items)); syncCartCount(items); };
+  const write = items => {
+    const serialized = JSON.stringify(items);
+    if (localStorage.getItem(KEY) !== serialized) localStorage.setItem(KEY, serialized);
+    syncCartCount(items);
+  };
   const status = (message, empty = false) => {
     const node = $('cart-status');
     node.hidden = false;
