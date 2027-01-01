@@ -27,3 +27,5 @@
 .step-up-dialog .stack{gap:10px}
 .step-up-dialog .notice{min-height:20px;margin:0;padding:4px 0}
 .step-up-dialog .actions{justify-content:flex-start;flex-wrap:wrap}
+
+.ring-size-editor{min-width:0;margin:4px 0;padding:14px;border:1px solid #e8e2d6;border-radius:12px}.ring-size-editor legend{padding:0 6px;font-size:14px;font-weight:700}.ring-size-editor .meta{margin:4px 0 12px}.ring-size-options{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:7px}.ring-size-option{display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;padding:5px;border:1px solid #e8e2d6;border-radius:8px;background:#fff;font-size:12px}.ring-size-option input{width:auto;margin:0;accent-color:#98752f}.ring-size-option span{font-variant-numeric:tabular-nums}@media(max-width:900px){.ring-size-options{grid-template-columns:repeat(7,minmax(0,1fr))}}@media(max-width:650px){.ring-size-editor{padding:10px}.ring-size-options{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.ring-size-option{min-height:36px}}@media(max-width:390px){.ring-size-options{grid-template-columns:repeat(5,minmax(0,1fr))}}
