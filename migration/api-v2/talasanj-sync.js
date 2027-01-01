@@ -108,7 +108,20 @@ function createTalasanjSyncRouter({ pool, client = null, syncSecret = null, pric
       }
       const code = error && typeof error.code === 'string' &&
         /^[a-z0-9_]{1,80}$/.test(error.code) ? error.code : 'quote_sync_failed';
-      console.error('Talasanj quote sync failed:', code);
+      // Keep database/provider diagnostics useful without exposing SQL or bound values.
+      console.error('Talasanj quote sync failed:', {
+        code,
+        name: typeof error?.name === 'string' ? error.name : undefined,
+        severity: typeof error?.severity === 'string' ? error.severity : undefined,
+        position: typeof error?.position === 'string' ? error.position : undefined,
+        schema: typeof error?.schema === 'string' ? error.schema : undefined,
+        table: typeof error?.table === 'string' ? error.table : undefined,
+        column: typeof error?.column === 'string' ? error.column : undefined,
+        constraint: typeof error?.constraint === 'string' ? error.constraint : undefined,
+        routine: typeof error?.routine === 'string' ? error.routine : undefined,
+        file: typeof error?.file === 'string' ? error.file : undefined,
+        line: typeof error?.line === 'string' ? error.line : undefined
+      });
       return res.status(503).json({ ok: false, error: 'quote_sync_unavailable' });
     } finally {
       try {
