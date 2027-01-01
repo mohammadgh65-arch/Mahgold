@@ -76,7 +76,7 @@
       if (!product) return;
       const stock = stockOf(product);
       if (stock === 0) return;
-      const verified = product.pricing_mode === 'manual' && product.pricing_verified === true && Number.isFinite(Number(product.price_toman)) && Number(product.price_toman) >= 0;
+      const verified = ['auto', 'manual'].includes(product.pricing_mode) && product.pricing_status === 'verified' && product.pricing_verified === true && Number.isFinite(Number(product.price_toman)) && Number(product.price_toman) > 0;
       const unit = verified ? Number(product.price_toman) : null;
       if (!verified) hasInquiry = true; else total += unit * item.quantity;
       const imageUrl = safeImage(product.image_url);
