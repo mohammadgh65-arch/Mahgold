@@ -1593,7 +1593,8 @@ body.reference-storefront.cart-page .cart-empty-message{
 body.reference-storefront.cart-page .cart-items > .cart-item{
   animation:enter .5s cubic-bezier(.2,.8,.2,1) both;
 }
-body.reference-storefront.cart-page .cart-status[hidden]{
+body.reference-storefront.cart-page .cart-status[hidden],
+body.reference-storefront.cart-page .cart-layout[hidden]{
   display:none!important;
 }
 @keyframes enter{
