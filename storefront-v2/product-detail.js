@@ -39,7 +39,7 @@
       setText('product-breadcrumb-name', product.name);
       setText('product-category', product.category);
       setText('product-name', product.name);
-      const verified = product.pricing_mode === 'manual' && product.pricing_verified === true;
+      const verified = ['auto', 'manual'].includes(product.pricing_mode) && product.pricing_status === 'verified' && product.pricing_verified === true && Number.isFinite(Number(product.price_toman)) && Number(product.price_toman) > 0;
       setText('product-price', verified ? formatMoney(product.price_toman) : 'استعلام قیمت');
       setText('product-price-note', verified ? 'قیمت ثبت‌شده و تأییدشده در سامانه مه‌گلد' : 'قیمت این محصول نیازمند استعلام و تأیید نهایی است.');
       setText('product-weight', formatWeight(product.weight_grams));
@@ -49,6 +49,17 @@
       setText('product-stock', !stockKnown ? 'موجودی نامشخص' : stockAvailable ? 'موجود' : 'ناموجود');
       setText('product-id-short', String(product.id).slice(0, 8).toUpperCase());
       setText('product-description', product.description || 'توضیحات تکمیلی این محصول ثبت نشده است.');
+      const ringSizes=Array.isArray(product.attributes?.ring_sizes)?[...new Set(product.attributes.ring_sizes.map(Number).filter(value=>Number.isInteger(value)&&value>=41&&value<=76))].sort((a,b)=>a-b):[];
+      const sizeField=$('product-size-field'),sizeSelect=$('product-size');
+      sizeSelect.replaceChildren();
+      if(ringSizes.length){
+        const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='انتخاب سایز';sizeSelect.append(placeholder);
+        ringSizes.forEach(size=>{const option=document.createElement('option');option.value=String(size);option.textContent=number.format(size);sizeSelect.append(option);});
+        sizeField.hidden=false;
+      }else{sizeField.hidden=true;}
+      const quantityInput=$('product-quantity');
+      const maxQuantity=stockKnown&&stockAvailable?Math.min(99,Math.floor(Number(product.stock))):1;
+      quantityInput.max=String(Math.max(1,maxQuantity));quantityInput.value='1';quantityInput.disabled=!stockAvailable;
       const gallery = Array.isArray(product.gallery_images) ? product.gallery_images : [];
       const candidates = [product.image_url, ...gallery.map(item => typeof item === 'string' ? item : item?.url || item?.image_url)].filter(Boolean);
       const urls = [...new Set(candidates.map(safeUrl).filter(Boolean))];
@@ -93,13 +104,22 @@
       addButton.id = 'add-product-to-cart';
       addButton.textContent = !stockKnown ? 'موجودی نامشخص' : stockAvailable ? 'افزودن به سبد خرید' : 'ناموجود';
       addButton.disabled = !stockAvailable;
+      const refreshAddButton=()=>{addButton.disabled=!stockAvailable||(ringSizes.length>0&&!sizeSelect.value);};
+      sizeSelect.addEventListener('change',refreshAddButton);
+      quantityInput.addEventListener('change',()=>{const value=Number(quantityInput.value);quantityInput.value=String(Number.isInteger(value)?Math.min(maxQuantity,Math.max(1,value)):1);});
       addButton.addEventListener('click', () => {
+        const ringSize=ringSizes.length?Number(sizeSelect.value):null;
+        if(ringSizes.length&&(!Number.isInteger(ringSize)||!ringSizes.includes(ringSize))){sizeSelect.focus();return;}
+        const quantity=Number(quantityInput.value);
+        if(!Number.isInteger(quantity)||quantity<1||quantity>maxQuantity){quantityInput.focus();return;}
         const key = 'mahgold_v2_cart';
         let items = [];
         try { const saved = JSON.parse(localStorage.getItem(key) || '[]'); if (Array.isArray(saved)) items = saved; } catch {}
-        const existing = items.find(item => item && item.id === product.id);
-        if (existing) existing.quantity = Math.min(Number(product.stock), Math.max(1, Number(existing.quantity) || 1) + 1);
-        else items.push({ id: product.id, quantity: 1 });
+        const existing = items.find(item => item && item.id === product.id && (item.ring_size??null)===ringSize);
+        const totalForProduct=items.filter(item=>item&&item.id===product.id).reduce((sum,item)=>sum+Math.max(0,Number(item.quantity)||0),0);
+        if(totalForProduct+quantity>maxQuantity){quantityInput.focus();return;}
+        if (existing) existing.quantity = Math.min(maxQuantity, Math.max(1, Number(existing.quantity) || 1) + quantity);
+        else items.push({ id: product.id, quantity, ...(ringSize===null?{}:{ring_size:ringSize}) });
         localStorage.setItem(key, JSON.stringify(items));
         document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(items.reduce((sum,item) => sum + Math.max(0,Number(item.quantity)||0),0)));
         const original = addButton.textContent;

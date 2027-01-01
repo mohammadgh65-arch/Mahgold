@@ -25,14 +25,39 @@
         if (!item || !validId(item.id)) return;
         const quantity = Number(item.quantity);
         if (!Number.isInteger(quantity) || quantity <= 0) return;
-        merged.set(item.id, Math.min(99, (merged.get(item.id) || 0) + quantity));
+        const ringSize=item.ring_size===undefined||item.ring_size===null?null:Number(item.ring_size);
+        if(ringSize!==null&&(!Number.isInteger(ringSize)||ringSize<41||ringSize>76))return;
+        const key=item.id+'|'+(ringSize===null?'':ringSize);
+        const current=merged.get(key)||{id:item.id,quantity:0,...(ringSize===null?{}:{ring_size:ringSize})};
+        current.quantity=Math.min(99,current.quantity+quantity);merged.set(key,current);
       });
-      return [...merged].map(([id, quantity]) => ({ id, quantity: Math.min(99, quantity) }));
+      return [...merged.values()];
     } catch { return []; }
   };
   const syncCartCount = items => document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(items.reduce((sum,item) => sum + item.quantity,0)));
-  const write = items => { localStorage.setItem(KEY, JSON.stringify(items)); syncCartCount(items); };
-  const status = message => { $('cart-status').hidden = false; $('cart-status').textContent = message; $('cart-layout').hidden = true; };
+  const write = items => {
+    const serialized = JSON.stringify(items);
+    if (localStorage.getItem(KEY) !== serialized) localStorage.setItem(KEY, serialized);
+    syncCartCount(items);
+  };
+  const status = (message, empty = false) => {
+    const node = $('cart-status');
+    node.hidden = false;
+    node.classList.toggle('cart-empty-panel', empty);
+    node.replaceChildren();
+    if (empty) {
+      const icon = document.createElement('span');
+      icon.className = 'cart-empty-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span');
+      text.className = 'cart-empty-message';
+      text.textContent = message;
+      node.append(icon, text);
+    } else {
+      node.textContent = message;
+    }
+    $('cart-layout').hidden = true;
+  };
   const stockOf = product => {
     const raw = product?.stock;
     if (raw === null || raw === undefined || (typeof raw === 'string' && raw.trim() === '')) return null;
@@ -52,40 +77,43 @@
   }
   function render(items, products) {
     const root = $('cart-items'); root.replaceChildren();
+    $('cart-status').classList.remove('cart-empty-panel');
     let total = 0, hasInquiry = false;
     items.forEach(item => {
       const product = products.get(item.id);
       if (!product) return;
       const stock = stockOf(product);
       if (stock === 0) return;
-      const verified = product.pricing_mode === 'manual' && product.pricing_verified === true && Number.isFinite(Number(product.price_toman)) && Number(product.price_toman) >= 0;
+      const verified = ['auto', 'manual'].includes(product.pricing_mode) && product.pricing_status === 'verified' && product.pricing_verified === true && Number.isFinite(Number(product.price_toman)) && Number(product.price_toman) > 0;
       const unit = verified ? Number(product.price_toman) : null;
       if (!verified) hasInquiry = true; else total += unit * item.quantity;
       const imageUrl = safeImage(product.image_url);
       const image = imageUrl
         ? '<img class="cart-item-image" src="' + safe(imageUrl) + '" alt="' + safe(product.name) + '" loading="lazy">'
         : '<div class="cart-item-image" aria-hidden="true"></div>';
-      const canIncrease = stock !== null && item.quantity < stock;
+      const totalForProduct=items.filter(row=>row.id===item.id).reduce((sum,row)=>sum+row.quantity,0);
+      const canIncrease = stock !== null && totalForProduct < stock && item.quantity < 99;
       const card = document.createElement('article');
       card.className = 'cart-item';
-      card.innerHTML = image + '<div><h2>' + safe(product.name) + '</h2><div class="cart-item-meta">وزن: ' + safe(product.weight_grams ?? '—') + ' گرم · عیار: ' + safe(product.karat ?? '—') + '</div><div class="cart-item-price">' + (verified ? money(unit) : 'نیازمند استعلام قیمت') + '</div><div class="cart-item-actions"><button type="button" class="cart-qty-btn" data-action="minus" aria-label="کاهش تعداد" ' + (item.quantity <= 1 ? 'disabled' : '') + '>−</button><span class="cart-qty" aria-live="polite">' + number.format(item.quantity) + '</span><button type="button" class="cart-qty-btn" data-action="plus" aria-label="افزایش تعداد" ' + (!canIncrease ? 'disabled' : '') + '>+</button><button type="button" class="cart-remove" data-action="remove">حذف</button></div></div><strong class="cart-item-price">' + (verified ? money(unit * item.quantity) : 'استعلام') + '</strong>';
-      card.querySelectorAll('button').forEach(button => button.addEventListener('click', () => change(item.id, button.dataset.action, stock)));
+      card.innerHTML = image + '<div><h2>' + safe(product.name) + '</h2>' + (item.ring_size ? '<div class="cart-item-meta">سایز انگشتر: ' + number.format(item.ring_size) + '</div>' : '') + '<div class="cart-item-meta">وزن: ' + safe(product.weight_grams ?? '—') + ' گرم · عیار: ' + safe(product.karat ?? '—') + '</div><div class="cart-item-price">' + (verified ? money(unit) : 'نیازمند استعلام قیمت') + '</div><div class="cart-item-actions"><button type="button" class="cart-qty-btn" data-action="minus" aria-label="کاهش تعداد" ' + (item.quantity <= 1 ? 'disabled' : '') + '>−</button><span class="cart-qty" aria-live="polite">' + number.format(item.quantity) + '</span><button type="button" class="cart-qty-btn" data-action="plus" aria-label="افزایش تعداد" ' + (!canIncrease ? 'disabled' : '') + '>+</button><button type="button" class="cart-remove" data-action="remove">حذف</button></div></div><strong class="cart-item-price">' + (verified ? money(unit * item.quantity) : 'استعلام') + '</strong>';
+      card.querySelectorAll('button').forEach(button => button.addEventListener('click', () => change(item.id, item.ring_size??null, button.dataset.action, stock)));
       root.append(card);
     });
     $('cart-total').textContent = money(total);
     $('cart-status').hidden = true; $('cart-layout').hidden = false;
     hasRenderedCart = true;
-    if (!root.children.length) status('سبد خرید شما خالی است یا محصولات انتخاب‌شده دیگر موجود نیستند.');
+    if (!root.children.length) status('سبد خرید شما خالی است یا محصولات انتخاب‌شده دیگر موجود نیستند.', true);
     else if (hasInquiry) { const note=document.createElement('p');note.className='cart-disclaimer';note.textContent='حداقل یک محصول برای نمایش قیمت نهایی نیازمند استعلام است.';root.append(note); }
   }
-  function change(id, action, stock) {
-    const items = read(), item = items.find(row => row.id === id);
+  function change(id, ringSize, action, stock) {
+    const items = read(), item = items.find(row => row.id === id && (row.ring_size??null)===ringSize);
     if (!item) return;
     if (action === 'remove') items.splice(items.indexOf(item),1);
     if (action === 'minus') item.quantity = Math.max(1,item.quantity - 1);
     if (action === 'plus') {
-      if (!Number.isFinite(stock) || stock <= item.quantity) return;
-      item.quantity = Math.min(stock,item.quantity + 1);
+      const totalForProduct=items.filter(row=>row.id===id).reduce((sum,row)=>sum+row.quantity,0);
+      if (!Number.isFinite(stock) || stock <= totalForProduct || item.quantity>=99) return;
+      item.quantity = Math.min(99,item.quantity + 1);
     }
     write(items); load();
   }
@@ -96,18 +124,26 @@
     try {
       const items = read();
       write(items);
-      if (!items.length) { status('سبد خرید شما خالی است.'); return; }
+      if (!items.length) { status('سبد خرید شما خالی است.', true); return; }
       if (!hasRenderedCart) status('در حال دریافت دوباره اطلاعات و قیمت محصولات…');
       const results = await Promise.all(items.map(item => fetchProduct(item.id)));
       if (request !== loadSequence) return;
       const products = new Map(items.map((item,index) => [item.id,results[index]]));
+      const remainingStock=new Map();
       const available = items.flatMap(item => {
         const product = products.get(item.id);
         if (!product) return [];
         const stock = stockOf(product);
+        if (item.ring_size!==undefined && item.ring_size!==null) {
+          const sizes=Array.isArray(product.attributes?.ring_sizes)?product.attributes.ring_sizes.map(Number):[];
+          if(!sizes.includes(Number(item.ring_size)))return [];
+        }
         if (stock === 0) return [];
         if (stock === null) return [{ ...item }];
-        return [{ ...item, quantity: Math.min(item.quantity, stock, 99) }];
+        const remaining=remainingStock.has(item.id)?remainingStock.get(item.id):stock;
+        const quantity=Math.min(item.quantity,remaining,99);
+        remainingStock.set(item.id,Math.max(0,remaining-quantity));
+        return quantity>0?[{...item,quantity}]:[];
       });
       if (JSON.stringify(available) !== JSON.stringify(items)) write(available);
       render(available,products);
@@ -116,6 +152,7 @@
         const message = 'دریافت اطلاعات سبد خرید ممکن نشد. اتصال را بررسی و دوباره تلاش کنید.';
         if (hasRenderedCart) {
           $('cart-status').hidden = false;
+          $('cart-status').classList.remove('cart-empty-panel');
           $('cart-status').textContent = message;
           $('cart-layout').hidden = false;
           document.querySelectorAll('#cart-items [data-action="plus"]').forEach(button => { button.disabled = true; });
