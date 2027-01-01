@@ -2052,3 +2052,113 @@ body.reference-storefront.product-page .product-add-cart:disabled{
 
 /* Keep the asynchronous product section hidden until its API data is ready. */
 body.reference-storefront.product-page #product-detail[hidden]{display:none!important}
+
+
+/* Compact mobile product details: reduce vertical footprint without changing desktop. */
+@media(max-width:700px){
+  body.reference-storefront.product-page .product-detail-wrap{
+    padding-top:100px!important;
+    padding-bottom:44px;
+  }
+  body.reference-storefront.product-page .product-detail{gap:15px}
+  body.reference-storefront.product-page .product-gallery{
+    gap:8px;
+    padding:9px;
+  }
+  body.reference-storefront.product-page .product-gallery::before{
+    padding-bottom:4px;
+    font-size:8px;
+    letter-spacing:1.6px;
+  }
+  body.reference-storefront.product-page .product-main-image{
+    height:clamp(210px,64vw,330px);
+    max-height:330px;
+  }
+  body.reference-storefront.product-page .product-thumbs{gap:7px}
+  body.reference-storefront.product-page .product-thumb-button{
+    width:54px;
+    height:54px;
+  }
+  body.reference-storefront.product-page .product-summary{padding:0}
+  body.reference-storefront.product-page .product-kicker{
+    gap:7px;
+    margin-bottom:5px;
+    font-size:11px;
+  }
+  body.reference-storefront.product-page .product-detail-title{
+    font-size:clamp(25px,6.8vw,32px);
+    line-height:1.35;
+  }
+  body.reference-storefront.product-page .product-detail-title::after{
+    width:110px;
+    margin:7px 0 12px;
+  }
+  body.reference-storefront.product-page .product-detail-price{
+    font-size:21px;
+    line-height:1.5;
+  }
+  body.reference-storefront.product-page .product-detail-note{
+    margin:2px 0 12px;
+    font-size:10px;
+    line-height:1.7;
+  }
+  body.reference-storefront.product-page .product-facts{
+    gap:7px;
+    margin:12px 0;
+  }
+  body.reference-storefront.product-page .product-fact{
+    min-height:76px;
+    gap:4px;
+    padding:7px 5px;
+  }
+  body.reference-storefront.product-page .product-fact::before{
+    width:21px;
+    height:21px;
+    font-size:15px;
+  }
+  body.reference-storefront.product-page .product-fact small{font-size:9px}
+  body.reference-storefront.product-page .product-fact strong{
+    font-size:11px;
+    line-height:1.5;
+  }
+  body.reference-storefront.product-page .product-description{
+    margin:12px 0 14px;
+    padding:11px 13px;
+    font-size:11px;
+    line-height:2;
+  }
+  body.reference-storefront.product-page .product-option-field{
+    margin:12px 0;
+    gap:6px;
+  }
+  body.reference-storefront.product-page .product-option-field label{font-size:11px}
+  body.reference-storefront.product-page .product-option-field select,
+  body.reference-storefront.product-page .product-option-field input{
+    min-height:44px;
+    padding:8px 11px;
+    font-size:12px;
+  }
+  body.reference-storefront.product-page .product-option-field small{
+    font-size:9px;
+    line-height:1.7;
+  }
+  body.reference-storefront.product-page .product-add-cart{
+    min-height:50px;
+    margin-top:14px;
+    padding:10px 16px;
+    gap:9px;
+    font-size:14px;
+  }
+  body.reference-storefront.product-page .product-add-cart::after{font-size:18px}
+}
+@media(max-width:390px){
+  body.reference-storefront.product-page .product-detail-wrap{
+    padding-inline:12px!important;
+  }
+  body.reference-storefront.product-page .product-main-image{
+    height:clamp(195px,61vw,285px);
+  }
+  body.reference-storefront.product-page .product-fact{min-height:70px}
+  body.reference-storefront.product-page .product-fact strong{font-size:10px}
+  body.reference-storefront.product-page .product-add-cart{font-size:13px}
+}
