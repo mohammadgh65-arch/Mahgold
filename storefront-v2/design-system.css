@@ -2049,3 +2049,6 @@ body.reference-storefront.product-page .product-add-cart:disabled{
   body.reference-storefront.product-page .product-detail{animation:none}
   body.reference-storefront.product-page :is(.product-thumb-button,.product-add-cart){transition:none}
 }
+
+/* Keep the asynchronous product section hidden until its API data is ready. */
+body.reference-storefront.product-page #product-detail[hidden]{display:none!important}
