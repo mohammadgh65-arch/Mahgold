@@ -32,7 +32,24 @@
   };
   const syncCartCount = items => document.querySelectorAll('[data-cart-count]').forEach(node => node.textContent = number.format(items.reduce((sum,item) => sum + item.quantity,0)));
   const write = items => { localStorage.setItem(KEY, JSON.stringify(items)); syncCartCount(items); };
-  const status = message => { $('cart-status').hidden = false; $('cart-status').textContent = message; $('cart-layout').hidden = true; };
+  const status = (message, empty = false) => {
+    const node = $('cart-status');
+    node.hidden = false;
+    node.classList.toggle('cart-empty-panel', empty);
+    node.replaceChildren();
+    if (empty) {
+      const icon = document.createElement('span');
+      icon.className = 'cart-empty-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span');
+      text.className = 'cart-empty-message';
+      text.textContent = message;
+      node.append(icon, text);
+    } else {
+      node.textContent = message;
+    }
+    $('cart-layout').hidden = true;
+  };
   const stockOf = product => {
     const raw = product?.stock;
     if (raw === null || raw === undefined || (typeof raw === 'string' && raw.trim() === '')) return null;
@@ -52,6 +69,7 @@
   }
   function render(items, products) {
     const root = $('cart-items'); root.replaceChildren();
+    $('cart-status').classList.remove('cart-empty-panel');
     let total = 0, hasInquiry = false;
     items.forEach(item => {
       const product = products.get(item.id);
@@ -75,7 +93,7 @@
     $('cart-total').textContent = money(total);
     $('cart-status').hidden = true; $('cart-layout').hidden = false;
     hasRenderedCart = true;
-    if (!root.children.length) status('سبد خرید شما خالی است یا محصولات انتخاب‌شده دیگر موجود نیستند.');
+    if (!root.children.length) status('سبد خرید شما خالی است یا محصولات انتخاب‌شده دیگر موجود نیستند.', true);
     else if (hasInquiry) { const note=document.createElement('p');note.className='cart-disclaimer';note.textContent='حداقل یک محصول برای نمایش قیمت نهایی نیازمند استعلام است.';root.append(note); }
   }
   function change(id, action, stock) {
@@ -96,7 +114,7 @@
     try {
       const items = read();
       write(items);
-      if (!items.length) { status('سبد خرید شما خالی است.'); return; }
+      if (!items.length) { status('سبد خرید شما خالی است.', true); return; }
       if (!hasRenderedCart) status('در حال دریافت دوباره اطلاعات و قیمت محصولات…');
       const results = await Promise.all(items.map(item => fetchProduct(item.id)));
       if (request !== loadSequence) return;
@@ -116,6 +134,7 @@
         const message = 'دریافت اطلاعات سبد خرید ممکن نشد. اتصال را بررسی و دوباره تلاش کنید.';
         if (hasRenderedCart) {
           $('cart-status').hidden = false;
+          $('cart-status').classList.remove('cart-empty-panel');
           $('cart-status').textContent = message;
           $('cart-layout').hidden = false;
           document.querySelectorAll('#cart-items [data-action="plus"]').forEach(button => { button.disabled = true; });
