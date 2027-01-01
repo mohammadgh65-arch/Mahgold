@@ -39,7 +39,7 @@
       setText('product-breadcrumb-name', product.name);
       setText('product-category', product.category);
       setText('product-name', product.name);
-      const verified = product.pricing_mode === 'manual' && product.pricing_verified === true;
+      const verified = ['auto', 'manual'].includes(product.pricing_mode) && product.pricing_status === 'verified' && product.pricing_verified === true && Number.isFinite(Number(product.price_toman)) && Number(product.price_toman) > 0;
       setText('product-price', verified ? formatMoney(product.price_toman) : 'استعلام قیمت');
       setText('product-price-note', verified ? 'قیمت ثبت‌شده و تأییدشده در سامانه مه‌گلد' : 'قیمت این محصول نیازمند استعلام و تأیید نهایی است.');
       setText('product-weight', formatWeight(product.weight_grams));
