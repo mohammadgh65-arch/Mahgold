@@ -8,6 +8,7 @@ on:
       - work/stage-pricing-provisional-gate
       - ci/mahgold-pricing-deadlock-20261219
       - fix/checkout-auto-pricing-parity-047
+      - fix/stage-postgres-error-diagnostics-20270102
     paths:
       - "migration/**"
       - ".github/workflows/mahgold-pg13-staging-tests.yml"
