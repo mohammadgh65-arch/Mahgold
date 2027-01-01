@@ -218,7 +218,21 @@ app.use('/api', (_req, res) => {
 });
 
 app.use((error, _req, res, _next) => {
-  console.error('Unhandled request error:', error.message);
+  // Log diagnostic metadata only; never log SQL text, bound values, or secrets.
+  const diagnostic = {
+    code: typeof error.code === 'string' ? error.code : undefined,
+    name: typeof error.name === 'string' ? error.name : undefined,
+    severity: typeof error.severity === 'string' ? error.severity : undefined,
+    position: typeof error.position === 'string' ? error.position : undefined,
+    schema: typeof error.schema === 'string' ? error.schema : undefined,
+    table: typeof error.table === 'string' ? error.table : undefined,
+    column: typeof error.column === 'string' ? error.column : undefined,
+    constraint: typeof error.constraint === 'string' ? error.constraint : undefined,
+    routine: typeof error.routine === 'string' ? error.routine : undefined,
+    file: typeof error.file === 'string' ? error.file : undefined,
+    line: typeof error.line === 'string' ? error.line : undefined
+  };
+  console.error('Unhandled request error diagnostics:', diagnostic);
   res.status(500).json({ ok: false, error: 'internal_server_error' });
 });
 
