@@ -167,20 +167,29 @@
     if(galleryDirty)message('تصاویر بارگذاری شدند؛ برای اتصال و ثبت ترتیب، محصول را ذخیره کنید.','success');
   }
   const ISO_RING_SIZES=Array.from({length:36},(_,index)=>41+index);
+  const MARKET_BANGLE_SIZES=[0,1,2,3,4,5,6];
   function setProductRingSizes(values=[]){
     const selected=new Set((Array.isArray(values)?values:[]).map(Number).filter(value=>ISO_RING_SIZES.includes(value)));
     $('productRingSizes').querySelectorAll('input[type="checkbox"]').forEach(input=>{input.checked=selected.has(Number(input.value));});
   }
+  function setProductBangleSizes(values=[]){
+    const selected=new Set((Array.isArray(values)?values:[]).map(Number).filter(value=>MARKET_BANGLE_SIZES.includes(value)));
+    $('productBangleSizes').querySelectorAll('input[type="checkbox"]').forEach(input=>{input.checked=selected.has(Number(input.value));});
+  }
   function updateRingSizeEditor(){
-    const isRing=$('productCategory').value==='انگشتر';
+    const category=$('productCategory').value;
+    const isRing=category==='انگشتر';
+    const isBangle=category==='النگو';
     $('productRingSizesField').hidden=!isRing;
+    $('productBangleSizesField').hidden=!isBangle;
     if(!isRing)setProductRingSizes([]);
+    if(!isBangle)setProductBangleSizes([]);
   }
   function resetProductForm(){
     editingProductId=null;galleryItems=[];galleryDirty=false;galleryLoading=false;galleryLoadFailed=false;$('productForm').reset();$('productGalleryFiles').disabled=false;
     populateCategorySelect($('productCategory'),false,false);
     $('productCategory').value=categoryItems.some(c=>c.name==='انگشتر'&&c.is_active)?'انگشتر':(categoryItems.find(c=>c.is_active)?.name||'');
-    $('productKarat').value='18';$('productAttributes').value='{}';$('productStock').value='0';$('productActive').checked=true;setProductRingSizes([]);updateRingSizeEditor();
+    $('productKarat').value='18';$('productAttributes').value='{}';$('productStock').value='0';$('productActive').checked=true;setProductRingSizes([]);setProductBangleSizes([]);updateRingSizeEditor();
     $('productPricingMode').value='manual';$('productLaborMode').value='percent';$('productLaborValue').value='5.0000';$('productSellerProfit').value='7.0000';$('productCommission').value='0.0000';$('productVat').value='10.0000';updatePricingModeUI();
     $('productEditorTitle').textContent='محصول جدید';$('productGalleryFiles').value='';renderProductGallery();
   }
@@ -191,7 +200,7 @@
     $('productWeight').value=p.weight_grams;$('productKarat').value=p.karat;$('productPrice').value=p.price_toman;
     $('productPricingMode').value=p.pricing_mode||'manual';$('productLaborMode').value=p.labor_mode||'percent';$('productLaborValue').value=p.labor_value||'0.0000';$('productSellerProfit').value=p.seller_profit_percent||'7.0000';$('productCommission').value=p.commission_percent||'0.0000';$('productVat').value=p.vat_percent||'10.0000';updatePricingModeUI();
     $('productStock').value=p.stock;$('productTag').value=p.tag||'';
-    $('productAttributes').value=JSON.stringify(p.attributes||{},null,2);$('productActive').checked=p.is_active===true;setProductRingSizes(p.attributes?.ring_sizes||[]);updateRingSizeEditor();
+    $('productAttributes').value=JSON.stringify(p.attributes||{},null,2);$('productActive').checked=p.is_active===true;setProductRingSizes(p.attributes?.ring_sizes||[]);setProductBangleSizes(p.attributes?.bangle_sizes||[]);updateRingSizeEditor();
     $('productGalleryFiles').value='';galleryItems=[];galleryDirty=false;
     $('productEditorTitle').textContent='ویرایش محصول';$('productEditor').hidden=false;
     $('productEditor').scrollIntoView({behavior:'smooth',block:'start'});loadProductGallery(p.id);
@@ -254,9 +263,17 @@
     if(galleryLoading)return message('لطفاً تا پایان دریافت گالری صبر کنید.','error');
     let attributes;try{attributes=JSON.parse($('productAttributes').value||'{}');}catch(_){return message('JSON ویژگی‌ها معتبر نیست.','error');}
     if(!attributes||typeof attributes!=='object'||Array.isArray(attributes))return message('ویژگی‌ها باید یک شیء JSON باشند.','error');
-    if($('productCategory').value==='انگشتر'){
+    const category=$('productCategory').value;
+    if(category==='انگشتر'){
       attributes.ring_sizes=Array.from($('productRingSizes').querySelectorAll('input:checked')).map(input=>Number(input.value)).filter(value=>ISO_RING_SIZES.includes(value)).sort((a,b)=>a-b);
-    }else{delete attributes.ring_sizes;}
+      delete attributes.bangle_sizes;
+    }else if(category==='النگو'){
+      attributes.bangle_sizes=Array.from($('productBangleSizes').querySelectorAll('input:checked')).map(input=>Number(input.value)).filter(value=>MARKET_BANGLE_SIZES.includes(value)).sort((a,b)=>a-b);
+      delete attributes.ring_sizes;
+    }else{
+      delete attributes.ring_sizes;
+      delete attributes.bangle_sizes;
+    }
     const pricingMode=$('productPricingMode').value;
     const payload={name:$('productName').value.trim(),category:$('productCategory').value,description:$('productDescription').value,
       image_url:$('productImage').value.trim()||null,weight_grams:Number($('productWeight').value),karat:Number($('productKarat').value),
