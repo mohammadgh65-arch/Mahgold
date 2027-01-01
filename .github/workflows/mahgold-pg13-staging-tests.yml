@@ -9,6 +9,7 @@ on:
       - ci/mahgold-pricing-deadlock-20261219
       - fix/checkout-auto-pricing-parity-047
       - fix/stage-postgres-error-diagnostics-20270102
+      - fix/stage-pricing-certification-pg16-20270102
     paths:
       - "migration/**"
       - ".github/workflows/mahgold-pg13-staging-tests.yml"
@@ -645,6 +646,48 @@ jobs:
           PGPASSWORD: mahgoldi_ci_only
           PGDATABASE: mahgoldi_mahgold_stage
         run: psql -v ON_ERROR_STOP=1 -f migration/tests/pg13-pricing-certification.sql
+
+  pg16-pricing-certification-rehearsal:
+    name: PostgreSQL 16 Stage pricing certification migration and privilege regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16.16
+        env:
+          POSTGRES_USER: mahgold_ci
+          POSTGRES_PASSWORD: mahgold_ci_ephemeral_only
+          POSTGRES_DB: mahgold_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U mahgold_ci -d mahgold_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: mahgold_ci
+      PGPASSWORD: mahgold_ci_ephemeral_only
+      PGDATABASE: mahgold_ci
+    steps:
+      - name: Check out migration branch
+        uses: actions/checkout@v4
+      - name: Confirm PostgreSQL 16
+        run: psql -v ON_ERROR_STOP=1 -Atc "SHOW server_version_num" | awk '$1 >= 160000 && $1 < 170000 { ok=1 } END { exit !ok }'
+      - name: Install pricing prerequisites in disposable PostgreSQL 16
+        run: bash migration/tests/pg13-pricing-install-rehearsal.sh
+      - name: Apply provider health prerequisite
+        run: psql -v ON_ERROR_STOP=1 -f migration/048_talasanj_provider_health_state_pg13_DRAFT.sql
+      - name: Apply PostgreSQL 16 provisional certification migration
+        run: psql -v ON_ERROR_STOP=1 -f migration/050_stage_pricing_provisional_certification_pg16_DRAFT.sql
+      - name: Verify PostgreSQL 16 certificate, closed CI gate and least privilege
+        run: psql -v ON_ERROR_STOP=1 -f migration/tests/pg16-pricing-certification.sql
+      - name: Verify PostgreSQL 16 migration is safely re-runnable
+        run: |
+          psql -v ON_ERROR_STOP=1 -f migration/050_stage_pricing_provisional_certification_pg16_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f migration/tests/pg16-pricing-certification.sql
 
   pg16-provider-health-migration:
     name: PostgreSQL 16 provider health migration and privilege regression
