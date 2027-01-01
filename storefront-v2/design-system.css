@@ -1708,3 +1708,344 @@ body.reference-storefront .cart-item{
 /* Product options: ISO ring sizing and quantity, using the existing storefront palette. */
 .reference-storefront .product-option-field{display:grid;gap:8px;margin:18px 0;min-width:0}.reference-storefront .product-option-field label{font-size:12px;color:var(--cream-soft)}.reference-storefront .product-option-field select,.reference-storefront .product-option-field input{width:100%;min-height:46px;padding:10px 12px}.reference-storefront .product-option-field small{font-size:10px;line-height:1.9;color:var(--cream-muted)}.reference-storefront .product-quantity-field{max-width:180px}.reference-storefront .product-add-cart{min-height:50px;min-width:min(100%,240px);margin-top:14px;padding-inline:26px}.reference-storefront .product-add-cart:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:700px){.reference-storefront .product-option-field{margin:14px 0}.reference-storefront .product-quantity-field{max-width:100%}.reference-storefront .product-add-cart{width:100%;min-height:50px;margin-top:12px}}
+
+
+/* MAHGOLD PRODUCT EDITORIAL — luxury detail-page composition.
+   Presentation-only layer: preserves existing assets, markup IDs, product logic,
+   palette tokens, six skins, and all purchase/cart behavior. */
+body.reference-storefront.product-page{
+  --product-panel:color-mix(in srgb,var(--band-dark) 78%,transparent);
+  --product-edge:color-mix(in srgb,var(--gold) 42%,transparent);
+  --product-glow:color-mix(in srgb,var(--gold) 12%,transparent);
+}
+body.reference-storefront.product-page .product-detail-wrap{
+  width:min(1240px,100%);
+  padding-inline:clamp(18px,4.2vw,58px);
+  padding-bottom:clamp(54px,8vw,100px);
+}
+body.reference-storefront.product-page .product-breadcrumb{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:9px;
+  margin:0 0 24px;
+  color:var(--cream-muted);
+  font-size:11px;
+  opacity:.86;
+}
+body.reference-storefront.product-page .product-breadcrumb a{
+  color:var(--cream-soft);
+  text-decoration:none;
+  transition:color .25s ease;
+}
+body.reference-storefront.product-page .product-breadcrumb a:hover{color:var(--gold-light)}
+body.reference-storefront.product-page .product-detail-status{
+  max-width:760px;
+  margin:28px auto;
+  padding:18px 22px;
+  text-align:center;
+}
+body.reference-storefront.product-page .product-detail{
+  display:grid;
+  grid-template-columns:minmax(0,1.04fr) minmax(340px,.96fr);
+  gap:clamp(28px,5vw,68px);
+  align-items:start;
+  direction:rtl;
+  animation:mahgold-product-arrive .7s cubic-bezier(.2,.75,.2,1) both;
+}
+body.reference-storefront.product-page .product-gallery{
+  position:sticky;
+  top:112px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  min-width:0;
+  padding:clamp(12px,2vw,20px);
+  overflow:hidden;
+  border:1px solid var(--product-edge);
+  border-radius:4px;
+  background:
+    radial-gradient(ellipse at 50% 35%,var(--product-glow),transparent 62%),
+    linear-gradient(145deg,color-mix(in srgb,var(--band-main) 15%,var(--band-dark)),var(--band-dark));
+  box-shadow:0 24px 70px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.09);
+}
+body.reference-storefront.product-page .product-gallery::before{
+  content:"MAHGOLD  •  SIGNATURE COLLECTION";
+  display:block;
+  padding:2px 4px 10px;
+  color:var(--gold);
+  font:500 9px/1.5 Vazirmatn,Tahoma,sans-serif;
+  letter-spacing:2.2px;
+  text-align:center;
+  opacity:.82;
+}
+body.reference-storefront.product-page .product-main-image{
+  display:block;
+  width:100%;
+  height:clamp(360px,43vw,590px);
+  max-height:590px;
+  object-fit:contain;
+  border-radius:2px;
+  background:transparent;
+  filter:drop-shadow(0 22px 28px rgba(0,0,0,.24));
+}
+body.reference-storefront.product-page .product-main-image[hidden]{display:none!important}
+body.reference-storefront.product-page .product-thumbs{
+  display:flex;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:10px;
+  min-height:0;
+  color:var(--cream-muted);
+  font-size:11px;
+}
+body.reference-storefront.product-page .product-thumb-button{
+  width:68px;
+  height:68px;
+  padding:4px;
+  overflow:hidden;
+  border:1px solid var(--product-edge);
+  border-radius:3px;
+  background:var(--product-panel);
+  cursor:pointer;
+  transition:border-color .25s ease,transform .25s ease,box-shadow .25s ease;
+}
+body.reference-storefront.product-page .product-thumb-button:hover,
+body.reference-storefront.product-page .product-thumb-button[aria-pressed="true"]{
+  border-color:var(--gold-light);
+  box-shadow:0 0 0 2px var(--product-glow);
+  transform:translateY(-2px);
+}
+body.reference-storefront.product-page .product-thumb{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+body.reference-storefront.product-page .product-summary{
+  min-width:0;
+  padding:clamp(8px,1.2vw,16px) 0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+body.reference-storefront.product-page .product-kicker{
+  display:inline-flex;
+  align-items:center;
+  gap:10px;
+  margin:0 0 12px;
+  color:var(--gold-light);
+  font-size:13px;
+  font-weight:500;
+  letter-spacing:.04em;
+}
+body.reference-storefront.product-page .product-kicker::before,
+body.reference-storefront.product-page .product-kicker::after{
+  content:"✦";
+  color:var(--gold);
+  font-size:10px;
+}
+body.reference-storefront.product-page .product-detail-title{
+  margin:0;
+  color:var(--cream)!important;
+  font-size:clamp(30px,4vw,48px);
+  font-weight:700;
+  line-height:1.55;
+  letter-spacing:-.035em;
+}
+body.reference-storefront.product-page .product-detail-title::after{
+  content:"";
+  display:block;
+  width:min(190px,42%);
+  height:1px;
+  margin:12px 0 22px;
+  background:linear-gradient(90deg,var(--gold),transparent);
+}
+body.reference-storefront.product-page .product-detail-price{
+  margin:0;
+  color:var(--gold-light)!important;
+  font-size:clamp(21px,2.4vw,29px);
+  font-weight:700;
+  line-height:1.7;
+  font-variant-numeric:tabular-nums;
+}
+body.reference-storefront.product-page .product-detail-note{
+  margin:2px 0 24px;
+  color:var(--cream-muted);
+  font-size:11px;
+  line-height:1.9;
+}
+body.reference-storefront.product-page .product-facts{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+  margin:22px 0;
+}
+body.reference-storefront.product-page .product-fact{
+  display:flex;
+  min-width:0;
+  min-height:106px;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  padding:12px 7px;
+  border:1px solid var(--product-edge)!important;
+  border-radius:4px!important;
+  background:linear-gradient(150deg,var(--product-panel),color-mix(in srgb,var(--band-dark) 94%,transparent))!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 10px 24px rgba(0,0,0,.12)!important;
+  text-align:center;
+}
+body.reference-storefront.product-page .product-fact::before{
+  display:grid;
+  place-items:center;
+  width:27px;
+  height:27px;
+  color:var(--gold);
+  font-size:19px;
+  line-height:1;
+}
+body.reference-storefront.product-page .product-fact:nth-child(1)::before{content:"◇"}
+body.reference-storefront.product-page .product-fact:nth-child(2)::before{content:"♢"}
+body.reference-storefront.product-page .product-fact:nth-child(3)::before{content:"✓"}
+body.reference-storefront.product-page .product-fact:nth-child(4)::before{content:"⌑"}
+body.reference-storefront.product-page .product-fact small{
+  color:var(--cream-muted);
+  font-size:10px;
+  line-height:1.6;
+}
+body.reference-storefront.product-page .product-fact strong{
+  max-width:100%;
+  overflow-wrap:anywhere;
+  color:var(--cream);
+  font-size:12px;
+  font-weight:600;
+  line-height:1.7;
+}
+body.reference-storefront.product-page .product-description{
+  margin:20px 0 22px;
+  padding:18px 20px;
+  border:1px solid var(--product-edge);
+  border-radius:4px;
+  background:linear-gradient(135deg,var(--product-panel),color-mix(in srgb,var(--band-dark) 94%,transparent));
+  color:var(--cream-soft);
+  font-size:13px;
+  line-height:2.35;
+  text-align:justify;
+}
+body.reference-storefront.product-page .product-option-field{
+  margin:18px 0;
+  gap:9px;
+}
+body.reference-storefront.product-page .product-option-field label{
+  color:var(--cream);
+  font-size:13px;
+  font-weight:600;
+}
+body.reference-storefront.product-page .product-option-field select,
+body.reference-storefront.product-page .product-option-field input{
+  min-height:52px;
+  padding:11px 15px;
+  border:1px solid var(--product-edge);
+  border-radius:4px;
+  background:linear-gradient(145deg,var(--product-panel),color-mix(in srgb,var(--band-dark) 94%,transparent));
+  color:var(--cream);
+  transition:border-color .2s ease,box-shadow .2s ease;
+}
+body.reference-storefront.product-page .product-option-field :is(select,input):focus{
+  border-color:var(--gold-light);
+  box-shadow:0 0 0 3px var(--product-glow);
+}
+body.reference-storefront.product-page .product-option-field small{
+  color:var(--cream-muted);
+  font-size:10px;
+  line-height:1.9;
+}
+body.reference-storefront.product-page .product-quantity-field{max-width:220px}
+body.reference-storefront.product-page .product-add-cart{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:13px;
+  width:100%;
+  min-height:62px;
+  margin:22px 0 0;
+  padding:14px 24px;
+  border:1px solid color-mix(in srgb,var(--gold) 76%,white 10%);
+  border-radius:5px;
+  background:linear-gradient(115deg,color-mix(in srgb,var(--gold) 82%,#7b5420),var(--gold-light) 48%,var(--gold) 100%);
+  color:#21170b;
+  box-shadow:0 12px 28px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.55);
+  font-size:17px;
+  font-weight:700;
+  transition:transform .25s ease,box-shadow .25s ease,filter .25s ease;
+}
+body.reference-storefront.product-page .product-add-cart::after{
+  content:"◇";
+  font-size:23px;
+  line-height:1;
+}
+body.reference-storefront.product-page .product-add-cart:hover:not(:disabled){
+  transform:translateY(-2px);
+  box-shadow:0 17px 34px rgba(0,0,0,.28),0 0 24px var(--product-glow);
+  filter:brightness(1.06);
+}
+body.reference-storefront.product-page .product-add-cart:disabled{
+  opacity:.48;
+  cursor:not-allowed;
+  filter:grayscale(.25);
+}
+@keyframes mahgold-product-arrive{
+  from{opacity:0;transform:translateY(16px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(max-width:900px){
+  body.reference-storefront.product-page .product-detail{
+    grid-template-columns:minmax(0,1fr) minmax(0,.92fr);
+    gap:24px;
+  }
+  body.reference-storefront.product-page .product-gallery{top:94px}
+  body.reference-storefront.product-page .product-main-image{height:clamp(300px,42vw,440px)}
+  body.reference-storefront.product-page .product-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  body.reference-storefront.product-page .product-detail-wrap{
+    padding-top:112px!important;
+    padding-inline:16px!important;
+  }
+  body.reference-storefront.product-page .product-breadcrumb{margin-bottom:16px;font-size:10px}
+  body.reference-storefront.product-page .product-detail{
+    grid-template-columns:minmax(0,1fr);
+    gap:22px;
+  }
+  body.reference-storefront.product-page .product-gallery{
+    position:relative;
+    top:auto;
+    padding:12px;
+  }
+  body.reference-storefront.product-page .product-main-image{
+    height:clamp(270px,82vw,430px);
+    max-height:430px;
+  }
+  body.reference-storefront.product-page .product-summary{padding:0 2px}
+  body.reference-storefront.product-page .product-detail-title{font-size:clamp(29px,8vw,39px)}
+  body.reference-storefront.product-page .product-detail-note{margin-bottom:18px}
+  body.reference-storefront.product-page .product-facts{gap:9px;margin:18px 0}
+  body.reference-storefront.product-page .product-fact{min-height:96px}
+  body.reference-storefront.product-page .product-description{padding:15px 16px;font-size:12px}
+  body.reference-storefront.product-page .product-quantity-field{max-width:100%}
+  body.reference-storefront.product-page .product-add-cart{min-height:58px;font-size:15px}
+}
+@media(max-width:390px){
+  body.reference-storefront.product-page .product-detail-wrap{padding-inline:13px!important}
+  body.reference-storefront.product-page .product-fact{min-height:88px;padding:9px 5px}
+  body.reference-storefront.product-page .product-fact strong{font-size:11px}
+  body.reference-storefront.product-page .product-add-cart{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  body.reference-storefront.product-page .product-detail{animation:none}
+  body.reference-storefront.product-page :is(.product-thumb-button,.product-add-cart){transition:none}
+}
