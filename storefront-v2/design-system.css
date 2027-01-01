@@ -1164,3 +1164,524 @@ body.reference-storefront .skin-switcher .skin-dot{flex:0 0 28px!important}
   .reference-storefront .home-product-card,
   .reference-storefront .home-product-media .product-image{transition:none}
 }
+
+
+/* ==========================================================================
+   MAHGOLD FINAL CONSOLIDATION — 2027-01-01
+   Order: tokens → Ruby palette → switcher → six skins → glass →
+          header/cart → empty cart → RTL → final responsive/motion lock.
+   ========================================================================== */
+
+/* 1. Design tokens */
+:root{
+  --mg-bg:#0f0b09;
+  --mg-surface:#171210;
+  --mg-surface-raised:#211915;
+  --mg-ink:#f5e6c8;
+  --mg-muted:#c9b896;
+  --mg-gold:#c49646;
+  --mg-accent:#7C233E;
+  --mg-accent-strong:#A83D5B;
+  --mg-line:rgba(196,150,70,.22);
+  --mg-shadow:0 16px 42px rgba(0,0,0,.24);
+  --mg-radius-card:2px;
+  --mg-radius-control:2px;
+  --mg-space-1:4px;
+  --mg-space-2:8px;
+  --mg-space-3:12px;
+  --mg-space-4:16px;
+  --mg-space-5:24px;
+  --mg-space-6:32px;
+  --mg-space-7:48px;
+}
+body.reference-storefront{
+  font-family:Vazirmatn,Tahoma,sans-serif!important;
+  background-color:var(--mg-bg);
+  overflow-x:clip;
+}
+body.reference-storefront.skin-default{
+  --mg-brand-primary:#7C233E;
+  --mg-brand-secondary:#A83D5B;
+  --mg-brand-hover:#702039;
+  --mg-emerald:#176B55;
+  --mg-violet:#5C438A;
+  --mg-gold:#c49646;
+  --mg-accent:#7C233E;
+  --mg-accent-strong:#A83D5B;
+}
+
+/* 2. Ruby master palette — preserve the six selectable skin endpoints. */
+body.reference-storefront.skin-default :is(.hero,.hero-band,.btn-primary,.btn-outline,.product-card,.category-tile,.market-strip,.atelier,.builder,.reference-footer){
+  --mg-ruby-primary:#7C233E;
+  --mg-ruby-secondary:#A83D5B;
+  --mg-ruby-gold:#c49646;
+}
+body.reference-storefront.skin-default .btn-primary,
+body.reference-storefront.skin-default .shop-category-btn[aria-pressed="true"]{
+  border-color:#c49646;
+}
+
+/* 3. Collapsible fixed palette switcher. */
+body.reference-storefront .skin-switcher{
+  position:fixed!important;
+  z-index:1200!important;
+  top:50%!important;
+  right:clamp(8px,1.35vw,20px)!important;
+  left:auto!important;
+  bottom:auto!important;
+  transform:translateY(-50%)!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+  width:46px!important;
+  max-width:calc(100vw - 16px)!important;
+  max-height:calc(100dvh - 32px)!important;
+  padding:8px 6px!important;
+  overflow:visible!important;
+  border:1px solid rgba(255,255,255,.24)!important;
+  border-radius:24px!important;
+  background:linear-gradient(155deg,rgba(35,17,25,.94),rgba(8,9,13,.94))!important;
+  box-shadow:0 12px 34px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.22)!important;
+  -webkit-backdrop-filter:blur(18px) saturate(145%)!important;
+  backdrop-filter:blur(18px) saturate(145%)!important;
+}
+body.reference-storefront .skin-switcher .skin-toggle{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 36px!important;
+  width:36px!important;
+  height:36px!important;
+  min-height:36px!important;
+  padding:0!important;
+  border:1px solid rgba(245,224,190,.48)!important;
+  border-radius:50%!important;
+  background:rgba(255,255,255,.07)!important;
+  color:#f4e4cb!important;
+  cursor:pointer!important;
+}
+body.reference-storefront .skin-switcher .skin-toggle svg{
+  display:block!important;
+  width:21px!important;
+  height:21px!important;
+}
+body.reference-storefront .skin-switcher .skin-options{
+  display:none!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:7px!important;
+}
+body.reference-storefront .skin-switcher.is-open .skin-options{
+  display:flex!important;
+}
+body.reference-storefront .skin-switcher .skin-options[hidden]{
+  display:none!important;
+}
+body.reference-storefront .skin-switcher .skin-label{
+  display:none!important;
+}
+body.reference-storefront .skin-switcher .skin-dot{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 28px!important;
+  width:28px!important;
+  height:28px!important;
+  min-height:28px!important;
+  padding:2px!important;
+  margin:0!important;
+  border:1px solid transparent!important;
+  border-radius:50%!important;
+  background:transparent!important;
+  cursor:pointer!important;
+  transition:transform .28s ease,border-color .28s ease,filter .28s ease!important;
+}
+body.reference-storefront .skin-switcher .skin-swatch{
+  position:relative!important;
+  display:block!important;
+  flex:0 0 22px!important;
+  width:22px!important;
+  height:22px!important;
+  min-width:22px!important;
+  min-height:22px!important;
+  overflow:hidden!important;
+  border:1px solid rgba(255,255,255,.82)!important;
+  border-radius:50%!important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.62),inset 0 -3px 5px rgba(0,0,0,.34),0 2px 7px rgba(0,0,0,.28)!important;
+  isolation:isolate;
+}
+body.reference-storefront .skin-switcher .skin-swatch::before{
+  content:""!important;
+  position:absolute!important;
+  inset:0!important;
+  z-index:1!important;
+  border-radius:inherit!important;
+  pointer-events:none!important;
+  background:radial-gradient(ellipse at 28% 18%,rgba(255,255,255,.82),rgba(255,255,255,.2) 28%,transparent 55%),linear-gradient(145deg,rgba(255,255,255,.12),transparent 48%,rgba(0,0,0,.28))!important;
+}
+body.reference-storefront .skin-switcher .skin-swatch::after{
+  content:""!important;
+  position:absolute!important;
+  z-index:2!important;
+  inset:-35% -75%!important;
+  border-radius:inherit!important;
+  pointer-events:none!important;
+  background:linear-gradient(105deg,transparent 36%,rgba(255,255,255,.08) 43%,rgba(255,255,255,.88) 50%,rgba(255,255,255,.12) 57%,transparent 66%)!important;
+  transform:translateX(-145%) rotate(8deg)!important;
+  animation:mahgoldPaletteSweep 4.8s cubic-bezier(.42,0,.28,1) infinite!important;
+}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(2) .skin-swatch::after{animation-delay:.45s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(3) .skin-swatch::after{animation-delay:.9s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(4) .skin-swatch::after{animation-delay:1.35s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(5) .skin-swatch::after{animation-delay:1.8s!important}
+body.reference-storefront .skin-switcher .skin-dot:nth-of-type(6) .skin-swatch::after{animation-delay:2.25s!important}
+body.reference-storefront .skin-switcher .skin-dot:hover{transform:scale(1.1)!important}
+body.reference-storefront .skin-switcher .skin-dot.active{
+  border-color:rgba(255,255,255,.96)!important;
+  box-shadow:0 0 0 2px color-mix(in srgb,#c49646 76%,transparent),0 0 15px color-mix(in srgb,#c49646 52%,transparent)!important;
+}
+body.reference-storefront .skin-switcher .skin-dot:focus-visible{
+  outline:2px solid #e6c27a!important;
+  outline-offset:3px!important;
+}
+@keyframes mahgoldPaletteSweep{
+  0%,12%{transform:translateX(-145%) rotate(8deg);opacity:0}
+  24%{opacity:1}
+  52%,100%{transform:translateX(145%) rotate(8deg);opacity:0}
+}
+
+/* 4. Six final skins and their exact dark/light endpoints. */
+body.reference-storefront .skin-switcher .swatch-burgundy{
+  background:linear-gradient(135deg,#2b0412 0%,color-mix(in srgb,#2b0412 68%,#e8336d) 28%,color-mix(in srgb,#2b0412 28%,#e8336d) 66%,#e8336d 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-amethyst{
+  background:linear-gradient(135deg,#1c0a38 0%,color-mix(in srgb,#1c0a38 68%,#a85cf0) 28%,color-mix(in srgb,#1c0a38 28%,#a85cf0) 66%,#a85cf0 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-rose{
+  background:linear-gradient(135deg,#4a0f2a 0%,color-mix(in srgb,#4a0f2a 68%,#ff8ab8) 28%,color-mix(in srgb,#4a0f2a 28%,#ff8ab8) 66%,#ff8ab8 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-sapphire{
+  background:linear-gradient(135deg,#060f2e 0%,color-mix(in srgb,#060f2e 68%,#4d8cf5) 28%,color-mix(in srgb,#060f2e 28%,#4d8cf5) 66%,#4d8cf5 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-emerald{
+  background:linear-gradient(135deg,#04201a 0%,color-mix(in srgb,#04201a 68%,#2cc58b) 28%,color-mix(in srgb,#04201a 28%,#2cc58b) 66%,#2cc58b 100%)!important;
+}
+body.reference-storefront .skin-switcher .swatch-noir-gold{
+  background:linear-gradient(135deg,#0c0a08 0%,color-mix(in srgb,#0c0a08 68%,#c49646) 28%,color-mix(in srgb,#0c0a08 28%,#c49646) 66%,#c49646 100%)!important;
+}
+body.reference-storefront.skin-burgundy{
+  --band-dark:#2b0412;--dark:#2b0412;--dark-2:#3b0a1e;--mg-bg:#2b0412;
+  --band-main:#e8336d;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#e8336d;
+}
+body.reference-storefront.skin-amethyst{
+  --band-dark:#1c0a38;--dark:#1c0a38;--dark-2:#2b1250;--mg-bg:#1c0a38;
+  --band-main:#a85cf0;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#a85cf0;
+}
+body.reference-storefront.skin-rose{
+  --band-dark:#4a0f2a;--dark:#4a0f2a;--dark-2:#5e1838;--mg-bg:#4a0f2a;
+  --band-main:#ff8ab8;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#ff8ab8;
+}
+body.reference-storefront.skin-sapphire{
+  --band-dark:#060f2e;--dark:#060f2e;--dark-2:#101e46;--mg-bg:#060f2e;
+  --band-main:#4d8cf5;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#4d8cf5;
+}
+body.reference-storefront.skin-emerald{
+  --band-dark:#04201a;--dark:#04201a;--dark-2:#0a3027;--mg-bg:#04201a;
+  --band-main:#2cc58b;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#2cc58b;
+}
+body.reference-storefront.skin-noir-gold{
+  --band-dark:#0c0a08;--dark:#0c0a08;--dark-2:#1b1710;--mg-bg:#0c0a08;
+  --band-main:#c49646;--gold:#c49646;--gold-light:#e6c27a;--mg-accent:#c49646;
+}
+
+/* 5. Glass material on the requested existing surfaces. */
+body.reference-storefront{
+  --mg-glass-fill:rgba(255,255,255,.018);
+  --mg-glass-edge:rgba(255,255,255,.24);
+  --mg-glass-highlight:rgba(255,255,255,.34);
+  --mg-glass-shadow:0 16px 42px rgba(0,0,0,.2);
+}
+body.reference-storefront :is(.product-card,.shop-product-card,.category-tile,.step,.testimonial,.product-gallery,.product-fact,.cart-item,.cart-summary,.market-strip,.atelier,.builder,.builder-preview,.reference-footer){
+  background-color:var(--mg-glass-fill)!important;
+  border-color:var(--mg-glass-edge)!important;
+  box-shadow:var(--mg-glass-shadow),inset 0 1px 0 var(--mg-glass-highlight)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(125%)!important;
+  backdrop-filter:blur(14px) saturate(125%)!important;
+}
+
+/* 6. Header geometry, brand mark, cart controls and page clearances. */
+body.reference-storefront .header{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  flex-wrap:nowrap!important;
+  gap:clamp(10px,2.4vw,36px)!important;
+  box-sizing:border-box!important;
+  padding-inline:max(clamp(14px,4vw,48px),env(safe-area-inset-left)) max(clamp(14px,4vw,48px),env(safe-area-inset-right))!important;
+}
+body.reference-storefront .header .logo{
+  flex:0 0 clamp(84px,9.5vw,120px)!important;
+  width:clamp(84px,9.5vw,120px)!important;
+  min-width:0!important;
+  justify-content:center!important;
+}
+body.reference-storefront .header .mahgold-logo{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  height:64px!important;
+  max-height:64px!important;
+  object-fit:contain!important;
+}
+body.reference-storefront .header .header-actions{
+  display:flex!important;
+  align-items:center!important;
+  flex:0 0 auto!important;
+  gap:clamp(8px,1.4vw,16px)!important;
+}
+body.reference-storefront .header .cart-link{
+  position:relative!important;
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  flex:0 0 46px!important;
+  width:46px!important;
+  min-width:46px!important;
+  height:46px!important;
+  padding:0!important;
+  overflow:visible!important;
+}
+body.reference-storefront .header .cart-link .cart-icon{
+  display:block!important;
+  flex:0 0 25px!important;
+  width:25px!important;
+  height:25px!important;
+}
+body.reference-storefront .header .cart-link .cart-count{
+  position:absolute!important;
+  top:-5px!important;
+  inset-inline-end:-5px!important;
+  display:grid!important;
+  place-items:center!important;
+  box-sizing:border-box!important;
+  width:19px!important;
+  min-width:19px!important;
+  height:19px!important;
+  padding:0!important;
+  margin:0!important;
+  border-radius:50%!important;
+  font-size:10px!important;
+  line-height:1!important;
+}
+body.reference-storefront .header .cart-continue-shopping{
+  display:grid!important;
+  place-items:center!important;
+  box-sizing:border-box!important;
+  flex:0 0 64px!important;
+  width:64px!important;
+  min-width:64px!important;
+  height:64px!important;
+  padding:4px!important;
+  border:1px solid color-mix(in srgb,#c49646 72%,transparent)!important;
+  border-radius:50%!important;
+  font-size:0!important;
+  line-height:1!important;
+  text-align:center!important;
+  white-space:normal!important;
+}
+body.reference-storefront .header .cart-continue-shopping::before{
+  content:"ادامه خرید";
+  display:block;
+  font:600 9px/1.5 Vazirmatn,Tahoma,sans-serif!important;
+  color:inherit;
+  text-align:center;
+}
+body.reference-storefront .header.scrolled{
+  background-color:color-mix(in srgb,var(--band-dark) 78%,transparent)!important;
+  -webkit-backdrop-filter:blur(16px) saturate(155%)!important;
+  backdrop-filter:blur(16px) saturate(155%)!important;
+  border-bottom-color:var(--mg-glass-edge)!important;
+}
+body.reference-storefront.atelier-page main{padding-top:104px!important}
+body.reference-storefront.contact-page main{padding-top:124px!important}
+body.reference-storefront.shop-page .shop-page-wrap{padding-top:132px!important}
+body.reference-storefront.product-page .product-detail-wrap{padding-top:126px!important}
+body.reference-storefront.cart-page .cart-page-wrap{padding-top:152px!important}
+
+/* 7. Cart layout and dedicated empty-cart panel. */
+body.reference-storefront.cart-page .cart-layout{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(300px,340px)!important;
+  gap:28px!important;
+  align-items:start!important;
+  direction:rtl!important;
+}
+body.reference-storefront.cart-page .cart-items,
+body.reference-storefront.cart-page .cart-summary{
+  direction:rtl!important;
+  text-align:right!important;
+  border:1px solid color-mix(in srgb,#D9AFA8 48%,transparent)!important;
+  background:linear-gradient(145deg,rgba(52,19,34,.76),rgba(8,9,13,.9))!important;
+}
+body.reference-storefront.cart-page .cart-item{
+  direction:rtl!important;
+  text-align:right!important;
+  border:1px solid color-mix(in srgb,#D9AFA8 38%,transparent)!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(12,8,12,.5))!important;
+}
+body.reference-storefront.cart-page .cart-summary{
+  position:sticky!important;
+  top:24px!important;
+  align-self:start!important;
+  animation:summary-enter .55s cubic-bezier(.2,.8,.2,1) both;
+}
+body.reference-storefront.cart-page .cart-empty-panel{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  min-height:420px!important;
+  padding:34px 20px!important;
+  overflow:hidden!important;
+  border:1px solid color-mix(in srgb,#D9AFA8 48%,transparent)!important;
+  border-radius:2px!important;
+  background:linear-gradient(145deg,rgba(52,19,34,.82),rgba(8,9,13,.94))!important;
+  color:var(--mg-muted)!important;
+  text-align:center!important;
+  line-height:2!important;
+  animation:enter .6s cubic-bezier(.2,.8,.2,1) both;
+}
+body.reference-storefront.cart-page .cart-empty-icon{
+  position:relative!important;
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 112px!important;
+  width:112px!important;
+  height:112px!important;
+  margin:0 auto 22px!important;
+  color:#D9AFA8!important;
+  font-size:42px!important;
+  line-height:1!important;
+}
+body.reference-storefront.cart-page .cart-empty-icon::before{
+  content:""!important;
+  position:absolute!important;
+  inset:3px!important;
+  border:1px dashed color-mix(in srgb,#D9AFA8 82%,transparent)!important;
+  border-radius:50%!important;
+  animation:orbit 12s linear infinite;
+}
+body.reference-storefront.cart-page .cart-empty-icon::after{
+  content:"◇"!important;
+  position:relative!important;
+  display:grid!important;
+  place-items:center!important;
+  width:100%!important;
+  height:100%!important;
+  color:#c49646!important;
+  font-size:42px!important;
+}
+body.reference-storefront.cart-page .cart-empty-message{
+  display:block!important;
+  max-width:520px!important;
+  font-size:13px!important;
+  line-height:2.2!important;
+}
+body.reference-storefront.cart-page .cart-items > .cart-item{
+  animation:enter .5s cubic-bezier(.2,.8,.2,1) both;
+}
+body.reference-storefront.cart-page .cart-status[hidden]{
+  display:none!important;
+}
+@keyframes enter{
+  from{opacity:0;transform:translateY(14px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes orbit{
+  from{transform:rotate(0deg)}
+  to{transform:rotate(360deg)}
+}
+@keyframes summary-enter{
+  from{opacity:0;transform:translateY(12px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* 8. Final RTL lock — applied after all component and responsive declarations. */
+body.reference-storefront,
+body.reference-storefront :is(.header,.nav,.header-actions,.hero,.btn,.product-card,.category-tile,.market-strip,.atelier,.builder,.testimonial,.reference-footer,.cart-page-wrap,.cart-layout,.cart-items,.cart-summary){
+  direction:rtl!important;
+}
+body.reference-storefront .cart-page-wrap,
+body.reference-storefront .cart-heading,
+body.reference-storefront .cart-items,
+body.reference-storefront .cart-summary,
+body.reference-storefront .cart-item{
+  text-align:right!important;
+}
+
+/* 9. Final responsive and reduced-motion lock. */
+@media(max-width:900px){
+  body.reference-storefront.cart-page .cart-layout{
+    grid-template-columns:minmax(0,1fr) 280px!important;
+    gap:20px!important;
+  }
+}
+@media(max-width:760px){
+  body.reference-storefront .header{
+    gap:10px!important;
+    padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))!important;
+  }
+  body.reference-storefront .header .logo{
+    flex:0 0 88px!important;
+    width:88px!important;
+  }
+  body.reference-storefront .header .mahgold-logo{
+    height:55px!important;
+    max-height:55px!important;
+  }
+  body.reference-storefront .header .header-actions{gap:8px!important}
+  body.reference-storefront .header .cart-continue-shopping::before{font-size:8px!important}
+  body.reference-storefront .skin-switcher{
+    right:6px!important;
+    max-height:calc(100dvh - 24px)!important;
+  }
+  body.reference-storefront.cart-page .cart-layout{
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:16px!important;
+  }
+  body.reference-storefront.cart-page .cart-summary{
+    position:static!important;
+    top:auto!important;
+  }
+}
+@media(max-width:390px){
+  body.reference-storefront .header .cart-continue-shopping::before{font-size:7.5px!important}
+  body.reference-storefront .header .header-actions{gap:6px!important}
+  body.reference-storefront.cart-page .cart-page-wrap{padding-inline:14px!important}
+  body.reference-storefront.cart-page .cart-item{
+    grid-template-columns:76px minmax(0,1fr)!important;
+    gap:10px!important;
+    padding:10px!important;
+  }
+  body.reference-storefront.cart-page .cart-item-image{
+    width:76px!important;
+  }
+  body.reference-storefront.cart-page .cart-item > strong{
+    grid-column:2!important;
+    text-align:right!important;
+  }
+  body.reference-storefront.cart-page .cart-empty-panel{padding-inline:14px!important}
+  body.reference-storefront.cart-page .cart-empty-message{font-size:12px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  body.reference-storefront *,
+  body.reference-storefront *::before,
+  body.reference-storefront *::after{
+    scroll-behavior:auto!important;
+    animation:none!important;
+    transition:none!important;
+  }
+}
