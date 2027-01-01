@@ -1418,7 +1418,7 @@ body.reference-storefront .header{
   flex-wrap:nowrap!important;
   gap:clamp(10px,2.4vw,36px)!important;
   box-sizing:border-box!important;
-  padding-inline:max(clamp(14px,4vw,48px),env(safe-area-inset-left)) max(clamp(14px,4vw,48px),env(safe-area-inset-right))!important;
+  padding-inline:max(clamp(14px,4vw,48px),env(safe-area-inset-right)) max(clamp(14px,4vw,48px),env(safe-area-inset-left))!important;
 }
 body.reference-storefront .header .logo{
   flex:0 0 clamp(84px,9.5vw,120px)!important;
@@ -1632,7 +1632,7 @@ body.reference-storefront .cart-item{
 @media(max-width:760px){
   body.reference-storefront .header{
     gap:10px!important;
-    padding-inline:max(14px,env(safe-area-inset-left)) max(14px,env(safe-area-inset-right))!important;
+    padding-inline:max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-left))!important;
   }
   body.reference-storefront .header .logo{
     flex:0 0 88px!important;
@@ -1681,6 +1681,24 @@ body.reference-storefront .cart-item{
   body.reference-storefront *::before,
   body.reference-storefront *::after{
     scroll-behavior:auto!important;
+    animation:none!important;
+    transition:none!important;
+  }
+  body.reference-storefront.reference-storefront .skin-switcher .skin-swatch::after,
+  body.reference-storefront.reference-storefront .cart-empty-icon::before,
+  body.reference-storefront.reference-storefront .cart-empty-panel,
+  body.reference-storefront.reference-storefront .cart-summary,
+  body.reference-storefront.reference-storefront .cart-items > .cart-item,
+  body.reference-storefront.reference-storefront .hero-band,
+  body.reference-storefront.reference-storefront .hero-float,
+  body.reference-storefront.reference-storefront .category-tile,
+  body.reference-storefront.reference-storefront .category-tile .category-image,
+  body.reference-storefront.reference-storefront .category-arrow,
+  body.reference-storefront.reference-storefront .product-add-cart,
+  body.reference-storefront.reference-storefront .product-thumb,
+  body.reference-storefront.reference-storefront .product-fact,
+  body.reference-storefront.reference-storefront .skin-dot,
+  body.reference-storefront.reference-storefront .skin-toggle{
     animation:none!important;
     transition:none!important;
   }
